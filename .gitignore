@@ -12,3 +12,10 @@ supabase/.temp/
 supabase/.branches/
 .DS_Store
 *.log
+*.tsbuildinfo
+next-env.d.ts
+*.pem
+
+# Claude Code context (kept local only)
+CLAUDE.md
+CLAUDE.local.md
