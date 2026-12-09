@@ -2,6 +2,7 @@
   "name": "studental",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -9,7 +10,10 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "config:sync-db": "node scripts/config-sync-db.ts",
+    "db:reset": "npm run config:sync-db && supabase db reset",
+    "test:db": "supabase test db"
   },
   "dependencies": {
     "next": "16.5.1",
@@ -24,6 +28,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

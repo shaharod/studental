@@ -8,4 +8,4 @@ All tunable values live in one file: `src/config/app.config.ts`.
 - **Use in code:** `import { appConfig } from "@/config/app.config"`. Never write these numbers as literals anywhere else.
 - **Tests** must derive their inputs from `defaults`, so changing a default never breaks a test.
 
-Database-side limits (member limit, grid, retention) will be mirrored from this file into the `app_settings` table by `npm run config:sync-db` (coming later in Milestone 1).
+Database-side values (member limit, time grid, retention) are copied into the `private.app_settings` table. After changing them, run `npm run config:sync-db`: it rewrites `supabase/app_settings.sql`, which is applied on `npm run db:reset` (and in production as a deploy step). A test fails if you forget.
