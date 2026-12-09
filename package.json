@@ -13,21 +13,27 @@
     "test:watch": "vitest",
     "config:sync-db": "node scripts/config-sync-db.ts",
     "db:reset": "npm run config:sync-db && supabase db reset",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "otplib": "^13.6.0",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

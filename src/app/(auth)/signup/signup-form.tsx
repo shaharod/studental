@@ -1,0 +1,28 @@
+"use client";
+import { useActionState } from "react";
+import { Field, FormError, SubmitButton } from "@/components/ui/form";
+import { signUp } from "@/server/auth/actions";
+
+export function SignUpForm({ passwordMinLength }: { passwordMinLength: number }) {
+  const [state, action] = useActionState(signUp, undefined);
+  return (
+    <form action={action} className="flex flex-col gap-4">
+      <Field label="Your name" name="displayName" autoComplete="name" required maxLength={80} />
+      <Field label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
+      <Field
+        label="Password"
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={passwordMinLength}
+        dir="ltr"
+      />
+      <p className="text-xs text-zinc-500">
+        At least {passwordMinLength} characters, with a lowercase letter, an uppercase letter and a digit.
+      </p>
+      <FormError message={state?.error} />
+      <SubmitButton>Create account</SubmitButton>
+    </form>
+  );
+}

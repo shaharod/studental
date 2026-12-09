@@ -41,11 +41,16 @@ export const defaults = {
     cancelledDays: 30,
   },
   auth: {
+    /** Minimum password length. Must equal minimum_password_length in supabase/config.jsonc
+     *  (and in the hosted Supabase dashboard); a test checks the local file. */
+    passwordMinLength: 10,
     /** Log out after this many minutes without activity. */
     idleTimeoutMin: 30,
     lockout: {
-      /** Failed attempts allowed within windowMin before locking. */
+      /** Failed attempts (password or 2FA code) per account within windowMin before locking. */
       maxAttempts: 5,
+      /** Failed attempts from one IP address (any accounts) within windowMin before blocking it. */
+      maxAttemptsPerIp: 20,
       windowMin: 15,
       /** How long the account stays locked. */
       durationMin: 15,
@@ -117,9 +122,11 @@ export const configSchema = z
       cancelledDays: positiveInt,
     }),
     auth: z.object({
+      passwordMinLength: positiveInt,
       idleTimeoutMin: positiveInt,
       lockout: z.object({
         maxAttempts: positiveInt,
+        maxAttemptsPerIp: positiveInt,
         windowMin: positiveInt,
         durationMin: positiveInt,
       }),
@@ -141,6 +148,10 @@ export const configSchema = z
     consent: z.object({ version: z.string().min(1) }),
   })
   // Rules that involve more than one value:
+  .refine(
+    (c) => c.auth.lockout.maxAttempts <= c.auth.lockout.maxAttemptsPerIp,
+    "auth.lockout.maxAttempts must be <= maxAttemptsPerIp",
+  )
   .refine((c) => c.members.min <= c.members.max, "members.min must be <= members.max")
   .refine(
     (c) =>

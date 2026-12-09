@@ -1,0 +1,107 @@
+/**
+ * Login with mandatory 2FA, from a real browser's point of view.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { generate } from "otplib";
+import { appConfig } from "../src/config/app.config";
+
+/** A password that satisfies the configured rules. */
+const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
+
+/** Each test pretends to come from its own IP address, so lockout counters never mix. */
+test.use({
+  extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` },
+});
+function rand() {
+  return Math.floor(Math.random() * 250) + 1;
+}
+
+function uniqueEmail(prefix: string) {
+  return `${prefix}-${Date.now()}-${rand()}@test.local`;
+}
+
+/** Authenticator codes change every 30 seconds and can't be reused, so wait for a fresh one. */
+async function freshCode(secret: string, notThis?: string): Promise<string> {
+  for (;;) {
+    const code = await generate({ secret });
+    if (code !== notThis) return code;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+async function signUpWith2fa(page: Page, email: string) {
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Test Student");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  // 2FA setup is forced.
+  await expect(page).toHaveURL(/\/mfa\/enroll$/);
+  await page.getByRole("button", { name: "Start setup" }).click();
+  await page.getByText("Can't scan? Enter this key instead").click();
+  const secret = (await page.locator("code").innerText()).trim();
+  const code = await freshCode(secret);
+  await page.getByLabel("6-digit code").fill(code);
+  await page.getByRole("button", { name: "Verify and finish" }).click();
+  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+  return { secret, lastCode: code };
+}
+
+test("sign-up forces 2FA setup, then login requires the code", async ({ page }) => {
+  const email = uniqueEmail("alice");
+
+  // Before logging in, the app is unreachable.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+
+  const { secret, lastCode } = await signUpWith2fa(page, email);
+
+  // Log out, then log in again: password alone is not enough.
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/mfa\/verify$/);
+
+  // Trying to skip the code by going to the home page doesn't work.
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/mfa\/verify$/);
+
+  // A wrong code is rejected.
+  await page.getByLabel("6-digit code").fill("000000");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator("p[role=alert]")).toContainText("didn't work");
+
+  // The right code gets in.
+  await page.getByLabel("6-digit code").fill(await freshCode(secret, lastCode));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+
+  // Log out everywhere.
+  await page.getByRole("button", { name: "Log out on all devices" }).click();
+  await expect(page).toHaveURL(/\/login\?reason=everywhere$/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("account locks after too many wrong passwords", async ({ page }) => {
+  const email = uniqueEmail("bob");
+  await page.goto("/login");
+  /** Submit the form and wait for the server's answer before continuing. */
+  const tryWrongPassword = async () => {
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("WrongPassword1");
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST"),
+      page.getByRole("button", { name: "Log in" }).click(),
+    ]);
+  };
+  for (let i = 0; i < appConfig.auth.lockout.maxAttempts; i++) {
+    await tryWrongPassword();
+    await expect(page.locator("p[role=alert]")).toContainText("Wrong email or password");
+  }
+  await tryWrongPassword();
+  await expect(page.locator("p[role=alert]")).toContainText("Too many failed attempts");
+});
