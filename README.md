@@ -129,4 +129,4 @@ docs/                 plan and documentation
 
 ## About this project
 
-Studental was built by me using **[Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent. I defined the problem, made the product and design decisions, and reviewed the work milestone by milestone. Claude Code planned the architecture with me and wrote the code, tests and database migrations.
+I built Studental using **[Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent. I defined the problem, made the product and design decisions, and reviewed the work milestone by milestone. Claude Code planned the architecture with me and wrote the code, tests and database migrations.
