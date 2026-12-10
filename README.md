@@ -1,11 +1,11 @@
 # Studental
 
-**A scheduling and requirement-tracking web app for dental students.**
+**A shared calendar and requirement tracker for dental students working in pairs.**
 
 > Built by me with [Claude Code](https://claude.com/claude-code).
 > I designed the product, made the decisions and reviewed every change; Claude Code wrote the code under my direction.
 
-<!-- SCREENSHOT: hero image of the main calendar view
+<!-- SCREENSHOT: hero image of the calendar on a phone
 ![Studental calendar](docs/screenshots/hero.png)
 -->
 
@@ -15,95 +15,82 @@
 
 Clinical training in dental school runs on two things that are hard to juggle at the same time:
 
-1. **Scheduling with a partner.** Students work in pairs. In each patient visit one is the **MAIN** (treating) student and the other is the **ASSISTANT**. Both need to be free, both need to know about the appointment, and patients need an easy way to book.
+1. **Scheduling with a partner.** Students work in pairs. In each patient visit one is the **MAIN** (treating) student and the other is the **ASSISTANT**. Both need to be free at the same time, and both need to see the same schedule.
 2. **Tracking requirements.** Every course demands a set number of treatments (for example, "6 fillings as main, 4 as assistant") before the student can finish it. Students usually track this in notebooks or spreadsheets and only find out late in the term that they are behind.
 
-Studental puts both in one place. The calendar knows who is treating, who is assisting, and which course and treatment each visit is for. Progress toward each course's requirements is then calculated automatically, both from what has already been done and from what is already booked.
+Studental puts both in one place: a calendar the two partners share, which knows who is treating and who is assisting in each visit. It is also built so that **patient names and phone numbers never leave the student's own phone.**
 
-## What it does
+## What it does today
 
-### Shared calendar for partners
-- A shared calendar for a pair of students (a **workspace**), with day, week, month and year views.
-- Each student marks the dates and hours they are available. The calendar shows each person's availability, the time when *both* are free, and existing appointments in different colors.
-- Book, drag to move, and drag to resize appointments. The database itself refuses double-bookings and visits outside a partner's availability, so mistakes can't slip through.
-- **Personal events** (a private block, solo work) belong only to their creator. The partner sees them as an opaque "busy" block.
+### One shared calendar for the pair
+- Each student marks the times they are free. The calendar colors the time where only you are free, only your partner is free, and where **both** of you are free.
+- Book a patient appointment by tapping a free time, then drag to move it or stretch it to change its length.
+- The database itself refuses double-bookings and appointments outside a partner's free time, so mistakes can't slip through even if two phones act at once.
+- If you try to book when you're not free, the app offers to mark you free and book in one step. If your partner isn't free, it says so and lets you pick another time or book without them.
+- Each appointment shows the initials of the two students in it, main first. Changes made by your partner appear on your phone automatically.
 
-<!-- SCREENSHOT: week view with availability and appointments
+<!-- SCREENSHOT: week view with free time colors and appointments
 ![Week view](docs/screenshots/calendar-week.png)
 -->
 
-### Public booking links for patients
-- Each student gets a personal booking link to send to patients.
-- The patient sees only start times where a full appointment fits in the pair's shared free time, enters a name and phone number, and books. No account needed.
-- Every booking comes with a private cancellation link for the patient.
-- Protected by a CAPTCHA and rate limiting.
+### Patients stay private: names only on your phone
+- The server never receives a patient's name or phone number. It stores only a random **patient code** such as `P-7K2M`.
+- The name and phone are saved only on the phone of the student who owns the patient. That phone shows the name; your partner, and any other device, sees only the code.
+- Because the names live on the phone, a **Patients** page lets you save a backup file to a folder of your choice (Files, iCloud, Google Drive) and load it back.
 
-<!-- SCREENSHOT: public booking page on a phone
-![Public booking page](docs/screenshots/booking-page.png)
+<!-- SCREENSHOT: the same appointment on my phone (name) and on my partner's phone (code)
+![Names vs codes](docs/screenshots/names-vs-codes.png)
 -->
 
-### Courses, requirements and progress
-- Each student keeps their own courses, the requirements for each course, and a catalog of treatment types.
-- When booking a visit, each participant picks which of *their own* courses and planned treatments it counts toward. The main student and the assistant can count the same visit toward different courses.
-- After the visit, a "to log" list asks what actually happened (treatments done, no-show or cancelled).
-- The progress screen shows, per course:
-  - **Done:** what has been logged.
-  - **Registered:** done plus everything already booked.
-  - **Projected to a date:** what will be complete by a chosen date if the bookings go ahead.
-  - **Left:** what is still missing, and which future visits have no course or treatment assigned yet.
+## Coming next
 
-<!-- SCREENSHOT: progress screen for a course
+- **Install as an app.** Add Studental to the home screen on iPhone or Android, where it opens full screen with its own icon. No app store needed.
+- **Online version** so both partners can use it anywhere, not only on home Wi-Fi.
+- **Partner invites** with a single-use code the owner approves, and a codes-only view on the computer.
+- **Booking links:** the student enters the patient's details on their own phone and sends a link; the patient only picks a time.
+- **Courses and requirements:** each student keeps their own courses and required treatments. After a visit, a "to log" list asks what was done, and a progress screen shows what's done, what's already booked, and what's still missing per course.
+- **Month and year views**, and **Hebrew** (right-to-left) as a language option.
+
+<!-- SCREENSHOT: progress screen for a course (when built)
 ![Progress screen](docs/screenshots/progress.png)
 -->
 
-### Hebrew and English
-The app is fully bilingual, with Hebrew (right-to-left) as the default and English as an option. Times are in Israel time and weeks start on Sunday.
-
-<!-- SCREENSHOT: the same screen in Hebrew and in English, side by side
-![Hebrew and English](docs/screenshots/languages.png)
--->
-
-## Privacy and security
-
-Patient names and phone numbers are treated as clinical-grade private data.
-
-- **Encrypted at rest.** Patient name and phone are encrypted (AES-256-GCM) on the server before they ever reach the database. The key lives outside the database. Plaintext patient data is never stored.
-- **Only the owner sees them.** A student's partner sees "patient of &lt;name&gt;" on the shared calendar, never the patient's details.
-- **Every view is audited.** Each time patient details are decrypted, an entry is written to an append-only audit log first.
-- **Mandatory two-factor authentication** (TOTP). Without completing 2FA, a session can read nothing: database row-level security checks for it on every table.
-- **Limited retention.** Patient details are deleted automatically after a configurable number of days. Academic progress (counts of treatments) is kept, because it holds no patient data.
-- Account lockout after repeated failed logins, idle timeout, "log out everywhere", and strict security headers.
-
 ## Status
 
-Studental is in active development and is not yet available for real patient data.
+Studental is in active development and not yet used with real patients.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M1 | Foundation, secure login with 2FA, availability, calendar, manual booking | In progress |
-| M2 | Partner invites, public booking links, patient cancellation | Planned |
-| M3 | Courses, requirements, logging visits, progress, automatic data purge | Planned |
-| M4 | Month/year views, full Hebrew/RTL polish, mobile, installable app (PWA) | Planned |
+| M1 | Login, free time, shared calendar with patient codes, names kept on the phone with backup, booking, drag and resize, install as an app, online version | In progress: calendar and on-phone patient list work; app install and online version are next |
+| M2 | Partner invites, computer view (codes only), booking links | Planned |
+| M3 | Courses, requirements, logging visits, progress | Planned |
+| M4 | Month and year views, Hebrew | Planned |
 | M5 | Security review, documentation, pre-launch checklist | Planned |
 
 The full plan, including the data model and the reasoning behind each decision, is in [`docs/PLAN.md`](docs/PLAN.md).
 
-## Tech stack
+## How it's built
 
-- **[Next.js](https://nextjs.org/)** (App Router, TypeScript) with **Tailwind CSS**, hosted on **Vercel** (EU region).
-- **[Supabase](https://supabase.com/)**: Postgres with row-level security, exclusion constraints for no-overlap, and Auth with TOTP. EU region.
-- **Tests:** Vitest (unit), pgTAP (database rules and security), Playwright (end to end).
+- **[Next.js](https://nextjs.org/)** (TypeScript) with **Tailwind CSS**: one app for both the screens and the server code. To be hosted on **Vercel** in the EU.
+- **[Supabase](https://supabase.com/)** (Postgres, EU region) for the shared calendar and login.
+- **FullCalendar** for the calendar views. Patient names are kept in the phone's own browser storage (IndexedDB).
 
-All tunable values (member limits, appointment lengths, retention periods, lockout rules and so on) live in one file, [`src/config/app.config.ts`](src/config/app.config.ts), and can be overridden with `STUDENTAL_*` environment variables.
+Some engineering choices I'm proud of:
+
+- **Privacy by design.** Instead of encrypting patient data on a server, the server simply never gets it. The shared calendar works entirely with patient codes.
+- **The database enforces the rules.** No double-booking is guaranteed by a Postgres exclusion constraint per student, and "both students must be free" by a trigger. Not just by the screens.
+- **Every table is locked down** with row-level security, so one pair can never read another pair's data. Automated database tests prove it.
+- **No hard-coded numbers.** Appointment lengths, the time grid, member limits, lockout rules and so on live in one config file, [`src/config/app.config.ts`](src/config/app.config.ts), and can be overridden with `STUDENTAL_*` environment variables. Tests read the config instead of fixed values.
+- **Tested at three levels:** unit tests (Vitest), database tests (pgTAP) and end-to-end browser tests (Playwright).
 
 ## Running it locally
 
-Requirements: Node.js, Docker, and the [Supabase CLI](https://supabase.com/docs/guides/cli).
+Requirements: Node.js and Docker (or OrbStack on a Mac).
 
 ```bash
 npm install
-supabase start                # local Postgres + Auth in Docker
-cp .env.example .env.local    # then fill in the values
+npx supabase start            # local Postgres + Auth in Docker
+cp .env.example .env.local    # fill in values from: npx supabase status -o env
 npm run db:reset              # sync config to the DB and apply migrations
 npm run dev                   # http://localhost:3000
 ```
@@ -122,14 +109,16 @@ npm run test:e2e  # end-to-end tests (Playwright)
 ## Project layout
 
 ```
-src/app/              pages and UI
-src/server/           server-only logic (auth, encryption, audit)
+src/app/              screens (calendar, patients, account, login)
+src/components/       calendar and dialog components
+src/lib/              shared logic (free-time math, on-phone patient list)
+src/server/           server-only logic (login, calendar actions)
 src/config/           central configuration
 supabase/migrations/  database schema, security rules and triggers
 supabase/tests/       database tests
-docs/                 plan and documentation
+docs/                 plan and configuration reference
 ```
 
 ## About this project
 
-I built Studental using **[Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent. I defined the problem, made the product and design decisions, and reviewed the work milestone by milestone. Claude Code planned the architecture with me and wrote the code, tests and database migrations.
+I built Studental using **[Claude Code](https://claude.com/claude-code)**, Anthropic's AI coding agent. I defined the problem, made the product and design decisions, and tested each step on my phone. Claude Code planned the architecture with me and wrote the code, tests and database migrations. Along the way the plan changed: I decided patient names should never go through the web at all, and the design was reworked around that.
