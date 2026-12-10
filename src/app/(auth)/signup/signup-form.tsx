@@ -6,7 +6,7 @@ import { signUp } from "@/server/auth/actions";
 export function SignUpForm({ passwordMinLength }: { passwordMinLength: number }) {
   const [state, action] = useActionState(signUp, undefined);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form suppressHydrationWarning action={action} className="flex flex-col gap-4">
       <Field label="Your name" name="displayName" autoComplete="name" required maxLength={80} />
       <Field label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
       <Field

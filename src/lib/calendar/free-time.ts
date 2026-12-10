@@ -87,3 +87,28 @@ export function pickFreeBlock(blocks: Span[], now: number): Span | null {
   const sorted = normalize(blocks);
   return sorted.find((b) => b.end > now) ?? sorted[0] ?? null;
 }
+
+export type IsoRange = { start: string; end: string }; // ISO times
+
+/** The pieces of `old` that `next` doesn't cover (0, 1 or 2 pieces). */
+export function outside(old: IsoRange, next: IsoRange): IsoRange[] {
+  const t = (iso: string) => Date.parse(iso);
+  if (t(next.end) <= t(old.start) || t(next.start) >= t(old.end)) return [old]; // no overlap: all of it
+  const parts: IsoRange[] = [];
+  if (t(old.start) < t(next.start)) parts.push({ start: old.start, end: next.start });
+  if (t(next.end) < t(old.end)) parts.push({ start: next.end, end: old.end });
+  return parts;
+}
+
+/**
+ * How a new free-time span relates to my existing free time:
+ *   "inside"  = already free for all of it (nothing to add),
+ *   "extends" = overlaps or touches a block (they'll be joined into one),
+ *   "new"     = separate from all blocks.
+ */
+export function freeTimeChange(blocks: Span[], span: Span): "inside" | "extends" | "new" {
+  const merged = normalize(blocks);
+  if (merged.some((b) => b.start <= span.start && span.end <= b.end)) return "inside";
+  if (merged.some((b) => b.start <= span.end && span.start <= b.end)) return "extends";
+  return "new";
+}

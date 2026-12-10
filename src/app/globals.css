@@ -17,6 +17,14 @@
   }
 }
 
+/* Phones: a press on a button is a tap, never "select this text" (that opened the Copy/Look Up menu). */
+button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -27,8 +35,8 @@ body {
    Calendar colors (FullCalendar). Free-time stripes and appointment blocks.
    --------------------------------------------------------------------------- */
 :root {
-  --sd-free-mine: #dcfce7;     /* only me free */
-  --sd-free-partner: #dbeafe;  /* only my partner free */
+  --sd-free-mine: #d4d4d8;     /* only me free: medium grey */
+  --sd-free-partner: #f1f1f3;  /* only my partner free: light grey, close to white */
   --sd-free-both: #86efac;     /* both really free */
   --sd-appt-main: #4338ca;
   --sd-appt-assistant: #7e22ce;
@@ -38,18 +46,23 @@ body {
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --sd-free-mine: #14532d;
-    --sd-free-partner: #1e3a8a;
+    --sd-free-mine: #52525b;
+    --sd-free-partner: #27272a;
     --sd-free-both: #15803d;
   }
-  .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #3f3f46; --fc-neutral-bg-color: #18181b; }
+  .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #27272a; --fc-neutral-bg-color: #18181b; }
 }
 .sd-free-mine { background: var(--sd-free-mine); }
 .sd-free-partner { background: var(--sd-free-partner); }
 .sd-free-both { background: var(--sd-free-both); }
-.fc .fc-bg-event.sd-free-mine,
-.fc .fc-bg-event.sd-free-partner,
-.fc .fc-bg-event.sd-free-both { opacity: 1; }
+/* Color-key dots: the same fill with a stronger edge, so even the pale green is visible. */
+.sd-dot.sd-free-mine { box-shadow: inset 0 0 0 1.5px #71717a; }
+.sd-dot.sd-free-partner { box-shadow: inset 0 0 0 1.5px #a1a1aa; }
+.sd-dot.sd-free-both { box-shadow: inset 0 0 0 1.5px #15803d; }
+/* Beat FullCalendar's own green for background events, so the grid matches the legend. */
+.fc .fc-bg-event.sd-free-mine { background: var(--sd-free-mine); opacity: 1; }
+.fc .fc-bg-event.sd-free-partner { background: var(--sd-free-partner); opacity: 1; }
+.fc .fc-bg-event.sd-free-both { background: var(--sd-free-both); opacity: 1; }
 
 .fc .sd-appt { border: none; color: #fff; }
 .fc .sd-appt-main { background: var(--sd-appt-main); }
@@ -59,5 +72,30 @@ body {
 .fc .sd-appt-busy {
   background: repeating-linear-gradient(45deg, var(--sd-appt-busy), var(--sd-appt-busy) 6px, #6b7280 6px, #6b7280 12px);
 }
-.sd-calendar .fc .fc-toolbar { flex-wrap: wrap; gap: 0.5rem; }
-.sd-calendar .fc .fc-toolbar-title { font-size: 1.1rem; }
+/* A calmer grid: light lines, no yellow "today" column, normal-weight headers, small grey hours. */
+.sd-calendar { --fc-border-color: #ececef; --fc-today-bg-color: transparent; }
+.sd-calendar .fc th { font-weight: 400; }
+.sd-calendar .fc .fc-col-header-cell-cushion { padding: 0; }
+.sd-calendar .fc .fc-scrollgrid { border-radius: 0.5rem; overflow: hidden; }
+/* One square per hour. Like Apple Calendar: the hour label sits on the hour's line,
+   and the hours column has no grid lines of its own. */
+.sd-calendar .fc .fc-timegrid-slot { height: 3.5rem; }
+.sd-calendar .fc .fc-timegrid-slot-label { border-color: transparent; vertical-align: top; }
+.sd-calendar .fc .fc-timegrid-slot-label-frame { text-align: end; line-height: 1; } /* no extra line spacing above the label */
+.sd-calendar .fc .fc-timegrid-slot-label-cushion {
+  padding: 0 0.5rem 0 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  vertical-align: top;
+  color: #71717a;
+  transform: translateY(-50%); /* move up by half its height: centered on the line */
+}
+.sd-calendar .fc .fc-timegrid-axis { border-color: transparent; }
+/* The first hour has no line above it (the header is there): keep its label inside, under the line. */
+.sd-calendar .fc .fc-timegrid-slots tr:first-child .fc-timegrid-slot-label-cushion { transform: none; padding-top: 0.25rem; }
+/* Free-time mode: appointments fade back (they can't be touched there). */
+.sd-mode-free .fc .sd-appt { opacity: 0.4; }
+@media (prefers-color-scheme: dark) {
+  .sd-calendar { --fc-border-color: #27272a; }
+  .sd-calendar .fc .fc-timegrid-slot-label-cushion { color: #a1a1aa; }
+}

@@ -21,6 +21,8 @@ export const defaults = {
   appointment: {
     /** Length of a patient booking made through a booking link. */
     defaultDurationMin: 120,
+    /** Length of new free time or a new appointment made on the calendar (a tap or the + button). */
+    newItemDurationMin: 60,
     /** Calendar snap grid: start/end times must be multiples of this. */
     gridMin: 15,
     minDurationMin: 15,
@@ -28,6 +30,8 @@ export const defaults = {
     /** "participant": a person can't be in two appointments at once.
      *  "workspace": no two appointments in a workspace may overlap at all. */
     noOverlapScope: "participant" as "participant" | "workspace",
+    /** Longest appointment title (the procedure, e.g. "Composite filling"). Also enforced by the database. */
+    titleMaxLength: 60,
   },
   patients: {
     /** Patient codes look like "P-7K2M": prefix + random characters. The server only ever
@@ -40,6 +44,9 @@ export const defaults = {
     localDbName: "studental-patients",
     /** Start of the backup file name; the date is appended. */
     backupFilePrefix: "studental-patients-backup",
+    /** An appointment title may not contain a word of one of my patients' names that is at least
+     *  this many letters long (shorter words are too likely to be ordinary words). */
+    nameCheckMinLetters: 3,
   },
   invite: {
     expiryHours: 48,
@@ -86,16 +93,20 @@ export const defaults = {
     /** Visible hours in day/week views, "HH:MM". */
     dayStart: "07:00",
     dayEnd: "20:00",
-    /** Screens narrower than this open in day view; wider ones in week view. */
-    dayViewBelowPx: 768,
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
     /** Reload the calendar this often (seconds) to pick up the partner's changes. */
     refreshSec: 60,
+    /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
+    rowMin: 60,
+    /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
+    greetingHours: { morning: 5, afternoon: 12, evening: 17, night: 21 },
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
     defaultLocale: "en" as "he" | "en",
+    /** How dates and times are written per language: "en-gb" = 10/12/2026 (day first) and 24-hour times. */
+    formatLocale: { he: "he", en: "en-gb" },
   },
   consent: {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
@@ -128,16 +139,19 @@ const positiveInt = z.coerce.number().int().positive();
 const booleanFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]);
 const weekday = z.coerce.number().int().min(0).max(6);
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM");
+const hour = z.coerce.number().int().min(0).max(23);
 
 export const configSchema = z
   .object({
     members: z.object({ min: positiveInt, max: positiveInt }),
     appointment: z.object({
       defaultDurationMin: positiveInt,
+      newItemDurationMin: positiveInt,
       gridMin: positiveInt,
       minDurationMin: positiveInt,
       maxDurationMin: positiveInt,
       noOverlapScope: z.enum(["participant", "workspace"]),
+      titleMaxLength: positiveInt,
     }),
     patients: z.object({
       codePrefix: z.string().max(5),
@@ -145,6 +159,7 @@ export const configSchema = z
       codeAlphabet: z.string().min(10),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      nameCheckMinLetters: positiveInt,
     }),
     invite: z.object({ expiryHours: positiveInt }),
     retention: z.object({
@@ -172,13 +187,17 @@ export const configSchema = z
       workingDays: z.array(weekday).min(1),
       dayStart: clockTime,
       dayEnd: clockTime,
-      dayViewBelowPx: positiveInt,
       longPressMs: z.coerce.number().int().min(0),
       refreshSec: positiveInt,
+      rowMin: positiveInt,
+      greetingHours: z
+        .object({ morning: hour, afternoon: hour, evening: hour, night: hour })
+        .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),
+      formatLocale: z.object({ he: z.string().min(2), en: z.string().min(2) }),
     }),
     consent: z.object({ version: z.string().min(1) }),
   })
@@ -190,15 +209,21 @@ export const configSchema = z
   .refine((c) => c.members.min <= c.members.max, "members.min must be <= members.max")
   .refine(
     (c) =>
-      [c.appointment.defaultDurationMin, c.appointment.minDurationMin, c.appointment.maxDurationMin].every(
+      [
+        c.appointment.defaultDurationMin,
+        c.appointment.newItemDurationMin,
+        c.appointment.minDurationMin,
+        c.appointment.maxDurationMin,
+      ].every(
         (v) => v % c.appointment.gridMin === 0,
       ),
     "appointment durations must be multiples of gridMin",
   )
   .refine(
     (c) =>
-      c.appointment.minDurationMin <= c.appointment.defaultDurationMin &&
-      c.appointment.defaultDurationMin <= c.appointment.maxDurationMin,
+      [c.appointment.defaultDurationMin, c.appointment.newItemDurationMin].every(
+        (v) => c.appointment.minDurationMin <= v && v <= c.appointment.maxDurationMin,
+      ),
     "appointment durations must satisfy min <= default <= max",
   )
   .refine((c) => c.i18n.locales.includes(c.i18n.defaultLocale), "defaultLocale must be in locales")

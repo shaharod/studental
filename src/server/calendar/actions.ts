@@ -24,8 +24,8 @@ const timeRange = z.object({ start: isoTime, end: isoTime });
 const BAD_INPUT = "Please check the date and times.";
 
 function fail(error: DbError | null | undefined, myName?: string): { ok: false; error: string } {
-  const { gridMin, minDurationMin, maxDurationMin } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin }, myName) };
+  const { gridMin, minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
+  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin, titleMaxLength }, myName) };
 }
 
 /** My display name (so error messages can say "you" instead of my own name). */
@@ -45,7 +45,7 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
-  const [members, availability, appointments] = await Promise.all([
+  const [members, availability, appointments, titles] = await Promise.all([
     supabase.from("workspace_members").select("user_id, joined_at").eq("status", "active").order("joined_at"),
     supabase.from("availability").select("user_id, during").overlaps("during", `[${from},${to})`),
     supabase
@@ -58,10 +58,13 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
       .lt("starts_at", to)
       .gt("ends_at", from)
       .order("starts_at"),
+    // Titles only of the appointments I'm in (the database won't give out others).
+    supabase.rpc("my_appointment_titles", { p_from: from, p_to: to }),
   ]);
-  if (members.error || availability.error || appointments.error) {
-    return fail(members.error ?? availability.error ?? appointments.error);
+  if (members.error || availability.error || appointments.error || titles.error) {
+    return fail(members.error ?? availability.error ?? appointments.error ?? titles.error);
   }
+  const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
 
   const ids = members.data.map((m) => m.user_id as string);
   const { data: profiles, error } = await supabase.from("profiles").select("user_id, display_name").in("user_id", ids);
@@ -90,21 +93,24 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
         const r = parseTstzRange(String(a.during));
         return r ? [{ userId: a.user_id as string, ...r }] : [];
       }),
-      appointments: rows.map(
-        (r): Appointment => ({
+      appointments: rows.map((r): Appointment => {
+        // An appointment I'm not in (my partner's own): I only need to know the time is taken.
+        const mine = r.appointment_participants.some((p) => p.user_id === user.id);
+        return {
           id: r.id,
           kind: r.kind,
           ownerUserId: r.owner_user_id,
-          patientId: r.patient_id,
-          patientCode: r.patients?.code ?? null,
+          patientId: mine ? r.patient_id : null,
+          patientCode: mine ? (r.patients?.code ?? null) : null,
+          title: mine ? (titleOf.get(r.id) ?? null) : null,
           start: r.starts_at,
           end: r.ends_at,
           participants: r.appointment_participants.map((p) => ({
             userId: p.user_id,
             role: (p.workspace_roles?.key === "assistant" ? "assistant" : "main") as Role,
           })),
-        }),
-      ),
+        };
+      }),
     },
   };
 }
@@ -145,8 +151,9 @@ async function rangeRpc(fn: "add_availability" | "remove_availability", start: s
 // Appointments
 // ---------------------------------------------------------------------------
 
+const title = z.string().trim().min(1).max(appConfig.appointment.titleMaxLength);
+
 const createInput = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("personal"), start: isoTime, end: isoTime }),
   z.object({
     kind: z.literal("patient"),
     start: isoTime,
@@ -155,8 +162,10 @@ const createInput = z.discriminatedUnion("kind", [
     withPartner: z.boolean(),
     /** null = make a new patient code */
     patientId: z.uuid().nullable(),
-    /** I agreed to mark this time as free for myself while booking. */
-    markMeFree: z.boolean().optional(),
+    /** The procedure, e.g. "Composite filling". Never a patient's name. */
+    title,
+    /** Book privately: only me, as main, even at a time I haven't marked as free (free time unchanged). */
+    private: z.boolean().optional(),
   }),
 ]);
 export type CreateAppointmentInput = z.infer<typeof createInput>;
@@ -169,10 +178,11 @@ export type CreateResult =
 
 /**
  * Books an appointment. For a patient appointment, returns the patient's code.
- * Patient appointments need everyone in them to be free. Before booking we check who isn't,
+ * A normal booking needs everyone in it to be free. Before booking we check who isn't,
  * so the screen can offer the right choice:
- *   - my partner isn't free: ask them, pick another time, or book without them;
- *   - only I am not free: mark that time free for me and book (markMeFree), in one step.
+ *   - I'm not free: book privately (only me), or pick another time.
+ *   - only my partner isn't free: ask them, pick another time, or book without them.
+ * A private booking (only me, as main) needs no free time and doesn't change it.
  */
 export async function createAppointment(input: CreateAppointmentInput): Promise<CreateResult> {
   const parsed = createInput.safeParse(input);
@@ -181,9 +191,12 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
-  let rpc: "create_appointment" | "create_appointment_marking_me_free" = "create_appointment";
-  if (v.kind === "patient") {
+  if (v.private) {
+    v.myRole = "main";
+    v.withPartner = false;
+  } else {
     const notFree = await whoIsNotFree(supabase, user.id, v);
+    if (notFree.me) return { ok: false, notFree, error: "You're not free at this time." };
     if (notFree.partner) {
       return {
         ok: false,
@@ -191,34 +204,49 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
         error: `${notFree.partner} isn't marked as free at that time. Ask them to mark it as free, pick another time, or book without them.`,
       };
     }
-    if (notFree.me && !v.markMeFree) {
-      return { ok: false, notFree, error: "You haven't marked this time as free." };
-    }
-    if (notFree.me) rpc = "create_appointment_marking_me_free";
   }
 
-  const { data: appointmentId, error } = await supabase.rpc(rpc, {
+  const { data: appointmentId, error } = await supabase.rpc("create_appointment", {
     p_kind: v.kind,
     p_start: v.start,
     p_end: v.end,
-    ...(v.kind === "patient"
-      ? { p_my_role: v.myRole, p_patient_id: v.patientId, p_with_partner: v.withPartner }
-      : {}),
+    p_my_role: v.myRole,
+    p_patient_id: v.patientId,
+    p_with_partner: v.withPartner,
+    p_title: v.title,
+    p_private: Boolean(v.private),
   });
   if (error) return fail(error, await myDisplayName(supabase, user.id));
 
   let patient: PatientCode | null = null;
-  if (v.kind === "patient") {
-    const { data } = await supabase
-      .from("appointments")
-      .select("patients(id, code, owner_user_id)")
-      .eq("id", appointmentId)
-      .single();
-    const p = (data as unknown as { patients: { id: string; code: string; owner_user_id: string } | null } | null)
-      ?.patients;
-    if (p) patient = { id: p.id, code: p.code, ownerUserId: p.owner_user_id };
-  }
+  const { data } = await supabase
+    .from("appointments")
+    .select("patients(id, code, owner_user_id)")
+    .eq("id", appointmentId)
+    .single();
+  const p = (data as unknown as { patients: { id: string; code: string; owner_user_id: string } | null } | null)
+    ?.patients;
+  if (p) patient = { id: p.id, code: p.code, ownerUserId: p.owner_user_id };
   return { ok: true, data: { appointmentId: String(appointmentId), patient } };
+}
+
+/** Procedures I've used before, most used first (suggestions for the title field). */
+export async function listPastTitles(): Promise<ActionResult<string[]>> {
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("my_past_titles");
+  if (error) return fail(error);
+  return { ok: true, data: (data as { title: string }[]).map((r) => r.title) };
+}
+
+/** Change an appointment's title (any participant). */
+export async function renameAppointment(id: string, newTitle: string): Promise<ActionResult> {
+  const parsedTitle = title.safeParse(newTitle);
+  if (!z.uuid().safeParse(id).success || !parsedTitle.success) return { ok: false, error: BAD_INPUT };
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("rename_appointment", { p_id: id, p_title: parsedTitle.data });
+  return error ? fail(error) : { ok: true, data: null };
 }
 
 /** Checks whether I and (if booked too) my partner have marked the whole time as free. */

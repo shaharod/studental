@@ -14,6 +14,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "appointment.minDurationMin": c.appointment.minDurationMin,
     "appointment.maxDurationMin": c.appointment.maxDurationMin,
     "appointment.noOverlapScope": c.appointment.noOverlapScope,
+    "appointment.titleMaxLength": c.appointment.titleMaxLength,
     "invite.expiryHours": c.invite.expiryHours,
     "calendar.timeZone": c.calendar.timeZone,
     "patients.codePrefix": c.patients.codePrefix,

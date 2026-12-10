@@ -49,8 +49,8 @@ export default function EnrollPage() {
           {setup.secret}
         </code>
       </details>
-      <form action={action} className="flex flex-col gap-4">
-        <input type="hidden" name="factorId" value={setup.factorId} />
+      <form suppressHydrationWarning action={action} className="flex flex-col gap-4">
+        <input suppressHydrationWarning type="hidden" name="factorId" value={setup.factorId} />
         <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" required dir="ltr" />
         <FormError message={state?.error} />
         <SubmitButton>Verify and finish</SubmitButton>
@@ -61,7 +61,7 @@ export default function EnrollPage() {
 
 function SignOutLink() {
   return (
-    <form action={signOut} className="text-center">
+    <form suppressHydrationWarning action={signOut} className="text-center">
       <button type="submit" className="text-sm underline">
         Log out
       </button>

@@ -1,26 +1,33 @@
-import Link from "next/link";
-import { APP_ROUTES } from "@/lib/app-routes";
+import { DateTime } from "luxon";
+import { AppNav } from "@/components/app-nav";
+import { appConfig } from "@/config/app.config";
+import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-// Frame around every page after login: a greeting and the navigation.
+// Frame around every page after login: a greeting (by the local hour) and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   const supabase = await createSupabaseServerClient();
   const { data: profile } = await supabase.from("profiles").select("display_name").eq("user_id", user.id).single();
 
-  const link = "rounded-lg px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800";
+  const { timeZone, greetingHours } = appConfig.calendar;
+  const greeting = greetingFor(DateTime.now().setZone(timeZone).hour, greetingHours);
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-3 sm:p-6">
-      <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-lg font-semibold">Hello, {profile?.display_name}</h1>
-        <nav className="ms-auto flex gap-1 text-sm">
-          <Link href={APP_ROUTES.calendar} className={link}>Calendar</Link>
-          <Link href={APP_ROUTES.patients} className={link}>Patients</Link>
-          <Link href={APP_ROUTES.account} className={link}>Account</Link>
-        </nav>
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
+      <header className="flex flex-col gap-4">
+        <h1 className="text-lg font-semibold">
+          {greeting}, {firstName(profile?.display_name)}!
+        </h1>
+        <AppNav />
       </header>
       <main className="flex flex-1 flex-col">{children}</main>
     </div>
   );
+}
+
+/** "Addison Forbes Montgomery" -> "Addison". */
+function firstName(name: string | null | undefined): string {
+  return name?.trim().split(/\s+/)[0] ?? "";
 }

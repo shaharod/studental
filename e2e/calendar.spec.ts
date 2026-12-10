@@ -11,12 +11,13 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
+import { readXlsx } from "../src/lib/patients/xlsx";
 
 process.loadEnvFile(".env.local");
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 const { timeZone, dayStart } = appConfig.calendar;
-const { gridMin, minDurationMin } = appConfig.appointment;
+const { gridMin, minDurationMin, newItemDurationMin } = appConfig.appointment;
 
 function rand() {
   return Math.floor(Math.random() * 250) + 1;
@@ -42,7 +43,7 @@ async function signUp(browser: Browser, name: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: `Hello, ${name}` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
   return { page, email, context };
 }
 
@@ -66,11 +67,35 @@ async function fillTimes(page: Page, from: { date: string; time: string }, to: {
   await dialog.getByLabel("To").fill(to.time);
 }
 
+/** Fills the procedure (the appointment's title) in the open window. */
+async function procedure(page: Page, text: string) {
+  await page.getByRole("dialog").getByLabel("Procedure").fill(text);
+}
+
+/**
+ * Taps an hour's row in TODAY's column, like a finger (works in week and day view).
+ * The day columns sit on top of the hour rows, so the tap goes to the row at today's position.
+ */
+async function tapHour(page: Page, step: number) {
+  const lane = page.locator(`td.fc-timegrid-slot-lane[data-time="${slot(step).time}:00"]`);
+  const row = (await lane.boundingBox())!;
+  const today = (await page.locator(".fc-timegrid-col.fc-day-today").boundingBox())!;
+  await lane.click({ force: true, position: { x: today.x - row.x + today.width / 2, y: row.height / 2 } });
+}
+
+/** Switch mode: "Free time" or "Appointments". */
+async function mode(page: Page, name: "Free time" | "Appointments") {
+  await page.getByRole("group", { name: "Mode" }).getByRole("button", { name }).click();
+}
+
+/** Adds free time in free-time mode, then goes back to appointments mode. */
 async function addFreeTime(page: Page, fromStep: number, toStep: number) {
-  await page.getByRole("button", { name: "+ Free time" }).click();
+  await mode(page, "Free time");
+  await page.getByRole("button", { name: "New free time" }).click();
   await fillTimes(page, slot(fromStep), slot(toStep));
-  await page.getByRole("button", { name: "Add free time" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add free time" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Free time added.");
+  await mode(page, "Appointments");
 }
 
 test("partners share a calendar; names stay on the owner's device", async ({ browser }) => {
@@ -85,77 +110,161 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   const patientName = `Lexie Test ${rand()}`;
   const patientPhone = `050${Date.now()}`.slice(0, 10);
 
-  // Free time: Alice hours 1–5 of the day, Bob hours 3–7. Both free: hours 3–5.
+  // Free time: Alice hours 1–5 of the day, Bob from hour 3 until well after a tap at hour 8
+  // (a tap books the default length). Both free: hours 3–5.
+  const bobUntil = 9 * HOUR + newItemDurationMin / gridMin;
   await alice.page.reload();
   await addFreeTime(alice.page, 1 * HOUR, 5 * HOUR);
   await bob.page.reload();
-  await addFreeTime(bob.page, 3 * HOUR, 7 * HOUR);
+  await addFreeTime(bob.page, 3 * HOUR, bobUntil);
   await alice.page.reload();
   await expect(alice.page.getByText("Both free")).toBeVisible();
   await expect(alice.page.locator(".fc-bg-event.sd-free-both").first()).toBeVisible();
+  await expect(alice.page.getByText("Bob is free").first()).toBeVisible(); // in words, not only a color
 
   // Booking where Bob isn't free: a friendly error that names him.
-  await alice.page.getByRole("button", { name: "+ Appointment" }).click();
+  await alice.page.getByRole("button", { name: "New appointment" }).click();
+  await procedure(alice.page, "Filling");
   await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob isn't marked as free");
-  await expect(alice.page.getByRole("button", { name: "Book without Bob" })).toBeVisible();
+  await alice.page.getByRole("button", { name: "Book without Bob" }).click();
+  const soloStatus = alice.page.locator("p[role=status]");
+  await expect(soloStatus).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  const soloCode = (await soloStatus.innerText()).replace(/^Booked |\.$/g, "");
 
-  // Where only I am not free (hour 6: Bob free, Alice not), I'm offered to mark myself free and book.
+  // Bob isn't in it: it's hidden from him completely (no block, no code).
+  await bob.page.reload();
+  await expect(bob.page.locator(".fc-bg-event").first()).toBeVisible(); // calendar data loaded
+  await expect(bob.page.locator(".sd-appt")).toHaveCount(0);
+  await expect(bob.page.getByText(soloCode)).toHaveCount(0);
+  await expect(soloStatus).toHaveCount(0); // wait for Alice's message to go away
+
+  // In the booking window, a time I'm not free (hour 6): "Book as private" (only me).
+  await alice.page.getByRole("button", { name: "New appointment" }).click();
+  await procedure(alice.page, "Private check");
   await fillTimes(alice.page, slot(6 * HOUR), slot(6 * HOUR + SHORT));
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You haven't marked this time as free.");
-  await alice.page.getByRole("button", { name: "Mark me free and book" }).click();
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You're not free at this time.");
+  await alice.page.getByRole("button", { name: "Book as private" }).click();
   await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await expect(alice.page.locator("p[role=status]")).toHaveCount(0); // wait for that message to go away
-  await alice.page.getByRole("button", { name: "+ Appointment" }).click();
+
+  // Tapping a time where only Bob is free (hour 8): the warning offers "Book with Bob".
+  await tapHour(alice.page, 8 * HOUR);
+  const warning = alice.page.getByRole("dialog", { name: "Not marked as free" });
+  await expect(warning.locator("p[role=alert]")).toHaveText("You're not free at this time. Bob is.");
+  await warning.getByRole("button", { name: "Book with Bob" }).click();
+  await expect(alice.page.getByRole("dialog", { name: "New appointment" })).toBeVisible();
+  await expect(alice.page.getByLabel("Bob assists")).toBeChecked();
+  await procedure(alice.page, "Scaling");
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
+
+  // Tapping a time where neither is free (last hour shown): only "Book as private".
+  await tapHour(alice.page, 12 * HOUR);
+  await expect(warning.locator("p[role=alert]")).toHaveText("Neither of you is free at this time.");
+  await expect(warning.getByRole("button", { name: "Book with Bob" })).toHaveCount(0);
+  await warning.getByRole("button", { name: "Book as private" }).click();
+  const privateWindow = alice.page.getByRole("dialog", { name: "New private appointment" });
+  await expect(privateWindow).toContainText("Bob won't see it");
+  await expect(alice.page.getByLabel("Bob assists")).toHaveCount(0);
+  await procedure(alice.page, "Late private");
+  await privateWindow.getByRole("button", { name: "Book" }).click();
+  await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
+
+  // Bob sees the shared one ("Scaling"), not the private ones.
+  await bob.page.reload();
+  await expect(bob.page.locator(".sd-appt", { hasText: "Scaling" })).toBeVisible();
+  await expect(bob.page.locator(".sd-appt", { hasText: "private" })).toHaveCount(0);
+  await expect(bob.page.locator(".sd-appt", { hasText: "Private" })).toHaveCount(0);
 
   // Book in the shared free time, as main, with Bob assisting, a new patient with a name.
+  // The procedure may not contain the patient's name.
+  await alice.page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(alice.page, slot(3 * HOUR), slot(3 * HOUR + SHORT));
   await alice.page.getByLabel("Patient name (optional)").fill(patientName);
   await alice.page.getByLabel("Phone (optional)").fill(patientPhone);
+  await procedure(alice.page, `Crown for ${patientName}`);
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("contains a patient's name");
+  const shared = "Crown";
+  await procedure(alice.page, shared);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   const status = alice.page.locator("p[role=status]");
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
 
-  // Alice sees the name; Bob sees only the code.
-  await expect(alice.page.locator(".sd-appt", { hasText: patientName })).toBeVisible();
+  // Both see the same block: procedure + initials, no patient. Opened: Alice sees the name, Bob the code.
+  const alicesView = alice.page.locator(".sd-appt", { hasText: shared });
+  await expect(alicesView).toContainText("A + B");
+  await expect(alicesView).not.toContainText(patientName);
+  await alicesView.click();
+  await expect(alice.page.getByRole("dialog")).toContainText(patientName); // summary: the name, for the owner
+  await expect(alice.page.getByRole("dialog")).toContainText(patientPhone);
+  await expect(alice.page.getByRole("dialog").getByRole("button", { name: "Edit" })).toBeVisible();
+  await alice.page.getByRole("button", { name: "Close" }).click();
   await bob.page.reload();
-  const bobsView = bob.page.locator(".sd-appt", { hasText: code });
-  await expect(bobsView).toContainText("Assistant");
+  const bobsView = bob.page.locator(".sd-appt", { hasText: shared });
+  await expect(bobsView).toContainText("A + B"); // initials, main first
   await expect(bob.page.getByText(patientName)).toHaveCount(0);
-
-  // Bob moves it (any participant can) one hour later: still inside both free times.
   await bobsView.click();
-  await fillTimes(bob.page, slot(4 * HOUR), slot(4 * HOUR + SHORT));
-  await bob.page.getByRole("button", { name: "Save new time" }).click();
-  await expect(bob.page.locator("p[role=status]")).toHaveText("Time changed.");
-
-  // Moving past Bob's free time... is fine for Bob, but past Alice's (hour 5) is refused.
-  await bob.page.locator(".sd-appt", { hasText: code }).click();
-  await fillTimes(bob.page, slot(5 * HOUR), slot(5 * HOUR + SHORT));
-  await bob.page.getByRole("button", { name: "Save new time" }).click();
-  await expect(bob.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Alice hasn't marked this time as free");
+  await expect(bob.page.getByRole("dialog")).toContainText(code); // the partner sees the code
+  await expect(bob.page.getByRole("dialog")).toContainText("Only Alice can change this appointment.");
+  await expect(bob.page.getByRole("dialog").getByRole("button", { name: "Edit" })).toHaveCount(0);
   await bob.page.getByRole("button", { name: "Close" }).click();
 
-  // Free time under a patient appointment can't be removed.
+  // Alice (the owner) edits it: one hour later, still inside both free times, and a new procedure.
+  const renamed = "Crown prep";
+  await alicesView.click();
+  await alice.page.getByRole("button", { name: "Edit" }).click();
+  await procedure(alice.page, renamed);
+  await fillTimes(alice.page, slot(4 * HOUR), slot(4 * HOUR + SHORT));
+  await alice.page.getByRole("button", { name: "Save changes" }).click();
+  await expect(alice.page.locator("p[role=status]")).toHaveText("Changes saved.");
+
+  // Moving it where Bob isn't free (hour 2) is refused: both must be free.
+  await alice.page.locator(".sd-appt", { hasText: renamed }).click();
+  await alice.page.getByRole("button", { name: "Edit" }).click();
+  await fillTimes(alice.page, slot(2 * HOUR), slot(2 * HOUR + SHORT));
+  await alice.page.getByRole("button", { name: "Save changes" }).click();
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob hasn't marked this time as free");
+  await alice.page.getByRole("button", { name: "Close" }).click();
+
+  // In free-time mode, tapping my free time opens it. Free time under a patient appointment can't be removed.
   await alice.page.reload();
-  await alice.page.getByRole("button", { name: "+ Free time" }).click();
-  await fillTimes(alice.page, slot(1 * HOUR), slot(5 * HOUR));
+  await mode(alice.page, "Free time");
+  await expect(alice.page.locator(".fc-bg-event").first()).toBeVisible(); // calendar data loaded
+  // Tap the middle of that hour's row, like a finger (the day column sits on top of the row).
+  await tapHour(alice.page, 2 * HOUR);
+  await expect(alice.page.getByRole("dialog", { name: "My free time" })).toBeVisible();
+  await expect(alice.page.getByRole("dialog").getByLabel("From")).toHaveValue(slot(1 * HOUR).time);
+  await expect(alice.page.getByRole("dialog").getByLabel("To")).toHaveValue(slot(5 * HOUR).time);
   await alice.page.getByRole("button", { name: "Remove free time" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Move or cancel it");
   await alice.page.getByRole("button", { name: "Close" }).click();
 
   // Backup file: save it, then load it on a "new device" (a fresh browser) logged into Alice.
   await alice.page.getByRole("link", { name: "Patients" }).click();
-  await expect(alice.page.getByLabel(`Name for ${code}`)).toHaveValue(patientName);
+  await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
+  await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientPhone);
+  // Search finds by name; Edit opens the name and phone.
+  await alice.page.getByLabel("Search patients").fill(patientName.slice(0, 6));
+  await expect(alice.page.getByRole("listitem")).toHaveCount(1);
+  await alice.page.getByRole("button", { name: `Edit ${code}` }).click();
+  await expect(alice.page.getByRole("dialog").getByLabel("Patient name")).toHaveValue(patientName);
+  await alice.page.getByRole("button", { name: "Close" }).click();
   const [download] = await Promise.all([
     alice.page.waitForEvent("download"),
     alice.page.getByRole("button", { name: "Save backup file" }).click(),
   ]);
   const backupPath = await download.path();
-  expect(readFileSync(backupPath, "utf8")).toContain(patientName);
+  // An Excel file: a locked "Patients" sheet that shows the name.
+  expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
+  const sheets = readXlsx(new Uint8Array(readFileSync(backupPath)));
+  expect(sheets.get("Patients")?.flat()).toContain(patientName);
 
   const newDevice = await browser.newContext();
   const phone = await newDevice.newPage();
@@ -163,21 +272,22 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await phone.getByLabel("Email").fill(alice.email);
   await phone.getByLabel("Password").fill(PASSWORD);
   await phone.getByRole("button", { name: "Log in" }).click();
-  await expect(phone.locator(".sd-appt", { hasText: code })).toBeVisible(); // only the code, at first
+  await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
   await phone.getByRole("link", { name: "Patients" }).click();
-  await expect(phone.getByLabel(`Name for ${code}`)).toHaveValue("");
+  await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
   await phone.getByLabel("Backup file").setInputFiles(backupPath);
   await expect(phone.locator("p[role=status]")).toHaveText("Backup loaded: 1 added, 0 updated.");
-  await expect(phone.getByLabel(`Name for ${code}`)).toHaveValue(patientName);
+  await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
   await newDevice.close();
 
   // Cancel.
   await alice.page.getByRole("link", { name: "Calendar" }).click();
-  await alice.page.locator(".sd-appt", { hasText: patientName }).click();
+  await alice.page.locator(".sd-appt", { hasText: renamed }).click();
+  await alice.page.getByRole("button", { name: "Edit" }).click();
   await alice.page.getByRole("button", { name: "Cancel appointment" }).click();
   await alice.page.getByRole("button", { name: "Yes, cancel it" }).click();
   await expect(alice.page.locator("p[role=status]")).toHaveText("Appointment cancelled.");
-  await expect(alice.page.locator(".sd-appt", { hasText: patientName })).toHaveCount(0);
+  await expect(alice.page.locator(".sd-appt", { hasText: renamed })).toHaveCount(0);
 
   // The privacy promise: the name and phone never left Alice's browser.
   expect(sent.length).toBeGreaterThan(0);
@@ -191,7 +301,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await bob.context.close();
 });
 
-test("a personal event can be dragged to a new time", async ({ browser }) => {
+test("an appointment can be dragged to a new time", async ({ browser }) => {
   // A desktop-sized mouse browser: dragging is easier to automate than touch.
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
   const page = await context.newPage();
@@ -201,33 +311,57 @@ test("a personal event can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.locator(".fc-timeGridDay-button").click(); // day view: wide columns
+  await page.getByRole("button", { name: "Day", exact: true }).click(); // day view: wide columns
 
-  // No free time yet: "+ Appointment" explains, and "Set free time" opens the free-time window.
-  await page.getByRole("button", { name: "+ Appointment" }).click();
-  await expect(page.getByRole("dialog").locator("p[role=alert]")).toHaveText(
-    "Make free time in order to schedule an appointment.",
-  );
-  await page.getByRole("button", { name: "Set free time" }).click();
+  // No free time yet: "+ Appointment" warns first (no partner: book as private, or cancel).
+  await page.getByRole("button", { name: "New appointment" }).click();
+  await expect(page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You're not free at this time.");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Book as private" })).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await addFreeTime(page, 0, 3 * HOUR);
+
+  // Adding free time where I'm already free: only a pop-up, nothing changes.
+  await mode(page, "Free time");
+  await page.getByRole("button", { name: "New free time" }).click();
+  await fillTimes(page, slot(1 * HOUR), slot(2 * HOUR));
+  await page.getByRole("dialog").getByRole("button", { name: "Add free time" }).click();
+  await expect(page.getByRole("dialog", { name: "Already free" })).toContainText("You're already free at this time.");
+  await page.getByRole("button", { name: "OK" }).click();
+  // Next to my free time: the two are joined.
+  await page.getByRole("button", { name: "New free time" }).click();
+  await fillTimes(page, slot(3 * HOUR), slot(4 * HOUR));
+  await page.getByRole("dialog").getByRole("button", { name: "Add free time" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Free time extended.");
+  await mode(page, "Appointments");
+
+  // Change free time: tap it in free-time mode, shorten it, save.
+  await mode(page, "Free time");
+  await expect(page.locator(".fc-bg-event").first()).toBeVisible();
+  await tapHour(page, 1 * HOUR);
   await expect(page.getByRole("dialog", { name: "My free time" })).toBeVisible();
+  await page.getByRole("dialog").getByLabel("To").fill(slot(3 * HOUR).time);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Free time changed.");
+  await tapHour(page, 1 * HOUR);
+  await expect(page.getByRole("dialog").getByLabel("To")).toHaveValue(slot(3 * HOUR).time);
   await page.getByRole("button", { name: "Close", exact: true }).click();
-  await addFreeTime(page, 0, 2 * HOUR);
+  await mode(page, "Appointments");
 
-  await page.getByRole("button", { name: "+ Appointment" }).click();
-  await page.getByText("Personal", { exact: true }).click();
+  await page.getByRole("button", { name: "New appointment" }).click();
+  await procedure(page, "Filling");
   await fillTimes(page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Booked.");
+  await expect(page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
 
-  const block = page.locator(".sd-appt", { hasText: "Personal" });
+  const block = page.locator(".sd-appt").first();
   const before = await block.boundingBox();
-  const target = page.locator(`td.fc-timegrid-slot-lane[data-time="${slot(3 * HOUR).time}:00"]`);
+  const target = page.locator(`td.fc-timegrid-slot-lane[data-time="${slot(2 * HOUR).time}:00"]`);
   const lane = await target.boundingBox();
   await page.mouse.move(before!.x + before!.width / 2, before!.y + 5);
   await page.mouse.down();
   await page.mouse.move(before!.x + before!.width / 2, lane!.y + 5, { steps: 15 });
   await page.mouse.up();
   await expect(page.locator("p[role=status]")).toHaveText("Time changed.");
-  await expect(block).toContainText(slot(3 * HOUR).time);
+  await expect(block).toContainText(slot(2 * HOUR).time);
   await context.close();
 });

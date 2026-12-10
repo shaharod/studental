@@ -14,6 +14,8 @@ export type Appointment = {
   ownerUserId: string;
   patientId: string | null;
   patientCode: string | null;
+  /** The procedure ("Composite filling"). Null for old appointments and ones I'm not in. */
+  title: string | null;
   start: string;
   end: string;
   participants: { userId: string; role: Role }[];
@@ -34,16 +36,21 @@ export type PatientCode = { id: string; code: string; ownerUserId: string };
 export type CalendarSettings = {
   timeZone: string;
   locale: "he" | "en";
+  /** Language code for writing dates/times (e.g. "en-gb": day/month/year, 24-hour). */
+  formatLocale: string;
   weekStart: number;
   dayStart: string;
   dayEnd: string;
   gridMin: number;
-  defaultDurationMin: number;
+  /** Length of new free time / a new appointment made on the calendar. */
+  newItemDurationMin: number;
   minDurationMin: number;
   maxDurationMin: number;
-  dayViewBelowPx: number;
+  titleMaxLength: number;
+  nameCheckMinLetters: number;
   longPressMs: number;
   refreshSec: number;
+  rowMin: number;
   localDbName: string;
   backupFilePrefix: string;
 };

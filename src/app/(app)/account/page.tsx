@@ -7,12 +7,12 @@ export default async function AccountPage() {
     <div className="flex max-w-md flex-col gap-4">
       <h2 className="text-xl font-semibold">Account</h2>
       <p className="text-sm text-zinc-600 dark:text-zinc-400" dir="ltr">{user.email}</p>
-      <form action={signOut}>
+      <form suppressHydrationWarning action={signOut}>
         <button type="submit" className="w-full rounded-lg border border-zinc-300 px-4 py-2 dark:border-zinc-700">
           Log out
         </button>
       </form>
-      <form action={signOutEverywhere}>
+      <form suppressHydrationWarning action={signOutEverywhere}>
         <button type="submit" className="w-full rounded-lg border border-red-300 px-4 py-2 text-red-700 dark:border-red-800 dark:text-red-300">
           Log out on all devices
         </button>

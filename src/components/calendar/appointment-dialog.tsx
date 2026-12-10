@@ -1,13 +1,22 @@
 "use client";
-/** Details of one appointment: who, when, the patient (name only if it's mine, on this device); change time; cancel. */
+/**
+ * One appointment. Opens as a SUMMARY: the procedure, when, the patient, who's in it.
+ *  - The patient line shows the name (and phone) only to the patient's owner, from this device;
+ *    the partner sees the code.
+ *  - Only the owner (the main, whose patient it is) gets an "Edit" button: change the procedure,
+ *    the time and the patient's details (those stay on this device), or cancel the appointment.
+ *    The database enforces this too.
+ */
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
-import { appointmentLabel, myRole } from "@/lib/calendar/events";
+import { appointmentLabel } from "@/lib/calendar/events";
 import { formatRange, fromLocalParts, toLocalParts } from "@/lib/calendar/time";
+import { patientNameIn } from "@/lib/calendar/title";
 import type { Appointment, CalendarSettings, Person } from "@/lib/calendar/types";
-import { cancelAppointment, moveAppointment } from "@/server/calendar/actions";
+import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/calendar/actions";
+import { TitleField } from "./title-field";
 
 export function AppointmentDialog({
   settings,
@@ -27,30 +36,137 @@ export function AppointmentDialog({
   onDone: (message: string) => void;
 }) {
   const tz = settings.timeZone;
-  const role = myRole(a, me.id);
-  const { title } = appointmentLabel(a, me.id, local.names);
-  const isMine = a.ownerUserId === me.id;
+  const { title } = appointmentLabel(a, partner ? [me, partner] : [me]);
+  const isOwner = a.ownerUserId === me.id;
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
+  const [editing, setEditing] = useState(false);
 
+  const personName = (id: string) => (id === me.id ? `${me.name} (me)` : id === partner?.id ? partner.name : "—");
+  const ownerName = a.ownerUserId === partner?.id ? partner.name : "the main";
+
+  return (
+    <Dialog title={title} onClose={onClose}>
+      {editing ? (
+        <EditForm
+          settings={settings}
+          appointment={a}
+          local={local}
+          onBack={() => setEditing(false)}
+          onDone={onDone}
+        />
+      ) : (
+        <div className="flex flex-col gap-4 text-sm">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
+            <dt className="text-zinc-500 dark:text-zinc-400">When</dt>
+            <dd>{formatRange(a.start, a.end, tz, settings.formatLocale)}</dd>
+            {a.kind === "patient" && (
+              <>
+                <dt className="text-zinc-500 dark:text-zinc-400">Patient</dt>
+                <dd>
+                  {isOwner && saved?.name ? (
+                    saved.name
+                  ) : (
+                    <span className="font-mono" dir="ltr">{a.patientCode}</span>
+                  )}
+                </dd>
+              </>
+            )}
+            {isOwner && saved?.phone && (
+              <>
+                <dt className="text-zinc-500 dark:text-zinc-400">Phone</dt>
+                <dd>
+                  <a href={`tel:${saved.phone}`} className="text-blue-700 underline dark:text-blue-300" dir="ltr">
+                    {saved.phone}
+                  </a>
+                </dd>
+              </>
+            )}
+            {a.participants.map((p) => (
+              <div key={p.userId} className="contents">
+                <dt className="text-zinc-500 dark:text-zinc-400">{p.role === "main" ? "Main" : "Assistant"}</dt>
+                <dd>{personName(p.userId)}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {a.kind === "patient" && isOwner && !saved?.name && (
+            <p className="text-zinc-600 dark:text-zinc-400">No patient name on this device yet. Add it with Edit.</p>
+          )}
+          {!isOwner && (
+            <p className="text-zinc-600 dark:text-zinc-400">
+              The patient&apos;s details are on {ownerName}&apos;s phone. Only {ownerName} can change this appointment.
+            </p>
+          )}
+          {isOwner && (
+            <Button variant="primary" onClick={() => setEditing(true)}>Edit</Button>
+          )}
+        </div>
+      )}
+    </Dialog>
+  );
+}
+
+/** The owner's edit form: procedure, time, the patient's details (on this device), cancel. */
+function EditForm({
+  settings,
+  appointment: a,
+  local,
+  onBack,
+  onDone,
+}: {
+  settings: CalendarSettings;
+  appointment: Appointment;
+  local: LocalPatients;
+  onBack: () => void;
+  onDone: (message: string) => void;
+}) {
+  const tz = settings.timeZone;
+  const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const s = toLocalParts(a.start, tz);
-  const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(a.end, tz).time });
+  const startTimes = { date: s.date, from: s.time, to: toLocalParts(a.end, tz).time };
+  const [times, setTimes] = useState(startTimes);
+  const [newTitle, setNewTitle] = useState(a.title ?? "");
   const [name, setName] = useState(saved?.name ?? "");
   const [phone, setPhone] = useState(saved?.phone ?? "");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
-  const personName = (id: string) => (id === me.id ? `${me.name} (me)` : id === partner?.id ? partner.name : "—");
-
-  async function saveTime() {
+  /** Saves whatever changed: procedure and time on the server, the patient's details on this device. */
+  async function save() {
     const from = fromLocalParts(times.date, times.from, tz);
     const to = fromLocalParts(times.date, times.to, tz);
     if (!from || !to) return setError("Please check the date and times.");
+    const titleChanged = newTitle.trim() !== (a.title ?? "");
+    const timeChanged = JSON.stringify(times) !== JSON.stringify(startTimes);
+    const detailsChanged = name.trim() !== (saved?.name ?? "") || phone.trim() !== (saved?.phone ?? "");
+    if (titleChanged) {
+      if (!newTitle.trim()) return setError("Please write the procedure.");
+      if (patientNameIn(newTitle, [...local.names.values(), name], settings.nameCheckMinLetters)) {
+        return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
+      }
+    }
+    if (!titleChanged && !timeChanged && !detailsChanged) return onBack();
+
     setBusy(true);
-    const r = await moveAppointment(a.id, from, to);
+    setError(undefined);
+    const steps = [
+      titleChanged ? () => renameAppointment(a.id, newTitle.trim()) : null,
+      timeChanged ? () => moveAppointment(a.id, from, to) : null,
+    ];
+    for (const step of steps) {
+      if (!step) continue;
+      const r = await step();
+      if (!r.ok) {
+        setBusy(false);
+        return setError(r.error);
+      }
+    }
+    if (detailsChanged && a.patientId && a.patientCode) {
+      await local.save({ patientId: a.patientId, code: a.patientCode, name, phone });
+    }
     setBusy(false);
-    if (!r.ok) return setError(r.error);
-    onDone("Time changed.");
+    onDone("Changes saved.");
   }
 
   async function cancel() {
@@ -61,58 +177,33 @@ export function AppointmentDialog({
     onDone("Appointment cancelled.");
   }
 
-  async function saveDetails() {
-    if (!a.patientId || !a.patientCode) return;
-    await local.save({ patientId: a.patientId, code: a.patientCode, name, phone });
-    onDone("Saved on this device.");
-  }
-
   return (
-    <Dialog title={title} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
-        <div className="flex flex-col gap-1">
-          <p>{formatRange(a.start, a.end, tz, settings.locale)}</p>
-          {a.kind === "patient" && <p>Patient code: <span className="font-mono" dir="ltr">{a.patientCode}</span></p>}
-          {a.participants.map((p) => (
-            <p key={p.userId}>
-              {p.role === "main" ? "Main" : "Assistant"}: {personName(p.userId)}
-            </p>
-          ))}
+    <div className="flex flex-col gap-4 text-sm">
+      <TitleField value={newTitle} maxLength={settings.titleMaxLength} onChange={setNewTitle} />
+      <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={setTimes} />
+
+      {a.kind === "patient" && a.patientId && (
+        <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
+          <p>
+            Patient code: <span className="font-mono" dir="ltr">{a.patientCode}</span>
+          </p>
+          <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">Name and phone are saved only on this device. Never sent to the server.</p>
         </div>
+      )}
 
-        {a.kind === "patient" && isMine && a.patientId && (
-          <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
-            <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-            <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-            {saved?.phone && (
-              <a href={`tel:${saved.phone}`} className="text-blue-700 underline dark:text-blue-300" dir="ltr">
-                Call {saved.phone}
-              </a>
-            )}
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">Saved only on this device. Never sent to the server.</p>
-            <Button onClick={saveDetails}>Save on this device</Button>
-          </div>
-        )}
-        {a.kind === "patient" && !isMine && (
-          <p className="text-zinc-600 dark:text-zinc-400">The patient&apos;s name is on {partner?.name ?? "the owner"}&apos;s phone.</p>
-        )}
-
-        {role && (
-          <>
-            <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={setTimes} />
-            <FormError message={error} />
-            <Button variant="primary" disabled={busy} onClick={saveTime}>Save new time</Button>
-            {confirmCancel ? (
-              <div className="flex gap-2">
-                <Button variant="danger" className="flex-1" disabled={busy} onClick={cancel}>Yes, cancel it</Button>
-                <Button className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
-              </div>
-            ) : (
-              <Button variant="danger" onClick={() => setConfirmCancel(true)}>Cancel appointment</Button>
-            )}
-          </>
-        )}
-      </div>
-    </Dialog>
+      <FormError message={error} />
+      <Button variant="primary" disabled={busy} onClick={save}>Save changes</Button>
+      <Button disabled={busy} onClick={onBack}>Back</Button>
+      {confirmCancel ? (
+        <div className="flex gap-2">
+          <Button variant="danger" className="flex-1" disabled={busy} onClick={cancel}>Yes, cancel it</Button>
+          <Button className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
+        </div>
+      ) : (
+        <Button variant="danger" onClick={() => setConfirmCancel(true)}>Cancel appointment</Button>
+      )}
+    </div>
   );
 }

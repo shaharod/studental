@@ -24,10 +24,12 @@ Studental puts both in one place: a calendar the two partners share, which knows
 
 ### One shared calendar for the pair
 - Each student marks the times they are free. The calendar colors the time where only you are free, only your partner is free, and where **both** of you are free.
-- Book a patient appointment by tapping a free time, then drag to move it or stretch it to change its length.
+- Book a patient appointment by tapping a free time, then drag to move it or stretch it to change its length. New free time and appointments start at one hour, and the calendar opens in week view.
+- Every appointment is titled with its **procedure** (for example, "Root canal"), with suggestions from procedures you've used before. The app won't save a title that contains one of your patients' names.
 - The database itself refuses double-bookings and appointments outside a partner's free time, so mistakes can't slip through even if two phones act at once.
-- If you try to book when you're not free, the app offers to mark you free and book in one step. If your partner isn't free, it says so and lets you pick another time or book without them.
-- Each appointment shows the initials of the two students in it, main first. Changes made by your partner appear on your phone automatically.
+- If you tap a time you're not free but your partner is, you can **book with your partner**, which marks you free in the same step, or book a **private** appointment that only you see. If neither of you is free, you can still book a private one.
+- Tapping an appointment opens a summary: when, which patient, and who is main and who is assisting. **Only the student whose patient it is can edit, move or cancel it.** The database enforces this too.
+- Each appointment shows the procedure and the initials of the two students in it, main first. Changes made by your partner appear on your phone automatically.
 
 <!-- SCREENSHOT: week view with free time colors and appointments
 ![Week view](docs/screenshots/calendar-week.png)
@@ -36,7 +38,7 @@ Studental puts both in one place: a calendar the two partners share, which knows
 ### Patients stay private: names only on your phone
 - The server never receives a patient's name or phone number. It stores only a random **patient code** such as `P-7K2M`.
 - The name and phone are saved only on the phone of the student who owns the patient. That phone shows the name; your partner, and any other device, sees only the code.
-- Because the names live on the phone, a **Patients** page lets you save a backup file to a folder of your choice (Files, iCloud, Google Drive) and load it back.
+- The **Patients** page lists your patients (name, code, and a phone number you can tap to call), with search and editing. Because the names live on the phone, it also lets you save a backup file to a folder of your choice (Files, iCloud, Google Drive) and load it back. The backup is an **Excel file** anyone can open and read, but it is read-only: a changed file won't load.
 
 <!-- SCREENSHOT: the same appointment on my phone (name) and on my partner's phone (code)
 ![Names vs codes](docs/screenshots/names-vs-codes.png)
@@ -45,7 +47,8 @@ Studental puts both in one place: a calendar the two partners share, which knows
 ## Coming next
 
 - **Install as an app.** Add Studental to the home screen on iPhone or Android, where it opens full screen with its own icon. No app store needed.
-- **Online version** so both partners can use it anywhere, not only on home Wi-Fi.
+- **Online version** so both partners can use it anywhere, not only on home Wi-Fi, followed by testing with a first real user.
+- **A daily overview:** today's patients with their phone numbers, and today's schedule as a PDF.
 - **Partner invites** with a single-use code the owner approves, and a codes-only view on the computer.
 - **Booking links:** the student enters the patient's details on their own phone and sends a link; the patient only picks a time.
 - **Courses and requirements:** each student keeps their own courses and required treatments. After a visit, a "to log" list asks what was done, and a progress screen shows what's done, what's already booked, and what's still missing per course.
@@ -61,7 +64,7 @@ Studental is in active development and not yet used with real patients.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M1 | Login, free time, shared calendar with patient codes, names kept on the phone with backup, booking, drag and resize, install as an app, online version | In progress: calendar and on-phone patient list work; app install and online version are next |
+| M1 | Login, free time, shared calendar with patient codes, names kept on the phone with backup, booking, drag and resize, install as an app, online version | In progress: the calendar and the on-phone patient list are done and passed a phone test; app install and online version are next |
 | M2 | Partner invites, computer view (codes only), booking links | Planned |
 | M3 | Courses, requirements, logging visits, progress | Planned |
 | M4 | Month and year views, Hebrew | Planned |

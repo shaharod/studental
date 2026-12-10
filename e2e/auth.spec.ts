@@ -44,7 +44,7 @@ async function signUpWith2fa(page: Page, email: string) {
   const code = await freshCode(secret);
   await page.getByLabel("6-digit code").fill(code);
   await page.getByRole("button", { name: "Verify and finish" }).click();
-  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
   return { secret, lastCode: code };
 }
 
@@ -60,7 +60,7 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 
   // No 2FA pages while 2FA is off.
   await page.goto("/mfa/verify");
@@ -72,7 +72,7 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 });
 
 test("sign-up forces 2FA setup, then login requires the code", async ({ page }) => {
@@ -106,7 +106,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   // The right code gets in.
   await page.getByLabel("6-digit code").fill(await freshCode(secret, lastCode));
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 
   // Log out everywhere.
   await page.getByRole("link", { name: "Account" }).click();

@@ -4,12 +4,13 @@
  * kept on THIS device. Plus the backup file: save it somewhere safe, load it on a new phone.
  */
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/dialog";
-import { FormError } from "@/components/ui/form";
-import { backupFileName, makeBackup, parseBackup } from "@/lib/patients/backup";
+import { Button, Dialog } from "@/components/ui/dialog";
+import { Field, FormError } from "@/components/ui/form";
+import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
 import { useLocalPatients } from "./use-local-patients";
+import type { LocalPatient } from "@/lib/patients/backup";
 
 type Row = { patientId: string; code: string; onServer: boolean };
 
@@ -36,9 +37,11 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
   async function exportBackup() {
     setError(undefined);
     const now = new Date();
-    const text = JSON.stringify(makeBackup(userId, local.patients, now), null, 2);
-    const name = backupFileName(settings.backupFilePrefix, now);
-    const file = new File([text], name, { type: "application/json" });
+    // The sheet is locked with a random password that is never kept: nobody can unlock it.
+    const lock = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    const bytes = backupWorkbook(makeBackup(userId, local.patients, now), lock);
+    const name = backupFileName(settings.backupFilePrefix, now, settings.timeZone);
+    const file = new File([bytes as BlobPart], name, { type: XLSX_MIME });
     // Phones: the share sheet ("Save to Files"). Elsewhere (or over plain http): a download.
     if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
       try {
@@ -61,18 +64,31 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
   async function importBackup(file: File) {
     setError(undefined);
     setMessage(undefined);
-    const parsed = parseBackup(await file.text(), userId);
+    const parsed = parseBackupFile(new Uint8Array(await file.arrayBuffer()), userId);
     if (!parsed.ok) return setError(parsed.error);
     const { added, updated } = await local.importPatients(parsed.backup.patients);
     setMessage(`Backup loaded: ${added} added, ${updated} updated.`);
   }
 
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<Row | null>(null);
+  const q = query.trim().toLocaleLowerCase();
+  const shown = q
+    ? rows.filter((r) => {
+        const p = local.byId.get(r.patientId);
+        return [r.code, p?.name ?? "", p?.phone ?? ""].some((v) => v.toLocaleLowerCase().includes(q));
+      })
+    : rows;
+
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">My patients</h2>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-xl font-semibold">My patients</h2>
+          {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
+        </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Names and phones are stored only on this device. Your partner and other devices see only the code.
+          Names and phones stay only on this device. Your partner sees only the code.
         </p>
         {local.unavailable && (
           <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
@@ -82,28 +98,43 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         ) : rows.length === 0 ? (
           <p className="text-sm">No patients yet. Book a patient on the calendar to get a code.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
-            {rows.map((r) => (
-              // The key changes when the saved copy changes, so the fields refill (e.g. after loading a backup).
-              <PatientRow key={`${r.patientId}-${local.byId.get(r.patientId)?.updatedAt ?? 0}`} row={r} local={local} onSaved={() => setMessage(`${r.code} saved on this device.`)} />
-            ))}
-          </ul>
+          <>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name, phone or code"
+              aria-label="Search patients"
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
+            />
+            {shown.length === 0 ? (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">No patient matches.</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+                {shown.map((r) => (
+                  <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} onEdit={() => setEditing(r)} />
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Backup</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          If this phone is lost or its browser data is cleared, the names are gone unless you have a backup file.
-          Save one regularly, to a place only you can open (Files, iCloud Drive, Google Drive).
+          The names exist only on this phone. Save a backup file regularly (Files, iCloud Drive, Google Drive),
+          and load it on a new phone. It&apos;s an Excel file you can open and read, but not change: a changed
+          file can&apos;t be loaded. To work with the list, copy it into a new file.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button variant="primary" onClick={exportBackup} disabled={!local.ready}>Save backup file</Button>
           <Button onClick={() => fileInput.current?.click()} disabled={!local.ready}>Load backup file</Button>
           <input
+            suppressHydrationWarning // Chrome on iPhone adds its own attribute here (see ui/form.tsx)
             ref={fileInput}
             type="file"
-            accept="application/json,.json"
+            accept={`.xlsx,${XLSX_MIME},.json,application/json`}
             className="hidden"
             aria-label="Backup file"
             onChange={(e) => {
@@ -116,43 +147,92 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
         <FormError message={error} />
       </section>
+
+      {editing && (
+        <EditPatientDialog
+          // The key changes when the saved copy changes, so the fields refill (e.g. after loading a backup).
+          key={`${editing.patientId}-${local.byId.get(editing.patientId)?.updatedAt ?? 0}`}
+          row={editing}
+          local={local}
+          onClose={() => setEditing(null)}
+          onSaved={(text) => {
+            setEditing(null);
+            setMessage(text);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function PatientRow({
+/** One patient: the name (or "No name yet"), the code, and the phone (tap to call). */
+function PatientRow({ row, saved, onEdit }: { row: Row; saved?: LocalPatient; onEdit: () => void }) {
+  return (
+    <li className="flex items-center gap-3 py-3 text-sm" aria-label={`Patient ${row.code}`}>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        {saved?.name ? (
+          <span className="truncate text-base font-medium">{saved.name}</span>
+        ) : (
+          <span className="text-base text-zinc-400 italic dark:text-zinc-500">No name yet</span>
+        )}
+        <span className="flex flex-wrap gap-x-3 text-zinc-600 dark:text-zinc-400">
+          <span className="font-mono" dir="ltr">{row.code}</span>
+          {saved?.phone && (
+            <a href={`tel:${saved.phone}`} className="text-blue-700 underline dark:text-blue-300" dir="ltr">
+              {saved.phone}
+            </a>
+          )}
+          {!row.onServer && <span>(no appointments left)</span>}
+        </span>
+      </div>
+      <Button className="py-1.5" onClick={onEdit} aria-label={`Edit ${row.code}`}>Edit</Button>
+    </li>
+  );
+}
+
+/** Change a patient's name and phone (on this device only), or delete one the server no longer has. */
+function EditPatientDialog({
   row,
   local,
+  onClose,
   onSaved,
 }: {
   row: Row;
   local: ReturnType<typeof useLocalPatients>;
-  onSaved: () => void;
+  onClose: () => void;
+  onSaved: (message: string) => void;
 }) {
   const saved = local.byId.get(row.patientId);
   const [name, setName] = useState(saved?.name ?? "");
   const [phone, setPhone] = useState(saved?.phone ?? "");
 
-  const input = "min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-900";
   return (
-    <li className="flex flex-wrap items-center gap-2 py-3 text-sm">
-      <span className="w-20 font-mono" dir="ltr">{row.code}</span>
-      <input className={input} aria-label={`Name for ${row.code}`} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-      <input className={input} aria-label={`Phone for ${row.code}`} placeholder="Phone" type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      <Button
-        className="py-1.5"
-        onClick={async () => {
-          await local.save({ patientId: row.patientId, code: row.code, name, phone });
-          onSaved();
-        }}
-      >
-        Save
-      </Button>
-      {!row.onServer && (
-        <Button variant="danger" className="py-1.5" onClick={() => local.remove(row.patientId)}>
-          Delete
+    <Dialog title={`Patient ${row.code}`} onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+        <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">Saved only on this device. Never sent to the server.</p>
+        <Button
+          variant="primary"
+          onClick={async () => {
+            await local.save({ patientId: row.patientId, code: row.code, name, phone });
+            onSaved(`${row.code} saved on this device.`);
+          }}
+        >
+          Save
         </Button>
-      )}
-    </li>
+        {!row.onServer && (
+          <Button
+            variant="danger"
+            onClick={async () => {
+              await local.remove(row.patientId);
+              onSaved(`${row.code} deleted from this device.`);
+            }}
+          >
+            Delete from this device
+          </Button>
+        )}
+      </div>
+    </Dialog>
   );
 }

@@ -5,7 +5,7 @@
  */
 
 export type DbError = { code?: string; message?: string };
-export type ErrorLimits = { gridMin: number; minDurationMin: number; maxDurationMin: number };
+export type ErrorLimits = { gridMin: number; minDurationMin: number; maxDurationMin: number; titleMaxLength: number };
 
 /** `myName`: my display name, so a message about me says "You" instead of my own name. */
 export function friendlyError(error: DbError, limits: ErrorLimits, myName?: string): string {
@@ -45,10 +45,14 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
     if (msg.includes("partner to be the assistant")) return "You need a partner in your workspace to book yourself as the assistant.";
     if (msg.includes("does not belong")) return "That patient belongs to someone else. Pick another patient or a new one.";
     if (msg.includes("only scheduled")) return "This appointment was cancelled, so it can't be moved.";
+    if (msg.includes("title is too long")) return `The procedure can be at most ${limits.titleMaxLength} characters.`;
+    if (msg.includes("title")) return "Please write the procedure.";
+    if (msg.includes("private booking")) return "A private booking is only you, as main.";
   }
 
   // 42501: not allowed.
   if (code === "42501") {
+    if (msg.includes("only the owner")) return "Only the main (whose patient it is) can change this appointment.";
     if (msg.includes("not your appointment")) return "Only the people in this appointment can change it.";
     return "Your login has expired. Please log in again.";
   }

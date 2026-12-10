@@ -24,7 +24,12 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       >
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full px-2 text-2xl leading-none text-zinc-500">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="-me-2 flex h-10 w-10 items-center justify-center rounded-full text-2xl leading-none text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+          >
             ×
           </button>
         </div>

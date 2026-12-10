@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeSegments, overlapsAny, pickFreeBlock, subtractBusy } from "./free-time";
+import { freeSegments, outside, overlapsAny, pickFreeBlock, subtractBusy, freeTimeChange } from "./free-time";
 
 // Plain numbers stand for times; only their order matters here.
 describe("subtractBusy", () => {
@@ -64,5 +64,39 @@ describe("pickFreeBlock", () => {
   });
   it("is null with no free time", () => {
     expect(pickFreeBlock([], 0)).toBeNull();
+  });
+});
+
+describe("outside (what to remove when a free block is changed)", () => {
+  const at = (h: number) => new Date(Date.UTC(2026, 0, 1, h)).toISOString();
+  const old = { start: at(9), end: at(12) };
+  it("shrinking keeps the middle: removes both ends", () => {
+    expect(outside(old, { start: at(10), end: at(11) })).toEqual([
+      { start: at(9), end: at(10) },
+      { start: at(11), end: at(12) },
+    ]);
+  });
+  it("growing removes nothing", () => {
+    expect(outside(old, { start: at(8), end: at(13) })).toEqual([]);
+  });
+  it("moving away removes all of the old block", () => {
+    expect(outside(old, { start: at(14), end: at(15) })).toEqual([old]);
+  });
+});
+
+describe("freeTimeChange", () => {
+  const blocks = [{ start: 10, end: 20 }, { start: 20, end: 30 }, { start: 50, end: 60 }];
+  it("says when the time is already free (even across touching blocks)", () => {
+    expect(freeTimeChange(blocks, { start: 12, end: 18 })).toBe("inside");
+    expect(freeTimeChange(blocks, { start: 15, end: 25 })).toBe("inside");
+    expect(freeTimeChange(blocks, { start: 50, end: 60 })).toBe("inside");
+  });
+  it("says when it extends a block (overlapping or touching)", () => {
+    expect(freeTimeChange(blocks, { start: 25, end: 40 })).toBe("extends");
+    expect(freeTimeChange(blocks, { start: 40, end: 50 })).toBe("extends");
+  });
+  it("says when it's separate", () => {
+    expect(freeTimeChange(blocks, { start: 35, end: 45 })).toBe("new");
+    expect(freeTimeChange([], { start: 35, end: 45 })).toBe("new");
   });
 });
