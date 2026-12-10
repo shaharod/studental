@@ -108,6 +108,9 @@ npm run db:reset              # sync config to the DB and apply migrations
 npm run dev                   # http://localhost:3000
 ```
 
+On a phone on the same Wi-Fi: `npm run dev:lan` prints the address to open. Until partner invites exist,
+`npm run dev:pair -- a@example.com b@example.com` links two local accounts as partners (local database only).
+
 Tests:
 
 ```bash

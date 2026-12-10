@@ -1,0 +1,126 @@
+"use client";
+/**
+ * A simple pop-up window (a "dialog"), sliding up from the bottom on phones.
+ * Tapping the dark background or pressing Escape closes it.
+ */
+import { useEffect, useId, type ReactNode } from "react";
+
+export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const titleId = useId();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl dark:bg-zinc-900"
+      >
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full px-2 text-2xl leading-none text-zinc-500">
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" };
+
+export function Button({ variant = "secondary", className = "", ...props }: ButtonProps) {
+  const styles = {
+    primary: "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900",
+    secondary: "border border-zinc-300 dark:border-zinc-700",
+    danger: "border border-red-300 text-red-700 dark:border-red-800 dark:text-red-300",
+  }[variant];
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`rounded-lg px-4 py-2 font-medium disabled:opacity-50 ${styles} ${className}`}
+    />
+  );
+}
+
+/** A group of radio buttons shown as a segmented switch. */
+export function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; disabled?: boolean }[];
+  onChange: (v: T) => void;
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1 text-sm">
+      <legend className="mb-1 font-medium">{label}</legend>
+      <div className="flex gap-2">
+        {options.map((o) => (
+          <label
+            key={o.value}
+            className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center ${
+              value === o.value
+                ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+                : "border-zinc-300 dark:border-zinc-700"
+            } ${o.disabled ? "opacity-40" : ""}`}
+          >
+            <input
+              type="radio"
+              className="sr-only"
+              checked={value === o.value}
+              disabled={o.disabled}
+              onChange={() => onChange(o.value)}
+            />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Date + from + to fields, in the calendar's time zone. */
+export function TimeFields({
+  date,
+  from,
+  to,
+  stepMin,
+  onChange,
+}: {
+  date: string;
+  from: string;
+  to: string;
+  stepMin: number;
+  onChange: (v: { date: string; from: string; to: string }) => void;
+}) {
+  const input =
+    "rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900";
+  return (
+    <div className="grid grid-cols-[2fr_1fr_1fr] gap-2 text-sm" dir="ltr">
+      <label className="flex flex-col gap-1">
+        <span className="font-medium">Date</span>
+        <input type="date" className={input} value={date} onChange={(e) => onChange({ date: e.target.value, from, to })} required />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-medium">From</span>
+        <input type="time" step={stepMin * 60} className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-medium">To</span>
+        <input type="time" step={stepMin * 60} className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
+      </label>
+    </div>
+  );
+}

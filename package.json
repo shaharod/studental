@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:lan": "node scripts/lan-address.ts && next dev -H 0.0.0.0",
+    "dev:pair": "node --env-file=.env.local scripts/dev-pair.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",

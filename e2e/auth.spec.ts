@@ -66,6 +66,7 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.goto("/mfa/verify");
   await expect(page).toHaveURL(/\/$/);
 
+  await page.getByRole("link", { name: "Account" }).click();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email").fill(email);
@@ -85,6 +86,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   const { secret, lastCode } = await signUpWith2fa(page, email);
 
   // Log out, then log in again: password alone is not enough.
+  await page.getByRole("link", { name: "Account" }).click();
   await page.getByRole("button", { name: "Log out", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email").fill(email);
@@ -107,6 +109,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
 
   // Log out everywhere.
+  await page.getByRole("link", { name: "Account" }).click();
   await page.getByRole("button", { name: "Log out on all devices" }).click();
   await expect(page).toHaveURL(/\/login\?reason=everywhere$/);
   await page.goto("/");
@@ -117,13 +120,17 @@ test("account locks after too many wrong passwords", async ({ page }) => {
   const email = uniqueEmail("bob");
   await page.goto("/login");
   /** Submit the form and wait for the server's answer before continuing. */
+  // Retried if the dev server reloads the page mid-way (it does while compiling other pages
+  // for other tests in parallel), which empties the form so nothing gets submitted.
   const tryWrongPassword = async () => {
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill("WrongPassword1");
-    await Promise.all([
-      page.waitForResponse((r) => r.request().method() === "POST"),
-      page.getByRole("button", { name: "Log in" }).click(),
-    ]);
+    await expect(async () => {
+      await page.getByLabel("Email").fill(email);
+      await page.getByLabel("Password").fill("WrongPassword1");
+      await Promise.all([
+        page.waitForResponse((r) => r.request().method() === "POST", { timeout: 10_000 }),
+        page.getByRole("button", { name: "Log in" }).click(),
+      ]);
+    }).toPass();
   };
   for (let i = 0; i < appConfig.auth.lockout.maxAttempts; i++) {
     await tryWrongPassword();

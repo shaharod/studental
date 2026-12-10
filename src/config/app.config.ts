@@ -36,6 +36,10 @@ export const defaults = {
     codeLength: 4,
     /** No look-alike characters (0/O, 1/I/L) so codes are easy to read aloud. */
     codeAlphabet: "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+    /** Name of the on-device database (IndexedDB) that keeps names/phones. The user id is appended. */
+    localDbName: "studental-patients",
+    /** Start of the backup file name; the date is appended. */
+    backupFilePrefix: "studental-patients-backup",
   },
   invite: {
     expiryHours: 48,
@@ -82,6 +86,12 @@ export const defaults = {
     /** Visible hours in day/week views, "HH:MM". */
     dayStart: "07:00",
     dayEnd: "20:00",
+    /** Screens narrower than this open in day view; wider ones in week view. */
+    dayViewBelowPx: 768,
+    /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
+    longPressMs: 350,
+    /** Reload the calendar this often (seconds) to pick up the partner's changes. */
+    refreshSec: 60,
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
@@ -133,6 +143,8 @@ export const configSchema = z
       codePrefix: z.string().max(5),
       codeLength: positiveInt,
       codeAlphabet: z.string().min(10),
+      localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
     }),
     invite: z.object({ expiryHours: positiveInt }),
     retention: z.object({
@@ -160,6 +172,9 @@ export const configSchema = z
       workingDays: z.array(weekday).min(1),
       dayStart: clockTime,
       dayEnd: clockTime,
+      dayViewBelowPx: positiveInt,
+      longPressMs: z.coerce.number().int().min(0),
+      refreshSec: positiveInt,
     }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
