@@ -48,7 +48,34 @@ async function signUpWith2fa(page: Page, email: string) {
   return { secret, lastCode: code };
 }
 
+test("sign-up and login with email and password (2FA off)", async ({ page }) => {
+  test.skip(appConfig.auth.requireMfa, "2FA is switched on in the config");
+  const email = uniqueEmail("carol");
+
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Test Student");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+
+  // No 2FA pages while 2FA is off.
+  await page.goto("/mfa/verify");
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { name: /Hello, Test Student/ })).toBeVisible();
+});
+
 test("sign-up forces 2FA setup, then login requires the code", async ({ page }) => {
+  test.skip(!appConfig.auth.requireMfa, "2FA is switched off in the config");
   const email = uniqueEmail("alice");
 
   // Before logging in, the app is unreachable.

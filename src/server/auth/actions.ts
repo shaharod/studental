@@ -41,7 +41,8 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   });
   if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
 
-  redirect(ROUTES.mfaEnroll);
+  // The proxy sends the user to 2FA setup if 2FA is required, otherwise to the app.
+  redirect(ROUTES.home);
 }
 
 // ---------------------------------------------------------------------------
@@ -60,8 +61,8 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   await recordAttempt(email, ip, "password", !error);
   if (error) return { error: "Wrong email or password." };
 
-  // The proxy sends the user on to 2FA setup or the 2FA code page.
-  redirect(ROUTES.mfaVerify);
+  // The proxy sends the user on to 2FA (if required) or into the app.
+  redirect(ROUTES.home);
 }
 
 // ---------------------------------------------------------------------------

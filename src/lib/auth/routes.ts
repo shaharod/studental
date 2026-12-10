@@ -41,15 +41,17 @@ export function sessionStateFrom(
   loggedIn: boolean,
   currentLevel: string | null,
   nextLevel: string | null,
+  requireMfa: boolean,
 ): SessionState {
   if (!loggedIn) return "anonymous";
-  if (currentLevel === "aal2") return "complete";
+  if (!requireMfa || currentLevel === "aal2") return "complete";
   // nextLevel is aal2 only when the user has a verified authenticator.
   return nextLevel === "aal2" ? "needs_verify" : "needs_enroll";
 }
 
 /** True when the user has been inactive for longer than the timeout. */
 export function isIdleExpired(lastActivityMs: number | null, nowMs: number, timeoutMin: number): boolean {
+  if (timeoutMin <= 0) return false; // 0 = idle logout switched off
   if (lastActivityMs === null || Number.isNaN(lastActivityMs)) return false;
   return nowMs - lastActivityMs > timeoutMin * 60_000;
 }

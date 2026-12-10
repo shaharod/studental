@@ -64,11 +64,20 @@ end $$;
 -- Auth helpers used by every RLS policy.
 -- -----------------------------------------------------------------------------
 
--- True only when the session finished 2FA (authenticator code), "aal2".
--- A password-only session ("aal1") is treated like a stranger.
-create function private.is_aal2() returns boolean
-language sql stable set search_path = ''
-as $$ select coalesce(auth.jwt() ->> 'aal', '') = 'aal2' $$;
+create function private.setting_bool(p_key text) returns boolean
+language sql stable security definer set search_path = ''
+as $$ select private.setting_text(p_key)::boolean $$;
+
+-- True when the current session is good enough to see workspace data:
+--   * the user is logged in, and
+--   * if 2FA is required (setting auth.requireMfa), they also finished 2FA ("aal2").
+create function private.session_ok() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null
+     and (not private.setting_bool('auth.requireMfa')
+          or coalesce(auth.jwt() ->> 'aal', '') = 'aal2')
+$$;
 
 -- -----------------------------------------------------------------------------
 -- Profiles: one per user.
@@ -106,12 +115,12 @@ create unique index workspace_members_one_workspace_per_user
   on public.workspace_members (user_id)
   where status in ('pending', 'active');
 
--- True if the current user is an ACTIVE member of the workspace and passed 2FA.
+-- True if the current user is an ACTIVE member of the workspace (and the session is ok).
 -- security definer: reads workspace_members without triggering its own RLS (avoids recursion).
 create function private.is_active_member(p_workspace_id uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select private.is_aal2() and exists (
+  select private.session_ok() and exists (
     select 1 from public.workspace_members m
     where m.workspace_id = p_workspace_id
       and m.user_id = auth.uid()
@@ -123,7 +132,7 @@ $$;
 create function private.shares_workspace_with(p_user_id uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$
-  select private.is_aal2() and (
+  select private.session_ok() and (
     p_user_id = auth.uid() or exists (
       select 1
       from public.workspace_members mine
@@ -279,7 +288,7 @@ create trigger on_auth_user_created
   for each row execute function private.handle_new_user();
 
 -- -----------------------------------------------------------------------------
--- Row-level security. Every policy requires a 2FA-completed session.
+-- Row-level security. Every policy requires private.session_ok().
 -- Writes to workspaces/members/roles go through server functions (Milestone 2),
 -- so clients get read access only.
 -- -----------------------------------------------------------------------------
@@ -299,7 +308,7 @@ grant select on public.workspaces, public.workspace_members, public.workspace_ro
 create policy profiles_select on public.profiles for select to authenticated
   using (private.shares_workspace_with(user_id));
 create policy profiles_update_own on public.profiles for update to authenticated
-  using (private.is_aal2() and user_id = auth.uid())
+  using (private.session_ok() and user_id = auth.uid())
   with check (user_id = auth.uid());
 
 create policy workspaces_select on public.workspaces for select to authenticated
@@ -313,5 +322,5 @@ create policy workspace_roles_select on public.workspace_roles for select to aut
 
 -- Helper functions: callable by logged-in users (needed inside RLS), never by anon.
 revoke execute on all functions in schema private from public, anon;
-grant execute on function private.is_aal2(), private.is_active_member(uuid),
+grant execute on function private.session_ok(), private.is_active_member(uuid),
   private.shares_workspace_with(uuid) to authenticated;

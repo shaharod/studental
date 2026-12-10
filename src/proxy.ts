@@ -54,8 +54,9 @@ export async function proxy(request: NextRequest) {
 
   let state: SessionState = "anonymous";
   if (loggedIn) {
-    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    state = sessionStateFrom(true, aal?.currentLevel ?? null, aal?.nextLevel ?? null);
+    const { requireMfa } = appConfig.auth;
+    const { data: aal } = requireMfa ? await supabase.auth.mfa.getAuthenticatorAssuranceLevel() : { data: null };
+    state = sessionStateFrom(true, aal?.currentLevel ?? null, aal?.nextLevel ?? null, requireMfa);
   }
 
   const target = redirectFor(path, state);

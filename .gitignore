@@ -26,3 +26,6 @@ AGENTS.md
 # Playwright output
 /test-results/
 /playwright-report/
+
+# Private decision log (kept local only)
+DECISIONS.md

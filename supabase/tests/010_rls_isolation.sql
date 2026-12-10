@@ -1,7 +1,7 @@
 -- Security: who can read what.
 -- Runs in a transaction that is rolled back, so test data never persists.
 begin;
-select plan(9);
+select plan(10);
 
 -- Two separate students, each with their own solo workspace.
 select tests.create_user('alice@test.local') as alice \gset
@@ -31,13 +31,21 @@ select is(
 );
 select tests.reset_role();
 
--- 4. Password-only session (no 2FA yet): sees nothing.
+-- 4. When 2FA is REQUIRED, a password-only session (aal1) sees nothing.
+update private.app_settings set value = 'true' where key = 'auth.requireMfa';
 select tests.act_as(:'alice', 'aal1');
 select is(
   (select count(*) from tests.public_tables() t where tests.visible_rows(t) > 0),
   0::bigint,
-  'session without 2FA reads nothing from any table'
+  'with 2FA required, a session without 2FA reads nothing'
 );
+select tests.reset_role();
+
+-- 4b. When 2FA is NOT required, a password session sees its own workspace.
+update private.app_settings set value = 'false' where key = 'auth.requireMfa';
+select tests.act_as(:'alice', 'aal1');
+select is((select count(*) from public.workspaces), 1::bigint,
+          'with 2FA off, a password session sees its own workspace');
 select tests.reset_role();
 
 -- 5-7. Alice with 2FA: sees her own workspace and nothing of Bob's.

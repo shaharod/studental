@@ -5,8 +5,9 @@
 import type { AppConfig } from "./app.config";
 
 /** The settings the database reads, as "dotted.key" -> value. */
-export function dbSettings(c: AppConfig): Record<string, number | string> {
+export function dbSettings(c: AppConfig): Record<string, number | string | boolean> {
   return {
+    "auth.requireMfa": c.auth.requireMfa,
     "members.min": c.members.min,
     "members.max": c.members.max,
     "appointment.gridMin": c.appointment.gridMin,
@@ -21,7 +22,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string> {
 }
 
 /** Idempotent SQL (safe to run many times) that upserts the settings. */
-export function renderSql(settings: Record<string, number | string>): string {
+export function renderSql(settings: Record<string, number | string | boolean>): string {
   const quote = (s: string) => `'${s.replaceAll("'", "''")}'`;
   const rows = Object.entries(settings)
     .map(([k, v]) => `  (${quote(k)}, ${quote(JSON.stringify(v))}::jsonb)`)

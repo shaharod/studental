@@ -45,6 +45,12 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ STUDENTAL_TIME_ZONE: "Not/AZone" })).toThrow(/time zone/);
   });
 
+  it("reads true/false from environment variables", () => {
+    expect(loadConfig({ STUDENTAL_REQUIRE_MFA: "true" }).auth.requireMfa).toBe(true);
+    expect(loadConfig({ STUDENTAL_REQUIRE_MFA: "false" }).auth.requireMfa).toBe(false);
+    expect(() => loadConfig({ STUDENTAL_REQUIRE_MFA: "yes" })).toThrow();
+  });
+
   it("rejects non-numeric values", () => {
     expect(() => loadConfig({ STUDENTAL_INVITE_EXPIRY_HOURS: "soon" })).toThrow();
   });

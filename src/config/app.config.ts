@@ -44,8 +44,11 @@ export const defaults = {
     /** Minimum password length. Must equal minimum_password_length in supabase/config.jsonc
      *  (and in the hosted Supabase dashboard); a test checks the local file. */
     passwordMinLength: 10,
-    /** Log out after this many minutes without activity. */
-    idleTimeoutMin: 30,
+    /** Require a second login step (authenticator code). Off for now: the server holds
+     *  no patient names or phones (see docs/PLAN.md, Revision 2). Also enforced by the database. */
+    requireMfa: false,
+    /** Log out after this many minutes without activity. 0 = never (stay logged in). */
+    idleTimeoutMin: 0,
     lockout: {
       /** Failed attempts (password or 2FA code) per account within windowMin before locking. */
       maxAttempts: 5,
@@ -95,6 +98,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_RETENTION_UNLOGGED_DAYS: ["retention", "unloggedDays"],
   STUDENTAL_RETENTION_CANCELLED_DAYS: ["retention", "cancelledDays"],
   STUDENTAL_IDLE_TIMEOUT_MIN: ["auth", "idleTimeoutMin"],
+  STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
 };
 
@@ -102,6 +106,8 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
 // 3. Validation rules: the app refuses to start with an invalid config.
 // ---------------------------------------------------------------------------
 const positiveInt = z.coerce.number().int().positive();
+/** true/false, also accepting the strings "true"/"false" from environment variables. */
+const booleanFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]);
 const weekday = z.coerce.number().int().min(0).max(6);
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM");
 
@@ -123,7 +129,8 @@ export const configSchema = z
     }),
     auth: z.object({
       passwordMinLength: positiveInt,
-      idleTimeoutMin: positiveInt,
+      requireMfa: booleanFlag,
+      idleTimeoutMin: z.coerce.number().int().min(0),
       lockout: z.object({
         maxAttempts: positiveInt,
         maxAttemptsPerIp: positiveInt,
