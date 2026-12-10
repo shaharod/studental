@@ -4,7 +4,8 @@
  *
  *  - Background stripes: my free time, my partner's free time, and both free.
  *  - Blocks on top: appointments (the patient's name if it's on this device, otherwise the code).
- *  - Two modes: "Book" (tap/drag an empty time to book) and "Free time" (tap/drag to add/remove free time).
+ *  - No modes: "+ Appointment" and "+ Free time" buttons, and tapping an empty time books.
+ *    Booking needs my free time; without it a message offers to set free time instead.
  *  - Drag an appointment to move it; drag its bottom edge to resize. On a phone: hold, then drag.
  * The data is reloaded every few seconds-to-minutes (config) to show the partner's changes.
  */
@@ -18,24 +19,25 @@ import type { DateSelectArg, DatesSetArg, EventClickArg, EventContentArg, EventD
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button } from "@/components/ui/dialog";
 import { buildEvents } from "@/lib/calendar/events";
-import { addMinutes, nextGridTime } from "@/lib/calendar/time";
+import { overlapsAny, pickFreeBlock, type Span } from "@/lib/calendar/free-time";
+import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings } from "@/lib/calendar/types";
 import { fetchCalendar, moveAppointment } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { FreeTimeDialog } from "./free-time-dialog";
+import { NeedFreeTimeDialog } from "./need-free-time-dialog";
 
-type Mode = "book" | "free";
 type Open =
   | { type: "book"; start: string; end: string }
   | { type: "free"; start: string; end: string }
+  | { type: "needFree"; message: string; start: string; end: string }
   | { type: "appointment"; id: string }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
 
 export function CalendarView({ settings, userId }: { settings: CalendarSettings; userId: string }) {
   const local = useLocalPatients(settings.localDbName, userId);
-  const [mode, setMode] = useState<Mode>("book");
   const [data, setData] = useState<CalendarData | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<Toast>(null);
@@ -76,8 +78,49 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     reload();
   };
 
-  function openRange(start: string, end: string) {
-    setOpen({ type: mode, start, end });
+  /** My own free-time blocks in the loaded dates, as numbers (ms). */
+  const myFree: Span[] = useMemo(
+    () =>
+      (data?.availability ?? [])
+        .filter((b) => b.userId === data?.me.id)
+        .map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
+    [data],
+  );
+
+  /** A sensible start for a new item: now (on the grid) if it's in view, else the first shown day. */
+  function defaultStart(): string {
+    const now = nextGridTime(new Date(), settings.timeZone, settings.gridMin);
+    const r = range.current;
+    if (!r || (Date.parse(now) >= Date.parse(r.start) && Date.parse(now) < Date.parse(r.end))) return now;
+    return fromLocalParts(toLocalParts(r.start, settings.timeZone).date, settings.dayStart, settings.timeZone) ?? now;
+  }
+
+  /** "+ Appointment": possible only if I have some free time in the dates shown. */
+  function addAppointment() {
+    const block = pickFreeBlock(myFree, Date.now());
+    if (!block) {
+      const start = defaultStart();
+      const end = addMinutes(start, settings.defaultDurationMin);
+      return setOpen({ type: "needFree", message: "Make free time in order to schedule an appointment.", start, end });
+    }
+    const start =
+      block.start >= Date.now()
+        ? new Date(block.start).toISOString()
+        : nextGridTime(new Date(), settings.timeZone, settings.gridMin);
+    setOpen({ type: "book", start, end: addMinutes(start, settings.defaultDurationMin) });
+  }
+
+  /** Tapping (or dragging over) an empty time: book there if I'm free, else explain. */
+  function tapRange(start: string, end: string) {
+    if (overlapsAny(myFree, { start: Date.parse(start), end: Date.parse(end) })) {
+      return setOpen({ type: "book", start, end });
+    }
+    setOpen({
+      type: "needFree",
+      message: "You're not free at this time. Make free time in order to schedule an appointment.",
+      start,
+      end,
+    });
   }
 
   async function onMoved(info: EventDropArg | EventResizeDoneArg) {
@@ -97,36 +140,22 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Mode" className="flex overflow-hidden rounded-lg border border-zinc-300 dark:border-zinc-700">
-          {(["book", "free"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={`px-3 py-1.5 text-sm ${mode === m ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : ""}`}
-            >
-              {m === "book" ? "Book" : "Free time"}
-            </button>
-          ))}
+        <Legend hasPartner={Boolean(data?.partner)} partnerName={data?.partner?.name} />
+        <div className="ms-auto flex gap-2">
+          <Button
+            className="py-1.5 text-sm"
+            onClick={() => {
+              const start = defaultStart();
+              setOpen({ type: "free", start, end: addMinutes(start, settings.defaultDurationMin) });
+            }}
+          >
+            + Free time
+          </Button>
+          <Button variant="primary" className="py-1.5 text-sm" disabled={!data} onClick={addAppointment}>
+            + Appointment
+          </Button>
         </div>
-        <Button
-          variant="primary"
-          className="ms-auto py-1.5 text-sm"
-          onClick={() => {
-            const start = nextGridTime(new Date(), settings.timeZone, settings.gridMin);
-            openRange(start, addMinutes(start, settings.defaultDurationMin));
-          }}
-        >
-          {mode === "book" ? "+ Appointment" : "+ Free time"}
-        </Button>
       </div>
-
-      <Legend hasPartner={Boolean(data?.partner)} partnerName={data?.partner?.name} />
-      <p className="text-xs text-zinc-600 dark:text-zinc-400">
-        {mode === "book" ? "Tap a time to book." : "Tap a time to add or remove your free time."} On a phone, hold an
-        appointment to drag it.
-      </p>
 
       {mounted && (
         <div className="sd-calendar">
@@ -159,11 +188,11 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               reload();
             }}
             dateClick={(info: DateClickArg) =>
-              openRange(info.dateStr, addMinutes(info.dateStr, settings.defaultDurationMin))
+              data && tapRange(info.dateStr, addMinutes(info.dateStr, settings.defaultDurationMin))
             }
             select={(info: DateSelectArg) => {
               info.view.calendar.unselect();
-              openRange(info.startStr, info.endStr);
+              if (data) tapRange(info.startStr, info.endStr);
             }}
             eventClick={(info: EventClickArg) => {
               const id = info.event.extendedProps.appointmentId as string | undefined;
@@ -204,6 +233,13 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           local={local}
           onClose={() => setOpen(null)}
           onDone={done}
+        />
+      )}
+      {open?.type === "needFree" && (
+        <NeedFreeTimeDialog
+          message={open.message}
+          onClose={() => setOpen(null)}
+          onSetFreeTime={() => setOpen({ type: "free", start: open.start, end: open.end })}
         />
       )}
       {open?.type === "free" && (

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false, email: false, address: false, date: false },
 };
 
-// Temporary: the language/direction toggle (Hebrew RTL / English) comes in a later M1 step.
+// English (LTR) for now; a language toggle (Hebrew RTL / English) comes later.
 const locale = appConfig.i18n.defaultLocale;
 const dir = locale === "he" ? "rtl" : "ltr";
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { freeSegments, subtractBusy } from "./free-time";
+import { freeSegments, overlapsAny, pickFreeBlock, subtractBusy } from "./free-time";
 
 // Plain numbers stand for times; only their order matters here.
 describe("subtractBusy", () => {
@@ -41,5 +41,28 @@ describe("freeSegments", () => {
       { start: 4, end: 6, kind: "mine" },
       { start: 6, end: 10, kind: "both" },
     ]);
+  });
+});
+
+describe("overlapsAny", () => {
+  const blocks = [{ start: 10, end: 20 }];
+  it("is true when the span touches a block", () => {
+    expect(overlapsAny(blocks, { start: 15, end: 25 })).toBe(true);
+  });
+  it("is false for a span right after a block", () => {
+    expect(overlapsAny(blocks, { start: 20, end: 30 })).toBe(false);
+  });
+});
+
+describe("pickFreeBlock", () => {
+  const blocks = [{ start: 30, end: 40 }, { start: 10, end: 20 }];
+  it("picks the first block that hasn't ended yet", () => {
+    expect(pickFreeBlock(blocks, 25)).toEqual({ start: 30, end: 40 });
+  });
+  it("falls back to the first block when all are past", () => {
+    expect(pickFreeBlock(blocks, 50)).toEqual({ start: 10, end: 20 });
+  });
+  it("is null with no free time", () => {
+    expect(pickFreeBlock([], 0)).toBeNull();
   });
 });

@@ -95,7 +95,7 @@ export const defaults = {
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
-    defaultLocale: "he" as "he" | "en",
+    defaultLocale: "en" as "he" | "en",
   },
   consent: {
     /** Bump when the booking-page consent text changes. Stored with each booking. */

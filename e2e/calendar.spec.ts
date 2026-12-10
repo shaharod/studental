@@ -67,12 +67,10 @@ async function fillTimes(page: Page, from: { date: string; time: string }, to: {
 }
 
 async function addFreeTime(page: Page, fromStep: number, toStep: number) {
-  await page.getByRole("button", { name: "Free time", exact: true }).click();
   await page.getByRole("button", { name: "+ Free time" }).click();
   await fillTimes(page, slot(fromStep), slot(toStep));
   await page.getByRole("button", { name: "Add free time" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Free time added.");
-  await page.getByRole("button", { name: "Book", exact: true }).click();
 }
 
 test("partners share a calendar; names stay on the owner's device", async ({ browser }) => {
@@ -143,13 +141,11 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
 
   // Free time under a patient appointment can't be removed.
   await alice.page.reload();
-  await alice.page.getByRole("button", { name: "Free time", exact: true }).click();
   await alice.page.getByRole("button", { name: "+ Free time" }).click();
   await fillTimes(alice.page, slot(1 * HOUR), slot(5 * HOUR));
   await alice.page.getByRole("button", { name: "Remove free time" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Move or cancel it");
   await alice.page.getByRole("button", { name: "Close" }).click();
-  await alice.page.getByRole("button", { name: "Book", exact: true }).click();
 
   // Backup file: save it, then load it on a "new device" (a fresh browser) logged into Alice.
   await alice.page.getByRole("link", { name: "Patients" }).click();
@@ -205,7 +201,17 @@ test("a personal event can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.locator(".fc-timeGridDay-button").click(); // day view: wide columns (labels are in Hebrew)
+  await page.locator(".fc-timeGridDay-button").click(); // day view: wide columns
+
+  // No free time yet: "+ Appointment" explains, and "Set free time" opens the free-time window.
+  await page.getByRole("button", { name: "+ Appointment" }).click();
+  await expect(page.getByRole("dialog").locator("p[role=alert]")).toHaveText(
+    "Make free time in order to schedule an appointment.",
+  );
+  await page.getByRole("button", { name: "Set free time" }).click();
+  await expect(page.getByRole("dialog", { name: "My free time" })).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await addFreeTime(page, 0, 2 * HOUR);
 
   await page.getByRole("button", { name: "+ Appointment" }).click();
   await page.getByText("Personal", { exact: true }).click();

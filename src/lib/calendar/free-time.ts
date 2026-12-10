@@ -73,3 +73,17 @@ function normalize(spans: Span[]): Span[] {
   }
   return out;
 }
+
+/** Does `span` touch any of the free blocks? */
+export function overlapsAny(blocks: Span[], span: Span): boolean {
+  return blocks.some((b) => b.start < span.end && span.start < b.end);
+}
+
+/**
+ * Where "+ Appointment" should start: the first free block that hasn't ended by `now`,
+ * or (if all of them are in the past) the first one. Null when there is no free time at all.
+ */
+export function pickFreeBlock(blocks: Span[], now: number): Span | null {
+  const sorted = normalize(blocks);
+  return sorted.find((b) => b.end > now) ?? sorted[0] ?? null;
+}
