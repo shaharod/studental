@@ -7,7 +7,8 @@
 export type DbError = { code?: string; message?: string };
 export type ErrorLimits = { gridMin: number; minDurationMin: number; maxDurationMin: number };
 
-export function friendlyError(error: DbError, limits: ErrorLimits): string {
+/** `myName`: my display name, so a message about me says "You" instead of my own name. */
+export function friendlyError(error: DbError, limits: ErrorLimits, myName?: string): string {
   const code = error.code ?? "";
   const msg = error.message ?? "";
 
@@ -22,8 +23,12 @@ export function friendlyError(error: DbError, limits: ErrorLimits): string {
   if (code === "23514") {
     const who = msg.match(/^not available at that time: (.+)$/)?.[1];
     if (who) {
-      return `${who} ${who.includes(",") ? "are" : "is"} not marked as free at that time. ` +
-        "Add free time first, or book without your partner.";
+      const others = who.split(", ").filter((n) => n !== myName);
+      const includesMe = others.length < who.split(", ").length;
+      if (others.length === 0) return "You haven't marked this time as free. Add free time first, or pick another time.";
+      const names = others.join(" and ");
+      return `${includesMe ? `You and ${names} haven't` : `${names} ${others.length > 1 ? "haven't" : "hasn't"}`} ` +
+        "marked this time as free. Pick another time, or ask them to mark it as free.";
     }
     if (msg.includes("you have an appointment in that time")) {
       return "You have a patient appointment in that time. Move or cancel it before removing your free time.";

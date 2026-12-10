@@ -100,7 +100,17 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("button", { name: "+ Appointment" }).click();
   await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob is not marked as free");
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob isn't marked as free");
+  await expect(alice.page.getByRole("button", { name: "Book without Bob" })).toBeVisible();
+
+  // Where only I am not free (hour 6: Bob free, Alice not), I'm offered to mark myself free and book.
+  await fillTimes(alice.page, slot(6 * HOUR), slot(6 * HOUR + SHORT));
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You haven't marked this time as free.");
+  await alice.page.getByRole("button", { name: "Mark me free and book" }).click();
+  await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  await expect(alice.page.locator("p[role=status]")).toHaveCount(0); // wait for that message to go away
+  await alice.page.getByRole("button", { name: "+ Appointment" }).click();
 
   // Book in the shared free time, as main, with Bob assisting, a new patient with a name.
   await fillTimes(alice.page, slot(3 * HOUR), slot(3 * HOUR + SHORT));
@@ -128,7 +138,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await bob.page.locator(".sd-appt", { hasText: code }).click();
   await fillTimes(bob.page, slot(5 * HOUR), slot(5 * HOUR + SHORT));
   await bob.page.getByRole("button", { name: "Save new time" }).click();
-  await expect(bob.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Alice is not marked as free");
+  await expect(bob.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Alice hasn't marked this time as free");
   await bob.page.getByRole("button", { name: "Close" }).click();
 
   // Free time under a patient appointment can't be removed.

@@ -10,7 +10,7 @@ import { Button, Choice, Dialog, TimeFields } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarSettings, PatientCode, Person, Role } from "@/lib/calendar/types";
-import { createAppointment, listPatientCodes } from "@/server/calendar/actions";
+import { createAppointment, listPatientCodes, type NotFree } from "@/server/calendar/actions";
 
 const NEW_PATIENT = "new";
 
@@ -43,6 +43,7 @@ export function BookingDialog({
   const [phone, setPhone] = useState("");
   const [codes, setCodes] = useState<PatientCode[]>([]);
   const [error, setError] = useState<string>();
+  const [notFree, setNotFree] = useState<NotFree>();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -54,11 +55,16 @@ export function BookingDialog({
   const choosable = codes.filter((c) => c.ownerUserId === mainId);
   const iOwnPatient = role === "main";
 
-  async function book() {
+  /** markMeFree: also mark this time as free for me. withoutPartner: book only myself. */
+  async function book(opts: { markMeFree?: boolean; withoutPartner?: boolean } = {}) {
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
+    const partnerToo = role === "assistant" || (withPartner && partner !== null && !opts.withoutPartner);
+    if (opts.withoutPartner) setWithPartner(false);
     setBusy(true);
+    setError(undefined);
+    setNotFree(undefined);
     const result = await createAppointment(
       kind === "personal"
         ? { kind, start: from, end: to }
@@ -67,12 +73,14 @@ export function BookingDialog({
             start: from,
             end: to,
             myRole: role,
-            withPartner: role === "assistant" || (withPartner && partner !== null),
+            withPartner: partnerToo,
             patientId: patientId === NEW_PATIENT ? null : patientId,
+            markMeFree: opts.markMeFree,
           },
     );
     if (!result.ok) {
       setBusy(false);
+      setNotFree(result.notFree);
       return setError(result.error);
     }
     const patient = result.data.patient;
@@ -96,7 +104,16 @@ export function BookingDialog({
             { value: "personal", label: "Personal" },
           ]}
         />
-        <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={setTimes} />
+        <TimeFields
+          date={times.date}
+          from={times.from}
+          to={times.to}
+          stepMin={settings.gridMin}
+          onChange={(t) => {
+            setTimes(t);
+            setNotFree(undefined);
+          }}
+        />
 
         {kind === "patient" && (
           <>
@@ -106,6 +123,7 @@ export function BookingDialog({
               onChange={(r) => {
                 setRole(r);
                 setPatientId(NEW_PATIENT);
+                setNotFree(undefined);
               }}
               options={[
                 { value: "main", label: "Main" },
@@ -114,7 +132,14 @@ export function BookingDialog({
             />
             {partner && role === "main" && (
               <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={withPartner} onChange={(e) => setWithPartner(e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={withPartner}
+                  onChange={(e) => {
+                    setWithPartner(e.target.checked);
+                    setNotFree(undefined);
+                  }}
+                />
                 {partner.name} assists
               </label>
             )}
@@ -154,7 +179,24 @@ export function BookingDialog({
         )}
 
         <FormError message={error} />
-        <Button variant="primary" disabled={busy} onClick={book}>Book</Button>
+        {notFree && !notFree.partner && notFree.me && (
+          // Only I am not free: offer to mark the time free and book in one go.
+          <div className="flex flex-col gap-2">
+            <Button variant="primary" disabled={busy} onClick={() => book({ markMeFree: true })}>
+              Mark me free and book
+            </Button>
+            <Button onClick={() => { setError(undefined); setNotFree(undefined); }}>Pick another time</Button>
+          </div>
+        )}
+        {notFree?.partner && role === "main" && (
+          // My partner isn't free: I can still book alone (then only my free time counts).
+          <Button disabled={busy} onClick={() => book({ withoutPartner: true, markMeFree: notFree.me })}>
+            {notFree.me ? `Mark me free and book without ${notFree.partner}` : `Book without ${notFree.partner}`}
+          </Button>
+        )}
+        {!notFree && (
+          <Button variant="primary" disabled={busy} onClick={() => book()}>Book</Button>
+        )}
       </div>
     </Dialog>
   );

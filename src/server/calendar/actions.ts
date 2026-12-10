@@ -23,9 +23,15 @@ const timeRange = z.object({ start: isoTime, end: isoTime });
 
 const BAD_INPUT = "Please check the date and times.";
 
-function fail(error: DbError | null | undefined): { ok: false; error: string } {
+function fail(error: DbError | null | undefined, myName?: string): { ok: false; error: string } {
   const { gridMin, minDurationMin, maxDurationMin } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin }) };
+  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin }, myName) };
+}
+
+/** My display name (so error messages can say "you" instead of my own name). */
+async function myDisplayName(supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>, userId: string) {
+  const { data } = await supabase.from("profiles").select("display_name").eq("user_id", userId).single();
+  return data?.display_name as string | undefined;
 }
 
 // ---------------------------------------------------------------------------
@@ -149,21 +155,49 @@ const createInput = z.discriminatedUnion("kind", [
     withPartner: z.boolean(),
     /** null = make a new patient code */
     patientId: z.uuid().nullable(),
+    /** I agreed to mark this time as free for myself while booking. */
+    markMeFree: z.boolean().optional(),
   }),
 ]);
 export type CreateAppointmentInput = z.infer<typeof createInput>;
 
-/** Books an appointment. For a patient appointment, returns the patient's code. */
-export async function createAppointment(
-  input: CreateAppointmentInput,
-): Promise<ActionResult<{ appointmentId: string; patient: PatientCode | null }>> {
+/** Who isn't free for a patient booking. `partner` is their name when they aren't free. */
+export type NotFree = { me: boolean; partner: string | null };
+export type CreateResult =
+  | { ok: true; data: { appointmentId: string; patient: PatientCode | null } }
+  | { ok: false; error: string; notFree?: NotFree };
+
+/**
+ * Books an appointment. For a patient appointment, returns the patient's code.
+ * Patient appointments need everyone in them to be free. Before booking we check who isn't,
+ * so the screen can offer the right choice:
+ *   - my partner isn't free: ask them, pick another time, or book without them;
+ *   - only I am not free: mark that time free for me and book (markMeFree), in one step.
+ */
+export async function createAppointment(input: CreateAppointmentInput): Promise<CreateResult> {
   const parsed = createInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: BAD_INPUT };
   const v = parsed.data;
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
-  const { data: appointmentId, error } = await supabase.rpc("create_appointment", {
+  let rpc: "create_appointment" | "create_appointment_marking_me_free" = "create_appointment";
+  if (v.kind === "patient") {
+    const notFree = await whoIsNotFree(supabase, user.id, v);
+    if (notFree.partner) {
+      return {
+        ok: false,
+        notFree,
+        error: `${notFree.partner} isn't marked as free at that time. Ask them to mark it as free, pick another time, or book without them.`,
+      };
+    }
+    if (notFree.me && !v.markMeFree) {
+      return { ok: false, notFree, error: "You haven't marked this time as free." };
+    }
+    if (notFree.me) rpc = "create_appointment_marking_me_free";
+  }
+
+  const { data: appointmentId, error } = await supabase.rpc(rpc, {
     p_kind: v.kind,
     p_start: v.start,
     p_end: v.end,
@@ -171,7 +205,7 @@ export async function createAppointment(
       ? { p_my_role: v.myRole, p_patient_id: v.patientId, p_with_partner: v.withPartner }
       : {}),
   });
-  if (error) return fail(error);
+  if (error) return fail(error, await myDisplayName(supabase, user.id));
 
   let patient: PatientCode | null = null;
   if (v.kind === "patient") {
@@ -187,15 +221,42 @@ export async function createAppointment(
   return { ok: true, data: { appointmentId: String(appointmentId), patient } };
 }
 
+/** Checks whether I and (if booked too) my partner have marked the whole time as free. */
+async function whoIsNotFree(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  meId: string,
+  v: { start: string; end: string; myRole: Role; withPartner: boolean },
+): Promise<NotFree> {
+  const { data: members } = await supabase.from("workspace_members").select("user_id").eq("status", "active");
+  const partnerId = (members ?? []).map((m) => m.user_id as string).find((id) => id !== meId) ?? null;
+  const partnerIncluded = partnerId !== null && (v.myRole === "assistant" || v.withPartner);
+  const ids = partnerIncluded ? [meId, partnerId] : [meId];
+
+  // Free-time blocks that cover the whole booking.
+  const { data: covering } = await supabase
+    .from("availability")
+    .select("user_id")
+    .in("user_id", ids)
+    .contains("during", `[${v.start},${v.end})`);
+  const free = new Set((covering ?? []).map((a) => a.user_id as string));
+
+  let partnerName: string | null = null;
+  if (partnerIncluded && !free.has(partnerId)) {
+    const { data } = await supabase.from("profiles").select("display_name").eq("user_id", partnerId).single();
+    partnerName = (data?.display_name as string | undefined) ?? "Your partner";
+  }
+  return { me: !free.has(meId), partner: partnerName };
+}
+
 /** Move or resize (drag on the calendar, or new times in the form). */
 export async function moveAppointment(id: string, start: string, end: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(id).success || !timeRange.safeParse({ start, end }).success) {
     return { ok: false, error: BAD_INPUT };
   }
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("move_appointment", { p_id: id, p_start: start, p_end: end });
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? fail(error, await myDisplayName(supabase, user.id)) : { ok: true, data: null };
 }
 
 export async function cancelAppointment(id: string): Promise<ActionResult> {

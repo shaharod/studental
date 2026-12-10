@@ -8,9 +8,13 @@ describe("friendlyError", () => {
   it("explains a double booking", () => {
     expect(friendlyError({ code: "23P01", message: "conflicting key value" }, limits)).toMatch(/overlaps/);
   });
-  it("names who isn't free", () => {
-    const text = friendlyError({ code: "23514", message: "not available at that time: Bob" }, limits);
-    expect(text).toMatch(/^Bob is not marked as free/);
+  it("names who isn't free, and says 'you' for me", () => {
+    const bob = friendlyError({ code: "23514", message: "not available at that time: Bob" }, limits, "Alice");
+    expect(bob).toMatch(/^Bob hasn't marked this time as free/);
+    const me = friendlyError({ code: "23514", message: "not available at that time: Alice" }, limits, "Alice");
+    expect(me).toMatch(/^You haven't marked this time as free/);
+    const both = friendlyError({ code: "23514", message: "not available at that time: Alice, Bob" }, limits, "Alice");
+    expect(both).toMatch(/^You and Bob haven't/);
   });
   it("explains removing free time under an appointment", () => {
     expect(friendlyError({ code: "23514", message: "you have an appointment in that time" }, limits)).toMatch(/Move or cancel/);
