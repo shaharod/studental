@@ -29,6 +29,14 @@ export const defaults = {
      *  "workspace": no two appointments in a workspace may overlap at all. */
     noOverlapScope: "participant" as "participant" | "workspace",
   },
+  patients: {
+    /** Patient codes look like "P-7K2M": prefix + random characters. The server only ever
+     *  knows the code; the name and phone stay on the owner's device. */
+    codePrefix: "P-",
+    codeLength: 4,
+    /** No look-alike characters (0/O, 1/I/L) so codes are easy to read aloud. */
+    codeAlphabet: "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
+  },
   invite: {
     expiryHours: 48,
   },
@@ -120,6 +128,11 @@ export const configSchema = z
       minDurationMin: positiveInt,
       maxDurationMin: positiveInt,
       noOverlapScope: z.enum(["participant", "workspace"]),
+    }),
+    patients: z.object({
+      codePrefix: z.string().max(5),
+      codeLength: positiveInt,
+      codeAlphabet: z.string().min(10),
     }),
     invite: z.object({ expiryHours: positiveInt }),
     retention: z.object({
