@@ -1,0 +1,33 @@
+/**
+ * The install file (web app manifest): name, icons, colors, and "open full screen".
+ * Phones read it when the app is added to the home screen.
+ */
+import type { MetadataRoute } from "next";
+import type { AppConfig } from "@/config/app.config";
+import { APP_ROUTES } from "@/lib/app-routes";
+import { iconList, iconPath } from "./paths";
+
+export function buildManifest(config: AppConfig): MetadataRoute.Manifest {
+  const { pwa } = config;
+  return {
+    id: APP_ROUTES.calendar,
+    name: pwa.name,
+    short_name: pwa.shortName,
+    description: pwa.description,
+    start_url: APP_ROUTES.calendar,
+    scope: "/",
+    display: "standalone", // own window, no browser bars
+    background_color: pwa.themeColor.light,
+    theme_color: pwa.themeColor.light,
+    lang: config.i18n.defaultLocale,
+    dir: config.i18n.defaultLocale === "he" ? "rtl" : "ltr",
+    icons: iconList(pwa.iconSizes, pwa.appleIconSize)
+      .filter((i) => i.name !== "apple")
+      .map((i) => ({
+        src: iconPath(i.name),
+        sizes: `${i.size}x${i.size}`,
+        type: "image/png",
+        purpose: i.maskable ? "maskable" : "any",
+      })),
+  };
+}

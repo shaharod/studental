@@ -25,6 +25,17 @@ button {
   touch-action: manipulation;
 }
 
+/* Installed app: keep content clear of the notch, the rounded corners and the home bar.
+   (These are 0 in a normal browser tab.) Pop-ups and the + button add their own. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent; /* no grey flash on every tap */
+  -webkit-text-size-adjust: 100%; /* no automatic text resizing when the phone is turned */
+}
+.sd-safe-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+.sd-fab-bottom { bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+.sd-toast-bottom { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+
 body {
   background: var(--background);
   color: var(--foreground);

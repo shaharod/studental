@@ -112,6 +112,25 @@ export const defaults = {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
     version: "1",
   },
+  pwa: {
+    /** The installed app's name (under the home-screen icon: shortName). */
+    name: "Studental",
+    shortName: "Studental",
+    description: "Scheduling and requirement tracking for dental students",
+    /** Phone status-bar / title-bar color, per light and dark mode. */
+    themeColor: { light: "#ffffff", dark: "#0a0a0a" },
+    /** App icon: a white tooth on this color. */
+    iconBackground: "#4338ca",
+    iconForeground: "#ffffff",
+    /** Icon sizes (pixels) listed in the install file. Android needs 192 and 512. */
+    iconSizes: [192, 512],
+    /** iPhone home-screen icon size (pixels). */
+    appleIconSize: 180,
+    /** Name start of the offline helper's storage. Only app files go there, never data. */
+    cachePrefix: "studental-shell",
+    /** After "Not now" on the install banner, show it again after this many days. */
+    installBannerSnoozeDays: 14,
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -140,6 +159,7 @@ const booleanFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v
 const weekday = z.coerce.number().int().min(0).max(6);
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM");
 const hour = z.coerce.number().int().min(0).max(23);
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be #RRGGBB");
 
 export const configSchema = z
   .object({
@@ -200,6 +220,18 @@ export const configSchema = z
       formatLocale: z.object({ he: z.string().min(2), en: z.string().min(2) }),
     }),
     consent: z.object({ version: z.string().min(1) }),
+    pwa: z.object({
+      name: z.string().min(1),
+      shortName: z.string().min(1).max(12), // longer names get cut off under the icon
+      description: z.string().min(1),
+      themeColor: z.object({ light: hexColor, dark: hexColor }),
+      iconBackground: hexColor,
+      iconForeground: hexColor,
+      iconSizes: z.array(positiveInt).min(1),
+      appleIconSize: positiveInt,
+      cachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      installBannerSnoozeDays: positiveInt,
+    }),
   })
   // Rules that involve more than one value:
   .refine(

@@ -1,3 +1,5 @@
+import { DeviceSection } from "@/components/pwa/device-section";
+import { appConfig } from "@/config/app.config";
 import { requireUser } from "@/server/auth/session";
 import { signOut, signOutEverywhere } from "@/server/auth/actions";
 
@@ -17,6 +19,7 @@ export default async function AccountPage() {
           Log out on all devices
         </button>
       </form>
+      <DeviceSection appName={appConfig.pwa.shortName} />
     </div>
   );
 }

@@ -89,6 +89,8 @@ function finish(response: NextResponse, loggedIn: boolean, now: number): NextRes
 }
 
 export const config = {
-  // Every path except Next.js build files and static assets.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Every path except Next.js build files, static assets and the installable-app files
+  // (src/lib/pwa/paths.ts: phones fetch those without a login). Must be written out here;
+  // a test checks it against PWA_PATHS.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|pwa/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

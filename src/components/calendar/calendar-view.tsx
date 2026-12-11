@@ -339,13 +339,13 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         aria-label={mode === "free" ? "New free time" : "New appointment"}
         disabled={!data}
         onClick={mode === "free" ? addFreeTime : addAppointment}
-        className="fixed end-5 bottom-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-3xl leading-none text-white shadow-lg disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+        className="sd-fab-bottom fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-3xl leading-none text-white shadow-lg disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
       >
         +
       </button>
 
       {toast && (
-        <div className="fixed inset-x-4 bottom-24 z-40 mx-auto max-w-md">
+        <div className="sd-toast-bottom fixed inset-x-4 z-40 mx-auto max-w-md">
           {toast.kind === "error" ? (
             <p role="alert" className="rounded-lg bg-red-700 px-4 py-3 text-sm text-white shadow-lg">{toast.text}</p>
           ) : (
