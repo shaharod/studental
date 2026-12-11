@@ -39,8 +39,6 @@ export type CalendarSettings = {
   /** Language code for writing dates/times (e.g. "en-gb": day/month/year, 24-hour). */
   formatLocale: string;
   weekStart: number;
-  /** Days the week view always shows (0 = Sunday); days off show only when something is on them. */
-  workingDays: number[];
   dayStart: string;
   dayEnd: string;
   gridMin: number;

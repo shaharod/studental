@@ -12,7 +12,6 @@
  *    - My partner's free time dashed, where I'm not free yet: tap to match it ("I'm free then too").
  *    - Tap anywhere else (or +) to add free time.
  *
- * The week view shows the working days, plus a day off when something on the screen falls on it.
  * On a phone: hold, then drag. The data is reloaded every refreshSec to show the partner's changes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -33,7 +32,6 @@ import type {
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
-import { hiddenDays, weekAround } from "@/lib/calendar/days";
 import { bookableKind, buildEvents, matchableOf, segmentsOf, type Screen } from "@/lib/calendar/events";
 import { pickFreeBlock, type Span } from "@/lib/calendar/free-time";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
@@ -70,9 +68,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const api = () => calendarRef.current?.getApi();
   // What our own toolbar shows: the month ("Dec 2026") and day/week.
   const [view, setView] = useState<{ title: string; type: ViewType }>({ title: "", type: "timeGridWeek" });
-  // This moment, if it's in the dates shown (set when the dates change); else null.
-  // The calendar opens on this week, so today counts from the start (or Day view would skip a hidden today).
-  const [todayShown, setTodayShown] = useState<string | null>(() => new Date().toISOString());
 
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -104,12 +99,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const events = useMemo(() => (data ? buildEvents(data, screen) : []), [data, screen]);
   const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
-
-  // Week view: hide the days off (Friday, Saturday) unless something on the screen is on them, or it's today.
-  const hidden = useMemo(
-    () => (view.type === "timeGridWeek" ? hiddenDays(settings.workingDays, events, settings.timeZone, todayShown) : []),
-    [view.type, events, settings.workingDays, settings.timeZone, todayShown],
-  );
 
   // Reload first, then say "done": so the next tap already sees the new free time / appointment.
   const done = async (text: string) => {
@@ -273,7 +262,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             initialView="timeGridWeek"
             headerToolbar={false}
             titleFormat={{ month: "short", year: "numeric" }}
-            hiddenDays={hidden}
             dayHeaderContent={(arg: DayHeaderContentArg) => {
               const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
                 arg.view.calendar.formatDate(d, f);
@@ -320,17 +308,11 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                   ? v
                   : { title: info.view.title, type: info.view.type as ViewType },
               );
-              // Week view: load the whole week, also the hidden days off (or what's on them would never show).
-              const want =
-                info.view.type === "timeGridWeek"
-                  ? weekAround(info.startStr, settings.timeZone, settings.weekStart)
-                  : { start: info.startStr, end: info.endStr };
+              const want = { start: info.startStr, end: info.endStr };
               // FullCalendar repeats this on every redraw: reload only when the dates really changed.
               const r = range.current;
               if (r && r.start === want.start && r.end === want.end) return;
               range.current = want;
-              const now = Date.now();
-              setTodayShown(Date.parse(want.start) <= now && now < Date.parse(want.end) ? iso(now) : null);
               reload();
             }}
             dateClick={(info: DateClickArg) => {
