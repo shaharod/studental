@@ -10,6 +10,7 @@ export function calendarSettings(): CalendarSettings {
     locale: i18n.defaultLocale,
     formatLocale: i18n.formatLocale[i18n.defaultLocale],
     weekStart: calendar.weekStart,
+    workingDays: calendar.workingDays,
     dayStart: calendar.dayStart,
     dayEnd: calendar.dayEnd,
     gridMin: appointment.gridMin,

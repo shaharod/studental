@@ -1,16 +1,19 @@
 "use client";
 /**
- * The calendar screen (day / week), drawn by FullCalendar.
+ * The calendar screen (day / week), drawn by FullCalendar. Two screens:
  *
- *  - Background stripes: my free time, my partner's free time, and both free.
- *  - Blocks on top: appointments (the patient's name if it's on this device, otherwise the code).
- *  - Two separate modes:
- *      "Appointments": tap an empty time (or the + button) to book; tap an appointment to open it; drag to move.
- *        At a time I'm not free, a warning first: book as private (only me), or, if my partner is free
- *        then, "Book with <partner>" (marks that time free for me, then books with them).
- *      "Free time": tap an empty time (or +) to add free time; tap my free time to remove or change it.
- *  - Drag an appointment to move it; drag its bottom edge to resize. On a phone: hold, then drag.
- * The data is reloaded every few seconds-to-minutes (config) to show the partner's changes.
+ *  Everyday calendar ("schedule"): only what I can act on.
+ *    - Green: my partner and I are both free -> tap there to book a patient with both of us.
+ *    - My appointments: filled = my patient, outlined = I assist. Tap to open, drag to move (owner only).
+ *    - Tapping a time that isn't green asks first: book without my partner (only I'm free),
+ *      book with my partner (only they're free: marks that time free for me), or book privately.
+ *  Editing my free time ("free", opened with the "Edit free time" button, closed with Done):
+ *    - My free time solid: tap to change or remove, drag to move, drag the bottom edge to resize.
+ *    - My partner's free time dashed, where I'm not free yet: tap to match it ("I'm free then too").
+ *    - Tap anywhere else (or +) to add free time.
+ *
+ * The week view shows the working days, plus a day off when something on the screen falls on it.
+ * On a phone: hold, then drag. The data is reloaded every refreshSec to show the partner's changes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import FullCalendar from "@fullcalendar/react";
@@ -28,32 +31,36 @@ import type {
   EventDropArg,
 } from "@fullcalendar/core";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
-import { buildEvents } from "@/lib/calendar/events";
-import { overlapsAny, pickFreeBlock, type Span } from "@/lib/calendar/free-time";
+import { Button } from "@/components/ui/dialog";
+import { Segmented } from "@/components/ui/segmented";
+import { hiddenDays, weekAround } from "@/lib/calendar/days";
+import { bookableKind, buildEvents, matchableOf, segmentsOf, type Screen } from "@/lib/calendar/events";
+import { pickFreeBlock, type Span } from "@/lib/calendar/free-time";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings } from "@/lib/calendar/types";
 import { addAvailability, fetchCalendar, moveAppointment } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
-import { Segmented } from "@/components/ui/segmented";
+import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
 import { InfoDialog } from "./info-dialog";
-import { NotFreeDialog } from "./not-free-dialog";
+import { NotFreeDialog, type NotFreeSituation } from "./not-free-dialog";
 
 type Open =
-  | { type: "book"; start: string; end: string; isPrivate?: boolean }
-  | { type: "free"; mode: "add" | "edit"; start: string; end: string }
-  | { type: "notFree"; start: string; end: string }
+  | { type: "book"; start: string; end: string; isPrivate?: boolean; withPartner?: boolean }
+  | { type: "free"; mode: "add" | "match" | "edit"; start: string; end: string }
+  | { type: "notFree"; situation: NotFreeSituation; start: string; end: string }
   | { type: "info"; title: string; message: string }
   | { type: "appointment"; id: string }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
-type Mode = "schedule" | "free";
 type ViewType = "timeGridDay" | "timeGridWeek";
+
+const iso = (t: number) => new Date(t).toISOString();
 
 export function CalendarView({ settings, userId }: { settings: CalendarSettings; userId: string }) {
   const local = useLocalPatients(settings.localDbName, userId);
-  const [mode, setMode] = useState<Mode>("schedule");
+  const [screen, setScreen] = useState<Screen>("schedule");
   const [data, setData] = useState<CalendarData | null>(null);
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<Toast>(null);
@@ -61,8 +68,11 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const range = useRef<{ start: string; end: string } | null>(null);
   const calendarRef = useRef<FullCalendar>(null);
   const api = () => calendarRef.current?.getApi();
-  // What our own toolbar shows: the dates title ("Dec 6 – 12, 2026") and day/week.
+  // What our own toolbar shows: the month ("Dec 2026") and day/week.
   const [view, setView] = useState<{ title: string; type: ViewType }>({ title: "", type: "timeGridWeek" });
+  // This moment, if it's in the dates shown (set when the dates change); else null.
+  // The calendar opens on this week, so today counts from the start (or Day view would skip a hidden today).
+  const [todayShown, setTodayShown] = useState<string | null>(() => new Date().toISOString());
 
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -91,7 +101,15 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     return () => clearTimeout(t);
   }, [toast]);
 
-  const events = useMemo(() => (data ? buildEvents(data) : []), [data]);
+  const events = useMemo(() => (data ? buildEvents(data, screen) : []), [data, screen]);
+  const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
+  const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
+
+  // Week view: hide the days off (Friday, Saturday) unless something on the screen is on them, or it's today.
+  const hidden = useMemo(
+    () => (view.type === "timeGridWeek" ? hiddenDays(settings.workingDays, events, settings.timeZone, todayShown) : []),
+    [view.type, events, settings.workingDays, settings.timeZone, todayShown],
+  );
 
   // Reload first, then say "done": so the next tap already sees the new free time / appointment.
   const done = async (text: string) => {
@@ -108,21 +126,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         .map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
     [data],
   );
-
-  /** Is my partner free for all of this time (marked free, and not in another appointment)? */
-  function partnerFreeAt(start: string, end: string): boolean {
-    const partnerId = data?.partner?.id;
-    if (!data || !partnerId) return false;
-    const s = Date.parse(start);
-    const e = Date.parse(end);
-    const marked = data.availability.some(
-      (b) => b.userId === partnerId && Date.parse(b.start) <= s && e <= Date.parse(b.end),
-    );
-    const booked = data.appointments.some(
-      (a) => a.participants.some((p) => p.userId === partnerId) && Date.parse(a.start) < e && s < Date.parse(a.end),
-    );
-    return marked && !booked;
-  }
 
   /** "Book with <partner>" from the warning: mark that time free for me (quietly), then book with them. */
   async function bookWithPartner(start: string, end: string) {
@@ -145,46 +148,66 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     return fromLocalParts(toLocalParts(r.start, settings.timeZone).date, settings.dayStart, settings.timeZone) ?? now;
   }
 
-  /** "+ Appointment": starts in my free time; with none in the dates shown, warns first (solo only). */
+  /**
+   * Everyday calendar: tapping (or dragging over) a time. In green: book. Elsewhere: ask first.
+   * A tap books the default length, but not past the end of the free time it starts in.
+   */
+  function tapSchedule(start: string, end: string, isTap: boolean) {
+    if (!data) return;
+    const t = Date.parse(start);
+    const seg = segments.find((s) => s.start <= t && t < s.end);
+    const until = (segEnd: number) => (isTap ? iso(Math.min(Date.parse(end), segEnd)) : end);
+    if (seg?.kind === bookableKind(data)) return setOpen({ type: "book", start, end: until(seg.end) });
+    if (data.partner && seg?.kind === "mine") return setOpen({ type: "notFree", situation: "onlyMe", start, end: until(seg.end) });
+    if (seg?.kind === "partner") return setOpen({ type: "notFree", situation: "onlyPartner", start, end: until(seg.end) });
+    setOpen({ type: "notFree", situation: "neither", start, end });
+  }
+
+  /**
+   * "+" on the everyday calendar: the booking window, at the next green time (the times can be changed there).
+   * With no green in the dates shown: as a tap at "now" (which asks first).
+   */
   function addAppointment() {
-    const block = pickFreeBlock(myFree, Date.now());
+    if (!data) return;
+    const green = segments.filter((s) => s.kind === bookableKind(data));
+    const block = pickFreeBlock(green, Date.now());
     if (!block) {
       const start = defaultStart();
-      const end = addMinutes(start, settings.newItemDurationMin);
-      return setOpen({ type: "notFree", start, end });
+      return tapSchedule(start, addMinutes(start, settings.newItemDurationMin), true);
     }
     const start =
-      block.start >= Date.now()
-        ? new Date(block.start).toISOString()
-        : nextGridTime(new Date(), settings.timeZone, settings.gridMin);
+      block.start >= Date.now() ? iso(block.start) : nextGridTime(new Date(), settings.timeZone, settings.gridMin);
     setOpen({ type: "book", start, end: addMinutes(start, settings.newItemDurationMin) });
   }
 
-  /** "+" in free-time mode. */
+  /** "+" on the free-time screen. */
   function addFreeTime() {
     const start = defaultStart();
     setOpen({ type: "free", mode: "add", start, end: addMinutes(start, settings.newItemDurationMin) });
   }
 
-  /** Free-time mode: a tap inside one of my free blocks opens that block; elsewhere it adds new free time. */
+  /** Free-time screen: a tap on my partner's (dashed) free time matches it; anywhere else adds free time. */
   function tapFree(start: string, end: string, isTap: boolean) {
     const t = Date.parse(start);
-    const block = isTap
-      ? data?.availability.find((b) => b.userId === data.me.id && Date.parse(b.start) <= t && t < Date.parse(b.end))
-      : undefined;
-    if (block) return setOpen({ type: "free", mode: "edit", start: block.start, end: block.end });
+    const theirs = isTap ? matchable.find((s) => s.start <= t && t < s.end) : undefined;
+    if (theirs) return setOpen({ type: "free", mode: "match", start: iso(theirs.start), end: iso(theirs.end) });
     setOpen({ type: "free", mode: "add", start, end });
   }
 
-  /** Appointments mode: tapping (or dragging over) an empty time books there if I'm free, else warns first. */
-  function tapRange(start: string, end: string) {
-    if (overlapsAny(myFree, { start: Date.parse(start), end: Date.parse(end) })) {
-      return setOpen({ type: "book", start, end });
+  /** A free-time block was dragged or resized: save its new times. */
+  async function onFreeMoved(info: EventDropArg | EventResizeDoneArg, old: { start: string; end: string }) {
+    const r = await changeFreeTime(old, { start: info.event.startStr, end: info.event.endStr });
+    if (!r.ok) {
+      info.revert();
+      return setToast({ kind: "error", text: r.error });
     }
-    setOpen({ type: "notFree", start, end });
+    await reload();
+    setToast({ kind: "ok", text: "Free time changed." });
   }
 
   async function onMoved(info: EventDropArg | EventResizeDoneArg) {
+    const block = info.event.extendedProps.freeBlock as { start: string; end: string } | undefined;
+    if (block) return onFreeMoved(info, block);
     const id = info.event.id;
     const r = await moveAppointment(id, info.event.startStr, info.event.endStr);
     if (!r.ok) {
@@ -198,26 +221,41 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
 
   const appointment = open?.type === "appointment" ? data?.appointments.find((a) => a.id === open.id) : undefined;
 
+  const partnerName = data?.partner?.name ?? null;
+
   return (
     <div className="flex flex-col gap-3 pb-20">
-      {/* Mode: what tapping the calendar does. The chosen one is dark. */}
-      <Segmented
-        label="Mode"
-        dark
-        value={mode}
-        onChange={setMode}
-        options={[
-          { value: "free", label: "Free time" },
-          { value: "schedule", label: "Appointments" },
-        ]}
-        className="[&>button]:py-2"
-      />
+      {/* Free-time screen: what it shows, and the way back. */}
+      {screen === "free" && (
+        <div className="flex items-center gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-800">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="text-sm font-medium">Editing your free time</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+              <span className="flex items-center gap-1">
+                <span className="sd-swatch-mine inline-block h-3 w-3 rounded-sm" /> You
+              </span>
+              {partnerName && (
+                <span className="flex items-center gap-1">
+                  <span className="sd-swatch-match inline-block h-3 w-3 rounded-sm" /> {partnerName} (tap to match)
+                </span>
+              )}
+            </p>
+          </div>
+          <Button variant="primary" onClick={() => setScreen("schedule")}>Done</Button>
+        </div>
+      )}
 
-      {/* Day / week on the left, the color key on the right. */}
-      <div className="flex items-center gap-3">
+      {/* One row: the month, moving between dates, and week / day. */}
+      <div className="flex items-center gap-2">
+        <h2 className="min-w-0 truncate text-lg font-semibold">{view.title}</h2>
+        <div className="flex shrink-0 items-center gap-1">
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => api()?.prev()}>‹</button>
+          <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => api()?.next()}>›</button>
+        </div>
         <Segmented
           label="View"
-          dark
+          className="ms-auto shrink-0"
           value={view.type}
           onChange={(type) => api()?.changeView(type)}
           options={[
@@ -225,26 +263,17 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             { value: "timeGridDay", label: "Day" },
           ]}
         />
-        <Legend hasPartner={Boolean(data?.partner)} partnerName={data?.partner?.name} />
-      </div>
-
-      {/* Which dates, and moving between them. */}
-      <div className="flex items-center gap-2">
-        <h2 className="text-lg font-semibold">{view.title}</h2>
-        <div className="ms-auto flex items-center gap-1">
-          <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => api()?.prev()}>‹</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => api()?.next()}>›</button>
-        </div>
       </div>
 
       {mounted && (
-        <div className={`sd-calendar ${mode === "free" ? "sd-mode-free" : ""}`}>
+        <div className="sd-calendar">
           <FullCalendar
             ref={calendarRef}
             plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
             initialView="timeGridWeek"
             headerToolbar={false}
+            titleFormat={{ month: "short", year: "numeric" }}
+            hiddenDays={hidden}
             dayHeaderContent={(arg: DayHeaderContentArg) => {
               const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
                 arg.view.calendar.formatDate(d, f);
@@ -282,7 +311,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             selectMirror
             selectMinDistance={5}
             longPressDelay={settings.longPressMs}
-            editable={mode === "schedule"}
+            editable={false /* each block says whether it can be dragged */}
             events={events}
             datesSet={(info: DatesSetArg) => {
               // Same value -> keep the old object, so React doesn't redraw (that would loop).
@@ -291,54 +320,81 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                   ? v
                   : { title: info.view.title, type: info.view.type as ViewType },
               );
+              // Week view: load the whole week, also the hidden days off (or what's on them would never show).
+              const want =
+                info.view.type === "timeGridWeek"
+                  ? weekAround(info.startStr, settings.timeZone, settings.weekStart)
+                  : { start: info.startStr, end: info.endStr };
               // FullCalendar repeats this on every redraw: reload only when the dates really changed.
               const r = range.current;
-              if (r && r.start === info.startStr && r.end === info.endStr) return;
-              range.current = { start: info.startStr, end: info.endStr };
+              if (r && r.start === want.start && r.end === want.end) return;
+              range.current = want;
+              const now = Date.now();
+              setTodayShown(Date.parse(want.start) <= now && now < Date.parse(want.end) ? iso(now) : null);
               reload();
             }}
             dateClick={(info: DateClickArg) => {
               if (!data) return;
               const end = addMinutes(info.dateStr, settings.newItemDurationMin);
-              if (mode === "free") tapFree(info.dateStr, end, true);
-              else tapRange(info.dateStr, end);
+              if (screen === "free") tapFree(info.dateStr, end, true);
+              else tapSchedule(info.dateStr, end, true);
             }}
             select={(info: DateSelectArg) => {
               info.view.calendar.unselect();
               if (!data) return;
-              if (mode === "free") tapFree(info.startStr, info.endStr, false);
-              else tapRange(info.startStr, info.endStr);
+              if (screen === "free") tapFree(info.startStr, info.endStr, false);
+              else tapSchedule(info.startStr, info.endStr, false);
             }}
             eventClick={(info: EventClickArg) => {
-              const id = info.event.extendedProps.appointmentId as string | undefined;
-              if (id && mode === "schedule") setOpen({ type: "appointment", id });
+              const props = info.event.extendedProps;
+              if (screen === "free" && props.freeBlock) {
+                const b = props.freeBlock as { start: string; end: string };
+                return setOpen({ type: "free", mode: "edit", start: b.start, end: b.end });
+              }
+              if (screen === "schedule" && props.appointmentId) setOpen({ type: "appointment", id: props.appointmentId as string });
             }}
             eventDrop={onMoved}
             eventResize={onMoved}
-            eventContent={(arg: EventContentArg) =>
-              arg.event.display === "background" ? (
-                // Free-time stripes: a small label at the top, only where there is one ("<partner> is free").
-                arg.event.title ? (
+            eventContent={(arg: EventContentArg) => {
+              if (arg.event.display === "background") {
+                // A small label at the top, where there is one ("<partner> is free", a faded appointment).
+                return arg.event.title ? (
                   <div className="truncate px-1 pt-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">{arg.event.title}</div>
-                ) : null
-              ) : (
-                <div className="overflow-hidden px-1 py-0.5 text-xs leading-snug [&>div]:truncate">
-                  <div className="font-medium">{arg.event.title}</div>
-                  <div className="opacity-90">{arg.timeText}</div>
-                  <div className="opacity-80">{arg.event.extendedProps.subtitle as string}</div>
+                ) : null;
+              }
+              // Week view: just the procedure (columns are narrow). Day view: also the time and who's in it.
+              const isDay = arg.view.type === "timeGridDay";
+              return (
+                <div className="h-full overflow-hidden px-1 py-0.5 text-xs leading-tight">
+                  <div className="font-medium break-words">{arg.event.title}</div>
+                  {isDay && <div className="opacity-90">{arg.timeText}</div>}
+                  {isDay && arg.event.extendedProps.subtitle && (
+                    <div className="opacity-80">{arg.event.extendedProps.subtitle as string}</div>
+                  )}
                 </div>
-              )
-            }
+              );
+            }}
           />
         </div>
       )}
 
-      {/* The + button: adds whatever the mode is about. */}
+      {/* Everyday calendar: the way into the free-time screen (bottom left, across from +). */}
+      {screen === "schedule" && (
+        <button
+          type="button"
+          onClick={() => setScreen("free")}
+          className="sd-fab-bottom fixed start-5 z-30 flex h-14 items-center rounded-full border border-zinc-200 bg-white px-5 text-sm font-medium shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          Edit free time
+        </button>
+      )}
+
+      {/* The + button: adds whatever the screen is about. */}
       <button
         type="button"
-        aria-label={mode === "free" ? "New free time" : "New appointment"}
+        aria-label={screen === "free" ? "New free time" : "New appointment"}
         disabled={!data}
-        onClick={mode === "free" ? addFreeTime : addAppointment}
+        onClick={screen === "free" ? addFreeTime : addAppointment}
         className="sd-fab-bottom fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-3xl leading-none text-white shadow-lg disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
       >
         +
@@ -362,6 +418,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           start={open.start}
           end={open.end}
           isPrivate={open.isPrivate}
+          withPartner={open.withPartner}
           local={local}
           onClose={() => setOpen(null)}
           onDone={done}
@@ -369,11 +426,12 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       )}
       {open?.type === "notFree" && (
         <NotFreeDialog
-          partnerName={data?.partner?.name ?? null}
-          partnerFree={partnerFreeAt(open.start, open.end)}
+          partnerName={partnerName}
+          situation={open.situation}
           busy={working}
           onBookPrivate={() => setOpen({ type: "book", start: open.start, end: open.end, isPrivate: true })}
           onBookWithPartner={() => bookWithPartner(open.start, open.end)}
+          onBookWithoutPartner={() => setOpen({ type: "book", start: open.start, end: open.end, withPartner: false })}
           onClose={() => setOpen(null)}
         />
       )}
@@ -382,6 +440,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         <FreeTimeDialog
           settings={settings}
           mode={open.mode}
+          partnerName={partnerName ?? undefined}
           start={open.start}
           end={open.end}
           myFree={myFree}
@@ -413,23 +472,3 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
 const noSubscribe = () => () => {};
 const toolBtn =
   "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
-
-function Legend({ hasPartner, partnerName }: { hasPartner: boolean; partnerName?: string }) {
-  const items = hasPartner
-    ? [
-        { cls: "sd-free-mine", label: "Me free" },
-        { cls: "sd-free-partner", label: `${partnerName ?? "Partner"} free` },
-        { cls: "sd-free-both", label: "Both free" },
-      ]
-    : [{ cls: "sd-free-mine", label: "Free" }];
-  return (
-    <ul className="ms-auto flex flex-col items-start gap-1 text-xs" aria-label="Colors">
-      {items.map((i) => (
-        <li key={i.cls} className="flex items-center gap-1">
-          <span className={`sd-dot inline-block h-3 w-3 rounded-full ${i.cls}`} />
-          {i.label}
-        </li>
-      ))}
-    </ul>
-  );
-}

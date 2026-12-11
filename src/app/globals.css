@@ -43,46 +43,53 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Calendar colors (FullCalendar). Free-time stripes and appointment blocks.
+   Calendar colors (FullCalendar).
+   Everyday screen: green = we're both free; my appointments filled (my patient) or outlined (I assist).
+   Free-time screen: my free time solid, my partner's dashed (tap to match), my appointments faded.
    --------------------------------------------------------------------------- */
 :root {
-  --sd-free-mine: #d4d4d8;     /* only me free: medium grey */
-  --sd-free-partner: #f1f1f3;  /* only my partner free: light grey, close to white */
-  --sd-free-both: #86efac;     /* both really free */
-  --sd-appt-main: #4338ca;
-  --sd-appt-assistant: #7e22ce;
-  --sd-appt-partner: #64748b;
-  --sd-appt-personal: #0f766e;
-  --sd-appt-busy: #9ca3af;
+  --sd-bookable: #bbf7d0;        /* both free: a patient can come */
+  --sd-mine: #4338ca;            /* my appointments and my free time (the app's indigo) */
+  --sd-assist-bg: #eef2ff;       /* inside an appointment I assist */
+  --sd-appt-personal: #52525b;
+  --sd-faded: #e4e4e7;           /* my appointments, behind the free-time screen */
+  --sd-match-line: #71717a;      /* dashed outline of my partner's free time */
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --sd-free-mine: #52525b;
-    --sd-free-partner: #27272a;
-    --sd-free-both: #15803d;
+    --sd-bookable: #14532d;
+    --sd-mine: #6366f1;
+    --sd-assist-bg: #1e1b4b;
+    --sd-faded: #27272a;
+    --sd-match-line: #a1a1aa;
   }
   .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #27272a; --fc-neutral-bg-color: #18181b; }
 }
-.sd-free-mine { background: var(--sd-free-mine); }
-.sd-free-partner { background: var(--sd-free-partner); }
-.sd-free-both { background: var(--sd-free-both); }
-/* Color-key dots: the same fill with a stronger edge, so even the pale green is visible. */
-.sd-dot.sd-free-mine { box-shadow: inset 0 0 0 1.5px #71717a; }
-.sd-dot.sd-free-partner { box-shadow: inset 0 0 0 1.5px #a1a1aa; }
-.sd-dot.sd-free-both { box-shadow: inset 0 0 0 1.5px #15803d; }
-/* Beat FullCalendar's own green for background events, so the grid matches the legend. */
-.fc .fc-bg-event.sd-free-mine { background: var(--sd-free-mine); opacity: 1; }
-.fc .fc-bg-event.sd-free-partner { background: var(--sd-free-partner); opacity: 1; }
-.fc .fc-bg-event.sd-free-both { background: var(--sd-free-both); opacity: 1; }
-
-.fc .sd-appt { border: none; color: #fff; }
-.fc .sd-appt-main { background: var(--sd-appt-main); }
-.fc .sd-appt-assistant { background: var(--sd-appt-assistant); }
-.fc .sd-appt-partner { background: var(--sd-appt-partner); }
-.fc .sd-appt-personal { background: var(--sd-appt-personal); }
-.fc .sd-appt-busy {
-  background: repeating-linear-gradient(45deg, var(--sd-appt-busy), var(--sd-appt-busy) 6px, #6b7280 6px, #6b7280 12px);
+/* Beat FullCalendar's own colors for background events. */
+.fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); opacity: 1; }
+.fc .fc-bg-event.sd-appt-faded {
+  background: repeating-linear-gradient(45deg, var(--sd-faded), var(--sd-faded) 6px, transparent 6px, transparent 12px);
+  opacity: 1;
 }
+.fc .fc-bg-event.sd-free-match {
+  background: transparent;
+  border: 1.5px dashed var(--sd-match-line);
+  border-radius: 6px;
+  opacity: 1;
+}
+
+.fc .fc-v-event.sd-appt,
+.fc .fc-v-event.sd-free-block { border: none; border-radius: 6px; }
+.fc .fc-v-event.sd-appt-main,
+.fc .fc-v-event.sd-free-block { background: var(--sd-mine); }
+.fc .fc-v-event.sd-appt-personal { background: var(--sd-appt-personal); }
+.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-mine); }
+.fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-mine); }
+
+/* Small samples of the free-time screen's styles, for its one-line key. */
+.sd-swatch-mine { background: var(--sd-mine); }
+.sd-swatch-match { border: 1.5px dashed var(--sd-match-line); }
+
 /* A calmer grid: light lines, no yellow "today" column, normal-weight headers, small grey hours. */
 .sd-calendar { --fc-border-color: #ececef; --fc-today-bg-color: transparent; }
 .sd-calendar .fc th { font-weight: 400; }
@@ -104,8 +111,6 @@ body {
 .sd-calendar .fc .fc-timegrid-axis { border-color: transparent; }
 /* The first hour has no line above it (the header is there): keep its label inside, under the line. */
 .sd-calendar .fc .fc-timegrid-slots tr:first-child .fc-timegrid-slot-label-cushion { transform: none; padding-top: 0.25rem; }
-/* Free-time mode: appointments fade back (they can't be touched there). */
-.sd-mode-free .fc .sd-appt { opacity: 0.4; }
 @media (prefers-color-scheme: dark) {
   .sd-calendar { --fc-border-color: #27272a; }
   .sd-calendar .fc .fc-timegrid-slot-label-cushion { color: #a1a1aa; }
