@@ -6,6 +6,18 @@
   // working directory name when running `supabase init`.
   "project_id": "studental",
 
+  // The online (hosted) project: values here replace the local ones on `supabase config push`.
+  // Its database is in Ireland; the app runs on Vercel (Dublin) at this address.
+  "remotes": {
+    "production": {
+      "project_id": "pqfissipasarlqloiacm",
+      "auth": {
+        "site_url": "https://studental.vercel.app",
+        "additional_redirect_urls": ["https://studental.vercel.app"]
+      }
+    }
+  },
+
   "api": {
     "enabled": true,
     // Port to use for the API URL.
