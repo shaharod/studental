@@ -25,25 +25,25 @@ export function DeviceSection({ appName, backupFileOn }: { appName: string; back
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">This Phone</h3>
+      <h3 className="font-semibold">This Device</h3>
       {standalone ? (
         <p className="text-sm">✓ {appName} is installed.</p>
       ) : (
         <>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Install {appName} so it opens full screen from its own icon, and your phone keeps the
+            Install {appName} so it opens full screen from its own icon, and your device keeps the
             patient names you type.
           </p>
           <InstallGuide appName={appName} backupFileOn={backupFileOn} />
         </>
       )}
-      {keep === "kept" && <p className="text-sm" role="status">✓ This phone keeps your patient list.</p>}
+      {keep === "kept" && <p className="text-sm" role="status">✓ This device keeps your patient list.</p>}
       {keep === "not-kept" && (
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-zinc-600 dark:text-zinc-400">
-            Your phone may clear the patient list when it runs low on space.{backupFileOn && " Save a backup file now and then."}
+            Your device may clear the patient list when it runs low on space.{backupFileOn && " Save a backup file now and then."}
           </p>
-          <Button onClick={askKeep}>Ask the phone to keep my data</Button>
+          <Button onClick={askKeep}>Ask the device to keep my data</Button>
         </div>
       )}
     </section>

@@ -37,7 +37,7 @@ export function InstallBanner({ appName, snoozeDays, backupFileOn }: { appName: 
     <>
       <div className="flex items-center gap-3 rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
         <button type="button" onClick={() => setOpen(true)} className="flex-1 text-start font-medium">
-          Install {appName} on this phone ›
+          Install {appName} on this device ›
         </button>
         <button type="button" onClick={snooze} className="text-zinc-500">Not now</button>
       </div>

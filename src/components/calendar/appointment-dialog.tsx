@@ -106,7 +106,7 @@ export function AppointmentDialog({
           )}
           {!isOwner && (
             <p className="text-zinc-600 dark:text-zinc-400">
-              The patient&apos;s details are on {ownerName}&apos;s phone. Only {ownerName} can change this appointment.
+              The patient&apos;s details are on {ownerName}&apos;s device. Only {ownerName} can change this appointment.
             </p>
           )}
           {isOwner && (

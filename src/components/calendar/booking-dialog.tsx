@@ -148,7 +148,7 @@ export function BookingDialog({
         )}
         {role === "assistant" && partner && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {partner.name} is the main. The patient belongs to them; they add the name on their own phone.
+            {partner.name} is the main. The patient belongs to them; they add the name on their own device.
           </p>
         )}
 
