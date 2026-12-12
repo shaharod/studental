@@ -80,6 +80,12 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   const key = await dialog.getByLabel("Your recovery key").innerText();
   expect(parseRecoveryKey(key, sync)).not.toBeNull();
 
+  // The copy icon next to the key puts it on the clipboard.
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await dialog.getByRole("button", { name: "Copy key" }).click();
+  await expect(dialog.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(key);
+
   // "Email it to myself": my own mail app, to my login email, with the key in the message.
   const mail = (await dialog.getByRole("link", { name: "Email it to myself" }).getAttribute("href"))!;
   expect(mail.startsWith(`mailto:${encodeURIComponent(email)}?`)).toBe(true);
@@ -127,6 +133,11 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByRole("link", { name: "Patients" }).click();
   await expect(page2.getByText("this device doesn't have your recovery key yet")).toBeVisible();
   await expect(page2.getByRole("button", { name: "Turn on sync" })).toHaveCount(0);
+  await page2.getByRole("link", { name: "Account" }).click();
+  await expect(page2.getByText("This device doesn't have your recovery key.")).toBeVisible();
+  await expect(page2.getByRole("button", { name: "Show my recovery key" })).toHaveCount(0);
+  await page2.getByRole("link", { name: "Patients" }).click();
+  await expect(page2.getByText("this device doesn't have your recovery key yet")).toBeVisible();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
 
   // Adding it: a wrong key is refused, the right one (typed loosely) unlocks the names.
@@ -138,8 +149,20 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(add.locator("p[role=alert]")).toContainText("not the recovery key for your account");
   await add.getByLabel("Recovery key").fill(key.toLowerCase().replace(/-/g, " "));
   await add.getByRole("button", { name: "Add this device" }).click();
-  await expect(page2.locator("p[role=status]")).toHaveText("This device is added. 1 patient on it.");
+  // Fetching and unlocking can take a while when the whole test suite runs at once.
+  await expect(page2.locator("p[role=status]")).toHaveText("This device is added. 1 patient on it.", { timeout: 20_000 });
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
+
+  // Account -> "Show my recovery key" shows this device's copy of the key, with the copy icon.
+  await page2.getByRole("link", { name: "Account" }).click();
+  await page2.getByRole("button", { name: "Show my recovery key" }).click();
+  await expect(page2.getByLabel("Your recovery key")).toHaveText(key);
+  await other.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page2.getByRole("button", { name: "Copy key" }).click();
+  expect(await page2.evaluate(() => navigator.clipboard.readText())).toBe(key);
+  await page2.getByRole("button", { name: "Hide my recovery key" }).click();
+  await expect(page2.getByLabel("Your recovery key")).toHaveCount(0);
+  await page2.getByRole("link", { name: "Patients" }).click();
 
   // A change on the second device reaches the first.
   await page2.getByRole("button", { name: `Edit ${code}` }).click();

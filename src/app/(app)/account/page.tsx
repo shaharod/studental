@@ -1,6 +1,8 @@
+import { RecoveryKeySection } from "@/components/patients/recovery-key-section";
 import { DeviceSection } from "@/components/pwa/device-section";
 import { appConfig } from "@/config/app.config";
 import { requireUser } from "@/server/auth/session";
+import { calendarSettings } from "@/server/calendar/settings";
 import { signOut, signOutEverywhere } from "@/server/auth/actions";
 
 export default async function AccountPage() {
@@ -19,6 +21,7 @@ export default async function AccountPage() {
           Log out on all devices
         </button>
       </form>
+      <RecoveryKeySection dbName={calendarSettings().localDbName} userId={user.id} />
       <DeviceSection appName={appConfig.pwa.shortName} />
     </div>
   );

@@ -11,6 +11,7 @@ import { Button, Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { lastChars, newRecoveryKey } from "@/lib/patients/sync-crypto";
+import { RecoveryKeyBox } from "./recovery-key-box";
 import type { LocalPatients } from "./use-local-patients";
 
 export function SyncSetupDialog({
@@ -30,7 +31,6 @@ export function SyncSetupDialog({
   // Made once when the window opens (useState, not useMemo: React may recompute a memo).
   const [key] = useState(() => newRecoveryKey(format));
   const [step, setStep] = useState<"save" | "confirm">("save");
-  const [copied, setCopied] = useState(false);
   const [typed, setTyped] = useState("");
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -43,15 +43,6 @@ export function SyncSetupDialog({
         "It unlocks my patient names on a new phone or computer. Keep this email.\n" +
         "If I lose this key and all my devices, my patient names are gone for good. Nobody, including Studental, can recover them.",
     )}`;
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(key);
-      setCopied(true);
-    } catch {
-      setError("Couldn't copy here. Select the key and copy it by hand.");
-    }
-  }
 
   async function turnOn() {
     const want = lastChars(key, format.confirmChars);
@@ -81,13 +72,7 @@ export function SyncSetupDialog({
               your devices, your patient names are gone for good. <strong>Nobody, including Studental, can recover them.</strong>
             </p>
           </div>
-          <p
-            aria-label="Your recovery key"
-            className="rounded-lg bg-zinc-100 p-3 text-center font-mono text-lg font-semibold tracking-wide break-all select-all dark:bg-zinc-800"
-            dir="ltr"
-          >
-            {key}
-          </p>
+          <RecoveryKeyBox recoveryKey={key} />
           <div className="flex flex-col gap-2">
             <a
               href={mail}
@@ -95,7 +80,6 @@ export function SyncSetupDialog({
             >
               Email it to myself
             </a>
-            <Button onClick={copy}>{copied ? "Copied" : "Copy key"}</Button>
           </div>
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             &quot;Email it to myself&quot; opens your own mail app, addressed to {email || "you"}. Check the address
