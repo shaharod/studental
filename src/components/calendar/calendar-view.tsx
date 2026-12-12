@@ -271,14 +271,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="text-sm font-medium">Editing your free time</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-              <span className="flex items-center gap-1">
-                <span className="sd-swatch-both inline-block h-3 w-3 rounded-sm" /> {partnerName ? "Both free" : "You"}
-              </span>
-              {partnerName && (
-                <span className="flex items-center gap-1">
-                  <span className="sd-swatch-only-me inline-block h-3 w-3 rounded-sm" /> Only you
-                </span>
-              )}
+              <FreeKey withPartner={!!partnerName} />
               {partnerName && (
                 <span className="flex items-center gap-1">
                   <span className="sd-swatch-match inline-block h-3 w-3 rounded-sm" /> {partnerName} (tap to match)
@@ -316,6 +309,13 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           ]}
         />
       </div>
+
+      {/* Everyday calendar: what the colors mean (free time only; appointments explain themselves). */}
+      {screen === "schedule" && data && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <FreeKey withPartner={!!partnerName} />
+        </p>
+      )}
 
       {mounted && (
         // The outer box clips the calendar while it slides, so the page never scrolls sideways.
@@ -574,3 +574,19 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
 const noSubscribe = () => () => {};
 const toolBtn =
   "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
+
+/** The colors of free time, as a small key: green = both free (or just "Free" with no partner), pale grey = only me. */
+function FreeKey({ withPartner }: { withPartner: boolean }) {
+  return (
+    <>
+      <span className="flex items-center gap-1">
+        <span className="sd-swatch-both inline-block h-3 w-3 rounded-sm" /> {withPartner ? "Both free" : "Free"}
+      </span>
+      {withPartner && (
+        <span className="flex items-center gap-1">
+          <span className="sd-swatch-only-me inline-block h-3 w-3 rounded-sm" /> Only you
+        </span>
+      )}
+    </>
+  );
+}
