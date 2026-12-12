@@ -110,22 +110,6 @@ body {
   .sd-booked-label { background: rgb(24 24 27 / 0.9); color: #e4e4e7; border-color: rgb(228 228 231 / 0.4); }
 }
 
-/* Small samples of the calendar's colors, for the keys above it. Fixed size, set here on purpose:
-   iPhone Safari drew the Tailwind-sized empty squares with no size at all. */
-.sd-swatch {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 12px;
-  min-width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  vertical-align: middle;
-}
-.sd-swatch-both { background: var(--sd-bookable); }
-.sd-swatch-only-me { background: var(--sd-only-me); }
-.sd-swatch-match { border: 1.5px dashed var(--sd-match-line); }
 
 /* A calmer grid: light lines, no yellow "today" column, normal-weight headers, small grey hours. */
 .sd-calendar { --fc-border-color: #ececef; --fc-today-bg-color: transparent; }

@@ -19,7 +19,7 @@
  * The dates before and after are loaded ahead, so they appear with their appointments at once.
  * On a phone: hold, then drag an appointment. The data is reloaded every refreshSec to show the partner's changes.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin, { type DateClickArg, type EventResizeDoneArg } from "@fullcalendar/interaction";
@@ -280,7 +280,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               <FreeKey withPartner={!!partnerName} />
               {partnerName && (
                 <span className="flex items-center gap-1">
-                  <span className="sd-swatch sd-swatch-match" /> {partnerName} (tap to match)
+                  <span style={{ ...SWATCH, border: "1.5px dashed var(--sd-match-line)" }} /> {partnerName} (tap to match)
                 </span>
               )}
             </p>
@@ -316,18 +316,26 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         />
       </div>
 
-      {/* Everyday calendar: what the colors mean (free time only; appointments explain themselves). */}
-      {screen === "schedule" && data && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-          <FreeKey
-            withPartner={!!partnerName}
-            toggles={{
-              both: showBoth,
-              onlyMe: showOnlyMe,
-              onToggle: (which) => writeShow(SHOW_KEYS[which], !(which === "both" ? showBoth : showOnlyMe)),
-            }}
-          />
-        </p>
+      {/* Everyday calendar: what the colors mean (free time only; appointments explain themselves),
+          and the way into the free-time screen, right under Week | Day. */}
+      {screen === "schedule" && (
+        <div className="flex items-center gap-2">
+          <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+            {data && (
+              <FreeKey
+                withPartner={!!partnerName}
+                toggles={{
+                  both: showBoth,
+                  onlyMe: showOnlyMe,
+                  onToggle: (which) => writeShow(SHOW_KEYS[which], !(which === "both" ? showBoth : showOnlyMe)),
+                }}
+              />
+            )}
+          </p>
+          <button type="button" className={`${toolBtn} shrink-0`} onClick={() => setScreen("free")}>
+            Edit free time
+          </button>
+        </div>
       )}
 
       {mounted && (
@@ -490,17 +498,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         </div>
       )}
 
-      {/* Everyday calendar: the way into the free-time screen (bottom left, across from +). */}
-      {screen === "schedule" && (
-        <button
-          type="button"
-          onClick={() => setScreen("free")}
-          className="sd-fab-bottom fixed start-5 z-30 flex h-14 items-center rounded-full border border-zinc-200 bg-white px-5 text-sm font-medium shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
-        >
-          Edit free time
-        </button>
-      )}
-
       {/* The + button: adds whatever the screen is about. */}
       <button
         type="button"
@@ -601,12 +598,24 @@ function subscribeShow(onChange: () => void) {
   return () => window.removeEventListener(SHOW_CHANGED, onChange);
 }
 
+/** A color sample in the keys (12px square). */
+const SWATCH: CSSProperties = {
+  display: "inline-flex",
+  flex: "none",
+  alignItems: "center",
+  justifyContent: "center",
+  width: 12,
+  minWidth: 12,
+  height: 12,
+  borderRadius: 3,
+};
+
 type Toggles = { both: boolean; onlyMe: boolean; onToggle: (which: "both" | "onlyMe") => void };
 
 /**
  * The colors of free time, as a small key: green = both free (or just "Free" with no partner), pale grey = only me.
  * With `toggles` (everyday screen), each is a checkbox: a small ✕ in its square when shown, none when hidden.
- * The squares' size is fixed in globals.css (.sd-swatch): iPhone Safari drew them with no size otherwise.
+ * The squares' size and color are set right here (SWATCH), not in globals.css: the iPhone showed them blank otherwise.
  */
 function FreeKey({ withPartner, toggles }: { withPartner: boolean; toggles?: Toggles }) {
   const item = (which: "both" | "onlyMe", swatch: string, label: string, ariaLabel: string) =>
@@ -619,20 +628,20 @@ function FreeKey({ withPartner, toggles }: { withPartner: boolean; toggles?: Tog
         onClick={() => toggles.onToggle(which)}
         className="-my-1 flex items-center gap-1 py-1"
       >
-        <span className={`sd-swatch ${swatch}`} aria-hidden>
+        <span style={{ ...SWATCH, background: swatch }} aria-hidden>
           {toggles[which] && <span className="text-[8px] leading-none font-bold text-zinc-600 dark:text-zinc-300">✕</span>}
         </span>
         {label}
       </button>
     ) : (
       <span className="flex items-center gap-1">
-        <span className={`sd-swatch ${swatch}`} /> {label}
+        <span style={{ ...SWATCH, background: swatch }} /> {label}
       </span>
     );
   return (
     <>
-      {item("both", "sd-swatch-both", withPartner ? "Both free" : "Free", withPartner ? "Show when you are both free" : "Show your free time")}
-      {withPartner && item("onlyMe", "sd-swatch-only-me", "Only you", "Show when only you are free")}
+      {item("both", "var(--sd-bookable)", withPartner ? "Both free" : "Free", withPartner ? "Show when you are both free" : "Show your free time")}
+      {withPartner && item("onlyMe", "var(--sd-only-me)", "Only you", "Show when only you are free")}
     </>
   );
 }
