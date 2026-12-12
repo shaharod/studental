@@ -4,7 +4,7 @@
  */
 import Link from "next/link";
 import { ProgressBar } from "@/components/courses/progress-bar";
-import { APP_ROUTES, courseRoute } from "@/lib/app-routes";
+import { APP_ROUTES, BACK_FROM, courseRoute } from "@/lib/app-routes";
 import type { ActionResult } from "@/lib/calendar/types";
 import type { CourseProgress } from "@/lib/courses/progress";
 
@@ -39,7 +39,7 @@ function CourseRow({ p }: { p: CourseProgress }) {
   const needed = p.requirements.filter((r) => r.left > 0).map((r) => `${r.left} ${r.requirement.procedure}`);
   return (
     <li className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
-      <Link href={courseRoute(p.course.id)} className="flex items-center gap-3 py-3 text-sm">
+      <Link href={courseRoute(p.course.id, BACK_FROM.home)} className="flex items-center gap-3 py-3 text-sm">
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="flex items-baseline justify-between gap-3">
             <span className="truncate font-medium">{p.course.name}</span>

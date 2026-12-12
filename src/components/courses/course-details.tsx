@@ -22,7 +22,20 @@ type Open =
   | { kind: "log"; requirement: Requirement }
   | { kind: "unlog"; entry: LogEntry; procedure: string };
 
-export function CourseDetails({ course, data, settings }: { course: Course; data: CoursesData; settings: CoursesSettings }) {
+/** Where the top back link goes: My Courses, unless the page was opened from Home. */
+const MY_COURSES = { href: APP_ROUTES.courses, label: "My Courses" };
+
+export function CourseDetails({
+  course,
+  data,
+  settings,
+  back = MY_COURSES,
+}: {
+  course: Course;
+  data: CoursesData;
+  settings: CoursesSettings;
+  back?: { href: string; label: string };
+}) {
   const router = useRouter();
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState<string>();
@@ -55,11 +68,11 @@ export function CourseDetails({ course, data, settings }: { course: Course; data
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Link
-          href={APP_ROUTES.courses}
-          aria-label="Back to My Courses"
+          href={back.href}
+          aria-label={`Back to ${back.label}`}
           className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
-          <span aria-hidden className="text-lg leading-none">‹</span> My Courses
+          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
         </Link>
         <div className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold">

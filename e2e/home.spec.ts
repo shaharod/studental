@@ -46,4 +46,6 @@ test("Home: my courses with progress and what's still needed", async ({ page }) 
   await expect(row.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
   await row.click();
   await expect(page.getByRole("heading", { name: "Periodontics" })).toBeVisible();
+  await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
+  await expect(courses).toBeVisible();
 });

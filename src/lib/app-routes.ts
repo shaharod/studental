@@ -13,8 +13,13 @@ export function patientRoute(code: string): string {
 }
 
 /** One of my courses' page, by id. */
-export function courseRoute(id: string): string {
-  return `${APP_ROUTES.courses}/${encodeURIComponent(id)}`;
+/** Web-address name and value saying a page was opened from Home (its back link then goes to Home). */
+export const BACK_FROM = { param: "from", home: "home" } as const;
+
+/** One of my courses' page. Opened from Home, its back link says "Home". */
+export function courseRoute(id: string, from?: typeof BACK_FROM.home): string {
+  const path = `${APP_ROUTES.courses}/${encodeURIComponent(id)}`;
+  return from ? `${path}?${new URLSearchParams({ [BACK_FROM.param]: from })}` : path;
 }
 
 /** Web-address names the calendar reads to open one appointment (from a patient's page). */

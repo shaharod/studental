@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_ROUTES, CALENDAR_FOCUS, calendarFocusRoute, patientRoute } from "./app-routes";
+import { APP_ROUTES, BACK_FROM, CALENDAR_FOCUS, calendarFocusRoute, courseRoute, patientRoute } from "./app-routes";
 
 describe("app routes", () => {
   it("a patient's page sits under My Patients", () => {
@@ -11,5 +11,11 @@ describe("app routes", () => {
     expect(url.searchParams.get(CALENDAR_FOCUS.appointment)).toBe("id-1");
     expect(url.searchParams.get(CALENDAR_FOCUS.at)).toBe("2030-01-06T09:00:00+02:00");
     expect(url.searchParams.get(CALENDAR_FOCUS.patient)).toBe("P-AB12");
+  });
+  it("a course opened from Home says so in its address", () => {
+    expect(courseRoute("c1")).toBe(`${APP_ROUTES.courses}/c1`);
+    const url = new URL(courseRoute("c1", BACK_FROM.home), "http://x");
+    expect(url.pathname).toBe(`${APP_ROUTES.courses}/c1`);
+    expect(url.searchParams.get(BACK_FROM.param)).toBe(BACK_FROM.home);
   });
 });

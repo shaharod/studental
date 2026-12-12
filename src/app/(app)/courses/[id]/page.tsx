@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { CourseDetails } from "@/components/courses/course-details";
-import { APP_ROUTES } from "@/lib/app-routes";
+import { APP_ROUTES, BACK_FROM } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { getCoursesData } from "@/server/courses/actions";
 import { coursesSettings } from "@/server/courses/settings";
 
 // One of my courses: requirements, progress and the procedures I logged.
-export default async function CoursePage({ params }: PageProps<"/courses/[id]">) {
+export default async function CoursePage({ params, searchParams }: PageProps<"/courses/[id]">) {
   const { id } = await params;
+  // Opened from Home: the back link goes to Home. Only that exact value counts.
+  const fromHome = (await searchParams)[BACK_FROM.param] === BACK_FROM.home;
+  const back = fromHome ? { href: APP_ROUTES.home, label: "Home" } : undefined;
   await requireUser();
   const result = await getCoursesData();
   const course = result.ok ? result.data.courses.find((c) => c.id === id) : undefined;
@@ -19,5 +22,5 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
       </div>
     );
   }
-  return <CourseDetails key={course.id} course={course} data={result.data} settings={coursesSettings()} />;
+  return <CourseDetails key={course.id} course={course} data={result.data} settings={coursesSettings()} back={back} />;
 }
