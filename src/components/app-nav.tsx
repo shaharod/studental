@@ -15,7 +15,7 @@ const LINKS = [
 export function AppNav() {
   const path = usePathname();
   return (
-    <nav className="flex gap-6 border-b border-zinc-200 dark:border-zinc-800">
+    <nav className="flex justify-between border-b sm:justify-start sm:gap-6 border-zinc-200 dark:border-zinc-800">
       {LINKS.map((l) => {
         // A page under a link (e.g. one patient under My Patients) keeps that link underlined.
         const active = path === l.href || (l.href !== APP_ROUTES.home && path.startsWith(`${l.href}/`));
