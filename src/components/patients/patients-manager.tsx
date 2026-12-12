@@ -6,8 +6,9 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button, Dialog } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/form";
+import { Button } from "@/components/ui/dialog";
+import { FormError } from "@/components/ui/form";
+import { patientRoute } from "@/lib/app-routes";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
@@ -75,7 +76,6 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
   }
 
   const [query, setQuery] = useState("");
-  const [editing, setEditing] = useState<Row | null>(null);
   const q = query.trim().toLocaleLowerCase();
   const shown = q
     ? rows.filter((r) => {
@@ -134,7 +134,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             ) : (
               <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
                 {shown.map((r) => (
-                  <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} onEdit={() => setEditing(r)} />
+                  <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} />
                 ))}
               </ul>
             )}
@@ -172,83 +172,28 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         <FormError message={error} />
       </section>
 
-      {editing && (
-        <EditPatientDialog
-          // The key changes when the saved copy changes, so the fields refill (e.g. after loading a backup).
-          key={`${editing.patientId}-${local.byId.get(editing.patientId)?.updatedAt ?? 0}`}
-          row={editing}
-          local={local}
-          onClose={() => setEditing(null)}
-          onSaved={(text) => {
-            setEditing(null);
-            setMessage(text);
-          }}
-        />
-      )}
     </div>
   );
 }
 
-/** One patient: the name (or "No name yet"), the code, and the phone (tap to call). */
-function PatientRow({ row, saved, onEdit }: { row: Row; saved?: LocalPatient; onEdit: () => void }) {
+/** One patient: the name (or "No name yet"), the code and the phone. Tap to open the patient. */
+function PatientRow({ row, saved }: { row: Row; saved?: LocalPatient }) {
   return (
-    <li className="flex items-center gap-3 py-3 text-sm" aria-label={`Patient ${row.code}`}>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {saved?.name ? (
-          <span className="truncate text-base font-medium">{saved.name}</span>
-        ) : (
-          <span className="text-base text-zinc-400 italic dark:text-zinc-500">No name yet</span>
-        )}
-        <span className="flex flex-wrap gap-x-3 text-zinc-600 dark:text-zinc-400">
-          <span className="font-mono" dir="ltr">{row.code}</span>
-          {saved?.phone && (
-            <a href={`tel:${saved.phone}`} className="text-blue-700 underline dark:text-blue-300" dir="ltr">
-              {saved.phone}
-            </a>
+    <li aria-label={`Patient ${row.code}`}>
+      <Link href={patientRoute(row.code)} className="flex items-center gap-3 py-3 text-sm">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {saved?.name ? (
+            <span className="truncate text-base font-medium">{saved.name}</span>
+          ) : (
+            <span className="text-base text-zinc-400 italic dark:text-zinc-500">No name yet</span>
           )}
-        </span>
-      </div>
-      <Button className="py-1.5" onClick={onEdit} aria-label={`Edit ${row.code}`}>Edit</Button>
+          <span className="flex flex-wrap gap-x-3 text-zinc-600 dark:text-zinc-400">
+            <span className="font-mono" dir="ltr">{row.code}</span>
+            {saved?.phone && <span dir="ltr">{saved.phone}</span>}
+          </span>
+        </div>
+        <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+      </Link>
     </li>
-  );
-}
-
-/** Change a patient's name and phone (synced to my other devices when sync is on). */
-function EditPatientDialog({
-  row,
-  local,
-  onClose,
-  onSaved,
-}: {
-  row: Row;
-  local: ReturnType<typeof useLocalPatients>;
-  onClose: () => void;
-  onSaved: (message: string) => void;
-}) {
-  const saved = local.byId.get(row.patientId);
-  const [name, setName] = useState(saved?.name ?? "");
-  const [phone, setPhone] = useState(saved?.phone ?? "");
-
-  return (
-    <Dialog title={`Patient ${row.code}`} onClose={onClose}>
-      <div className="flex flex-col gap-4">
-        <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          {local.syncOnHere
-            ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-            : "Saved only on this device. Never sent to the server."}
-        </p>
-        <Button
-          variant="primary"
-          onClick={async () => {
-            await local.save({ patientId: row.patientId, code: row.code, name, phone });
-            onSaved(local.syncOnHere ? `${row.code} saved on all your devices.` : `${row.code} saved on this device.`);
-          }}
-        >
-          Save
-        </Button>
-      </div>
-    </Dialog>
   );
 }

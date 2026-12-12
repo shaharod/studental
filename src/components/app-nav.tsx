@@ -15,7 +15,8 @@ export function AppNav() {
   return (
     <nav className="flex gap-6 border-b border-zinc-200 dark:border-zinc-800">
       {LINKS.map((l) => {
-        const active = path === l.href;
+        // A page under a link (e.g. one patient under My Patients) keeps that link underlined.
+        const active = path === l.href || (l.href !== "/" && path.startsWith(`${l.href}/`));
         return (
           <Link
             key={l.href}

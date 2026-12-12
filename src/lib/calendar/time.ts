@@ -38,3 +38,10 @@ export function formatRange(startIso: string, endIso: string, timeZone: string, 
   const e = DateTime.fromISO(endIso, { zone: timeZone }).setLocale(locale);
   return `${s.toFormat("ccc d LLL")}, ${s.toFormat("HH:mm")}–${e.toFormat("HH:mm")}`;
 }
+
+/** "Thu 10 Dec, 09:00–11:00", with the year added when it isn't the year of `now`. */
+export function formatVisit(startIso: string, endIso: string, now: string, timeZone: string, locale: string): string {
+  const range = formatRange(startIso, endIso, timeZone, locale);
+  const year = DateTime.fromISO(startIso, { zone: timeZone }).year;
+  return year === DateTime.fromISO(now, { zone: timeZone }).year ? range : range.replace(",", ` ${year},`);
+}

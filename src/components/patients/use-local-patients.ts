@@ -29,6 +29,7 @@ import {
   savePatientDetails,
   startPatientSync,
 } from "@/server/patients/sync-actions";
+import { listDeletedPatients } from "@/server/patients/patient-actions";
 
 export function useLocalPatients(settings: CalendarSettings, userId: string) {
   const { localDbName: dbName, patientSync: keyFormat, refreshSec } = settings;
@@ -73,6 +74,29 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     if (store.current) setPatients(await store.current.all());
   }, []);
 
+  /** Forgets the names of patients I deleted (maybe on another device). */
+  // Best effort: it never throws. The store is read again after the server answers, because
+  // this page may have closed it meanwhile (e.g. the user moved to another page).
+  const forgetDeleted = useCallback(async () => {
+    try {
+      if (!store.current) return;
+      const result = await listDeletedPatients();
+      const s = store.current;
+      if (!result.ok || !s) return;
+      const gone = new Set(result.data);
+      const stale = (await s.all()).filter((p) => gone.has(p.patientId));
+      for (const p of stale) await s.remove(p.patientId);
+      if (stale.length > 0) await refresh();
+    } catch {
+      // the store closed while we worked: the next open tries again
+    }
+  }, [refresh]);
+
+  // Once the list is open here, forget deleted patients (sync on or not).
+  useEffect(() => {
+    if (ready) forgetDeleted();
+  }, [ready, forgetDeleted]);
+
   /** Sends these patients to the server, locked (only when sync is on here). */
   const upload = useCallback(async (list: LocalPatient[]): Promise<boolean> => {
     const key = lockKey.current;
@@ -111,6 +135,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
           const d = await unlockDetails(key, row.patientId, row.locked);
           if (d) fromServer.push({ patientId: row.patientId, code: row.code, ...d });
         }
+        await forgetDeleted();
         const plan = planSync(await s.all(), fromServer);
         if (plan.added + plan.updated > 0) {
           await s.putMany(plan.patients);
@@ -122,7 +147,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       }
     })();
     return running.current;
-  }, [refresh, upload]);
+  }, [refresh, upload, forgetDeleted]);
 
   // Fetch the other devices' changes: now, when the app comes back to the front, and regularly.
   useEffect(() => {
@@ -167,9 +192,10 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       await store.current?.putMany(result.patients);
       await refresh();
       if (result.added + result.updated > 0) await upload(result.patients);
+      await forgetDeleted(); // a backup may still hold patients deleted since
       return { added: result.added, updated: result.updated };
     },
-    [refresh, upload],
+    [refresh, upload, forgetDeleted],
   );
 
   /**

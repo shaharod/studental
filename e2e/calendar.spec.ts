@@ -47,16 +47,18 @@ async function signUp(browser: Browser, name: string) {
   return { page, email, context };
 }
 
+/** The database as the test's admin (setup and checks only). */
+const db = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+
 /** Test setup only (the invite flow comes in M2): put Bob in Alice's workspace. */
 async function pair(emailA: string, emailB: string) {
-  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
-    auth: { persistSession: false },
-  });
-  const { data } = await db.auth.admin.listUsers({ perPage: 1000 });
+  const admin = db();
+  const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const id = (e: string) => data!.users.find((u) => u.email === e)!.id;
-  const { data: ws } = await db.from("workspace_members").select("workspace_id").eq("user_id", id(emailA)).single();
-  await db.from("workspace_members").delete().eq("user_id", id(emailB));
-  const { error } = await db.from("workspace_members").insert({ workspace_id: ws!.workspace_id, user_id: id(emailB), status: "active" });
+  const { data: ws } = await admin.from("workspace_members").select("workspace_id").eq("user_id", id(emailA)).single();
+  await admin.from("workspace_members").delete().eq("user_id", id(emailB));
+  const { error } = await admin.from("workspace_members").insert({ workspace_id: ws!.workspace_id, user_id: id(emailB), status: "active" });
   expect(error).toBeNull();
 }
 
@@ -262,12 +264,20 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("link", { name: "My Patients" }).click();
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientPhone);
-  // Search finds by name; Edit opens the name and phone.
+  // Search finds by name; the row opens the patient's page.
   await alice.page.getByLabel("Search patients").fill(patientName.slice(0, 6));
   await expect(alice.page.getByRole("listitem")).toHaveCount(1);
-  await alice.page.getByRole("button", { name: `Edit ${code}` }).click();
+  await alice.page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await expect(alice.page.getByRole("heading", { name: patientName })).toBeVisible();
+  await expect(alice.page.getByRole("link", { name: patientPhone })).toHaveAttribute("href", `tel:${patientPhone}`);
+  // The appointment (upcoming or past, by the time the test runs): the procedure, and Bob assisting.
+  // (Refusing to delete while an appointment is upcoming is tested in the database: 070_delete_patient.sql.)
+  await expect(alice.page.getByRole("listitem").filter({ hasText: renamed })).toContainText("Bob assisting");
+  // Edit opens the name and phone.
+  await alice.page.getByRole("button", { name: "Edit name and phone" }).click();
   await expect(alice.page.getByRole("dialog").getByLabel("Patient name")).toHaveValue(patientName);
   await alice.page.getByRole("button", { name: "Close" }).click();
+  await alice.page.getByRole("link", { name: "Back to My Patients" }).click();
   const [download] = await Promise.all([
     alice.page.waitForEvent("download"),
     alice.page.getByRole("button", { name: "Save backup file" }).click(),
@@ -300,6 +310,20 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("button", { name: "Yes, cancel it" }).click();
   await expect(alice.page.locator("p[role=status]")).toHaveText("Appointment cancelled.");
   await expect(alice.page.locator(".sd-appt", { hasText: renamed })).toHaveCount(0);
+
+  // Now the patient can be deleted: gone from the list, the database, and Bob's calendar data.
+  await alice.page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await alice.page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await expect(alice.page.getByText(renamed)).toHaveCount(0); // cancelled: no longer listed
+  await alice.page.getByRole("button", { name: "Delete patient" }).click();
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Keep patient" }).click();
+  await expect(alice.page.getByRole("heading", { name: patientName })).toBeVisible();
+  await alice.page.getByRole("button", { name: "Delete patient" }).click();
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Delete patient" }).click();
+  await expect(alice.page).toHaveURL(/\/patients$/);
+  await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toHaveCount(0);
+  const { count } = await db().from("patients").select("id", { count: "exact", head: true }).eq("code", code);
+  expect(count).toBe(0);
 
   // The privacy promise: the name and phone never left Alice's browser.
   expect(sent.length).toBeGreaterThan(0);

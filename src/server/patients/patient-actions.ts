@@ -1,0 +1,123 @@
+"use server";
+/**
+ * Server actions for one of MY patients (stage B3): the patient page and deleting a patient.
+ *
+ * PRIVACY: codes, times and procedures only. Names and phones never come here; the
+ * browser adds them from this device (or the locked synced copy).
+ */
+import { z } from "zod";
+import type { ActionResult, Role } from "@/lib/calendar/types";
+import { requireUser } from "@/server/auth/session";
+import { createSupabaseServerClient } from "@/server/supabase/server-client";
+
+const FAILED = "Couldn't reach the server. Please try again.";
+
+/** One appointment of the patient, as the patient page shows it. */
+export type PatientVisit = {
+  id: string;
+  start: string;
+  end: string;
+  /** The procedure, or null for old appointments without one. */
+  title: string | null;
+  /** My partner's name when they are in it too, and their role. */
+  partner: { name: string; role: Role } | null;
+};
+
+export type PatientPage = { id: string; code: string; visits: PatientVisit[] };
+
+/**
+ * One of MY patients (I'm the main member), found by code, with their scheduled
+ * appointments (cancelled ones aren't shown). null = no such patient of mine.
+ */
+export async function getMyPatient(code: string): Promise<ActionResult<PatientPage | null>> {
+  if (!z.string().min(1).max(40).safeParse(code).success) return { ok: true, data: null };
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+
+  const { data: patient, error } = await supabase
+    .from("patients")
+    .select("id, code")
+    .eq("code", code)
+    .eq("owner_user_id", user.id)
+    .maybeSingle();
+  if (error) return { ok: false, error: FAILED };
+  if (!patient) return { ok: true, data: null };
+
+  const [appointments, titles] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select("id, starts_at, ends_at, appointment_participants(user_id, workspace_roles(key))")
+      .eq("patient_id", patient.id)
+      .eq("status", "scheduled")
+      .order("starts_at"),
+    // Titles only of the appointments I'm in (the database won't give out others): all of them.
+    supabase.rpc("my_appointment_titles", { p_from: "-infinity", p_to: "infinity" }),
+  ]);
+  if (appointments.error || titles.error) return { ok: false, error: FAILED };
+  const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
+
+  type Row = {
+    id: string;
+    starts_at: string;
+    ends_at: string;
+    appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
+  };
+  const rows = appointments.data as unknown as Row[];
+
+  const partnerIds = [...new Set(rows.flatMap((r) => r.appointment_participants.map((p) => p.user_id)))].filter(
+    (id) => id !== user.id,
+  );
+  const { data: profiles } = partnerIds.length
+    ? await supabase.from("profiles").select("user_id, display_name").in("user_id", partnerIds)
+    : { data: [] };
+  const nameOf = (id: string) => (profiles ?? []).find((p) => p.user_id === id)?.display_name ?? "";
+
+  return {
+    ok: true,
+    data: {
+      id: patient.id,
+      code: patient.code,
+      visits: rows.map((r) => {
+        const other = r.appointment_participants.find((p) => p.user_id !== user.id);
+        return {
+          id: r.id,
+          start: r.starts_at,
+          end: r.ends_at,
+          title: titleOf.get(r.id) ?? null,
+          partner: other
+            ? { name: nameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
+            : null,
+        };
+      }),
+    },
+  };
+}
+
+/**
+ * Delete one of MY patients, with their past appointments and the locked name/phone.
+ * Refused while the patient has an upcoming appointment.
+ */
+export async function deleteMyPatient(patientId: string): Promise<ActionResult> {
+  if (!z.uuid().safeParse(patientId).success) return { ok: false, error: FAILED };
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("delete_my_patient", { p_patient_id: patientId });
+  if (error?.code === "55006") {
+    return { ok: false, error: "This patient still has upcoming appointments. Cancel them first, then delete." };
+  }
+  if (error?.code === "42501") return { ok: false, error: "This patient was already deleted." };
+  if (error) {
+    console.error("delete_my_patient failed", error.code, error.message);
+    return { ok: false, error: FAILED };
+  }
+  return { ok: true, data: null };
+}
+
+/** Ids of my deleted patients, so this device can forget their names too. */
+export async function listDeletedPatients(): Promise<ActionResult<string[]>> {
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("deleted_patients").select("patient_id");
+  if (error) return { ok: false, error: FAILED };
+  return { ok: true, data: (data ?? []).map((r) => r.patient_id as string) };
+}

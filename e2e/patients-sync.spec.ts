@@ -116,7 +116,8 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   expect(await unlockDetails(lockKey, patient!.id, first.locked)).toMatchObject({ name, phone: phoneNo });
 
   // Editing a name sends the new one, locked.
-  await page.getByRole("button", { name: `Edit ${code}` }).click();
+  await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await page.getByRole("button", { name: "Edit name and phone" }).click();
   await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
   await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
@@ -166,13 +167,14 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
 
   // A change on the second device reaches the first.
-  await page2.getByRole("button", { name: `Edit ${code}` }).click();
+  await page2.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await page2.getByRole("button", { name: "Edit name and phone" }).click();
   await page2.getByRole("dialog").getByLabel("Phone").fill("050-7654321");
   await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page2.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`);
   await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.phone).toBe("050-7654321");
-  await page.reload();
-  await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toContainText("050-7654321");
+  await page.reload(); // the first device is still on the patient's page
+  await expect(page.getByRole("link", { name: "050-7654321" })).toBeVisible();
 
   // "Remove this device": asks first; then this device forgets the key and the names,
   // while the other device and the server's locked copy keep them.
@@ -192,6 +194,6 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
   expect((await unlockDetails(lockKey, patient!.id, (await row()).locked))?.name).toBe(`${name} K`);
   await page.reload();
-  await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
+  await expect(page.getByRole("heading", { name: `${name} K` })).toBeVisible();
   await other.close();
 });
