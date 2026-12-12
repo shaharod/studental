@@ -115,6 +115,7 @@ export function PatientDetails({
         <DeletePatientDialog
           patient={patient}
           name={saved?.name}
+          backupFileOn={settings.backupFileOn}
           blocked={upcoming.length > 0}
           onDeleted={() => local.remove(patient.id)}
           onClose={() => setDeleting(false)}
@@ -166,12 +167,14 @@ function VisitList({
 function DeletePatientDialog({
   patient,
   name,
+  backupFileOn,
   blocked,
   onDeleted,
   onClose,
 }: {
   patient: PatientPage;
   name?: string;
+  backupFileOn: boolean;
   blocked: boolean;
   onDeleted: () => Promise<void>;
   onClose: () => void;
@@ -189,7 +192,7 @@ function DeletePatientDialog({
         ) : (
           <p>
             This deletes {who}, their past appointments, and their name and phone on all your devices. It can&apos;t be
-            undone. To keep a copy, save a backup file first.
+            undone.{backupFileOn && " To keep a copy, save a backup file first."}
           </p>
         )}
         <FormError message={error} />

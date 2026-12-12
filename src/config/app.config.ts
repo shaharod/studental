@@ -44,6 +44,9 @@ export const defaults = {
     localDbName: "studental-patients",
     /** Start of the backup file name; the date is appended. */
     backupFilePrefix: "studental-patients-backup",
+    /** Show the backup file (save/load on My Patients, and the hints that mention it).
+     *  Hidden for now (user, 2026-12-12); the code stays. */
+    backupFileOn: false,
     /** An appointment title may not contain a word of one of my patients' names that is at least
      *  this many letters long (shorter words are too likely to be ordinary words). */
     nameCheckMinLetters: 3,
@@ -201,6 +204,7 @@ export const configSchema = z
       codeAlphabet: z.string().min(10),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      backupFileOn: z.boolean(),
       nameCheckMinLetters: positiveInt,
       lockedMaxChars: positiveInt,
       sync: z.object({

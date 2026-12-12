@@ -56,6 +56,8 @@ export type CalendarSettings = {
   rowMin: number;
   localDbName: string;
   backupFilePrefix: string;
+  /** Show the backup file (config patients.backupFileOn). */
+  backupFileOn: boolean;
   /** Recovery key for syncing names between my devices (config patients.sync). */
   patientSync: { recoveryKeyBytes: number; recoveryKeyAlphabet: string; recoveryKeyGroup: number; confirmChars: number };
 };

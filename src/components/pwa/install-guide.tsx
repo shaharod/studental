@@ -10,7 +10,16 @@ import { useState } from "react";
 import { Button } from "@/components/ui/dialog";
 import { promptInstall, useCanPromptInstall, usePlatform } from "./install-state";
 
-export function InstallGuide({ appName, onInstalled }: { appName: string; onInstalled?: () => void }) {
+export function InstallGuide({
+  appName,
+  backupFileOn,
+  onInstalled,
+}: {
+  appName: string;
+  /** Mention the backup file (config patients.backupFileOn). */
+  backupFileOn: boolean;
+  onInstalled?: () => void;
+}) {
   const platform = usePlatform();
   const canPrompt = useCanPromptInstall();
   const [declined, setDeclined] = useState(false);
@@ -44,8 +53,9 @@ export function InstallGuide({ appName, onInstalled }: { appName: string; onInst
       )}
       {declined && <p className="text-zinc-500" role="status">Not installed. You can install it later from the Account page.</p>}
       <p className="text-zinc-600 dark:text-zinc-400">
-        From now on, open {name} from its icon. Patient names you typed in the browser stay in the browser:
-        to move them, save a backup file on the My Patients page here, then load it in the app.
+        From now on, open {name} from its icon.
+        {backupFileOn &&
+          " Patient names you typed in the browser stay in the browser: to move them, save a backup file on the My Patients page here, then load it in the app."}
       </p>
     </div>
   );

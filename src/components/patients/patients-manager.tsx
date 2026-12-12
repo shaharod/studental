@@ -142,6 +142,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         )}
       </section>
 
+      {settings.backupFileOn && ( // hidden for now (config patients.backupFileOn)
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Backup</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -171,6 +172,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
         <FormError message={error} />
       </section>
+      )}
 
     </div>
   );

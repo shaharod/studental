@@ -278,29 +278,34 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("dialog").getByLabel("Patient name")).toHaveValue(patientName);
   await alice.page.getByRole("button", { name: "Close" }).click();
   await alice.page.getByRole("link", { name: "Back to My Patients" }).click();
-  const [download] = await Promise.all([
-    alice.page.waitForEvent("download"),
-    alice.page.getByRole("button", { name: "Save backup file" }).click(),
-  ]);
-  const backupPath = await download.path();
-  // An Excel file: a locked "Patients" sheet that shows the name.
-  expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
-  const sheets = readXlsx(new Uint8Array(readFileSync(backupPath)));
-  expect(sheets.get("Patients")?.flat()).toContain(patientName);
+  // The backup file (hidden for now: config patients.backupFileOn).
+  if (appConfig.patients.backupFileOn) {
+    const [download] = await Promise.all([
+      alice.page.waitForEvent("download"),
+      alice.page.getByRole("button", { name: "Save backup file" }).click(),
+    ]);
+    const backupPath = await download.path();
+    // An Excel file: a locked "Patients" sheet that shows the name.
+    expect(download.suggestedFilename()).toMatch(/\.xlsx$/);
+    const sheets = readXlsx(new Uint8Array(readFileSync(backupPath)));
+    expect(sheets.get("Patients")?.flat()).toContain(patientName);
 
-  const newDevice = await browser.newContext();
-  const phone = await newDevice.newPage();
-  await phone.goto("/login");
-  await phone.getByLabel("Email").fill(alice.email);
-  await phone.getByLabel("Password").fill(PASSWORD);
-  await phone.getByRole("button", { name: "Log in" }).click();
-  await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
-  await phone.getByRole("link", { name: "My Patients" }).click();
-  await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
-  await phone.getByLabel("Backup file").setInputFiles(backupPath);
-  await expect(phone.locator("p[role=status]")).toHaveText("Backup loaded: 1 added, 0 updated.");
-  await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
-  await newDevice.close();
+    const newDevice = await browser.newContext();
+    const phone = await newDevice.newPage();
+    await phone.goto("/login");
+    await phone.getByLabel("Email").fill(alice.email);
+    await phone.getByLabel("Password").fill(PASSWORD);
+    await phone.getByRole("button", { name: "Log in" }).click();
+    await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
+    await phone.getByRole("link", { name: "My Patients" }).click();
+    await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
+    await phone.getByLabel("Backup file").setInputFiles(backupPath);
+    await expect(phone.locator("p[role=status]")).toHaveText("Backup loaded: 1 added, 0 updated.");
+    await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
+    await newDevice.close();
+  } else {
+    await expect(alice.page.getByRole("button", { name: "Save backup file" })).toHaveCount(0);
+  }
 
   // Cancel.
   await alice.page.getByRole("link", { name: "Calendar" }).click();

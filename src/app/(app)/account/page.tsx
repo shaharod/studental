@@ -22,7 +22,7 @@ export default async function AccountPage() {
         </button>
       </form>
       <SyncSection settings={calendarSettings()} userId={user.id} email={user.email} />
-      <DeviceSection appName={appConfig.pwa.shortName} />
+      <DeviceSection appName={appConfig.pwa.shortName} backupFileOn={appConfig.patients.backupFileOn} />
     </div>
   );
 }

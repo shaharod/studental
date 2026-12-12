@@ -21,7 +21,7 @@ function shouldOffer(snoozeDays: number): boolean {
 const noSubscribe = () => () => {};
 
 /** appName and snoozeDays come from the central config (pwa.shortName, pwa.installBannerSnoozeDays). */
-export function InstallBanner({ appName, snoozeDays }: { appName: string; snoozeDays: number }) {
+export function InstallBanner({ appName, snoozeDays, backupFileOn }: { appName: string; snoozeDays: number; backupFileOn: boolean }) {
   const standalone = useIsStandalone();
   const offer = useSyncExternalStore(noSubscribe, () => shouldOffer(snoozeDays), () => false);
   const [hidden, setHidden] = useState(false);
@@ -43,7 +43,7 @@ export function InstallBanner({ appName, snoozeDays }: { appName: string; snooze
       </div>
       {open && (
         <Dialog title={`Install ${appName}`} onClose={() => setOpen(false)}>
-          <InstallGuide appName={appName} onInstalled={() => { setOpen(false); setHidden(true); }} />
+          <InstallGuide appName={appName} backupFileOn={backupFileOn} onInstalled={() => { setOpen(false); setHidden(true); }} />
         </Dialog>
       )}
     </>

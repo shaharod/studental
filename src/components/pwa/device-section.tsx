@@ -10,7 +10,7 @@ import { requestKeepData } from "./pwa-setup";
 
 type KeepState = "unknown" | "unsupported" | "kept" | "not-kept";
 
-export function DeviceSection({ appName }: { appName: string }) {
+export function DeviceSection({ appName, backupFileOn }: { appName: string; backupFileOn: boolean }) {
   const standalone = useIsStandalone();
   const [keep, setKeep] = useState<KeepState>("unknown");
 
@@ -34,14 +34,14 @@ export function DeviceSection({ appName }: { appName: string }) {
             Install {appName} so it opens full screen from its own icon, and your phone keeps the
             patient names you type.
           </p>
-          <InstallGuide appName={appName} />
+          <InstallGuide appName={appName} backupFileOn={backupFileOn} />
         </>
       )}
       {keep === "kept" && <p className="text-sm" role="status">✓ This phone keeps your patient list.</p>}
       {keep === "not-kept" && (
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-zinc-600 dark:text-zinc-400">
-            Your phone may clear the patient list when it runs low on space. Save a backup file now and then.
+            Your phone may clear the patient list when it runs low on space.{backupFileOn && " Save a backup file now and then."}
           </p>
           <Button onClick={askKeep}>Ask the phone to keep my data</Button>
         </div>
