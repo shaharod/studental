@@ -298,7 +298,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       )}
 
       {/* Two columns. Top: moving between dates | Week / Day (the month and year are in the calendar's top corner).
-          Everyday calendar, below: the color key | "Edit open slots", the same width as Week / Day, edges lined up. */}
+          Everyday calendar, below: the color key | "Open slots", the same width as Week / Day, edges lined up. */}
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3">
         <div className="flex items-center gap-1">
           <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => slide(-1)}>‹</button>
@@ -331,7 +331,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               )}
             </p>
             <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")}>
-              Edit open slots
+              Open slots
             </button>
           </>
         )}

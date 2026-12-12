@@ -87,7 +87,7 @@ async function tapHour(page: Page, step: number) {
 
 /** Open the free-time screen, or close it (Done) to go back to the everyday calendar. */
 async function freeScreen(page: Page, on: boolean) {
-  await page.getByRole("button", { name: on ? "Edit open slots" : "Done", exact: true }).click();
+  await page.getByRole("button", { name: on ? "Open slots" : "Done", exact: true }).click();
 }
 
 /** Adds free time on the free-time screen, then goes back to the everyday calendar. */
