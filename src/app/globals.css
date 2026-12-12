@@ -136,3 +136,10 @@ body {
   .sd-calendar { --fc-border-color: #27272a; }
   .sd-calendar .fc .fc-timegrid-slot-label-cushion { color: #a1a1aa; }
 }
+
+/* iPhone only (-webkit-touch-callout exists only on iOS): date/time boxes keep a wide built-in
+   width and ignore their column, so Date / From / To overlapped. Drop the built-in look there. */
+@supports (-webkit-touch-callout: none) {
+  .sd-datetime { -webkit-appearance: none; appearance: none; min-width: 0; display: block; }
+  .sd-datetime::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+}

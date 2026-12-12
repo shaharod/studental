@@ -111,9 +111,10 @@ export function TimeFields({
   onChange: (v: { date: string; from: string; to: string }) => void;
 }) {
   // min-w-0 + w-full: phones give date/time boxes a wide built-in minimum, which pushed
-  // "To" off the screen. This lets each box shrink to its column.
+  // "To" off the screen. This lets each box shrink to its column. On iPhones that isn't
+  // enough (the boxes overlapped): `sd-datetime` drops their built-in look there (globals.css).
   const input =
-    "w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900";
+    "sd-datetime w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900";
   return (
     <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm" dir="ltr">
       <label className="flex min-w-0 flex-col gap-1">
