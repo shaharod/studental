@@ -13,7 +13,9 @@
  *    - Tap anywhere else (or +) to add free time. "Copy last week" copies last week's free time into this week.
  *    - My appointments inside my free time show as small labels in the block.
  *
- * On a phone: swipe sideways for the next / previous week (or day); hold, then drag. The data is reloaded every refreshSec to show the partner's changes.
+ * Swipe sideways (finger or touchpad) for the next / previous week or day (use-swipe-nav.ts).
+ * The dates before and after are loaded ahead, so they appear with their appointments at once.
+ * On a phone: hold, then drag an appointment. The data is reloaded every refreshSec to show the partner's changes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import FullCalendar from "@fullcalendar/react";
@@ -44,6 +46,7 @@ import { addAvailability, fetchCalendar, moveAppointment } from "@/server/calend
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { CopyWeekDialog } from "./copy-week-dialog";
+import { useSwipeNav } from "./use-swipe-nav";
 import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
 import { InfoDialog } from "./info-dialog";
@@ -73,19 +76,30 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const calendarRef = useRef<FullCalendar>(null);
   const api = () => calendarRef.current?.getApi();
   const gridRef = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
+  /** Calendar data already loaded, by dates ("start|end"): the current dates and the ones before and after. */
+  const cache = useRef(new Map<string, CalendarData>());
   // Week or day view, for our own Week | Day switch. (The month and year are in the calendar's corner.)
   const [viewType, setViewType] = useState<ViewType>("timeGridWeek");
 
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
+  /** Loads the dates shown (and, quietly, the dates before and after, for swiping). */
   const reload = useCallback(async () => {
-    if (!range.current) return;
-    const r = await fetchCalendar(range.current.start, range.current.end);
-    if (r.ok) setData(r.data);
-    else setToast({ kind: "error", text: r.error });
-  }, []);
+    const shown = range.current;
+    if (!shown) return;
+    const r = await fetchCalendar(shown.start, shown.end);
+    if (!r.ok) return setToast({ kind: "error", text: r.error });
+    cache.current.set(`${shown.start}|${shown.end}`, r.data);
+    if (range.current === shown) setData(r.data); // not if the dates changed meanwhile
+    const days = Math.round((Date.parse(shown.end) - Date.parse(shown.start)) / 86_400_000); // 7 or 1
+    for (const step of [days, -days]) {
+      const next = { start: shiftDays(shown.start, settings.timeZone, step), end: shiftDays(shown.end, settings.timeZone, step) };
+      const key = `${next.start}|${next.end}`;
+      if (cache.current.has(key)) continue;
+      fetchCalendar(next.start, next.end).then((n) => n.ok && cache.current.set(key, n.data));
+    }
+  }, [settings.timeZone]);
 
   // Pick up the partner's changes: every refreshSec, and when the app comes back to the front.
   useEffect(() => {
@@ -111,6 +125,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   // Reload first, then say "done": so the next tap already sees the new free time / appointment.
   const done = async (text: string) => {
     setOpen(null);
+    cache.current.clear(); // something changed: load everything fresh
     await reload();
     setToast({ kind: "ok", text });
   };
@@ -124,39 +139,15 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     [data],
   );
 
-  /** Next / previous week (or day), with a short slide so it's clear the dates changed. */
-  function go(step: 1 | -1) {
-    if (step === 1) api()?.next();
-    else api()?.prev();
-    const rtl = settings.locale === "he" ? -1 : 1;
-    gridRef.current?.animate(
-      [{ transform: `translateX(${step * rtl * 24}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }],
-      { duration: 180, easing: "ease-out" },
-    );
-  }
-
-  // Swipe: a quick sideways stroke (shorter than a long press, which starts a drag) changes the dates.
-  // Touches starting at the very edge are left to the phone (its "back" gesture).
-  function onTouchStart(e: React.TouchEvent) {
-    const t = e.touches[0];
-    const edge = 24;
-    swipe.current =
-      e.touches.length === 1 && t.clientX > edge && t.clientX < window.innerWidth - edge
-        ? { x: t.clientX, y: t.clientY, t: e.timeStamp }
-        : null;
-  }
-  function onTouchEnd(e: React.TouchEvent) {
-    const s = swipe.current;
-    swipe.current = null;
-    if (!s) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - s.x;
-    const dy = t.clientY - s.y;
-    if (e.timeStamp - s.t > settings.longPressMs) return;
-    if (Math.abs(dx) < settings.swipeMinPx || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    const forward = settings.locale === "he" ? dx > 0 : dx < 0; // finger moves left = later (right-to-left: the other way)
-    go(forward ? 1 : -1);
-  }
+  // Swipe (finger or touchpad) and the ‹ › buttons: slide to the next / previous dates.
+  const { slide } = useSwipeNav(gridRef, mounted, {
+    onStep: (step) => (step === 1 ? api()?.next() : api()?.prev()),
+    minPx: settings.swipeMinPx,
+    animMs: settings.swipeAnimMs,
+    longPressMs: settings.longPressMs,
+    wheelQuietMs: settings.wheelQuietMs,
+    rtl: settings.locale === "he",
+  });
 
   /** "Copy last week": load last week's free time, then ask before copying it into the week shown. */
   async function copyLastWeek() {
@@ -240,6 +231,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   /** A free-time block was dragged or resized: save its new times. */
   async function onFreeMoved(info: EventDropArg | EventResizeDoneArg, old: { start: string; end: string }) {
     const r = await changeFreeTime(old, { start: info.event.startStr, end: info.event.endStr });
+    cache.current.clear();
     if (!r.ok) {
       info.revert();
       return setToast({ kind: "error", text: r.error });
@@ -253,6 +245,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     if (block) return onFreeMoved(info, block);
     const id = info.event.id;
     const r = await moveAppointment(id, info.event.startStr, info.event.endStr);
+    cache.current.clear();
     if (!r.ok) {
       info.revert();
       setToast({ kind: "error", text: r.error });
@@ -299,9 +292,9 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       {/* One row: moving between dates, and week / day. The month and year are in the calendar's top corner. */}
       <div className="flex items-center gap-2">
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => slide(-1)}>‹</button>
           <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => slide(1)}>›</button>
         </div>
         <Segmented
           label="View"
@@ -316,135 +309,141 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       </div>
 
       {mounted && (
-        <div ref={gridRef} className="sd-calendar" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-          <FullCalendar
-            ref={calendarRef}
-            plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
-            initialView="timeGridWeek"
-            headerToolbar={false}
-            // The corner above the hours: the month and year of the first day shown, in the day headers' style.
-            // (FullCalendar's week-number slot is the only content slot it has there.)
-            weekNumbers
-            weekNumberContent={(arg: WeekNumberContentArg) => {
-              const fmt = (f: Intl.DateTimeFormatOptions) =>
-                new Intl.DateTimeFormat(settings.formatLocale, { ...f, timeZone: "UTC" }).format(arg.date); // FullCalendar's dates are "UTC-shaped"
-              return (
-                <div className="flex flex-col items-center gap-0.5 py-1 font-normal" aria-label={fmt({ month: "long", year: "numeric" })}>
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">{fmt({ month: "short" })}</span>
-                  <span className="flex h-7 items-center text-xs font-medium">{fmt({ year: "numeric" })}</span>
-                </div>
-              );
-            }}
-            dayHeaderContent={(arg: DayHeaderContentArg) => {
-              const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
-                arg.view.calendar.formatDate(d, f);
-              const isDay = arg.view.type === "timeGridDay";
-              // A new month starting in the middle of the dates shown: "Jan 1" (the corner has the first day's month).
-              const newMonth = fmt(arg.date, { day: "numeric" }) === "1" && arg.date.getTime() !== arg.view.activeStart.getTime();
-              return (
-                <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
-                  <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    {fmt(arg.date, { weekday: isDay ? "long" : "short" })}
-                  </span>
-                  <span
-                    className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${
-                      arg.isToday ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : ""
-                    }`}
-                  >
-                    {newMonth ? fmt(arg.date, { month: "short", day: "numeric" }) : fmt(arg.date, { day: "numeric" })}
-                  </span>
-                </div>
-              );
-            }}
-            slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
-            eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
-            timeZone={settings.timeZone}
-            locales={[heLocale, enGbLocale]}
-            locale={settings.formatLocale}
-            direction={settings.locale === "he" ? "rtl" : "ltr"}
-            firstDay={settings.weekStart}
-            slotMinTime={settings.dayStart}
-            slotMaxTime={settings.dayEnd}
-            slotDuration={{ minutes: settings.rowMin }}
-            snapDuration={{ minutes: settings.gridMin }}
-            allDaySlot={false}
-            nowIndicator
-            height="auto"
-            selectable
-            selectMirror
-            selectMinDistance={5}
-            longPressDelay={settings.longPressMs}
-            editable={false /* each block says whether it can be dragged */}
-            events={events}
-            datesSet={(info: DatesSetArg) => {
-              setViewType(info.view.type as ViewType); // same value -> React doesn't redraw
-              const want = { start: info.startStr, end: info.endStr };
-              // FullCalendar repeats this on every redraw: reload only when the dates really changed.
-              const r = range.current;
-              if (r && r.start === want.start && r.end === want.end) return;
-              range.current = want;
-              reload();
-            }}
-            dateClick={(info: DateClickArg) => {
-              if (!data) return;
-              const end = addMinutes(info.dateStr, settings.newItemDurationMin);
-              if (screen === "free") tapFree(info.dateStr, end, true);
-              else tapSchedule(info.dateStr, end, true);
-            }}
-            select={(info: DateSelectArg) => {
-              info.view.calendar.unselect();
-              if (!data) return;
-              if (screen === "free") tapFree(info.startStr, info.endStr, false);
-              else tapSchedule(info.startStr, info.endStr, false);
-            }}
-            eventClick={(info: EventClickArg) => {
-              const props = info.event.extendedProps;
-              if (screen === "free" && props.freeBlock) {
-                const b = props.freeBlock as { start: string; end: string };
-                return setOpen({ type: "free", mode: "edit", start: b.start, end: b.end });
-              }
-              if (screen === "schedule" && props.appointmentId) setOpen({ type: "appointment", id: props.appointmentId as string });
-            }}
-            eventDrop={onMoved}
-            eventResize={onMoved}
-            eventContent={(arg: EventContentArg) => {
-              if (arg.event.display === "background") {
-                // A small label at the top, where there is one ("<partner> is free", a faded appointment).
-                return arg.event.title ? (
-                  <div className="truncate px-1 pt-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">{arg.event.title}</div>
-                ) : null;
-              }
-              // My free time: "Free", and my appointments inside it as small labels at their times.
-              const booked = arg.event.extendedProps.booked as Booked[] | undefined;
-              if (booked) {
+        // The outer box clips the calendar while it slides, so the page never scrolls sideways.
+        <div className="overflow-x-clip">
+          <div ref={gridRef} className="sd-calendar">
+            <FullCalendar
+              ref={calendarRef}
+              plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
+              initialView="timeGridWeek"
+              headerToolbar={false}
+              // The corner above the hours: the month and year of the first day shown, in the day headers' style.
+              // (FullCalendar's week-number slot is the only content slot it has there.)
+              weekNumbers
+              weekNumberContent={(arg: WeekNumberContentArg) => {
+                const fmt = (f: Intl.DateTimeFormatOptions) =>
+                  new Intl.DateTimeFormat(settings.formatLocale, { ...f, timeZone: "UTC" }).format(arg.date); // FullCalendar's dates are "UTC-shaped"
                 return (
-                  <div className="relative h-full overflow-hidden text-xs leading-tight">
-                    <div className="px-1 py-0.5 font-medium">{arg.event.title}</div>
-                    {booked.map((b, i) => (
-                      <div
-                        key={i}
-                        className="sd-booked-label absolute inset-x-0.5 overflow-hidden rounded px-1 text-[10px] leading-tight"
-                        style={{ top: `${b.top * 100}%`, height: `${b.height * 100}%` }}
-                      >
-                        <span className="block truncate">{b.title}</span>
-                      </div>
-                    ))}
+                  <div className="flex flex-col items-center gap-0.5 py-1 font-normal" aria-label={fmt({ month: "long", year: "numeric" })}>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">{fmt({ month: "short" })}</span>
+                    <span className="flex h-7 items-center text-xs font-medium">{fmt({ year: "numeric" })}</span>
                   </div>
                 );
-              }
-              // Week view: just the procedure (columns are narrow). Day view: also the time and who's in it.
-              const isDay = arg.view.type === "timeGridDay";
-              return (
-                <div className="h-full overflow-hidden px-1 py-0.5 text-xs leading-tight">
-                  <div className="font-medium break-words">{arg.event.title}</div>
-                  {isDay && <div className="opacity-90">{arg.timeText}</div>}
-                  {isDay && arg.event.extendedProps.subtitle && (
-                    <div className="opacity-80">{arg.event.extendedProps.subtitle as string}</div>
-                  )}
-                </div>
-              );
-            }}
-          />
+              }}
+              dayHeaderContent={(arg: DayHeaderContentArg) => {
+                const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
+                  arg.view.calendar.formatDate(d, f);
+                const isDay = arg.view.type === "timeGridDay";
+                // A new month starting in the middle of the dates shown: "Jan 1" (the corner has the first day's month).
+                const newMonth = fmt(arg.date, { day: "numeric" }) === "1" && arg.date.getTime() !== arg.view.activeStart.getTime();
+                return (
+                  <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                      {fmt(arg.date, { weekday: isDay ? "long" : "short" })}
+                    </span>
+                    <span
+                      className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${
+                        arg.isToday ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : ""
+                      }`}
+                    >
+                      {newMonth ? fmt(arg.date, { month: "short", day: "numeric" }) : fmt(arg.date, { day: "numeric" })}
+                    </span>
+                  </div>
+                );
+              }}
+              slotLabelFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+              eventTimeFormat={{ hour: "2-digit", minute: "2-digit", hour12: false }}
+              timeZone={settings.timeZone}
+              locales={[heLocale, enGbLocale]}
+              locale={settings.formatLocale}
+              direction={settings.locale === "he" ? "rtl" : "ltr"}
+              firstDay={settings.weekStart}
+              slotMinTime={settings.dayStart}
+              slotMaxTime={settings.dayEnd}
+              slotDuration={{ minutes: settings.rowMin }}
+              snapDuration={{ minutes: settings.gridMin }}
+              allDaySlot={false}
+              nowIndicator
+              height="auto"
+              selectable
+              selectMirror
+              selectMinDistance={5}
+              longPressDelay={settings.longPressMs}
+              editable={false /* each block says whether it can be dragged */}
+              events={events}
+              datesSet={(info: DatesSetArg) => {
+                setViewType(info.view.type as ViewType); // same value -> React doesn't redraw
+                const want = { start: info.startStr, end: info.endStr };
+                // FullCalendar repeats this on every redraw: reload only when the dates really changed.
+                const r = range.current;
+                if (r && r.start === want.start && r.end === want.end) return;
+                range.current = want;
+                // Already loaded ahead (swiping): show it at once, then refresh it.
+                const ahead = cache.current.get(`${want.start}|${want.end}`);
+                if (ahead) setData(ahead);
+                reload();
+              }}
+              dateClick={(info: DateClickArg) => {
+                if (!data) return;
+                const end = addMinutes(info.dateStr, settings.newItemDurationMin);
+                if (screen === "free") tapFree(info.dateStr, end, true);
+                else tapSchedule(info.dateStr, end, true);
+              }}
+              select={(info: DateSelectArg) => {
+                info.view.calendar.unselect();
+                if (!data) return;
+                if (screen === "free") tapFree(info.startStr, info.endStr, false);
+                else tapSchedule(info.startStr, info.endStr, false);
+              }}
+              eventClick={(info: EventClickArg) => {
+                const props = info.event.extendedProps;
+                if (screen === "free" && props.freeBlock) {
+                  const b = props.freeBlock as { start: string; end: string };
+                  return setOpen({ type: "free", mode: "edit", start: b.start, end: b.end });
+                }
+                if (screen === "schedule" && props.appointmentId) setOpen({ type: "appointment", id: props.appointmentId as string });
+              }}
+              eventDrop={onMoved}
+              eventResize={onMoved}
+              eventContent={(arg: EventContentArg) => {
+                if (arg.event.display === "background") {
+                  // A small label at the top, where there is one ("<partner> is free", a faded appointment).
+                  return arg.event.title ? (
+                    <div className="truncate px-1 pt-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">{arg.event.title}</div>
+                  ) : null;
+                }
+                // My free time: "Free", and my appointments inside it as small labels at their times.
+                const booked = arg.event.extendedProps.booked as Booked[] | undefined;
+                if (booked) {
+                  return (
+                    <div className="relative h-full overflow-hidden text-xs leading-tight">
+                      <div className="px-1 py-0.5 font-medium">{arg.event.title}</div>
+                      {booked.map((b, i) => (
+                        <div
+                          key={i}
+                          className="sd-booked-label absolute inset-x-0.5 overflow-hidden rounded px-1 text-[10px] leading-tight"
+                          style={{ top: `${b.top * 100}%`, height: `${b.height * 100}%` }}
+                        >
+                          <span className="block truncate">{b.title}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                }
+                // Week view: just the procedure (columns are narrow). Day view: also the time and who's in it.
+                const isDay = arg.view.type === "timeGridDay";
+                return (
+                  <div className="h-full overflow-hidden px-1 py-0.5 text-xs leading-tight">
+                    <div className="font-medium break-words">{arg.event.title}</div>
+                    {isDay && <div className="opacity-90">{arg.timeText}</div>}
+                    {isDay && arg.event.extendedProps.subtitle && (
+                      <div className="opacity-80">{arg.event.extendedProps.subtitle as string}</div>
+                    )}
+                  </div>
+                );
+              }}
+            />
+          </div>
         </div>
       )}
 

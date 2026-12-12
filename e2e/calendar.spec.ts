@@ -419,6 +419,16 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   const diff = DateTime.fromISO((await firstDay())!).diff(DateTime.fromISO(before!), "days").days;
   expect(diff).toBe(7);
 
+  // Touchpad (two-finger sideways scroll) works the same: back to this week.
+  const afterSwipe = await firstDay();
+  await page.mouse.move(grid.x + grid.width / 2, y);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(-40, 0); // fingers move right = earlier
+  await expect.poll(firstDay).toBe(before);
+  expect(afterSwipe).not.toBe(before);
+  // Forward again, for the rest of the test.
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(40, 0);
+  await expect.poll(firstDay).toBe(afterSwipe);
+
   // Next week has no free time yet: copy last week's (one block).
   await page.getByRole("button", { name: "Copy last week" }).click();
   const copy = page.getByRole("dialog", { name: "Copy last week" });

@@ -20,6 +20,8 @@ export function calendarSettings(): CalendarSettings {
     nameCheckMinLetters: patients.nameCheckMinLetters,
     longPressMs: calendar.longPressMs,
     swipeMinPx: calendar.swipeMinPx,
+    swipeAnimMs: calendar.swipeAnimMs,
+    wheelQuietMs: calendar.wheelQuietMs,
     refreshSec: calendar.refreshSec,
     rowMin: calendar.rowMin,
     localDbName: patients.localDbName,
