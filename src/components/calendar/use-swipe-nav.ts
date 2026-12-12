@@ -11,6 +11,9 @@
  *    Touches starting at the very edge of the screen are left to the phone (its "back" gesture).
  *
  * `slide(step)` plays the same slide for the ‹ › buttons.
+ * `swiped()` says whether the latest touch was a swipe. Blocking the page's scrolling hides the
+ * swipe from FullCalendar, so it would take a swipe that ends in the same time slot for a tap;
+ * the calendar asks `swiped()` and ignores that tap.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
@@ -38,6 +41,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, ready: boolean, 
   });
   const offset = useRef(0); // how far the calendar is moved now (px)
   const busy = useRef(false); // a slide is playing
+  const swipedRef = useRef(false); // the latest touch was a sideways swipe
 
   /** Moves the calendar to `x` (px) and `opacity`, animated over `ms` (0 = at once). */
   const moveTo = useCallback(async (x: number, opacity: number, ms: number) => {
@@ -93,6 +97,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, ready: boolean, 
     // ---- Finger ----
     let touch: { x: number; y: number; t: number; mode: "deciding" | "sideways" | "ignore" } | null = null;
     const onTouchStart = (e: TouchEvent) => {
+      swipedRef.current = false;
       const t = e.touches[0];
       touch =
         !busy.current && e.touches.length === 1 && t.clientX > EDGE_PX && t.clientX < window.innerWidth - EDGE_PX
@@ -109,6 +114,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, ready: boolean, 
         const quick = e.timeStamp - touch.t < opts.current.longPressMs;
         touch.mode = quick && Math.abs(dx) > Math.abs(dy) * 1.5 ? "sideways" : "ignore";
         if (touch.mode === "ignore") return;
+        swipedRef.current = true;
       }
       e.preventDefault(); // sideways: no page scrolling meanwhile
       follow(dx);
@@ -157,5 +163,6 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, ready: boolean, 
     };
   }, [ref, ready, release]);
 
-  return { slide };
+  const swiped = useCallback(() => swipedRef.current, []);
+  return { slide, swiped };
 }

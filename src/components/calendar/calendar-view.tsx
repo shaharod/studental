@@ -140,7 +140,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   );
 
   // Swipe (finger or touchpad) and the ‹ › buttons: slide to the next / previous dates.
-  const { slide } = useSwipeNav(gridRef, mounted, {
+  const { slide, swiped } = useSwipeNav(gridRef, mounted, {
     onStep: (step) => (step === 1 ? api()?.next() : api()?.prev()),
     minPx: settings.swipeMinPx,
     animMs: settings.swipeAnimMs,
@@ -384,14 +384,14 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                 reload();
               }}
               dateClick={(info: DateClickArg) => {
-                if (!data) return;
+                if (!data || swiped()) return; // a swipe, not a tap
                 const end = addMinutes(info.dateStr, settings.newItemDurationMin);
                 if (screen === "free") tapFree(info.dateStr, end, true);
                 else tapSchedule(info.dateStr, end, true);
               }}
               select={(info: DateSelectArg) => {
                 info.view.calendar.unselect();
-                if (!data) return;
+                if (!data || swiped()) return;
                 if (screen === "free") tapFree(info.startStr, info.endStr, false);
                 else tapSchedule(info.startStr, info.endStr, false);
               }}
