@@ -86,6 +86,10 @@ export const defaults = {
     requireMfa: false,
     /** Log out after this many minutes without activity. 0 = never (stay logged in). */
     idleTimeoutMin: 0,
+    /** With idle logout on: a server action (a click that saves or loads data) renews the
+     *  "last activity" cookie only if it is older than this. Each renewal makes Next.js redraw
+     *  the whole page, which cancels a drag in progress, so it must not happen on every click. */
+    idleTouchMin: 5,
     lockout: {
       /** Failed attempts (password or 2FA code) per account within windowMin before locking. */
       maxAttempts: 5,
@@ -171,6 +175,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_RETENTION_UNLOGGED_DAYS: ["retention", "unloggedDays"],
   STUDENTAL_RETENTION_CANCELLED_DAYS: ["retention", "cancelledDays"],
   STUDENTAL_IDLE_TIMEOUT_MIN: ["auth", "idleTimeoutMin"],
+  STUDENTAL_IDLE_TOUCH_MIN: ["auth", "idleTouchMin"],
   STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
 };
@@ -224,6 +229,7 @@ export const configSchema = z
       passwordMinLength: positiveInt,
       requireMfa: booleanFlag,
       idleTimeoutMin: z.coerce.number().int().min(0),
+      idleTouchMin: positiveInt,
       lockout: z.object({
         maxAttempts: positiveInt,
         maxAttemptsPerIp: positiveInt,

@@ -12,7 +12,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { appConfig } from "@/config/app.config";
-import { isIdleExpired, redirectFor, ROUTES, sessionStateFrom, type SessionState } from "@/lib/auth/routes";
+import { idleCookieAction, isIdleExpired, redirectFor, ROUTES, sessionStateFrom, type SessionState } from "@/lib/auth/routes";
 import { publicEnv } from "@/lib/env-public";
 
 const IDLE_COOKIE = "sd_last_activity";
@@ -44,12 +44,23 @@ export async function proxy(request: NextRequest) {
 
   // Idle timeout.
   const lastActivity = Number(request.cookies.get(IDLE_COOKIE)?.value ?? NaN);
+  // A server action (a POST from a button, not a page load) carries this header.
+  const isServerAction = request.headers.has("next-action");
+  const idle = (loggedInNow: boolean) =>
+    idleCookieAction({
+      loggedIn: loggedInNow,
+      isServerAction,
+      lastActivityMs: Number.isNaN(lastActivity) ? null : lastActivity,
+      nowMs: now,
+      timeoutMin: appConfig.auth.idleTimeoutMin,
+      touchMin: appConfig.auth.idleTouchMin,
+    });
   if (loggedIn && isIdleExpired(Number.isNaN(lastActivity) ? null : lastActivity, now, appConfig.auth.idleTimeoutMin)) {
     await supabase.auth.signOut({ scope: "local" });
     loggedIn = false;
     const url = new URL(ROUTES.login, request.url);
     url.searchParams.set("reason", "idle");
-    return finish(redirectKeepingCookies(url, response), false, now);
+    return finish(redirectKeepingCookies(url, response), idle(false), now);
   }
 
   let state: SessionState = "anonymous";
@@ -61,9 +72,9 @@ export async function proxy(request: NextRequest) {
 
   const target = redirectFor(path, state);
   if (target && target !== path) {
-    return finish(redirectKeepingCookies(new URL(target, request.url), response), loggedIn, now);
+    return finish(redirectKeepingCookies(new URL(target, request.url), response), idle(loggedIn), now);
   }
-  return finish(response, loggedIn, now);
+  return finish(response, idle(loggedIn), now);
 }
 
 /** A redirect that keeps any refreshed session cookies. */
@@ -73,15 +84,15 @@ function redirectKeepingCookies(url: URL, from: NextResponse): NextResponse {
   return redirect;
 }
 
-function finish(response: NextResponse, loggedIn: boolean, now: number): NextResponse {
-  if (loggedIn) {
+function finish(response: NextResponse, idleCookie: "set" | "delete" | "keep", now: number): NextResponse {
+  if (idleCookie === "set") {
     response.cookies.set(IDLE_COOKIE, String(now), {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
     });
-  } else {
+  } else if (idleCookie === "delete") {
     response.cookies.delete(IDLE_COOKIE);
   }
   response.headers.set("Cache-Control", "no-store, max-age=0");

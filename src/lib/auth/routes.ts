@@ -50,6 +50,31 @@ export function sessionStateFrom(
 }
 
 /** True when the user has been inactive for longer than the timeout. */
+/**
+ * What the proxy does with the "last activity" cookie on one request:
+ * "set" it to now, "delete" it, or "keep" it as it is (no cookie in the reply).
+ *
+ * Why not just set it every time: if the proxy sets ANY cookie on a server action, Next.js
+ * treats it as a changed cookie and redraws the whole page, which cancels a drag on the
+ * calendar mid-way. So: no cookie at all while idle logout is off, and on server actions
+ * only once the cookie is older than touchMin. Page loads always renew it.
+ */
+export function idleCookieAction(o: {
+  loggedIn: boolean;
+  isServerAction: boolean;
+  lastActivityMs: number | null;
+  nowMs: number;
+  timeoutMin: number;
+  touchMin: number;
+}): "set" | "delete" | "keep" {
+  const has = o.lastActivityMs !== null && !Number.isNaN(o.lastActivityMs);
+  // Logged out, or idle logout switched off: no cookie needed. Remove a leftover one on a page
+  // load (so turning idle logout on later doesn't start from an old time), never on an action.
+  if (!o.loggedIn || o.timeoutMin <= 0) return has && !o.isServerAction ? "delete" : "keep";
+  if (!o.isServerAction || !has) return "set";
+  return o.nowMs - (o.lastActivityMs as number) >= o.touchMin * 60_000 ? "set" : "keep";
+}
+
 export function isIdleExpired(lastActivityMs: number | null, nowMs: number, timeoutMin: number): boolean {
   if (timeoutMin <= 0) return false; // 0 = idle logout switched off
   if (lastActivityMs === null || Number.isNaN(lastActivityMs)) return false;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { isIdleExpired, redirectFor, ROUTES, sessionStateFrom } from "./routes";
+import { idleCookieAction, isIdleExpired, redirectFor, ROUTES, sessionStateFrom } from "./routes";
 
 describe("redirectFor", () => {
   it("sends logged-out visitors to login, except on login/sign-up", () => {
@@ -57,5 +57,32 @@ describe("isIdleExpired", () => {
   });
   it("never expires when the timeout is 0 (switched off)", () => {
     expect(isIdleExpired(0, now, 0)).toBe(false);
+  });
+});
+
+describe("idleCookieAction", () => {
+  const timeoutMin = appConfig.auth.idleTimeoutMin > 0 ? appConfig.auth.idleTimeoutMin : 1;
+  const { idleTouchMin: touchMin } = appConfig.auth;
+  const now = Date.now();
+  const base = { loggedIn: true, isServerAction: false, lastActivityMs: now, nowMs: now, timeoutMin, touchMin };
+  it("renews the cookie on every page load", () => {
+    expect(idleCookieAction(base)).toBe("set");
+  });
+  it("leaves a fresh cookie alone on a server action (a cookie there redraws the page)", () => {
+    expect(idleCookieAction({ ...base, isServerAction: true, lastActivityMs: now - touchMin * 60_000 + 1 })).toBe("keep");
+  });
+  it("renews an old cookie on a server action", () => {
+    expect(idleCookieAction({ ...base, isServerAction: true, lastActivityMs: now - touchMin * 60_000 })).toBe("set");
+    expect(idleCookieAction({ ...base, isServerAction: true, lastActivityMs: null })).toBe("set");
+  });
+  it("sets no cookie at all while idle logout is off", () => {
+    expect(idleCookieAction({ ...base, timeoutMin: 0, lastActivityMs: null })).toBe("keep");
+    expect(idleCookieAction({ ...base, timeoutMin: 0, isServerAction: true })).toBe("keep");
+  });
+  it("removes a leftover cookie on a page load, never on a server action", () => {
+    expect(idleCookieAction({ ...base, timeoutMin: 0 })).toBe("delete");
+    expect(idleCookieAction({ ...base, loggedIn: false })).toBe("delete");
+    expect(idleCookieAction({ ...base, loggedIn: false, isServerAction: true })).toBe("keep");
+    expect(idleCookieAction({ ...base, loggedIn: false, lastActivityMs: null })).toBe("keep");
   });
 });
