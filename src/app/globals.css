@@ -50,7 +50,7 @@ body {
    --------------------------------------------------------------------------- */
 :root {
   --sd-bookable: #bbf7d0;        /* both free: a patient can come */
-  --sd-only-me: #f4f4f5;         /* only I'm free: very pale grey, almost white */
+  --sd-only-me: #e4e4e7;         /* only I'm free: pale grey (paler disappears on phone screens) */
   --sd-appt: #27272a;            /* my appointments: dark grey, almost black */
   --sd-appt-text: #ffffff;
   --sd-assist-bg: #ffffff;       /* inside an appointment I assist */
