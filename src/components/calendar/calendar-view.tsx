@@ -24,6 +24,7 @@ import enGbLocale from "@fullcalendar/core/locales/en-gb";
 import heLocale from "@fullcalendar/core/locales/he";
 import type {
   DateSelectArg,
+  WeekNumberContentArg,
   DatesSetArg,
   DayHeaderContentArg,
   EventClickArg,
@@ -37,7 +38,7 @@ import { bookableKind, buildEvents, matchableOf, segmentsOf, type Screen } from 
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
 import type { Booked } from "@/lib/calendar/events";
-import { addMinutes, fromLocalParts, nextGridTime, shortTitle, toLocalParts } from "@/lib/calendar/time";
+import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings } from "@/lib/calendar/types";
 import { addAvailability, fetchCalendar, moveAppointment } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
@@ -73,8 +74,8 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const api = () => calendarRef.current?.getApi();
   const gridRef = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
-  // What our own toolbar shows: the month ("Dec 2026") and day/week.
-  const [view, setView] = useState<{ title: string; type: ViewType }>({ title: "", type: "timeGridWeek" });
+  // Week or day view, for our own Week | Day switch. (The month and year are in the calendar's corner.)
+  const [viewType, setViewType] = useState<ViewType>("timeGridWeek");
 
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -295,9 +296,8 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         </div>
       )}
 
-      {/* One row: the month, moving between dates, and week / day. The title is smaller on phones. */}
+      {/* One row: moving between dates, and week / day. The month and year are in the calendar's top corner. */}
       <div className="flex items-center gap-2">
-        <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{view.title}</h2>
         <div className="flex shrink-0 items-center gap-1">
           <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
           <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
@@ -306,7 +306,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         <Segmented
           label="View"
           className="ms-auto shrink-0"
-          value={view.type}
+          value={viewType}
           onChange={(type) => api()?.changeView(type)}
           options={[
             { value: "timeGridWeek", label: "Week" },
@@ -322,10 +322,25 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
             initialView="timeGridWeek"
             headerToolbar={false}
+            // The corner above the hours: the month and year of the first day shown, in the day headers' style.
+            // (FullCalendar's week-number slot is the only content slot it has there.)
+            weekNumbers
+            weekNumberContent={(arg: WeekNumberContentArg) => {
+              const fmt = (f: Intl.DateTimeFormatOptions) =>
+                new Intl.DateTimeFormat(settings.formatLocale, { ...f, timeZone: "UTC" }).format(arg.date); // FullCalendar's dates are "UTC-shaped"
+              return (
+                <div className="flex flex-col items-center gap-0.5 py-1 font-normal" aria-label={fmt({ month: "long", year: "numeric" })}>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400">{fmt({ month: "short" })}</span>
+                  <span className="flex h-7 items-center text-xs font-medium">{fmt({ year: "numeric" })}</span>
+                </div>
+              );
+            }}
             dayHeaderContent={(arg: DayHeaderContentArg) => {
               const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
                 arg.view.calendar.formatDate(d, f);
               const isDay = arg.view.type === "timeGridDay";
+              // A new month starting in the middle of the dates shown: "Jan 1" (the corner has the first day's month).
+              const newMonth = fmt(arg.date, { day: "numeric" }) === "1" && arg.date.getTime() !== arg.view.activeStart.getTime();
               return (
                 <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
                   <span className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -336,7 +351,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                       arg.isToday ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : ""
                     }`}
                   >
-                    {fmt(arg.date, { day: "numeric" })}
+                    {newMonth ? fmt(arg.date, { month: "short", day: "numeric" }) : fmt(arg.date, { day: "numeric" })}
                   </span>
                 </div>
               );
@@ -362,11 +377,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             editable={false /* each block says whether it can be dragged */}
             events={events}
             datesSet={(info: DatesSetArg) => {
-              // Same value -> keep the old object, so React doesn't redraw (that would loop).
-              const title = shortTitle(info.startStr, info.endStr, settings.timeZone, settings.formatLocale, new Date());
-              setView((v) =>
-                v.title === title && v.type === info.view.type ? v : { title, type: info.view.type as ViewType },
-              );
+              setViewType(info.view.type as ViewType); // same value -> React doesn't redraw
               const want = { start: info.startStr, end: info.endStr };
               // FullCalendar repeats this on every redraw: reload only when the dates really changed.
               const r = range.current;

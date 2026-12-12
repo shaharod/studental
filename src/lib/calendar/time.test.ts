@@ -1,7 +1,6 @@
-import { DateTime } from "luxon";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { addMinutes, fromLocalParts, minutesBetween, nextGridTime, shortTitle, toLocalParts } from "./time";
+import { addMinutes, fromLocalParts, minutesBetween, nextGridTime, toLocalParts } from "./time";
 
 const tz = appConfig.calendar.timeZone;
 const grid = appConfig.appointment.gridMin;
@@ -30,20 +29,4 @@ describe("calendar time helpers", () => {
     expect(minutesBetween(start, next)).toBe(grid);
     expect(nextGridTime(new Date(start), tz, grid)).toBe(start);
   });
-});
-
-describe("shortTitle", () => {
-  const locale = appConfig.i18n.formatLocale.en;
-  const d = (date: string) => DateTime.fromISO(date, { zone: tz }).toISO()!;
-  const now = new Date(d("2026-12-12"));
-  const title = (from: string, to: string) => shortTitle(d(from), d(to), tz, locale, now);
-  it("this year: just the month", () => expect(title("2026-12-06", "2026-12-13")).toBe("Dec"));
-  it("this year, two months", () => expect(title("2026-11-29", "2026-12-06")).toBe("Nov–Dec"));
-  it("across a new year", () => expect(title("2026-12-27", "2027-01-03")).toBe("Dec–Jan"));
-  it("another year: with the year", () => {
-    expect(title("2027-01-10", "2027-01-17")).toBe("Jan 2027");
-    expect(title("2027-01-31", "2027-02-07")).toBe("Jan–Feb 2027");
-  });
-  it("a week ending on the last day of the month stays one month", () =>
-    expect(title("2027-01-24", "2027-02-01")).toBe("Jan 2027"));
 });

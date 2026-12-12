@@ -387,6 +387,11 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
 
 test("free-time screen: copy last week, labels for my appointments; swipe to change weeks", async ({ browser }) => {
   const { page } = await signUp(browser, "Copier");
+  // The month and year of the first day shown are in the calendar's top corner.
+  const firstShown = DateTime.fromISO((await page.locator(".fc-col-header-cell").first().getAttribute("data-date"))!);
+  const corner = page.locator(".fc-col-header .fc-timegrid-axis");
+  await expect(corner).toContainText(firstShown.toFormat("yyyy"));
+  await expect(corner).toContainText(firstShown.setLocale(appConfig.i18n.formatLocale.en).toFormat("LLL"));
   await addFreeTime(page, 0, 3 * HOUR);
 
   // An appointment inside my free time: on the free-time screen it shows as a label in the block.
