@@ -56,21 +56,54 @@ describe("buildEvents", () => {
     };
     const events = buildEvents(theirs);
     expect(events.find((x) => x.id === "a1")).toBeUndefined();
-    // Partner free 8–12, busy 8–9: their free time starts at 9.
-    const partnerFree = events.filter((e) => e.classNames.includes("sd-free-partner") || e.classNames.includes("sd-free-both"));
-    expect(Math.min(...partnerFree.map((e) => Date.parse(e.start)))).toBe(Date.parse(t(9)));
+    // Me free 6–10, partner free 8–12 but busy 8–9: both free only 9–10.
+    const green = events.filter((e) => e.classNames.includes("sd-bookable"));
+    expect(green.map((e) => [e.start, e.end])).toEqual([[t(9), t(10)]]);
   });
 
-  it("labels my partner's free time in words", () => {
-    const partnerOnly = buildEvents(data).filter((e) => e.classNames.includes("sd-free-partner"));
-    expect(partnerOnly.length).toBeGreaterThan(0);
-    for (const e of partnerOnly) expect(e.title).toBe("Partner is free");
-  });
-
-  it("colors free time: both free only where nobody is booked", () => {
+  it("everyday screen: green only where both are really free, nothing for one alone", () => {
     const bg = buildEvents(data).filter((e) => e.display === "background");
-    const both = bg.filter((e) => e.classNames.includes("sd-free-both"));
-    expect(both).toEqual([{ start: t(9), end: t(10), display: "background", classNames: ["sd-free-both"] }]);
+    expect(bg).toEqual([{ start: t(9), end: t(10), display: "background", classNames: ["sd-bookable"] }]);
+  });
+
+  it("with no partner, green is my own free time", () => {
+    const alone = { ...data, partner: null, appointments: [] };
+    const green = buildEvents(alone).filter((e) => e.classNames.includes("sd-bookable"));
+    expect(green.map((e) => [e.start, e.end])).toEqual([[t(6), t(10)]]);
+  });
+
+  it("marks my patients filled and the ones I assist outlined", () => {
+    expect(buildEvents(data).find((e) => e.id === "a1")?.classNames).toContain("sd-appt-main");
+    const assisting = { ...data, appointments: [{ ...data.appointments[0], participants: [{ userId: PARTNER, role: "main" as const }, { userId: ME, role: "assistant" as const }] }] };
+    expect(buildEvents(assisting).find((e) => e.id === "a1")?.classNames).toContain("sd-appt-assistant");
+  });
+});
+
+describe("buildEvents, free-time screen", () => {
+  const free = buildEvents(data, "free");
+
+  it("shows my free time as blocks I can change", () => {
+    const mine = free.filter((e) => e.classNames.includes("sd-free-block"));
+    expect(mine).toHaveLength(1);
+    expect(mine[0]).toMatchObject({ start: t(6), end: t(10), editable: true, extendedProps: { freeBlock: { start: t(6), end: t(10) } } });
+  });
+
+  it("outlines my partner's free time only where I'm not free yet, and says whose it is", () => {
+    // Partner free 8–12, busy 11–12 (their personal event); I'm free until 10: 10–11 is left to match.
+    const match = free.filter((e) => e.classNames.includes("sd-free-match"));
+    expect(match.map((e) => [e.start, e.end])).toEqual([[t(10), t(11)]]);
+    expect(match[0].title).toBe("Partner is free");
+  });
+
+  it("labels my appointments inside my free time (where the block would hide them)", () => {
+    // Free 6–10, Root canal 8–9: half way down, a quarter of the height.
+    const block = free.find((e) => e.classNames.includes("sd-free-block"));
+    expect(block?.extendedProps?.booked).toEqual([{ title: "Root canal", top: 0.5, height: 0.25 }]);
+  });
+
+  it("shows my appointments faded, not as blocks", () => {
+    expect(free.find((e) => e.id === "a1")).toBeUndefined();
+    expect(free.filter((e) => e.classNames.includes("sd-appt-faded"))).toHaveLength(1);
   });
 });
 

@@ -1,11 +1,22 @@
 /**
- * Turns calendar data from the server into what FullCalendar draws:
- * colored free-time stripes in the background, and appointment blocks on top.
- * A block shows the procedure (title), the time and who's in it: the same for both partners.
- * Patient details (name or code) appear only when the appointment is opened.
+ * Turns calendar data from the server into what FullCalendar draws. Two screens:
+ *
+ *  "schedule" (the everyday calendar): only what I can act on.
+ *     - Green background where my partner and I are both really free: a patient can come with both of us.
+ *       (With no partner: green where I'm free.)
+ *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
+ *  "free" (editing my free time):
+ *     - My free time as solid blocks that can be tapped, dragged and resized. My appointments inside
+ *       a block show there as small labels (the block would hide them otherwise).
+ *     - My partner's free time as dashed outlines, where I'm not free yet: tap one to match it.
+ *     - My appointments faded in the background, for reference.
+ *
+ * A block never shows the patient (name or code): only the procedure, and in day view who's in it.
  */
-import { freeSegments, type Span } from "./free-time";
+import { freeSegments, subtractBusy, type FreeSegment, type Span } from "./free-time";
 import type { Appointment, CalendarData, Person, Role } from "./types";
+
+export type Screen = "schedule" | "free";
 
 export type CalendarEvent = {
   id?: string;
@@ -15,8 +26,20 @@ export type CalendarEvent = {
   display?: "background";
   classNames: string[];
   editable?: boolean;
-  extendedProps?: { appointmentId: string; subtitle: string };
+  extendedProps?: {
+    appointmentId?: string;
+    subtitle?: string;
+    /** On my free-time blocks (free screen): the block's own times, to change or remove it. */
+    freeBlock?: { start: string; end: string };
+    /** On my free-time blocks: my appointments inside, placed as parts of the block's height (0–1). */
+    booked?: Booked[];
+    /** On my partner's free time (free screen): tap to match it. */
+    match?: true;
+  };
 };
+
+/** An appointment drawn inside a free-time block: its procedure, where it starts and how tall it is (0–1). */
+export type Booked = { title: string; top: number; height: number };
 
 const ms = (iso: string) => new Date(iso).getTime();
 const iso = (t: number) => new Date(t).toISOString();
@@ -30,6 +53,31 @@ function busyOf(userId: string, appointments: Appointment[]): Span[] {
 
 function freeOf(userId: string, data: CalendarData): Span[] {
   return data.availability.filter((b) => b.userId === userId).map((b) => ({ start: ms(b.start), end: ms(b.end) }));
+}
+
+/** Who is really free when (marked free and not booked): "mine", "partner" or "both". */
+export function segmentsOf(data: CalendarData): FreeSegment[] {
+  return freeSegments(
+    { free: freeOf(data.me.id, data), busy: busyOf(data.me.id, data.appointments) },
+    data.partner
+      ? { free: freeOf(data.partner.id, data), busy: busyOf(data.partner.id, data.appointments) }
+      : null,
+  );
+}
+
+/** Where a patient can come: both of us free, or (with no partner) me free. */
+export function bookableKind(data: CalendarData): FreeSegment["kind"] {
+  return data.partner ? "both" : "mine";
+}
+
+/**
+ * My partner's free time that I could match: they're really free, and I haven't marked it yet.
+ * Empty with no partner.
+ */
+export function matchableOf(data: CalendarData): Span[] {
+  if (!data.partner) return [];
+  const theirs = subtractBusy(freeOf(data.partner.id, data), busyOf(data.partner.id, data.appointments));
+  return subtractBusy(theirs, freeOf(data.me.id, data));
 }
 
 export function myRole(a: Appointment, meId: string): Role | null {
@@ -51,14 +99,8 @@ export const NO_TITLE = "Appointment";
 /**
  * What to write on an appointment block: the procedure (title), and who takes part,
  * as initials, main first: "AFM + AB". Never the patient.
- * An appointment I'm not in (my partner's own) just says "<partner> is busy".
  */
 export function appointmentLabel(a: Appointment, people: Person[]) {
-  const meId = people[0]?.id;
-  if (!a.participants.some((p) => p.userId === meId)) {
-    const other = people.find((p) => p.id !== meId)?.name ?? "Partner";
-    return { title: `${other} is busy`, subtitle: "" };
-  }
   const title = a.title ?? (a.kind === "personal" ? "Personal" : NO_TITLE);
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "?";
   const subtitle = [...a.participants]
@@ -68,31 +110,66 @@ export function appointmentLabel(a: Appointment, people: Person[]) {
   return { title, subtitle };
 }
 
-export function buildEvents(data: CalendarData): CalendarEvent[] {
+/** My appointments that fall inside a free-time block, placed relative to it (cut at its edges). */
+function bookedInside(block: { start: string; end: string }, appointments: Appointment[], people: Person[]): Booked[] {
+  const s = ms(block.start);
+  const length = ms(block.end) - s;
+  return appointments
+    .filter((a) => ms(a.start) < ms(block.end) && s < ms(a.end))
+    .map((a) => {
+      const from = Math.max(ms(a.start), s);
+      const to = Math.min(ms(a.end), ms(block.end));
+      return { title: appointmentLabel(a, people).title, top: (from - s) / length, height: (to - from) / length };
+    });
+}
+
+export function buildEvents(data: CalendarData, screen: Screen = "schedule"): CalendarEvent[] {
   const meId = data.me.id;
   const people = data.partner ? [data.me, data.partner] : [data.me];
-  const segments = freeSegments(
-    { free: freeOf(meId, data), busy: busyOf(meId, data.appointments) },
-    data.partner ? { free: freeOf(data.partner.id, data), busy: busyOf(data.partner.id, data.appointments) } : null,
-  );
-
-  // Colors alone aren't enough: the partner's free time also says so in words.
-  const background: CalendarEvent[] = segments.map((s) => ({
-    start: iso(s.start),
-    end: iso(s.end),
-    display: "background",
-    classNames: [`sd-free-${s.kind}`],
-    ...(s.kind === "partner" && data.partner ? { title: `${data.partner.name} is free` } : {}),
-  }));
 
   // Only appointments I'm in are drawn. My partner's solo appointments are hidden completely:
-  // that time simply isn't shown as their free time (it's counted as busy above).
+  // that time simply isn't their free time (it's counted as busy).
   // OPEN QUESTION (ask the user, who checks with the friend who requested the app): hide them, or show "<partner> is busy"?
-  const appointments: CalendarEvent[] = data.appointments.flatMap((a) => {
-    const role = myRole(a, meId);
+  const mine = data.appointments.filter((a) => myRole(a, meId) !== null);
+
+  if (screen === "free") {
+    const myBlocks: CalendarEvent[] = data.availability
+      .filter((b) => b.userId === meId)
+      .map((b) => ({
+        id: `free:${b.start}`,
+        start: b.start,
+        end: b.end,
+        title: "Free",
+        classNames: ["sd-free-block"],
+        editable: true,
+        extendedProps: { freeBlock: { start: b.start, end: b.end }, booked: bookedInside(b, mine, people) },
+      }));
+    const toMatch: CalendarEvent[] = matchableOf(data).map((s) => ({
+      start: iso(s.start),
+      end: iso(s.end),
+      display: "background",
+      title: `${data.partner!.name} is free`,
+      classNames: ["sd-free-match"],
+      extendedProps: { match: true },
+    }));
+    const faded: CalendarEvent[] = mine.map((a) => ({
+      start: a.start,
+      end: a.end,
+      display: "background",
+      title: appointmentLabel(a, people).title,
+      classNames: ["sd-appt-faded"],
+    }));
+    return [...faded, ...toMatch, ...myBlocks];
+  }
+
+  const bookable = bookableKind(data);
+  const green: CalendarEvent[] = segmentsOf(data)
+    .filter((s) => s.kind === bookable)
+    .map((s) => ({ start: iso(s.start), end: iso(s.end), display: "background", classNames: ["sd-bookable"] }));
+
+  const appointments: CalendarEvent[] = mine.map((a) => {
     const { title, subtitle } = appointmentLabel(a, people);
-    if (role === null) return [];
-    const style = a.kind === "personal" ? "personal" : role;
+    const style = a.kind === "personal" ? "personal" : myRole(a, meId)!;
     return {
       id: a.id,
       start: a.start,
@@ -101,8 +178,8 @@ export function buildEvents(data: CalendarData): CalendarEvent[] {
       classNames: ["sd-appt", `sd-appt-${style}`],
       editable: a.ownerUserId === meId, // only the owner (main) may move or resize it
       extendedProps: { appointmentId: a.id, subtitle },
-    } satisfies CalendarEvent;
+    };
   });
 
-  return [...background, ...appointments];
+  return [...green, ...appointments];
 }

@@ -95,6 +95,13 @@ export const defaults = {
     dayEnd: "20:00",
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
+    /** Swiping sideways (finger or touchpad) at least this far (pixels) moves to the next / previous
+     *  week or day. On a phone the swipe must start quickly (before longPressMs; a longer touch is a drag). */
+    swipeMinPx: 60,
+    /** Length of the slide animation when the dates change (ms). */
+    swipeAnimMs: 220,
+    /** Touchpad: a swipe has ended when no scroll events came for this long (ms). */
+    wheelQuietMs: 160,
     /** Reload the calendar this often (seconds) to pick up the partner's changes. */
     refreshSec: 60,
     /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
@@ -208,6 +215,9 @@ export const configSchema = z
       dayStart: clockTime,
       dayEnd: clockTime,
       longPressMs: z.coerce.number().int().min(0),
+      swipeMinPx: positiveInt,
+      swipeAnimMs: positiveInt,
+      wheelQuietMs: positiveInt,
       refreshSec: positiveInt,
       rowMin: positiveInt,
       greetingHours: z

@@ -4,20 +4,26 @@
  *  - "add":  a new block (from the + button or a tap on an empty time). If I'm already free for
  *            all of it, nothing is sent: a pop-up says so. If it overlaps or touches my free time,
  *            the two are joined ("Free time extended.").
+ *  - "match": my partner's free time I tapped: the same as "add", with their times filled in
+ *            (I can shorten them first). After it, we're both free then.
  *  - "edit": a block I tapped. Remove all of it (or change the times first to remove only part),
  *            or change the times and save: the block then covers exactly the new times.
+ *            If removing is refused (e.g. a patient appointment is in that time), only an OK button is left:
+ *            nothing was changed. Changing the times brings the normal buttons back.
  */
 import { useState } from "react";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { freeTimeChange, outside, type Span } from "@/lib/calendar/free-time";
+import { freeTimeChange, type Span } from "@/lib/calendar/free-time";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { addAvailability, removeAvailability } from "@/server/calendar/actions";
+import { changeFreeTime } from "./free-time-change";
 
 export function FreeTimeDialog({
   settings,
   mode,
+  partnerName,
   start,
   end,
   myFree,
@@ -26,7 +32,9 @@ export function FreeTimeDialog({
   onDone,
 }: {
   settings: CalendarSettings;
-  mode: "add" | "edit";
+  mode: "add" | "match" | "edit";
+  /** For "match": whose free time it is. */
+  partnerName?: string;
   start: string;
   end: string;
   /** My free-time blocks in the dates loaded (ms). */
@@ -39,6 +47,8 @@ export function FreeTimeDialog({
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  /** Removing was refused: nothing to save or remove now, just OK. */
+  const [refused, setRefused] = useState(false);
 
   async function run(action: "add" | "remove" | "save") {
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
@@ -48,32 +58,46 @@ export function FreeTimeDialog({
     if (change === "inside") return onAlreadyFree();
     setBusy(true);
     setError(undefined);
-    let result = await (action === "remove" ? removeAvailability : addAvailability)(from, to);
-    if (result.ok && action === "save") {
-      // The new times are added; now remove the parts of the old block that the new times don't cover.
-      for (const part of outside({ start, end }, { start: from, end: to })) {
-        result = await removeAvailability(part.start, part.end);
-        if (!result.ok) break;
-      }
-    }
+    const result =
+      action === "save"
+        ? await changeFreeTime({ start, end }, { start: from, end: to })
+        : await (action === "remove" ? removeAvailability : addAvailability)(from, to);
     setBusy(false);
-    if (!result.ok) return setError(result.error);
+    if (!result.ok) {
+      if (action === "remove") setRefused(true);
+      return setError(result.error);
+    }
+    if (mode === "match") return onDone(`You're both free then now.`);
     if (change === "extends") return onDone("Free time extended.");
     onDone({ add: "Free time added.", remove: "Free time removed.", save: "Free time changed." }[action]);
   }
 
   return (
-    <Dialog title={mode === "add" ? "Add free time" : "My free time"} onClose={onClose}>
+    <Dialog title={{ add: "Add free time", match: `Match ${partnerName}'s free time`, edit: "My free time" }[mode]} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={setTimes} />
-        {mode === "edit" && (
+        {mode === "match" && (
+          <p className="text-sm">
+            {partnerName} is free then. Mark yourself free too? You can shorten the times first.
+          </p>
+        )}
+        <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={(t) => {
+            setTimes(t);
+            setRefused(false);
+            setError(undefined);
+          }}
+        />
+        {mode === "edit" && !refused && (
           <p className="text-xs text-zinc-600 dark:text-zinc-400">
             Change the times and save, or remove it. To remove only part, change the times first, then remove.
           </p>
         )}
         <FormError message={error} />
-        {mode === "add" ? (
-          <Button variant="primary" disabled={busy} onClick={() => run("add")}>Add free time</Button>
+        {refused ? (
+          <Button variant="primary" onClick={onClose}>OK</Button>
+        ) : mode !== "edit" ? (
+          <Button variant="primary" disabled={busy} onClick={() => run("add")}>
+            {mode === "match" ? "I'm free then too" : "Add free time"}
+          </Button>
         ) : (
           <div className="flex flex-col gap-2">
             <Button variant="primary" disabled={busy} onClick={() => run("save")}>Save changes</Button>

@@ -29,6 +29,7 @@ export function BookingDialog({
   start,
   end,
   isPrivate: privateAtStart = false,
+  withPartner: withPartnerAtStart = true,
   local,
   onClose,
   onDone,
@@ -39,6 +40,8 @@ export function BookingDialog({
   start: string;
   end: string;
   isPrivate?: boolean;
+  /** Start with "<partner> assists" ticked (default) or not (my partner isn't free then). */
+  withPartner?: boolean;
   local: LocalPatients;
   onClose: () => void;
   onDone: (message: string) => void;
@@ -47,7 +50,7 @@ export function BookingDialog({
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [title, setTitle] = useState("");
   const [role, setRole] = useState<Role>("main");
-  const [withPartner, setWithPartner] = useState(true);
+  const [withPartner, setWithPartner] = useState(withPartnerAtStart);
   const [isPrivate, setIsPrivate] = useState(privateAtStart);
   const [patientId, setPatientId] = useState(NEW_PATIENT);
   const [name, setName] = useState("");
