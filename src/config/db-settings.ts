@@ -20,6 +20,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "patients.codePrefix": c.patients.codePrefix,
     "patients.codeLength": c.patients.codeLength,
     "patients.codeAlphabet": c.patients.codeAlphabet,
+    "patients.lockedMaxChars": c.patients.lockedMaxChars,
     "retention.loggedDays": c.retention.loggedDays,
     "retention.unloggedDays": c.retention.unloggedDays,
     "retention.cancelledDays": c.retention.cancelledDays,

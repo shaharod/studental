@@ -47,6 +47,10 @@ export const defaults = {
     /** An appointment title may not contain a word of one of my patients' names that is at least
      *  this many letters long (shorter words are too likely to be ordinary words). */
     nameCheckMinLetters: 3,
+    /** Longest locked (encrypted) text the server accepts for one patient's name + phone, and for the
+     *  "key check" that tells a device whether a pasted recovery key is the right one. The server can't
+     *  read this text; the limit only stops junk. Also enforced by the database. */
+    lockedMaxChars: 2000,
   },
   invite: {
     expiryHours: 48,
@@ -187,6 +191,7 @@ export const configSchema = z
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       nameCheckMinLetters: positiveInt,
+      lockedMaxChars: positiveInt,
     }),
     invite: z.object({ expiryHours: positiveInt }),
     retention: z.object({

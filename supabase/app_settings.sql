@@ -13,6 +13,7 @@ insert into private.app_settings (key, value) values
   ('patients.codePrefix', '"P-"'::jsonb),
   ('patients.codeLength', '4'::jsonb),
   ('patients.codeAlphabet', '"ABCDEFGHJKMNPQRSTUVWXYZ23456789"'::jsonb),
+  ('patients.lockedMaxChars', '2000'::jsonb),
   ('retention.loggedDays', '90'::jsonb),
   ('retention.unloggedDays', '90'::jsonb),
   ('retention.cancelledDays', '30'::jsonb)
