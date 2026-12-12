@@ -3,12 +3,18 @@ export const APP_ROUTES = {
   home: "/",
   calendar: "/calendar",
   patients: "/patients",
+  courses: "/courses",
   account: "/account",
 } as const;
 
 /** One of my patients' page, by code. */
 export function patientRoute(code: string): string {
   return `${APP_ROUTES.patients}/${encodeURIComponent(code)}`;
+}
+
+/** One of my courses' page, by id. */
+export function courseRoute(id: string): string {
+  return `${APP_ROUTES.courses}/${encodeURIComponent(id)}`;
 }
 
 /** Web-address names the calendar reads to open one appointment (from a patient's page). */

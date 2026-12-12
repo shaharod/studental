@@ -8,6 +8,7 @@ const LINKS = [
   { href: APP_ROUTES.home, label: "Home" },
   { href: APP_ROUTES.calendar, label: "Calendar" },
   { href: APP_ROUTES.patients, label: "My Patients" },
+  { href: APP_ROUTES.courses, label: "Courses" },
   { href: APP_ROUTES.account, label: "Account" },
 ];
 
