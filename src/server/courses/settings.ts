@@ -14,5 +14,6 @@ export function coursesSettings(): CoursesSettings {
     recentLogCount: courses.recentLogCount,
     today: DateTime.now().setZone(calendar.timeZone).toISODate()!,
     formatLocale: i18n.formatLocale[i18n.defaultLocale],
+    timeZone: calendar.timeZone,
   };
 }

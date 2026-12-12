@@ -5,10 +5,11 @@
  * my own rows; the database also checks names, counts, roles and dates (migration 10).
  * Here we check the input's shape and turn database errors into plain sentences.
  */
+import { DateTime } from "luxon";
 import { z } from "zod";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
-import type { Course, CoursesData, LogEntry, Requirement } from "@/lib/courses/types";
+import type { Course, CoursesData, LogEntry, LoggedAppointment, Requirement, ReviewItem } from "@/lib/courses/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
@@ -53,18 +54,67 @@ const date = z.iso.date();
 
 /** All my courses, requirements and logged procedures (the database gives only mine). */
 export async function getCoursesData(): Promise<ActionResult<CoursesData>> {
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createSupabaseServerClient();
-  const [courses, requirements, logs] = await Promise.all([
+  const now = new Date().toISOString();
+  const weekEnd = endOfThisWeek();
+  const [courses, requirements, logs, toReview, upcoming, titles, links] = await Promise.all([
     supabase.from("courses").select("id, name, archived, created_at").order("created_at"),
     supabase.from("requirements").select("id, course_id, procedure, required_count, counts_as").order("created_at"),
     supabase
       .from("log_entries")
-      .select("id, requirement_id, performed_on, role")
+      .select("id, requirement_id, performed_on, role, appointment_id")
       .order("performed_on", { ascending: false })
       .order("created_at", { ascending: false }),
+    supabase.rpc("my_appointments_to_review"),
+    // This week's plan: my upcoming patient appointments until the end of the week.
+    supabase
+      .from("appointments")
+      .select("id, starts_at, ends_at, patient_id, patients(code), appointment_participants!inner(user_id, workspace_roles(key))")
+      .eq("appointment_participants.user_id", user.id)
+      .eq("kind", "patient")
+      .eq("status", "scheduled")
+      .gt("ends_at", now)
+      .lt("starts_at", weekEnd)
+      .order("starts_at"),
+    supabase.rpc("my_appointment_titles", { p_from: now, p_to: weekEnd }),
+    supabase.from("appointment_courses").select("appointment_id, course_id"),
   ]);
-  if (courses.error || requirements.error || logs.error) return fail(courses.error ?? requirements.error ?? logs.error);
+  const failed = courses.error ?? requirements.error ?? logs.error ?? toReview.error ?? upcoming.error ?? titles.error ?? links.error;
+  if (failed || !courses.data || !requirements.data || !logs.data) return fail(failed);
+  // The appointments my counted logs came from (time and patient code; names stay on my devices).
+  const loggedIds = logs.data.map((l) => l.appointment_id as string | null).filter((x): x is string => x !== null);
+  const logged = new Map<string, LoggedAppointment>();
+  if (loggedIds.length > 0) {
+    const { data: rows, error: loggedError } = await supabase
+      .from("appointments")
+      .select("id, starts_at, ends_at, patient_id, patients(code)")
+      .in("id", loggedIds);
+    if (loggedError) return fail(loggedError);
+    for (const a of rows as unknown as { id: string; starts_at: string; ends_at: string; patient_id: string | null; patients: { code: string } | null }[]) {
+      logged.set(a.id, { id: a.id, start: a.starts_at, end: a.ends_at, patientId: a.patient_id, patientCode: a.patients?.code ?? null });
+    }
+  }
+  const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
+  const courseOf = new Map((links.data ?? []).map((l) => [l.appointment_id as string, l.course_id as string]));
+  type UpcomingRow = {
+    id: string;
+    starts_at: string;
+    ends_at: string;
+    patient_id: string | null;
+    patients: { code: string } | null;
+    appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
+  };
+  type ReviewRow = {
+    appointment_id: string;
+    starts_at: string;
+    ends_at: string;
+    title: string | null;
+    my_role: string;
+    patient_id: string | null;
+    patient_code: string | null;
+    course_id: string | null;
+  };
   return {
     ok: true,
     data: {
@@ -81,10 +131,49 @@ export async function getCoursesData(): Promise<ActionResult<CoursesData>> {
         }),
       ),
       logs: logs.data.map(
-        (l): LogEntry => ({ id: l.id, requirementId: l.requirement_id, performedOn: l.performed_on, role: l.role }),
+        (l): LogEntry => ({
+          id: l.id,
+          requirementId: l.requirement_id,
+          performedOn: l.performed_on,
+          role: l.role,
+          fromAppointment: l.appointment_id !== null,
+          appointment: l.appointment_id ? (logged.get(l.appointment_id) ?? null) : null,
+        }),
+      ),
+      toReview: (toReview.data as ReviewRow[]).map(
+        (a): ReviewItem => ({
+          appointmentId: a.appointment_id,
+          start: a.starts_at,
+          end: a.ends_at,
+          title: a.title,
+          myRole: a.my_role === "assistant" ? "assistant" : "main",
+          patientId: a.patient_id,
+          patientCode: a.patient_code,
+          courseId: a.course_id,
+        }),
+      ),
+      planned: (upcoming.data as unknown as UpcomingRow[]).map(
+        (a): ReviewItem => ({
+          appointmentId: a.id,
+          start: a.starts_at,
+          end: a.ends_at,
+          title: titleOf.get(a.id) ?? null,
+          myRole: a.appointment_participants[0]?.workspace_roles?.key === "assistant" ? "assistant" : "main",
+          patientId: a.patient_id,
+          patientCode: a.patients?.code ?? null,
+          courseId: courseOf.get(a.id) ?? null,
+        }),
       ),
     },
   };
+}
+
+/** The start of next week (the calendar's week start, in its time zone), as an ISO time. */
+function endOfThisWeek(): string {
+  const { timeZone, weekStart } = appConfig.calendar;
+  const today = DateTime.now().setZone(timeZone).startOf("day");
+  const daysLeft = (weekStart - (today.weekday % 7) + 7) % 7 || 7; // luxon: 1 = Monday … 7 = Sunday
+  return today.plus({ days: daysLeft }).toISO()!;
 }
 
 // ---------------------------------------------------------------------------
@@ -173,6 +262,81 @@ export async function logProcedure(requirementId: string, performedOn: string, a
   const { error } = await supabase
     .from("log_entries")
     .insert({ requirement_id: requirementId, performed_on: performedOn, role: asRole });
+  return error ? fail(error) : { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------------------
+// Past appointments waiting for review (stage D2)
+// ---------------------------------------------------------------------------
+
+/** Count one of my past appointments towards a requirement (its date and my role come from the appointment). */
+export async function countAppointment(appointmentId: string, requirementId: string): Promise<ActionResult> {
+  if (!id.safeParse(appointmentId).success || !id.safeParse(requirementId).success) return fail(null);
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("count_appointment", { p_appointment_id: appointmentId, p_requirement_id: requirementId });
+  if (error?.code === "23505" || error?.code === "42501") {
+    return { ok: false, error: "This appointment was already counted or changed (maybe on another device). Reload the page." };
+  }
+  return error ? fail(error) : { ok: true, data: null };
+}
+
+/** Don't count this past appointment; it won't be offered again. */
+export async function skipAppointment(appointmentId: string): Promise<ActionResult> {
+  if (!id.safeParse(appointmentId).success) return fail(null);
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("skip_appointment", { p_appointment_id: appointmentId });
+  if (error?.code === "42501") return { ok: false, error: "This appointment was cancelled or changed. Reload the page." };
+  return error ? fail(error) : { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------------------
+// A course per appointment (mine only), chosen in the calendar
+// ---------------------------------------------------------------------------
+
+/** One of my active courses, for the calendar's Course drop-down, with its procedures (suggestions). */
+export type CourseChoice = { id: string; name: string; procedures: string[] };
+
+export async function listCourseChoices(): Promise<ActionResult<CourseChoice[]>> {
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const [courses, requirements] = await Promise.all([
+    supabase.from("courses").select("id, name").eq("archived", false).order("created_at"),
+    supabase.from("requirements").select("course_id, procedure").order("created_at"),
+  ]);
+  if (courses.error || requirements.error) return fail(courses.error ?? requirements.error);
+  return {
+    ok: true,
+    data: courses.data.map((c) => ({
+      id: c.id as string,
+      name: c.name as string,
+      procedures: requirements.data.filter((r) => r.course_id === c.id).map((r) => r.procedure as string),
+    })),
+  };
+}
+
+/** My course for this appointment (null = none). */
+export async function getAppointmentCourse(appointmentId: string): Promise<ActionResult<string | null>> {
+  if (!id.safeParse(appointmentId).success) return fail(null);
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("appointment_courses")
+    .select("course_id")
+    .eq("appointment_id", appointmentId)
+    .maybeSingle();
+  if (error) return fail(error);
+  return { ok: true, data: (data?.course_id as string | undefined) ?? null };
+}
+
+/** Link my course to an appointment I'm in (null = no course). My partner's link is their own. */
+export async function setAppointmentCourse(appointmentId: string, courseId: string | null): Promise<ActionResult> {
+  if (!id.safeParse(appointmentId).success || (courseId !== null && !id.safeParse(courseId).success)) return fail(null);
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_appointment_course", { p_appointment_id: appointmentId, p_course_id: courseId });
+  if (error?.code === "42501") return { ok: false, error: "This appointment was cancelled or changed. Reload the page." };
   return error ? fail(error) : { ok: true, data: null };
 }
 

@@ -41,7 +41,7 @@ import type {
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
-import { APP_ROUTES, patientRoute } from "@/lib/app-routes";
+import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
 import { bookableKind, buildEvents, matchableOf, partnerFreeOf, partsInside, segmentsOf, type Screen } from "@/lib/calendar/events";
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
@@ -72,7 +72,8 @@ type ViewType = "timeGridDay" | "timeGridWeek";
 const iso = (t: number) => new Date(t).toISOString();
 
 /** An appointment to open right away (from a patient's page). */
-export type CalendarFocus = { appointmentId: string; at: string; patientCode: string };
+/** Open one appointment; its box gets a way back to where it came from (a patient's or a course's page). */
+export type CalendarFocus = { appointmentId: string; at: string; patientCode?: string; courseId?: string };
 
 export function CalendarView({
   settings,
@@ -85,8 +86,8 @@ export function CalendarView({
 }) {
   const local = useLocalPatients(settings, userId);
   const router = useRouter();
-  /** "‹ Back to patient" in the appointment box, when it was opened from a patient's page. */
-  const [backTo, setBackTo] = useState<string | null>(null);
+  /** "‹ Back to patient / course" in the appointment box, when it was opened from that page. */
+  const [backTo, setBackTo] = useState<{ href: string; label: string } | null>(null);
   /** The focus was handled (opened, or said it's gone): don't do it again. */
   const focusDone = useRef(false);
   const [screen, setScreen] = useState<Screen>("schedule");
@@ -116,7 +117,8 @@ export function CalendarView({
       focusDone.current = true;
       router.replace(APP_ROUTES.calendar, { scroll: false });
       if (loaded.appointments.some((a) => a.id === focus.appointmentId)) {
-        setBackTo(patientRoute(focus.patientCode));
+        if (focus.courseId) setBackTo({ href: courseRoute(focus.courseId), label: "Back to course" });
+        else if (focus.patientCode) setBackTo({ href: patientRoute(focus.patientCode), label: "Back to patient" });
         setOpen({ type: "appointment", id: focus.appointmentId });
       } else {
         setToast({ kind: "error", text: "That appointment isn't on the calendar anymore." });
@@ -607,7 +609,7 @@ export function CalendarView({
           me={data.me}
           partner={data.partner}
           local={local}
-          backHref={backTo ?? undefined}
+          back={backTo ?? undefined}
           onClose={() => {
             setOpen(null);
             setBackTo(null);

@@ -14,7 +14,7 @@ const req = (id: string, requiredCount: number, courseId = "c1"): Requirement =>
   countsAs: "either",
 });
 const logs = (requirementId: string, n: number): LogEntry[] =>
-  Array.from({ length: n }, (_, i) => ({ id: `${requirementId}-${i}`, requirementId, performedOn: "2026-12-01", role: "main" }));
+  Array.from({ length: n }, (_, i) => ({ id: `${requirementId}-${i}`, requirementId, performedOn: "2026-12-01", role: "main", fromAppointment: false, appointment: null }));
 
 describe("requirementProgress", () => {
   it("counts only this requirement's logs", () => {

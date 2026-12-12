@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CourseDetails } from "@/components/courses/course-details";
 import { APP_ROUTES, BACK_FROM } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
+import { calendarSettings } from "@/server/calendar/settings";
 import { getCoursesData } from "@/server/courses/actions";
 import { coursesSettings } from "@/server/courses/settings";
 
@@ -11,7 +12,7 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/c
   // Opened from Home: the back link goes to Home. Only that exact value counts.
   const fromHome = (await searchParams)[BACK_FROM.param] === BACK_FROM.home;
   const back = fromHome ? { href: APP_ROUTES.home, label: "Home" } : undefined;
-  await requireUser();
+  const user = await requireUser();
   const result = await getCoursesData();
   const course = result.ok ? result.data.courses.find((c) => c.id === id) : undefined;
   if (!result.ok || !course) {
@@ -22,5 +23,15 @@ export default async function CoursePage({ params, searchParams }: PageProps<"/c
       </div>
     );
   }
-  return <CourseDetails key={course.id} course={course} data={result.data} settings={coursesSettings()} back={back} />;
+  return (
+    <CourseDetails
+      key={course.id}
+      course={course}
+      data={result.data}
+      settings={coursesSettings()}
+      calendarSettings={calendarSettings()}
+      userId={user.id}
+      back={back}
+    />
+  );
 }

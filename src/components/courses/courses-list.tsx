@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { courseRoute } from "@/lib/app-routes";
 import { courseProgress, type CourseProgress } from "@/lib/courses/progress";
+import { reviewCounts } from "@/lib/courses/review";
 import type { CoursesData, CoursesSettings } from "@/lib/courses/types";
 import { CourseNameDialog } from "./course-dialogs";
 import { ProgressBar } from "./progress-bar";
@@ -18,6 +19,7 @@ export function CoursesList({ data, settings }: { data: CoursesData; settings: C
   const all = data.courses.map((c) => courseProgress(c, data.requirements, data.logs, settings.doneAtPercent));
   const active = all.filter((p) => !p.course.archived);
   const archived = all.filter((p) => p.course.archived);
+  const toReview = reviewCounts(data);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -39,7 +41,7 @@ export function CoursesList({ data, settings }: { data: CoursesData; settings: C
             : "No active courses."}
         </p>
       ) : (
-        <CourseRows rows={active} />
+        <CourseRows rows={active} toReview={toReview} />
       )}
 
       {archived.length > 0 && (
@@ -48,7 +50,7 @@ export function CoursesList({ data, settings }: { data: CoursesData; settings: C
             Archived
             <span className="ml-2 text-sm font-normal text-zinc-500 dark:text-zinc-400">{archived.length}</span>
           </h3>
-          <CourseRows rows={archived} muted />
+          <CourseRows rows={archived} toReview={toReview} muted />
         </section>
       )}
 
@@ -64,7 +66,16 @@ export function CoursesList({ data, settings }: { data: CoursesData; settings: C
   );
 }
 
-function CourseRows({ rows, muted = false }: { rows: CourseProgress[]; muted?: boolean }) {
+function CourseRows({
+  rows,
+  toReview,
+  muted = false,
+}: {
+  rows: CourseProgress[];
+  /** Course id -> past appointments waiting for review under it. */
+  toReview: Map<string, number>;
+  muted?: boolean;
+}) {
   return (
     <ul className="flex flex-col">
       {rows.map((p) => (
@@ -81,6 +92,9 @@ function CourseRows({ rows, muted = false }: { rows: CourseProgress[]; muted?: b
                 </span>
               </span>
               {p.required > 0 && <ProgressBar percent={p.percent} complete={p.complete} label={`${p.course.name}: ${p.percent}%`} />}
+              {(toReview.get(p.course.id) ?? 0) > 0 && (
+                <span className="text-sm font-medium">{toReview.get(p.course.id)} to review</span>
+              )}
             </span>
             <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
           </Link>

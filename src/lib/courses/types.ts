@@ -23,10 +23,41 @@ export type LogEntry = {
   /** "YYYY-MM-DD", in the calendar's time zone. */
   performedOn: string;
   role: Role;
+  /** Counted from a past appointment (deleting it sends the appointment back to review). */
+  fromAppointment: boolean;
+  /** That appointment (codes only), or null when logged by hand. */
+  appointment: LoggedAppointment | null;
+};
+
+export type LoggedAppointment = { id: string; start: string; end: string; patientId: string | null; patientCode: string | null };
+
+/**
+ * One of my past appointments waiting for review (stage D2): not counted, not skipped.
+ * Codes only: the browser adds the patient's name from this device.
+ */
+export type ReviewItem = {
+  appointmentId: string;
+  start: string;
+  end: string;
+  /** The procedure booked, or null for old appointments without one. */
+  title: string | null;
+  myRole: Role;
+  patientId: string | null;
+  patientCode: string | null;
+  /** The course I linked to this appointment when booking or editing it, if any. */
+  courseId: string | null;
 };
 
 /** Everything the Courses pages need, loaded in one go. */
-export type CoursesData = { courses: Course[]; requirements: Requirement[]; logs: LogEntry[] };
+export type CoursesData = {
+  courses: Course[];
+  requirements: Requirement[];
+  logs: LogEntry[];
+  /** My past appointments waiting for review, oldest first. */
+  toReview: ReviewItem[];
+  /** My upcoming appointments from now to the end of this week, soonest first. */
+  planned: ReviewItem[];
+};
 
 /** Values the Courses screens need from the central config (passed down from the server). */
 export type CoursesSettings = {
@@ -38,4 +69,5 @@ export type CoursesSettings = {
   /** "YYYY-MM-DD" today in the calendar's time zone (the latest date a procedure can be logged on). */
   today: string;
   formatLocale: string;
+  timeZone: string;
 };
