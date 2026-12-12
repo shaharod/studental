@@ -72,7 +72,7 @@ Studental is in active development and not yet used with real patients.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M1 | Login, open slots, shared calendar with patient codes, names kept on the phone with backup, booking, drag and resize, install as an app, online version | Wrapping up: calendar, install and online version done and checked on the phone. The patient part (Patients page, backup) is not re-checked yet; it moves to the patient-handling stage |
+| M1 | Login, open slots, shared calendar with patient codes, names kept on the phone with backup, booking, drag and resize, install as an app, online version | Done: calendar, install and online version checked on the phone. The patient part (Patients page, backup) is not re-checked yet; it opens the next stage, patient handling |
 | M2 | Partner invites, computer view (codes only), booking links | Planned |
 | M3 | Courses, requirements, logging visits, progress | Planned |
 | M4 | Month and year views, Hebrew | Planned |
