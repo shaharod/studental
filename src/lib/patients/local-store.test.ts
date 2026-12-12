@@ -46,3 +46,19 @@ describe("recovery key on this device", () => {
     store.close();
   });
 });
+
+describe("Remove this device", () => {
+  it("clears only this account's names on this device", async () => {
+    const C = "55555555-5555-4555-8555-555555555555";
+    const D = "66666666-6666-4666-8666-666666666666";
+    const c = await openPatientStore(appConfig.patients.localDbName, C);
+    const d = await openPatientStore(appConfig.patients.localDbName, D);
+    await c.put(patient);
+    await d.put(patient);
+    await c.clear();
+    expect(await c.all()).toEqual([]);
+    expect(await d.all()).toEqual([patient]);
+    c.close();
+    d.close();
+  });
+});

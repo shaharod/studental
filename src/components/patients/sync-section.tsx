@@ -1,0 +1,140 @@
+"use client";
+/**
+ * Account page, "Sync across my devices" (Revision 3): turn sync on, add this device,
+ * show my recovery key, or remove this device.
+ *
+ * The key shown here is THIS device's copy (the server never has it).
+ * "Remove this device" makes this device forget the key and its copy of the names;
+ * my other devices and the locked copy on the server stay as they are.
+ */
+import { useEffect, useState } from "react";
+import { Button, Dialog } from "@/components/ui/dialog";
+import { FormError } from "@/components/ui/form";
+import type { CalendarSettings } from "@/lib/calendar/types";
+import { getPatientSync } from "@/server/patients/sync-actions";
+import { AddDeviceDialog } from "./add-device-dialog";
+import { RecoveryKeyBox } from "./recovery-key-box";
+import { SyncSetupDialog } from "./sync-setup-dialog";
+import { useLocalPatients } from "./use-local-patients";
+
+const muted = "text-sm text-zinc-600 dark:text-zinc-400";
+
+export function SyncSection({ settings, userId, email }: { settings: CalendarSettings; userId: string; email: string }) {
+  const local = useLocalPatients(settings, userId);
+  /** Sync on for my account (maybe set up on another device); null while loading. */
+  const [accountSync, setAccountSync] = useState<boolean | null>(null);
+  const [dialog, setDialog] = useState<"setup" | "add" | "remove" | null>(null);
+  const [keyShown, setKeyShown] = useState(false);
+  const [message, setMessage] = useState<string>();
+
+  useEffect(() => {
+    getPatientSync().then((r) => r.ok && setAccountSync(r.data.on));
+  }, []);
+
+  const loading = !(local.ready || local.unavailable) || accountSync === null;
+  const done = (text: string) => {
+    setDialog(null);
+    setKeyShown(false);
+    setMessage(text);
+  };
+
+  return (
+    <section className="flex flex-col gap-3">
+      <h3 className="font-semibold">Sync across my devices</h3>
+      {loading ? (
+        <p className="text-sm">Loading…</p>
+      ) : local.unavailable ? (
+        <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
+      ) : local.syncOnHere ? (
+        <>
+          <p className="text-sm font-medium">✓ Synced on this device</p>
+          <p className={muted}>
+            Names and phones you save are sent, locked, to your other devices. Nobody else can read them.
+          </p>
+          {keyShown && local.recoveryKey ? (
+            <>
+              <RecoveryKeyBox recoveryKey={local.recoveryKey} />
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                It unlocks your patient names on a new phone or computer. Don&apos;t share it.
+              </p>
+              <Button onClick={() => setKeyShown(false)}>Hide my recovery key</Button>
+            </>
+          ) : (
+            <Button onClick={() => setKeyShown(true)}>Show my recovery key</Button>
+          )}
+          <Button variant="danger" onClick={() => setDialog("remove")}>Remove this device</Button>
+        </>
+      ) : accountSync ? (
+        <>
+          <p className={muted}>
+            Sync is on for your account, but this device doesn&apos;t have your recovery key yet. Add it to see your
+            patients&apos; names here too.
+          </p>
+          <Button variant="primary" onClick={() => setDialog("add")}>Add this device</Button>
+        </>
+      ) : (
+        <>
+          <p className={muted}>
+            See your patients&apos; names on all your devices (phone, computer). Names are locked with a recovery key
+            only you have before they leave this device. Nobody else can read them, including Studental and your
+            partner.
+          </p>
+          <Button variant="primary" onClick={() => setDialog("setup")}>Turn on sync</Button>
+        </>
+      )}
+      {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
+      <FormError message={local.syncError} />
+
+      {dialog === "setup" && (
+        <SyncSetupDialog
+          settings={settings}
+          email={email}
+          local={local}
+          onClose={() => setDialog(null)}
+          onDone={(text) => {
+            setAccountSync(true);
+            done(text);
+          }}
+        />
+      )}
+      {dialog === "add" && <AddDeviceDialog local={local} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog === "remove" && <RemoveDeviceDialog local={local} onClose={() => setDialog(null)} onDone={done} />}
+    </section>
+  );
+}
+
+function RemoveDeviceDialog({
+  local,
+  onClose,
+  onDone,
+}: {
+  local: ReturnType<typeof useLocalPatients>;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function remove() {
+    setBusy(true);
+    setError(undefined);
+    const result = await local.removeThisDevice();
+    setBusy(false);
+    if (!result.ok) return setError(result.error);
+    onDone("This device is removed. Your other devices still have your patients.");
+  }
+
+  return (
+    <Dialog title="Remove this device?" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">
+          This device will forget your recovery key and your patient names. Your other devices keep them.
+        </p>
+        <p className="text-sm">To add it back later, you&apos;ll need your recovery key.</p>
+        <FormError message={error} />
+        <Button variant="danger" disabled={busy} onClick={remove}>Remove this device</Button>
+        <Button onClick={onClose}>Cancel</Button>
+      </div>
+    </Dialog>
+  );
+}

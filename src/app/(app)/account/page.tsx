@@ -1,4 +1,4 @@
-import { RecoveryKeySection } from "@/components/patients/recovery-key-section";
+import { SyncSection } from "@/components/patients/sync-section";
 import { DeviceSection } from "@/components/pwa/device-section";
 import { appConfig } from "@/config/app.config";
 import { requireUser } from "@/server/auth/session";
@@ -21,7 +21,7 @@ export default async function AccountPage() {
           Log out on all devices
         </button>
       </form>
-      <RecoveryKeySection dbName={calendarSettings().localDbName} userId={user.id} />
+      <SyncSection settings={calendarSettings()} userId={user.id} email={user.email} />
       <DeviceSection appName={appConfig.pwa.shortName} />
     </div>
   );

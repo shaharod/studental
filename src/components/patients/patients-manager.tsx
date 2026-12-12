@@ -2,8 +2,9 @@
 /**
  * My patients: each code the server knows (mine only), with the name and phone
  * kept on THIS device. Plus the backup file: save it somewhere safe, load it on a new phone.
- * And sync (Revision 3): names sent LOCKED to my other devices, with my recovery key.
+ * Sync itself (Revision 3) is set up on the Account page; here, a line says whether names sync.
  */
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
@@ -11,19 +12,15 @@ import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME 
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
 import { getPatientSync } from "@/server/patients/sync-actions";
-import { AddDeviceDialog } from "./add-device-dialog";
-import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
 
 type Row = { patientId: string; code: string };
 
-export function PatientsManager({ settings, userId, email }: { settings: CalendarSettings; userId: string; email: string }) {
+export function PatientsManager({ settings, userId }: { settings: CalendarSettings; userId: string }) {
   const local = useLocalPatients(settings, userId);
   /** Sync on for my account (maybe set up on another device); null while loading. */
   const [accountSync, setAccountSync] = useState<boolean | null>(null);
-  const [settingUp, setSettingUp] = useState(false);
-  const [addingDevice, setAddingDevice] = useState(false);
   const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
@@ -95,9 +92,25 @@ export function PatientsManager({ settings, userId, email }: { settings: Calenda
           {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {local.syncOnHere
-            ? "Names and phones are on this device and synced, locked, to your other devices. Your partner sees only the code."
-            : "Names and phones stay only on this device. Your partner sees only the code."}
+          {local.syncOnHere ? (
+            "Names and phones are synced, locked, to your other devices. Your partner sees only the code."
+          ) : accountSync ? (
+            <>
+              Names are hidden on this device.{" "}
+              <Link href="/account" className="font-medium text-zinc-900 underline dark:text-zinc-100">
+                Add this device in Account
+              </Link>
+              . Your partner sees only the code.
+            </>
+          ) : (
+            <>
+              Names and phones stay only on this device. To see them on your other devices,{" "}
+              <Link href="/account" className="font-medium text-zinc-900 underline dark:text-zinc-100">
+                turn on sync in Account
+              </Link>
+              . Your partner sees only the code.
+            </>
+          )}
         </p>
         {local.unavailable && (
           <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
@@ -130,47 +143,12 @@ export function PatientsManager({ settings, userId, email }: { settings: Calenda
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">Sync across my devices</h2>
-        {local.syncOnHere ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            <strong className="text-zinc-900 dark:text-zinc-100">On.</strong> Every name and phone you save here is also
-            sent to the server, locked with your recovery key. Only your devices with that key can unlock it. Nobody
-            else can read it, including Studental and your partner.
-          </p>
-        ) : accountSync ? (
-          <>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Sync is on for your account, but this device doesn&apos;t have your recovery key yet. Add it to see your
-              patients&apos; names here too.
-            </p>
-            <div>
-              <Button variant="primary" onClick={() => setAddingDevice(true)} disabled={!local.ready}>
-                Add this device
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              See your patients&apos; names on all your devices (phone, computer). Names are locked with a recovery
-              key only you have before they leave this device. Nobody else can read them, including Studental and
-              your partner.
-            </p>
-            <div>
-              <Button variant="primary" onClick={() => setSettingUp(true)} disabled={!local.ready || accountSync === null}>
-                Turn on sync
-              </Button>
-            </div>
-          </>
-        )}
-        <FormError message={local.syncError} />
-      </section>
-
-      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Backup</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          The names exist only on this phone. Save a backup file regularly (Files, iCloud Drive, Google Drive),
-          and load it on a new phone. It&apos;s an Excel file you can open and read, but not change: a changed
+          {local.syncOnHere
+            ? "Keep a backup file too, in case you lose your recovery key. Save one regularly (Files, iCloud Drive, Google Drive). "
+            : "The names exist only on this device. Save a backup file regularly (Files, iCloud Drive, Google Drive), and load it on a new device. "}
+          It&apos;s an Excel file you can open and read, but not change: a changed
           file can&apos;t be loaded. To work with the list, copy it into a new file.
         </p>
         <div className="flex flex-wrap gap-2">
@@ -194,29 +172,6 @@ export function PatientsManager({ settings, userId, email }: { settings: Calenda
         <FormError message={error} />
       </section>
 
-      {settingUp && (
-        <SyncSetupDialog
-          settings={settings}
-          email={email}
-          local={local}
-          onClose={() => setSettingUp(false)}
-          onDone={(text) => {
-            setSettingUp(false);
-            setAccountSync(true);
-            setMessage(text);
-          }}
-        />
-      )}
-      {addingDevice && (
-        <AddDeviceDialog
-          local={local}
-          onClose={() => setAddingDevice(false)}
-          onDone={(text) => {
-            setAddingDevice(false);
-            setMessage(text);
-          }}
-        />
-      )}
       {editing && (
         <EditPatientDialog
           // The key changes when the saved copy changes, so the fields refill (e.g. after loading a backup).

@@ -22,6 +22,8 @@ export type PatientStore = {
   /** My recovery key on this device (text, e.g. "K7QM-…"), or null if sync isn't set up here. */
   getRecoveryKey(): Promise<string | null>;
   setRecoveryKey(key: string | null): Promise<void>;
+  /** Forgets every name and phone on this device (used by "Remove this device"). */
+  clear(): Promise<void>;
   close(): void;
 };
 
@@ -47,6 +49,7 @@ export async function openPatientStore(dbName: string, userId: string): Promise<
       if (key === null) await db.delete(META, RECOVERY_KEY);
       else await db.put(META, key, RECOVERY_KEY);
     },
+    clear: () => db.clear(STORE),
     close: () => db.close(),
   };
 }
