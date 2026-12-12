@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
-import { APP_ROUTES, patientRoute } from "@/lib/app-routes";
+import { APP_ROUTES, BACK_FROM, patientRoute } from "@/lib/app-routes";
 import { formatDay } from "@/lib/calendar/time";
 import type { ActionResult, CalendarData, CalendarSettings } from "@/lib/calendar/types";
 import { nowLineIndex, splitToday, type TodayItem } from "@/lib/home/today";
@@ -201,7 +201,7 @@ function Row({
   );
 
   // My own patient opens their page; patients I assist and personal events have none.
-  const href = item.myPatient && item.patientCode ? patientRoute(item.patientCode) : null;
+  const href = item.myPatient && item.patientCode ? patientRoute(item.patientCode, BACK_FROM.home) : null;
   return (
     <li className="relative flex items-center gap-2 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
       {href ? (

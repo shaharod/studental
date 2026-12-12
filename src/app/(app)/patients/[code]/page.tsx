@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { PatientDetails } from "@/components/patients/patient-details";
-import { APP_ROUTES } from "@/lib/app-routes";
+import { APP_ROUTES, BACK_FROM } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getMyPatient } from "@/server/patients/patient-actions";
 
 // One of my patients: details from this device, appointments from the server.
-export default async function PatientPage({ params }: PageProps<"/patients/[code]">) {
+export default async function PatientPage({ params, searchParams }: PageProps<"/patients/[code]">) {
   const { code } = await params;
+  // Opened from Home: the back link goes to Home. Only that exact value counts.
+  const fromHome = (await searchParams)[BACK_FROM.param] === BACK_FROM.home;
+  const back = fromHome ? { href: APP_ROUTES.home, label: "Home" } : undefined;
   const user = await requireUser();
   const result = await getMyPatient(decodeURIComponent(code));
   if (!result.ok || !result.data) {
@@ -19,6 +22,6 @@ export default async function PatientPage({ params }: PageProps<"/patients/[code
     );
   }
   return (
-    <PatientDetails patient={result.data} now={new Date().toISOString()} settings={calendarSettings()} userId={user.id} />
+    <PatientDetails patient={result.data} now={new Date().toISOString()} settings={calendarSettings()} userId={user.id} back={back} />
   );
 }

@@ -1,4 +1,11 @@
 /** Pages inside the app (after login). */
+/** Web-address name and value saying a page was opened from Home (its back link then goes to Home). */
+export const BACK_FROM = { param: "from", home: "home" } as const;
+
+function withFrom(path: string, from?: typeof BACK_FROM.home): string {
+  return from ? `${path}?${new URLSearchParams({ [BACK_FROM.param]: from })}` : path;
+}
+
 export const APP_ROUTES = {
   home: "/",
   calendar: "/calendar",
@@ -7,19 +14,16 @@ export const APP_ROUTES = {
   account: "/account",
 } as const;
 
-/** One of my patients' page, by code. */
-export function patientRoute(code: string): string {
-  return `${APP_ROUTES.patients}/${encodeURIComponent(code)}`;
+/** One of my patients' page, by code. Opened from Home, its back link says "Home". */
+export function patientRoute(code: string, from?: typeof BACK_FROM.home): string {
+  return withFrom(`${APP_ROUTES.patients}/${encodeURIComponent(code)}`, from);
 }
 
 /** One of my courses' page, by id. */
-/** Web-address name and value saying a page was opened from Home (its back link then goes to Home). */
-export const BACK_FROM = { param: "from", home: "home" } as const;
 
 /** One of my courses' page. Opened from Home, its back link says "Home". */
 export function courseRoute(id: string, from?: typeof BACK_FROM.home): string {
-  const path = `${APP_ROUTES.courses}/${encodeURIComponent(id)}`;
-  return from ? `${path}?${new URLSearchParams({ [BACK_FROM.param]: from })}` : path;
+  return withFrom(`${APP_ROUTES.courses}/${encodeURIComponent(id)}`, from);
 }
 
 /** Web-address names the calendar reads to open one appointment (from a patient's page). */

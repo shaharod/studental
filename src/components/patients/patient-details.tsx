@@ -17,12 +17,17 @@ import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/p
 import { EditPatientDialog } from "./edit-patient-dialog";
 import { useLocalPatients } from "./use-local-patients";
 
+/** Where the top back link goes: My Patients, unless the page was opened from Home. */
+const MY_PATIENTS = { href: APP_ROUTES.patients, label: "My Patients" };
+
 export function PatientDetails({
   patient,
   now,
   settings,
   userId,
+  back = MY_PATIENTS,
 }: {
+  back?: { href: string; label: string };
   patient: PatientPage;
   /** The time the page was made (server time), to split upcoming from past. */
   now: string;
@@ -47,11 +52,11 @@ export function PatientDetails({
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-2">
         <Link
-          href={APP_ROUTES.patients}
-          aria-label="Back to My Patients"
+          href={back.href}
+          aria-label={`Back to ${back.label}`}
           className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
-          <span aria-hidden className="text-lg leading-none">‹</span> My Patients
+          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
         </Link>
         <div className="flex flex-col gap-0.5">
           {loading ? (
