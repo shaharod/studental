@@ -175,3 +175,46 @@ test("Home: with nothing today, the next appointment shows the name and phone, a
   await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
   await expect(today).toBeVisible();
 });
+
+test("booking a new patient who looks like one I have asks 'Already in My Patients?'", async ({ page }) => {
+  const name = `Owen Twin ${rand()}`;
+  const code = await patientWithAppointment(page, name);
+
+  /** Open "New appointment" tomorrow from `from` to `to` grid steps, with the procedure filled in. */
+  async function newAppointment(from: number, to: number) {
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    await page.getByRole("button", { name: "Day", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible();
+    await page.getByRole("button", { name: "New appointment" }).click();
+    await fillTimes(page, from, to);
+    await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
+  }
+  const box = page.getByRole("group", { name: "Already in My Patients?" });
+
+  // A typo in the name: the box offers the patient I have; using it books them, no new patient.
+  await newAppointment(2 * HOUR, 3 * HOUR);
+  await page.getByLabel("Patient name (optional)").fill("owen twinn");
+  await expect(box).toContainText(name);
+  await expect(box).toContainText(`${code} · Similar name`);
+  await box.getByRole("button", { name: "Use this patient" }).click();
+  await expect(box).toBeHidden();
+  await expect(page.getByRole("dialog").getByLabel("Which patient")).toHaveValue(/.+/);
+  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText(`Booked ${code}.`); // the same patient
+
+  // Someone else with the same name: Book waits for an answer; "No, someone else" adds a new patient.
+  await newAppointment(0, HOUR);
+  await page.getByLabel("Patient name (optional)").fill(name);
+  await expect(box).toContainText("Same name");
+  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText("Is this one of your patients? Please answer above.");
+  await box.getByRole("button", { name: "No, someone else" }).click();
+  await expect(box).toBeHidden();
+  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  // A new code (the message from the last booking may still be showing until this one replaces it).
+  await expect(page.locator("p[role=status]")).toHaveText(new RegExp(`^Booked (?!${code})${appConfig.patients.codePrefix}`));
+
+  await page.getByRole("link", { name: "My Patients" }).click();
+  await expect(page.getByRole("listitem", { name: /^Patient / })).toHaveCount(2);
+});

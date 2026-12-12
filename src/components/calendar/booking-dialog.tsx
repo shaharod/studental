@@ -8,6 +8,9 @@
  * contain a patient's name (checked here against the names on this device).
  *
  * No private bookings for now (2026-12-12, user's decision): every booking is in an open slot.
+ *
+ * A new patient who looks like one I already have (same phone, same or similar name) gets an
+ * "Already in My Patients?" question first, so nobody is added twice (user, 2026-12-13).
  */
 import { useEffect, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
@@ -15,6 +18,7 @@ import { Button, Choice, Dialog, TimeFields } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
+import { findLookAlikes, type LookAlikeReason } from "@/lib/patients/look-alike";
 import type { CalendarSettings, PatientCode, Person, Role } from "@/lib/calendar/types";
 import { createAppointment, listPatientCodes, type NotFree } from "@/server/calendar/actions";
 import { CourseField, useCourseChoices } from "@/components/courses/course-field";
@@ -68,12 +72,23 @@ export function BookingDialog({
   const choosable = codes.filter((c) => c.ownerUserId === mainId);
   const iOwnPatient = role === "main";
 
+  // "Already in My Patients?": my saved patients that look like the new one being typed.
+  // Answering "No, someone else" hides those; a different look-alike shows the question again.
+  const [notThem, setNotThem] = useState<Set<string>>(new Set());
+  const addingNew = patientId === NEW_PATIENT && iOwnPatient;
+  const mine = new Set(choosable.map((c) => c.id));
+  const lookAlikes = addingNew
+    ? findLookAlikes({ name, phone }, local.patients.filter((p) => mine.has(p.patientId)), settings.lookAlike)
+        .filter((l) => !notThem.has(l.patient.patientId))
+    : [];
+
   /** withoutPartner: only me, in my own open slot. */
   async function book(opts: { withoutPartner?: boolean } = {}) {
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
     if (!title.trim()) return setError("Please write the procedure.");
+    if (lookAlikes.length > 0) return setError("Is this one of your patients? Please answer above.");
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
     const names = [...local.names.values(), ...(iOwnPatient && patientId === NEW_PATIENT ? [name] : [])];
     if (patientNameIn(title, names, settings.nameCheckMinLetters)) {
@@ -183,6 +198,19 @@ export function BookingDialog({
           <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
             <Field label="Patient name (optional)" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
             <Field label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+            {lookAlikes.length > 0 && (
+              <LookAlikeBox
+                lookAlikes={lookAlikes}
+                onUse={(id) => {
+                  setPatientId(id);
+                  setError(undefined);
+                }}
+                onNotThem={() => {
+                  setNotThem((prev) => new Set([...prev, ...lookAlikes.map((l) => l.patient.patientId)]));
+                  setError(undefined);
+                }}
+              />
+            )}
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
               {local.syncOnHere
                 ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
@@ -209,5 +237,46 @@ export function BookingDialog({
         )}
       </div>
     </Dialog>
+  );
+}
+
+const REASON_TEXT: Record<LookAlikeReason, string> = {
+  phone: "Same phone",
+  name: "Same name",
+  similarName: "Similar name",
+};
+
+/** "Already in My Patients?": pick one of the look-alikes, or say it's someone else. */
+function LookAlikeBox({
+  lookAlikes,
+  onUse,
+  onNotThem,
+}: {
+  lookAlikes: ReturnType<typeof findLookAlikes>;
+  onUse: (patientId: string) => void;
+  onNotThem: () => void;
+}) {
+  return (
+    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-lg border border-zinc-400 bg-white p-3 dark:border-zinc-500 dark:bg-zinc-900">
+      <p className="text-sm font-semibold">Already in My Patients?</p>
+      <ul className="flex flex-col gap-2">
+        {lookAlikes.map(({ patient, reason }) => (
+          <li key={patient.patientId} className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 text-sm">
+              <p className="truncate font-medium">{patient.name || "No name yet"}</p>
+              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
+                {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => onUse(patient.patientId)}>
+              Use this patient
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <Button className="self-start px-3 py-1 text-sm" onClick={onNotThem}>
+        No, someone else
+      </Button>
+    </div>
   );
 }

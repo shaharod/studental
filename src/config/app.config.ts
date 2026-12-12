@@ -52,6 +52,20 @@ export const defaults = {
     /** An appointment title may not contain a word of one of my patients' names that is at least
      *  this many letters long (shorter words are too likely to be ordinary words). */
     nameCheckMinLetters: 3,
+    /** "Already in My Patients?" warning when a new patient looks like one I have (user, 2026-12-13).
+     *  Runs only on the device, on the names and phones stored there. */
+    lookAlike: {
+      /** Phones match when their digits are the same (+972 counts as 0) and at least this many. */
+      minPhoneDigits: 7,
+      /** Name words shorter than this are ignored when only part of a name was typed. */
+      minNameLetters: 3,
+      /** One typo allowed per this many letters of a name word ("Lexie" 1, "Montgomery" 2). */
+      lettersPerTypo: 4,
+      /** At most this many typos in the whole name. */
+      maxTypos: 2,
+      /** Show at most this many look-alike patients. */
+      maxShown: 3,
+    },
     /** Longest locked (encrypted) text the server accepts for one patient's name + phone, and for the
      *  "key check" that tells a device whether a pasted recovery key is the right one. The server can't
      *  read this text; the limit only stops junk. Also enforced by the database. */
@@ -231,6 +245,13 @@ export const configSchema = z
       exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
       backupFileOn: z.boolean(),
       nameCheckMinLetters: positiveInt,
+      lookAlike: z.object({
+        minPhoneDigits: positiveInt,
+        minNameLetters: positiveInt,
+        lettersPerTypo: positiveInt,
+        maxTypos: positiveInt,
+        maxShown: positiveInt,
+      }),
       lockedMaxChars: positiveInt,
       sync: z.object({
         recoveryKeyBytes: positiveInt,

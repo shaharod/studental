@@ -32,6 +32,15 @@ export type CalendarData = {
 /** A patient code known to the server, in my workspace. */
 export type PatientCode = { id: string; code: string; ownerUserId: string };
 
+/** How alike two patients must be to ask "Already in My Patients?" (config patients.lookAlike). */
+export type LookAlikeSettings = {
+  minPhoneDigits: number;
+  minNameLetters: number;
+  lettersPerTypo: number;
+  maxTypos: number;
+  maxShown: number;
+};
+
 /** Values the calendar screen needs from the central config (passed down from the server). */
 export type CalendarSettings = {
   timeZone: string;
@@ -48,6 +57,8 @@ export type CalendarSettings = {
   maxDurationMin: number;
   titleMaxLength: number;
   nameCheckMinLetters: number;
+  /** "Already in My Patients?" check (config patients.lookAlike). */
+  lookAlike: LookAlikeSettings;
   longPressMs: number;
   swipeMinPx: number;
   swipeAnimMs: number;

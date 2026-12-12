@@ -18,6 +18,7 @@ export function calendarSettings(): CalendarSettings {
     maxDurationMin: appointment.maxDurationMin,
     titleMaxLength: appointment.titleMaxLength,
     nameCheckMinLetters: patients.nameCheckMinLetters,
+    lookAlike: patients.lookAlike,
     longPressMs: calendar.longPressMs,
     swipeMinPx: calendar.swipeMinPx,
     swipeAnimMs: calendar.swipeAnimMs,
