@@ -132,7 +132,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             {shown.length === 0 ? (
               <p className="text-sm text-zinc-600 dark:text-zinc-400">No patient matches.</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+              <ul className="flex flex-col">
                 {shown.map((r) => (
                   <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} />
                 ))}
@@ -181,7 +181,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
 /** One patient: the name (or "No name yet"), the code and the phone. Tap to open the patient. */
 function PatientRow({ row, saved }: { row: Row; saved?: LocalPatient }) {
   return (
-    <li aria-label={`Patient ${row.code}`}>
+    <li aria-label={`Patient ${row.code}`} className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
       <Link href={patientRoute(row.code)} className="flex items-center gap-3 py-3 text-sm">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {saved?.name ? (

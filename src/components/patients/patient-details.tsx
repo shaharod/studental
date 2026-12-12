@@ -176,9 +176,9 @@ function VisitList({
       {visits.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{empty}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
+        <ul className="flex flex-col">
           {visits.map((v) => (
-            <li key={v.id}>
+            <li key={v.id} className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
               <button type="button" onClick={() => onOpen(v)} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-medium">{v.title ?? "No procedure"}</span>
