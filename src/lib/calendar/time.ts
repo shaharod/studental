@@ -38,3 +38,18 @@ export function formatRange(startIso: string, endIso: string, timeZone: string, 
   const e = DateTime.fromISO(endIso, { zone: timeZone }).setLocale(locale);
   return `${s.toFormat("ccc d LLL")}, ${s.toFormat("HH:mm")}–${e.toFormat("HH:mm")}`;
 }
+
+/**
+ * The calendar's title for the dates shown (end not included), short enough for a phone.
+ * The year is written only when it isn't the current year (`now`):
+ *   this year: "Dec", "Nov–Dec";  across a new year: "Dec–Jan";  another year: "Jan 2027", "Nov–Dec 2027".
+ */
+export function shortTitle(startIso: string, endIso: string, timeZone: string, locale: string, now: Date): string {
+  const s = DateTime.fromISO(startIso, { zone: timeZone }).setLocale(locale);
+  const e = DateTime.fromISO(endIso, { zone: timeZone }).minus({ milliseconds: 1 }).setLocale(locale);
+  const thisYear = DateTime.fromJSDate(now, { zone: timeZone }).year;
+  if (s.year !== e.year) return `${s.toFormat("LLL")}–${e.toFormat("LLL")}`;
+  const year = s.year === thisYear ? "" : ` ${s.year}`;
+  if (s.month !== e.month) return `${s.toFormat("LLL")}–${e.toFormat("LLL")}${year}`;
+  return `${s.toFormat("LLL")}${year}`;
+}

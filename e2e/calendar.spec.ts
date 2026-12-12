@@ -400,7 +400,7 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   const grid = (await page.locator(".sd-calendar").boundingBox())!;
   const cdp = await page.context().newCDPSession(page);
   const y = grid.y + 200;
-  const touch = (type: string, x: number) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   await touch("touchStart", grid.x + grid.width * 0.8);
   await touch("touchMove", grid.x + grid.width * 0.5);

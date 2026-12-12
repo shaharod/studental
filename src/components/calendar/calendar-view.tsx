@@ -37,7 +37,7 @@ import { bookableKind, buildEvents, matchableOf, segmentsOf, type Screen } from 
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
 import type { Booked } from "@/lib/calendar/events";
-import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
+import { addMinutes, fromLocalParts, nextGridTime, shortTitle, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings } from "@/lib/calendar/types";
 import { addAvailability, fetchCalendar, moveAppointment } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
@@ -296,16 +296,17 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       )}
 
       {/* One row: the month, moving between dates, and week / day. */}
-      <div className="flex items-center gap-2">
-        <h2 className="min-w-0 truncate text-lg font-semibold">{view.title}</h2>
+      {/* Phones: a smaller title and tighter buttons, so it all fits on one line (if not, Week | Day wraps below). */}
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
+        <h2 className="shrink-0 text-base font-semibold whitespace-nowrap sm:text-lg">{view.title}</h2>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
+          <button type="button" className={`${toolBtn} w-8 sm:w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
           <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
+          <button type="button" className={`${toolBtn} w-8 sm:w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
         </div>
         <Segmented
           label="View"
-          className="ms-auto shrink-0"
+          className="ms-auto shrink-0 [&>button]:px-2.5 sm:[&>button]:px-3"
           value={view.type}
           onChange={(type) => api()?.changeView(type)}
           options={[
@@ -322,7 +323,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
             initialView="timeGridWeek"
             headerToolbar={false}
-            titleFormat={{ month: "short", year: "numeric" }}
             dayHeaderContent={(arg: DayHeaderContentArg) => {
               const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
                 arg.view.calendar.formatDate(d, f);
@@ -364,10 +364,9 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             events={events}
             datesSet={(info: DatesSetArg) => {
               // Same value -> keep the old object, so React doesn't redraw (that would loop).
+              const title = shortTitle(info.startStr, info.endStr, settings.timeZone, settings.formatLocale, new Date());
               setView((v) =>
-                v.title === info.view.title && v.type === info.view.type
-                  ? v
-                  : { title: info.view.title, type: info.view.type as ViewType },
+                v.title === title && v.type === info.view.type ? v : { title, type: info.view.type as ViewType },
               );
               const want = { start: info.startStr, end: info.endStr };
               // FullCalendar repeats this on every redraw: reload only when the dates really changed.
@@ -535,4 +534,4 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
 
 const noSubscribe = () => () => {};
 const toolBtn =
-  "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
+  "h-9 rounded-lg border border-zinc-200 px-2.5 text-sm sm:px-3 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
