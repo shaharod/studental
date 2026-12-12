@@ -2,6 +2,7 @@
 /**
  * My patients: each code the server knows (mine only), with the name and phone
  * kept on THIS device. Plus the backup file: save it somewhere safe, load it on a new phone.
+ * And sync (Revision 3): names sent LOCKED to my other devices, with my recovery key.
  */
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
@@ -9,13 +10,18 @@ import { Field, FormError } from "@/components/ui/form";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
+import { getPatientSync } from "@/server/patients/sync-actions";
+import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
 
 type Row = { patientId: string; code: string; onServer: boolean };
 
-export function PatientsManager({ settings, userId }: { settings: CalendarSettings; userId: string }) {
-  const local = useLocalPatients(settings.localDbName, userId);
+export function PatientsManager({ settings, userId, email }: { settings: CalendarSettings; userId: string; email: string }) {
+  const local = useLocalPatients(settings.localDbName, userId, settings.patientSync);
+  /** Sync on for my account (maybe set up on another device); null while loading. */
+  const [accountSync, setAccountSync] = useState<boolean | null>(null);
+  const [settingUp, setSettingUp] = useState(false);
   const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
@@ -23,6 +29,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
 
   useEffect(() => {
     listPatientCodes().then((r) => (r.ok ? setCodes(r.data) : setError(r.error)));
+    getPatientSync().then((r) => r.ok && setAccountSync(r.data.on));
   }, []);
 
   // My patients on the server, plus any on this device the server no longer has.
@@ -88,7 +95,9 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Names and phones stay only on this device. Your partner sees only the code.
+          {local.syncOnHere
+            ? "Names and phones are on this device and synced, locked, to your other devices. Your partner sees only the code."
+            : "Names and phones stay only on this device. Your partner sees only the code."}
         </p>
         {local.unavailable && (
           <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
@@ -121,6 +130,36 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Sync across my devices</h2>
+        {local.syncOnHere ? (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            <strong className="text-zinc-900 dark:text-zinc-100">On.</strong> Every name and phone you save here is also
+            sent to the server, locked with your recovery key. Only your devices with that key can unlock it. Nobody
+            else can read it, including Studental and your partner.
+          </p>
+        ) : accountSync ? (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Sync is on for your account, but this device doesn&apos;t have your recovery key yet. Adding this device
+            with your key is coming soon.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              See your patients&apos; names on all your devices (phone, computer). Names are locked with a recovery
+              key only you have before they leave this device. Nobody else can read them, including Studental and
+              your partner.
+            </p>
+            <div>
+              <Button variant="primary" onClick={() => setSettingUp(true)} disabled={!local.ready || accountSync === null}>
+                Turn on sync
+              </Button>
+            </div>
+          </>
+        )}
+        <FormError message={local.syncError} />
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Backup</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           The names exist only on this phone. Save a backup file regularly (Files, iCloud Drive, Google Drive),
@@ -148,6 +187,19 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         <FormError message={error} />
       </section>
 
+      {settingUp && (
+        <SyncSetupDialog
+          settings={settings}
+          email={email}
+          local={local}
+          onClose={() => setSettingUp(false)}
+          onDone={(text) => {
+            setSettingUp(false);
+            setAccountSync(true);
+            setMessage(text);
+          }}
+        />
+      )}
       {editing && (
         <EditPatientDialog
           // The key changes when the saved copy changes, so the fields refill (e.g. after loading a backup).
@@ -211,7 +263,11 @@ function EditPatientDialog({
       <div className="flex flex-col gap-4">
         <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
         <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">Saved only on this device. Never sent to the server.</p>
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          {local.syncOnHere
+            ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
+            : "Saved only on this device. Never sent to the server."}
+        </p>
         <Button
           variant="primary"
           onClick={async () => {

@@ -26,5 +26,6 @@ export function calendarSettings(): CalendarSettings {
     rowMin: calendar.rowMin,
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,
+    patientSync: patients.sync,
   };
 }

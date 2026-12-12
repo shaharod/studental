@@ -174,7 +174,9 @@ export function BookingDialog({
             <Field label="Patient name (optional)" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
             <Field label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Saved only on this device. Never sent to the server.
+              {local.syncOnHere
+                ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
+                : "Saved only on this device. Never sent to the server."}
             </p>
           </div>
         )}

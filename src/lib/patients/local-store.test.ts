@@ -34,3 +34,15 @@ describe("on-device patient store", () => {
     b.close();
   });
 });
+
+describe("recovery key on this device", () => {
+  it("is empty at first, then kept, then removed", async () => {
+    const store = await openPatientStore(appConfig.patients.localDbName, "44444444-4444-4444-8444-444444444444");
+    expect(await store.getRecoveryKey()).toBeNull();
+    await store.setRecoveryKey("ABCD-EFGH");
+    expect(await store.getRecoveryKey()).toBe("ABCD-EFGH");
+    await store.setRecoveryKey(null);
+    expect(await store.getRecoveryKey()).toBeNull();
+    store.close();
+  });
+});

@@ -1,0 +1,131 @@
+/**
+ * Turning on sync (Revision 3, step 3.4): the recovery key with its warning, the
+ * "type the last characters" check, and locked uploads. The patient's name and phone
+ * still never reach the server readable: only locked text that the key unlocks.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+import { DateTime } from "luxon";
+import { appConfig } from "../src/config/app.config";
+import { deriveLockKey, lastChars, parseRecoveryKey, unlockDetails } from "../src/lib/patients/sync-crypto";
+
+process.loadEnvFile(".env.local");
+
+const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
+const { timeZone, dayStart } = appConfig.calendar;
+const { gridMin } = appConfig.appointment;
+const sync = appConfig.patients.sync;
+const HOUR = Math.max(1, Math.round(60 / gridMin));
+
+function rand() {
+  return Math.floor(Math.random() * 250) + 1;
+}
+test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
+
+/** Today, `steps` grid steps after the start of the visible day. */
+function slot(steps: number) {
+  const [h, m] = dayStart.split(":").map(Number);
+  const dt = DateTime.now().setZone(timeZone).startOf("day").plus({ hours: h, minutes: m + steps * gridMin });
+  return { date: dt.toFormat("yyyy-MM-dd"), time: dt.toFormat("HH:mm") };
+}
+
+async function fillTimes(page: Page, from: number, to: number) {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Date").fill(slot(from).date);
+  await dialog.getByLabel("From").fill(slot(from).time);
+  await dialog.getByLabel("To").fill(slot(to).time);
+}
+
+const db = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+
+test("turning on sync: recovery key, warning, check, locked uploads", async ({ page, browser }) => {
+  const email = `sync-${Date.now()}-${rand()}@test.local`;
+  const name = `Lexie Sync ${rand()}`;
+  const phoneNo = `050-${1000000 + rand()}`;
+
+  // Everything the browser sends to our server, to check names never go readable.
+  const sent: string[] = [];
+  page.on("request", (r) => sent.push(r.postData() ?? ""));
+
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Syncer");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  // An open slot, then a patient with a name and phone.
+  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "New open slot" }).click();
+  await fillTimes(page, 0, 3 * HOUR);
+  await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "New appointment" }).click();
+  await fillTimes(page, HOUR, 2 * HOUR);
+  await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
+  await page.getByLabel("Patient name (optional)").fill(name);
+  await page.getByLabel("Phone (optional)").fill(phoneNo);
+  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  const status = page.locator("p[role=status]");
+  await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
+
+  // Patients: sync is off; turn it on.
+  await page.getByRole("link", { name: "Patients" }).click();
+  await expect(page.getByText("Names and phones stay only on this device.")).toBeVisible();
+  await page.getByRole("button", { name: "Turn on sync" }).click();
+  const dialog = page.getByRole("dialog", { name: "Sync across my devices" });
+  await expect(dialog.getByRole("alert")).toContainText("Nobody, including Studental, can recover them.");
+  const key = await dialog.getByLabel("Your recovery key").innerText();
+  expect(parseRecoveryKey(key, sync)).not.toBeNull();
+
+  // "Email it to myself": my own mail app, to my login email, with the key in the message.
+  const mail = (await dialog.getByRole("link", { name: "Email it to myself" }).getAttribute("href"))!;
+  expect(mail.startsWith(`mailto:${encodeURIComponent(email)}?`)).toBe(true);
+  expect(decodeURIComponent(mail)).toContain(key);
+
+  // The last characters must match before sync turns on.
+  await dialog.getByRole("button", { name: "I saved it" }).click();
+  const confirm = dialog.getByLabel(`Last ${sync.confirmChars} characters`);
+  await confirm.fill("Z".repeat(sync.confirmChars) === lastChars(key, sync.confirmChars) ? "Y".repeat(sync.confirmChars) : "Z".repeat(sync.confirmChars));
+  await dialog.getByRole("button", { name: "Turn on sync" }).click();
+  await expect(dialog.locator("p[role=alert]")).toContainText("doesn't match");
+  await confirm.fill(lastChars(key, sync.confirmChars).toLowerCase()); // lower case is fine
+  await dialog.getByRole("button", { name: "Turn on sync" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Sync is on. 1 patient was saved, locked.");
+  await expect(page.getByText("Names and phones are on this device and synced, locked")).toBeVisible();
+
+  // The server holds only locked text, which the key unlocks.
+  const lockKey = await deriveLockKey(parseRecoveryKey(key, sync)!);
+  const admin = db();
+  const { data: patient } = await admin.from("patients").select("id").eq("code", code).single();
+  const row = async () => (await admin.from("patient_details").select("locked").eq("patient_id", patient!.id).single()).data!;
+  const first = await row();
+  expect(first.locked).toMatch(/^v1\./);
+  expect(first.locked).not.toContain(name);
+  expect(await unlockDetails(lockKey, patient!.id, first.locked)).toMatchObject({ name, phone: phoneNo });
+
+  // Editing a name sends the new one, locked.
+  await page.getByRole("button", { name: `Edit ${code}` }).click();
+  await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
+  await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.name).toBe(`${name} K`);
+
+  // Nothing readable ever went to our server.
+  expect(sent.some((body) => body.includes(name) || body.includes(phoneNo))).toBe(false);
+
+  // Another device: sync is on for the account, but it has no key yet.
+  const other = await browser.newContext();
+  const page2 = await other.newPage();
+  await page2.goto("/login");
+  await page2.getByLabel("Email").fill(email);
+  await page2.getByLabel("Password").fill(PASSWORD);
+  await page2.getByRole("button", { name: "Log in" }).click();
+  await page2.getByRole("link", { name: "Patients" }).click();
+  await expect(page2.getByText("this device doesn't have your recovery key yet")).toBeVisible();
+  await expect(page2.getByRole("button", { name: "Turn on sync" })).toHaveCount(0);
+  await other.close();
+});

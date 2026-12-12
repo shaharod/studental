@@ -1,28 +1,35 @@
 /**
  * The patient list on THIS device (browser IndexedDB): patient code -> name + phone.
+ * Also this device's copy of my recovery key, once sync is on (Revision 3).
  *
- * Nothing in this file talks to the server. Names and phones stay here, and in
- * the backup file the user saves. Each account gets its own database, so two
- * people sharing a device don't see each other's names.
+ * Nothing in this file talks to the server. Each account gets its own database,
+ * so two people sharing a device don't see each other's names or keys.
  */
 import { openDB, type IDBPDatabase } from "idb";
 import type { LocalPatient } from "./backup";
 
 const STORE = "patients";
-const DB_VERSION = 1;
+/** Small values for this device, e.g. the recovery key. Added in version 2. */
+const META = "meta";
+const RECOVERY_KEY = "recoveryKey";
+const DB_VERSION = 2;
 
 export type PatientStore = {
   all(): Promise<LocalPatient[]>;
   put(patient: LocalPatient): Promise<void>;
   putMany(patients: LocalPatient[]): Promise<void>;
   remove(patientId: string): Promise<void>;
+  /** My recovery key on this device (text, e.g. "K7QM-…"), or null if sync isn't set up here. */
+  getRecoveryKey(): Promise<string | null>;
+  setRecoveryKey(key: string | null): Promise<void>;
   close(): void;
 };
 
 export async function openPatientStore(dbName: string, userId: string): Promise<PatientStore> {
   const db: IDBPDatabase = await openDB(`${dbName}-${userId}`, DB_VERSION, {
-    upgrade(database) {
-      database.createObjectStore(STORE, { keyPath: "patientId" });
+    upgrade(database, oldVersion) {
+      if (oldVersion < 1) database.createObjectStore(STORE, { keyPath: "patientId" });
+      if (oldVersion < 2) database.createObjectStore(META);
     },
   });
   return {
@@ -35,6 +42,11 @@ export async function openPatientStore(dbName: string, userId: string): Promise<
       await Promise.all([...patients.map((p) => tx.store.put(p)), tx.done]);
     },
     remove: (patientId) => db.delete(STORE, patientId),
+    getRecoveryKey: async () => ((await db.get(META, RECOVERY_KEY)) as string | undefined) ?? null,
+    setRecoveryKey: async (key) => {
+      if (key === null) await db.delete(META, RECOVERY_KEY);
+      else await db.put(META, key, RECOVERY_KEY);
+    },
     close: () => db.close(),
   };
 }
