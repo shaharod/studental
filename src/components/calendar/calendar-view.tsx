@@ -120,7 +120,9 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     return () => clearTimeout(t);
   }, [toast]);
 
-  const events = useMemo(() => (data ? buildEvents(data, screen) : []), [data, screen]);
+  // The "Only you" switch in the key: show or hide the pale grey (kept on this device).
+  const showOnlyMe = useSyncExternalStore(subscribeShowOnlyMe, readShowOnlyMe, () => true);
+  const events = useMemo(() => (data ? buildEvents(data, screen, showOnlyMe) : []), [data, screen, showOnlyMe]);
   const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
   /** Free-time screen, while marking or dragging: where it will turn green (my partner is free there too). */
@@ -313,7 +315,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       {/* Everyday calendar: what the colors mean (free time only; appointments explain themselves). */}
       {screen === "schedule" && data && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-          <FreeKey withPartner={!!partnerName} />
+          <FreeKey withPartner={!!partnerName} onlyMeShown={showOnlyMe} onToggleOnlyMe={() => writeShowOnlyMe(!showOnlyMe)} />
         </p>
       )}
 
@@ -575,18 +577,57 @@ const noSubscribe = () => () => {};
 const toolBtn =
   "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
 
-/** The colors of free time, as a small key: green = both free (or just "Free" with no partner), pale grey = only me. */
-function FreeKey({ withPartner }: { withPartner: boolean }) {
+/** "Show only-me free time" (the key's switch), kept on this device. On unless turned off. */
+const SHOW_ONLY_ME_KEY = "sd_calendar_show_only_me";
+const readShowOnlyMe = () => localStorage.getItem(SHOW_ONLY_ME_KEY) !== "off";
+function writeShowOnlyMe(on: boolean) {
+  localStorage.setItem(SHOW_ONLY_ME_KEY, on ? "on" : "off");
+  window.dispatchEvent(new Event(SHOW_ONLY_ME_KEY)); // tells useSyncExternalStore to read it again
+}
+function subscribeShowOnlyMe(onChange: () => void) {
+  window.addEventListener(SHOW_ONLY_ME_KEY, onChange);
+  return () => window.removeEventListener(SHOW_ONLY_ME_KEY, onChange);
+}
+
+/**
+ * The colors of free time, as a small key: green = both free (or just "Free" with no partner), pale grey = only me.
+ * With onToggleOnlyMe, "Only you" is a switch: a tiny ✓ in its square when shown, ✕ when hidden.
+ */
+function FreeKey({
+  withPartner,
+  onlyMeShown = true,
+  onToggleOnlyMe,
+}: {
+  withPartner: boolean;
+  onlyMeShown?: boolean;
+  onToggleOnlyMe?: () => void;
+}) {
+  const swatch = "sd-swatch-only-me inline-flex h-3 w-3 items-center justify-center rounded-sm";
   return (
     <>
       <span className="flex items-center gap-1">
         <span className="sd-swatch-both inline-block h-3 w-3 rounded-sm" /> {withPartner ? "Both free" : "Free"}
       </span>
-      {withPartner && (
-        <span className="flex items-center gap-1">
-          <span className="sd-swatch-only-me inline-block h-3 w-3 rounded-sm" /> Only you
-        </span>
-      )}
+      {withPartner &&
+        (onToggleOnlyMe ? (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={onlyMeShown}
+            aria-label="Show when only you are free"
+            onClick={onToggleOnlyMe}
+            className={`-my-1 flex items-center gap-1 py-1 ${onlyMeShown ? "" : "opacity-50"}`}
+          >
+            <span className={swatch} aria-hidden>
+              <span className="text-[8px] leading-none font-bold text-zinc-600 dark:text-zinc-300">{onlyMeShown ? "✓" : "✕"}</span>
+            </span>
+            Only you
+          </button>
+        ) : (
+          <span className="flex items-center gap-1">
+            <span className={swatch} /> Only you
+          </span>
+        ))}
     </>
   );
 }

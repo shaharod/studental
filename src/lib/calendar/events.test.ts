@@ -70,6 +70,13 @@ describe("buildEvents", () => {
     ]);
   });
 
+  it("can hide the pale grey on the everyday screen, but never on the free-time screen", () => {
+    const only = (events: ReturnType<typeof buildEvents>) => events.filter((e) => e.classNames.includes("sd-only-me"));
+    expect(only(buildEvents(data, "schedule", false))).toHaveLength(0);
+    expect(buildEvents(data, "schedule", false).filter((e) => e.classNames.includes("sd-bookable"))).toHaveLength(1);
+    expect(only(buildEvents(data, "free", false))).toHaveLength(1);
+  });
+
   it("never shows my partner's free time alone on the everyday screen", () => {
     const bg = buildEvents(data).filter((e) => e.display === "background");
     expect(bg.some((e) => e.start >= t(10))).toBe(false); // partner alone 10–11

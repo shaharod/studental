@@ -5,6 +5,7 @@
  *     - Green background where my partner and I are both really free: a patient can come with both of us.
  *       (With no partner: green where I'm free.)
  *     - Pale grey where only I am free (my partner isn't): no patient can come, but I can see my own time.
+ *       Can be hidden (showOnlyMe: false; the "Only you" switch in the key).
  *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
  *  "free" (editing my free time):
  *     - The same colors underneath (green = both free, pale grey = only me).
@@ -71,10 +72,10 @@ export function segmentsOf(data: CalendarData): FreeSegment[] {
  * The colors under the calendar, the same on both screens: green where a patient can come
  * (both of us free, or me free with no partner), pale grey where only I'm free.
  */
-function freeColors(data: CalendarData): CalendarEvent[] {
+function freeColors(data: CalendarData, showOnlyMe = true): CalendarEvent[] {
   const bookable = bookableKind(data);
   return segmentsOf(data)
-    .filter((s) => s.kind === bookable || (data.partner && s.kind === "mine"))
+    .filter((s) => s.kind === bookable || (showOnlyMe && data.partner && s.kind === "mine"))
     .map((s) => ({
       start: iso(s.start),
       end: iso(s.end),
@@ -155,7 +156,12 @@ function bookedInside(block: { start: string; end: string }, appointments: Appoi
     .map((a) => ({ title: appointmentLabel(a, people).title, ...parts(a)[0] }));
 }
 
-export function buildEvents(data: CalendarData, screen: Screen = "schedule"): CalendarEvent[] {
+export function buildEvents(
+  data: CalendarData,
+  screen: Screen = "schedule",
+  /** Everyday screen: show the pale grey "only I'm free" (the free-time screen always shows it). */
+  showOnlyMe = true,
+): CalendarEvent[] {
   const meId = data.me.id;
   const people = data.partner ? [data.me, data.partner] : [data.me];
 
@@ -209,5 +215,5 @@ export function buildEvents(data: CalendarData, screen: Screen = "schedule"): Ca
     };
   });
 
-  return [...freeColors(data), ...appointments];
+  return [...freeColors(data, showOnlyMe), ...appointments];
 }
