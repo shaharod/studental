@@ -88,14 +88,17 @@ export function bookableKind(data: CalendarData): FreeSegment["kind"] {
   return data.partner ? "both" : "mine";
 }
 
+/** When my partner is really free (marked free and not booked). Empty with no partner. */
+export function partnerFreeOf(data: CalendarData): Span[] {
+  return data.partner ? subtractBusy(freeOf(data.partner.id, data), busyOf(data.partner.id, data.appointments)) : [];
+}
+
 /**
  * My partner's free time that I could match: they're really free, and I haven't marked it yet.
  * Empty with no partner.
  */
 export function matchableOf(data: CalendarData): Span[] {
-  if (!data.partner) return [];
-  const theirs = subtractBusy(freeOf(data.partner.id, data), busyOf(data.partner.id, data.appointments));
-  return subtractBusy(theirs, freeOf(data.me.id, data));
+  return subtractBusy(partnerFreeOf(data), freeOf(data.me.id, data));
 }
 
 export function myRole(a: Appointment, meId: string): Role | null {
@@ -128,17 +131,28 @@ export function appointmentLabel(a: Appointment, people: Person[]) {
   return { title, subtitle };
 }
 
+/** A part of a block: where it starts and how tall it is, as parts of the block's height (0–1). */
+export type Part = { top: number; height: number };
+
+/** The parts of the block start–end (ms) that the spans cover, cut at the block's edges. */
+export function partsInside(start: number, end: number, spans: Span[]): Part[] {
+  const length = end - start;
+  if (length <= 0) return [];
+  return spans
+    .filter((x) => x.start < end && start < x.end)
+    .map((x) => {
+      const from = Math.max(x.start, start);
+      const to = Math.min(x.end, end);
+      return { top: (from - start) / length, height: (to - from) / length };
+    });
+}
+
 /** My appointments that fall inside a free-time block, placed relative to it (cut at its edges). */
 function bookedInside(block: { start: string; end: string }, appointments: Appointment[], people: Person[]): Booked[] {
-  const s = ms(block.start);
-  const length = ms(block.end) - s;
+  const parts = (a: Appointment) => partsInside(ms(block.start), ms(block.end), [{ start: ms(a.start), end: ms(a.end) }]);
   return appointments
-    .filter((a) => ms(a.start) < ms(block.end) && s < ms(a.end))
-    .map((a) => {
-      const from = Math.max(ms(a.start), s);
-      const to = Math.min(ms(a.end), ms(block.end));
-      return { title: appointmentLabel(a, people).title, top: (from - s) / length, height: (to - from) / length };
-    });
+    .filter((a) => parts(a).length > 0)
+    .map((a) => ({ title: appointmentLabel(a, people).title, ...parts(a)[0] }));
 }
 
 export function buildEvents(data: CalendarData, screen: Screen = "schedule"): CalendarEvent[] {

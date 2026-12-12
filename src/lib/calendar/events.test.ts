@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildEvents, initials, NO_TITLE } from "./events";
+import { buildEvents, initials, NO_TITLE, partnerFreeOf, partsInside } from "./events";
 import type { CalendarData } from "./types";
 
 const ME = "11111111-1111-4111-8111-111111111111";
@@ -122,6 +122,20 @@ describe("buildEvents, free-time screen", () => {
   it("shows my appointments faded, not as blocks", () => {
     expect(free.find((e) => e.id === "a1")).toBeUndefined();
     expect(free.filter((e) => e.classNames.includes("sd-appt-faded"))).toHaveLength(1);
+  });
+});
+
+describe("marking a time on the free-time screen", () => {
+  it("knows where my partner is really free (marked free, not booked)", () => {
+    // Partner free 8–12, busy 8–9 (Root canal) and 11–12 (their personal event).
+    expect(partnerFreeOf(data)).toEqual([{ start: Date.parse(t(9)), end: Date.parse(t(11)) }]);
+    expect(partnerFreeOf({ ...data, partner: null })).toEqual([]);
+  });
+
+  it("finds the green parts of a marked time, as parts of its height", () => {
+    // Marking 8–12 with my partner free 9–11: green from a quarter down, half the height.
+    expect(partsInside(Date.parse(t(8)), Date.parse(t(12)), partnerFreeOf(data))).toEqual([{ top: 0.25, height: 0.5 }]);
+    expect(partsInside(Date.parse(t(6)), Date.parse(t(8)), partnerFreeOf(data))).toEqual([]);
   });
 });
 

@@ -38,7 +38,7 @@ import type {
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
-import { bookableKind, buildEvents, matchableOf, segmentsOf, type Screen } from "@/lib/calendar/events";
+import { bookableKind, buildEvents, matchableOf, partnerFreeOf, partsInside, segmentsOf, type Screen } from "@/lib/calendar/events";
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
 import type { Booked } from "@/lib/calendar/events";
@@ -123,6 +123,8 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const events = useMemo(() => (data ? buildEvents(data, screen) : []), [data, screen]);
   const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
+  /** Free-time screen, while marking or dragging: where it will turn green (my partner is free there too). */
+  const partnerFree = useMemo(() => (data ? partnerFreeOf(data) : []), [data]);
 
   // Reload first, then say "done": so the next tap already sees the new free time / appointment.
   const done = async (text: string) => {
@@ -412,7 +414,27 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               }}
               eventDrop={onMoved}
               eventResize={onMoved}
+              // While marking a time or dragging, the marked part already has the color it will end up with:
+              // near-black for an appointment; on the free-time screen pale grey, green where my partner is free too.
+              eventClassNames={(arg: EventContentArg) => (arg.isMirror ? [`sd-mirror-${screen}`] : [])}
               eventContent={(arg: EventContentArg) => {
+                const green =
+                  arg.isMirror && screen === "free" && arg.event.start && arg.event.end
+                    ? data?.partner
+                      ? partsInside(arg.event.start.getTime(), arg.event.end.getTime(), partnerFree)
+                      : [{ top: 0, height: 1 }] // with no partner, my free time is green
+                    : [];
+                const greenLayer = green.map((p, i) => (
+                  <div key={`g${i}`} className="sd-mirror-green absolute inset-x-0" style={{ top: `${p.top * 100}%`, height: `${p.height * 100}%` }} />
+                ));
+                if (arg.isMirror && screen === "free" && !arg.event.extendedProps.booked) {
+                  return (
+                    <div className="relative h-full overflow-hidden text-xs leading-tight">
+                      {greenLayer}
+                      <div className="relative px-1 py-0.5">{arg.timeText}</div>
+                    </div>
+                  );
+                }
                 if (arg.event.display === "background") {
                   // A small label at the top, where there is one ("<partner> is free", a faded appointment).
                   return arg.event.title ? (
@@ -424,7 +446,8 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                 if (booked) {
                   return (
                     <div className="relative h-full overflow-hidden text-xs leading-tight">
-                      <div className="px-1 py-0.5 font-medium">{arg.event.title}</div>
+                      {greenLayer}
+                      <div className="relative px-1 py-0.5 font-medium">{arg.event.title}</div>
                       {booked.map((b, i) => (
                         <div
                           key={i}
