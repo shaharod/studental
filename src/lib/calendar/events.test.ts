@@ -111,6 +111,14 @@ describe("buildEvents, free-time screen", () => {
     expect(block?.extendedProps?.booked).toEqual([{ title: "Root canal", top: 0.5, height: 0.25 }]);
   });
 
+  it("uses the same colors underneath as the everyday screen: green both free, pale grey only me", () => {
+    const colors = free.filter((e) => e.classNames.includes("sd-bookable") || e.classNames.includes("sd-only-me"));
+    expect(colors.map((e) => [e.start, e.end, e.classNames[0]])).toEqual([
+      [t(6), t(8), "sd-only-me"],
+      [t(9), t(10), "sd-bookable"],
+    ]);
+  });
+
   it("shows my appointments faded, not as blocks", () => {
     expect(free.find((e) => e.id === "a1")).toBeUndefined();
     expect(free.filter((e) => e.classNames.includes("sd-appt-faded"))).toHaveLength(1);

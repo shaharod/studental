@@ -46,7 +46,8 @@ body {
    Calendar colors (FullCalendar).
    Everyday screen: green = we're both free; very pale grey = only I'm free;
    my appointments near-black filled (my patient) or outlined (I assist).
-   Free-time screen: my free time solid (same dark grey), my partner's dashed (tap to match), my appointments faded.
+   Free-time screen: the same green / pale grey underneath, my free time as see-through blocks on top
+   (outlined while dragged), my partner's dashed (tap to match), my appointments faded.
    --------------------------------------------------------------------------- */
 :root {
   --sd-bookable: #bbf7d0;        /* both free: a patient can come */
@@ -86,8 +87,11 @@ body {
 
 .fc .fc-v-event.sd-appt,
 .fc .fc-v-event.sd-free-block { border: none; border-radius: 6px; }
-.fc .fc-v-event.sd-free-block { background: var(--sd-appt); }
-.fc .fc-v-event.sd-free-block .fc-event-main { color: var(--sd-appt-text); }
+.fc .fc-v-event.sd-free-block { background: transparent; box-shadow: none; }
+.fc .fc-v-event.sd-free-block .fc-event-main { color: var(--foreground); }
+.fc .fc-v-event.sd-free-block.fc-event-mirror,
+.fc .fc-v-event.sd-free-block.fc-event-dragging,
+.fc .fc-v-event.sd-free-block.fc-event-resizing { background: var(--sd-only-me); outline: 1.5px solid var(--sd-match-line); }
 .fc .fc-v-event.sd-appt-main { background: var(--sd-appt); }
 .fc .fc-v-event.sd-appt-main .fc-event-main { color: var(--sd-appt-text); }
 .fc .fc-v-event.sd-appt-personal { background: var(--sd-appt-personal); }
@@ -95,13 +99,14 @@ body {
 .fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-appt); }
 
 /* My appointment inside my free time (free-time screen): a light label on the solid block. */
-.sd-booked-label { background: rgb(255 255 255 / 0.85); color: var(--sd-appt); border: 1px solid rgb(255 255 255 / 0.9); }
+.sd-booked-label { background: rgb(255 255 255 / 0.9); color: var(--sd-appt); border: 1px solid #d4d4d8; }
 @media (prefers-color-scheme: dark) {
   .sd-booked-label { background: rgb(24 24 27 / 0.9); color: #e4e4e7; border-color: rgb(228 228 231 / 0.4); }
 }
 
 /* Small samples of the free-time screen's styles, for its one-line key. */
-.sd-swatch-mine { background: var(--sd-appt); }
+.sd-swatch-both { background: var(--sd-bookable); }
+.sd-swatch-only-me { background: var(--sd-only-me); }
 .sd-swatch-match { border: 1.5px dashed var(--sd-match-line); }
 
 /* A calmer grid: light lines, no yellow "today" column, normal-weight headers, small grey hours. */

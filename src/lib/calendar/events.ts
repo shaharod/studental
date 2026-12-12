@@ -4,11 +4,12 @@
  *  "schedule" (the everyday calendar): only what I can act on.
  *     - Green background where my partner and I are both really free: a patient can come with both of us.
  *       (With no partner: green where I'm free.)
- *     - Very pale grey where only I am free (my partner isn't): no patient can come, but I can see my own time.
+ *     - Pale grey where only I am free (my partner isn't): no patient can come, but I can see my own time.
  *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
  *  "free" (editing my free time):
- *     - My free time as solid blocks that can be tapped, dragged and resized. My appointments inside
- *       a block show there as small labels (the block would hide them otherwise).
+ *     - The same colors underneath (green = both free, pale grey = only me).
+ *     - My free time as see-through blocks on top that can be tapped, dragged and resized. My appointments
+ *       inside a block show there as small labels.
  *     - My partner's free time as dashed outlines, where I'm not free yet: tap one to match it.
  *     - My appointments faded in the background, for reference.
  *
@@ -64,6 +65,22 @@ export function segmentsOf(data: CalendarData): FreeSegment[] {
       ? { free: freeOf(data.partner.id, data), busy: busyOf(data.partner.id, data.appointments) }
       : null,
   );
+}
+
+/**
+ * The colors under the calendar, the same on both screens: green where a patient can come
+ * (both of us free, or me free with no partner), pale grey where only I'm free.
+ */
+function freeColors(data: CalendarData): CalendarEvent[] {
+  const bookable = bookableKind(data);
+  return segmentsOf(data)
+    .filter((s) => s.kind === bookable || (data.partner && s.kind === "mine"))
+    .map((s) => ({
+      start: iso(s.start),
+      end: iso(s.end),
+      display: "background" as const,
+      classNames: [s.kind === bookable ? "sd-bookable" : "sd-only-me"],
+    }));
 }
 
 /** Where a patient can come: both of us free, or (with no partner) me free. */
@@ -160,19 +177,9 @@ export function buildEvents(data: CalendarData, screen: Screen = "schedule"): Ca
       title: appointmentLabel(a, people).title,
       classNames: ["sd-appt-faded"],
     }));
-    return [...faded, ...toMatch, ...myBlocks];
+    return [...faded, ...freeColors(data), ...toMatch, ...myBlocks];
   }
 
-  const bookable = bookableKind(data);
-  const green: CalendarEvent[] = segmentsOf(data)
-    .filter((s) => s.kind === bookable)
-    .map((s) => ({ start: iso(s.start), end: iso(s.end), display: "background", classNames: ["sd-bookable"] }));
-  // Only I'm free (with a partner; alone, my free time is the green above).
-  const onlyMe: CalendarEvent[] = data.partner
-    ? segmentsOf(data)
-        .filter((s) => s.kind === "mine")
-        .map((s) => ({ start: iso(s.start), end: iso(s.end), display: "background", classNames: ["sd-only-me"] }))
-    : [];
 
   const appointments: CalendarEvent[] = mine.map((a) => {
     const { title, subtitle } = appointmentLabel(a, people);
@@ -188,5 +195,5 @@ export function buildEvents(data: CalendarData, screen: Screen = "schedule"): Ca
     };
   });
 
-  return [...onlyMe, ...green, ...appointments];
+  return [...freeColors(data), ...appointments];
 }

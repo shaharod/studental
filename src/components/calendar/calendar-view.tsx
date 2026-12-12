@@ -9,7 +9,8 @@
  *    - Tapping a time that isn't green asks first: book without my partner (only I'm free),
  *      book with my partner (only they're free: marks that time free for me), or book privately.
  *  Editing my free time ("free", opened with the "Edit free time" button, closed with Done):
- *    - My free time solid: tap to change or remove, drag to move, drag the bottom edge to resize.
+ *    - The same colors as the everyday calendar (green = both free, pale grey = only me).
+ *    - My free time as see-through blocks on top: tap to change or remove, drag to move, drag the bottom edge to resize.
  *    - My partner's free time dashed, where I'm not free yet: tap to match it ("I'm free then too").
  *    - Tap anywhere else (or +) to add free time. "Copy last week" copies last week's free time into this week.
  *    - My appointments inside my free time show as small labels in the block.
@@ -269,8 +270,13 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             <p className="text-sm font-medium">Editing your free time</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
               <span className="flex items-center gap-1">
-                <span className="sd-swatch-mine inline-block h-3 w-3 rounded-sm" /> You
+                <span className="sd-swatch-both inline-block h-3 w-3 rounded-sm" /> {partnerName ? "Both free" : "You"}
               </span>
+              {partnerName && (
+                <span className="flex items-center gap-1">
+                  <span className="sd-swatch-only-me inline-block h-3 w-3 rounded-sm" /> Only you
+                </span>
+              )}
               {partnerName && (
                 <span className="flex items-center gap-1">
                   <span className="sd-swatch-match inline-block h-3 w-3 rounded-sm" /> {partnerName} (tap to match)
