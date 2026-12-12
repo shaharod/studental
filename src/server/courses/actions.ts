@@ -9,7 +9,7 @@ import { DateTime } from "luxon";
 import { z } from "zod";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
-import type { Course, CoursesData, LogEntry, Requirement, ReviewItem } from "@/lib/courses/types";
+import type { Course, CoursesData, LogEntry, LoggedAppointment, Requirement, ReviewItem } from "@/lib/courses/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
@@ -82,6 +82,19 @@ export async function getCoursesData(): Promise<ActionResult<CoursesData>> {
   ]);
   const failed = courses.error ?? requirements.error ?? logs.error ?? toReview.error ?? upcoming.error ?? titles.error ?? links.error;
   if (failed || !courses.data || !requirements.data || !logs.data) return fail(failed);
+  // The appointments my counted logs came from (time and patient code; names stay on my devices).
+  const loggedIds = logs.data.map((l) => l.appointment_id as string | null).filter((x): x is string => x !== null);
+  const logged = new Map<string, LoggedAppointment>();
+  if (loggedIds.length > 0) {
+    const { data: rows, error: loggedError } = await supabase
+      .from("appointments")
+      .select("id, starts_at, ends_at, patient_id, patients(code)")
+      .in("id", loggedIds);
+    if (loggedError) return fail(loggedError);
+    for (const a of rows as unknown as { id: string; starts_at: string; ends_at: string; patient_id: string | null; patients: { code: string } | null }[]) {
+      logged.set(a.id, { id: a.id, start: a.starts_at, end: a.ends_at, patientId: a.patient_id, patientCode: a.patients?.code ?? null });
+    }
+  }
   const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
   const courseOf = new Map((links.data ?? []).map((l) => [l.appointment_id as string, l.course_id as string]));
   type UpcomingRow = {
@@ -124,6 +137,7 @@ export async function getCoursesData(): Promise<ActionResult<CoursesData>> {
           performedOn: l.performed_on,
           role: l.role,
           fromAppointment: l.appointment_id !== null,
+          appointment: l.appointment_id ? (logged.get(l.appointment_id) ?? null) : null,
         }),
       ),
       toReview: (toReview.data as ReviewRow[]).map(

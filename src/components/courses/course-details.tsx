@@ -16,6 +16,7 @@ import type { Course, CoursesData, CoursesSettings, LogEntry, Requirement } from
 import { deleteCourse, deleteLogEntry, setCourseArchived } from "@/server/courses/actions";
 import { ConfirmDialog, CourseNameDialog, LogDialog, RequirementDialog } from "./course-dialogs";
 import { ProgressBar } from "./progress-bar";
+import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
 
 type Open =
@@ -24,7 +25,8 @@ type Open =
   | { kind: "requirement"; requirement?: Requirement }
   | { kind: "log"; requirement: Requirement }
   | { kind: "unlog"; entry: LogEntry; procedure: string }
-  | { kind: "review"; target: ReviewTarget };
+  | { kind: "review"; target: ReviewTarget }
+  | { kind: "done"; requirement: Requirement };
 
 export function CourseDetails({
   course,
@@ -123,6 +125,7 @@ export function CourseDetails({
                 onLog={() => setOpen({ kind: "log", requirement: r.requirement })}
                 toReview={review.byRequirement.get(r.requirement.id)?.length ?? 0}
                 onReview={() => setOpen({ kind: "review", target: { kind: "requirement", requirement: r.requirement } })}
+                onShowDone={() => setOpen({ kind: "done", requirement: r.requirement })}
               />
             ))}
           </ul>
@@ -264,6 +267,16 @@ export function CourseDetails({
           }}
         />
       )}
+      {open?.kind === "done" && (
+        <DoneDialog
+          requirement={open.requirement}
+          logs={logs.filter((l) => l.requirementId === open.requirement.id)}
+          settings={settings}
+          calendarSettings={calendarSettings}
+          userId={userId}
+          onClose={() => setOpen(null)}
+        />
+      )}
       {open?.kind === "log" && (
         <LogDialog requirement={open.requirement} settings={settings} onClose={() => setOpen(null)} onSaved={done} />
       )}
@@ -294,12 +307,14 @@ function RequirementRow({
   onLog,
   toReview,
   onReview,
+  onShowDone,
 }: {
   row: RequirementProgress;
   onEdit: () => void;
   onLog: () => void;
   toReview: number;
   onReview: () => void;
+  onShowDone: () => void;
 }) {
   const r = row.requirement;
   return (
@@ -327,10 +342,26 @@ function RequirementRow({
           + Log
         </button>
       </div>
-      {toReview > 0 && (
-        <button type="button" onClick={onReview} className="self-start py-1 text-sm font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100">
-          {toReview} to review ›
-        </button>
+      {(toReview > 0 || row.done > 0) && (
+        <div className="flex items-center justify-between gap-3 text-sm">
+          {toReview > 0 ? (
+            <button type="button" onClick={onReview} className="py-1 font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100">
+              {toReview} to review ›
+            </button>
+          ) : (
+            <span />
+          )}
+          {row.done > 0 && (
+            <button
+              type="button"
+              onClick={onShowDone}
+              aria-label={`Show done ${r.procedure}`}
+              className="py-1 text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"
+            >
+              {row.done} done ›
+            </button>
+          )}
+        </div>
       )}
     </li>
   );

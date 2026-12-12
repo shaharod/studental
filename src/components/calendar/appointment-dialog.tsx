@@ -26,7 +26,7 @@ export function AppointmentDialog({
   me,
   partner,
   local,
-  backHref,
+  back,
   onClose,
   onDone,
 }: {
@@ -35,8 +35,8 @@ export function AppointmentDialog({
   me: Person;
   partner: Person | null;
   local: LocalPatients;
-  /** Opened from a patient's page: a link back there. */
-  backHref?: string;
+  /** Opened from a patient's or a course's page: a link back there. */
+  back?: { href: string; label: string };
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
@@ -51,12 +51,12 @@ export function AppointmentDialog({
 
   return (
     <Dialog title={title} onClose={onClose}>
-      {backHref && !editing && (
+      {back && !editing && (
         <Link
-          href={backHref}
+          href={back.href}
           className="-mt-1 mb-3 flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
-          <span aria-hidden className="text-lg leading-none">‹</span> Back to patient
+          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
         </Link>
       )}
       {editing ? (

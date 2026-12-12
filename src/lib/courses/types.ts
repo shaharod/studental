@@ -25,7 +25,11 @@ export type LogEntry = {
   role: Role;
   /** Counted from a past appointment (deleting it sends the appointment back to review). */
   fromAppointment: boolean;
+  /** That appointment (codes only), or null when logged by hand. */
+  appointment: LoggedAppointment | null;
 };
+
+export type LoggedAppointment = { id: string; start: string; end: string; patientId: string | null; patientCode: string | null };
 
 /**
  * One of my past appointments waiting for review (stage D2): not counted, not skipped.

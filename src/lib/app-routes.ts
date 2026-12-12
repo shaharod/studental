@@ -17,7 +17,7 @@ export function courseRoute(id: string): string {
 }
 
 /** Web-address names the calendar reads to open one appointment (from a patient's page). */
-export const CALENDAR_FOCUS = { appointment: "appointment", at: "at", patient: "patient" } as const;
+export const CALENDAR_FOCUS = { appointment: "appointment", at: "at", patient: "patient", course: "course" } as const;
 
 /** The calendar, on the week of this appointment, with its box open and a way back to the patient. */
 export function calendarFocusRoute(appointmentId: string, start: string, patientCode: string): string {
@@ -25,6 +25,16 @@ export function calendarFocusRoute(appointmentId: string, start: string, patient
     [CALENDAR_FOCUS.appointment]: appointmentId,
     [CALENDAR_FOCUS.at]: start,
     [CALENDAR_FOCUS.patient]: patientCode,
+  });
+  return `${APP_ROUTES.calendar}?${q}`;
+}
+
+/** The calendar, on the week of this appointment, with its box open and a way back to the course. */
+export function calendarFocusFromCourse(appointmentId: string, start: string, courseId: string): string {
+  const q = new URLSearchParams({
+    [CALENDAR_FOCUS.appointment]: appointmentId,
+    [CALENDAR_FOCUS.at]: start,
+    [CALENDAR_FOCUS.course]: courseId,
   });
   return `${APP_ROUTES.calendar}?${q}`;
 }

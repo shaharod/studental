@@ -116,6 +116,18 @@ test("past appointments wait for review under a course: count, skip, other proce
   await expect(page.locator("p[role=status]")).toHaveText("Review saved.");
   await expect(page.getByText("1 of 3 done · 2 left")).toBeVisible();
 
+  // "1 done ›": the counted appointment, with its time; tapping it opens it on the calendar.
+  await page.getByRole("button", { name: "Show done Composite filling" }).click();
+  const done = page.getByRole("dialog");
+  await expect(done.getByRole("heading", { name: "Composite filling" })).toBeVisible();
+  await expect(done.getByRole("listitem")).toHaveCount(1);
+  await done.getByRole("link", { name: /^Show in calendar/ }).click();
+  const box = page.getByRole("dialog");
+  await expect(box.getByRole("link", { name: "Back to course" })).toBeVisible();
+  await expect(box).toContainText("composite FILLING");
+  await box.getByRole("link", { name: "Back to course" }).click();
+  await expect(page.getByRole("heading", { name: "Operative" })).toBeVisible();
+
   // "This Week": the upcoming filling linked here, when tomorrow is still this week.
   const tomorrow = DateTime.now().setZone(timeZone).plus({ days: 1 });
   if (tomorrow.weekday % 7 !== appConfig.calendar.weekStart) {
