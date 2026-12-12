@@ -61,15 +61,25 @@ describe("buildEvents", () => {
     expect(green.map((e) => [e.start, e.end])).toEqual([[t(9), t(10)]]);
   });
 
-  it("everyday screen: green only where both are really free, nothing for one alone", () => {
+  it("everyday screen: green where both are really free, pale grey where only I am", () => {
     const bg = buildEvents(data).filter((e) => e.display === "background");
-    expect(bg).toEqual([{ start: t(9), end: t(10), display: "background", classNames: ["sd-bookable"] }]);
+    // Me free 6–10 but busy 8–9; partner free from 8: only me 6–8, both 9–10.
+    expect(bg).toEqual([
+      { start: t(6), end: t(8), display: "background", classNames: ["sd-only-me"] },
+      { start: t(9), end: t(10), display: "background", classNames: ["sd-bookable"] },
+    ]);
+  });
+
+  it("never shows my partner's free time alone on the everyday screen", () => {
+    const bg = buildEvents(data).filter((e) => e.display === "background");
+    expect(bg.some((e) => e.start >= t(10))).toBe(false); // partner alone 10–11
   });
 
   it("with no partner, green is my own free time", () => {
     const alone = { ...data, partner: null, appointments: [] };
     const green = buildEvents(alone).filter((e) => e.classNames.includes("sd-bookable"));
     expect(green.map((e) => [e.start, e.end])).toEqual([[t(6), t(10)]]);
+    expect(buildEvents(alone).some((e) => e.classNames.includes("sd-only-me"))).toBe(false);
   });
 
   it("marks my patients filled and the ones I assist outlined", () => {

@@ -4,6 +4,7 @@
  *  "schedule" (the everyday calendar): only what I can act on.
  *     - Green background where my partner and I are both really free: a patient can come with both of us.
  *       (With no partner: green where I'm free.)
+ *     - Very pale grey where only I am free (my partner isn't): no patient can come, but I can see my own time.
  *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
  *  "free" (editing my free time):
  *     - My free time as solid blocks that can be tapped, dragged and resized. My appointments inside
@@ -166,6 +167,12 @@ export function buildEvents(data: CalendarData, screen: Screen = "schedule"): Ca
   const green: CalendarEvent[] = segmentsOf(data)
     .filter((s) => s.kind === bookable)
     .map((s) => ({ start: iso(s.start), end: iso(s.end), display: "background", classNames: ["sd-bookable"] }));
+  // Only I'm free (with a partner; alone, my free time is the green above).
+  const onlyMe: CalendarEvent[] = data.partner
+    ? segmentsOf(data)
+        .filter((s) => s.kind === "mine")
+        .map((s) => ({ start: iso(s.start), end: iso(s.end), display: "background", classNames: ["sd-only-me"] }))
+    : [];
 
   const appointments: CalendarEvent[] = mine.map((a) => {
     const { title, subtitle } = appointmentLabel(a, people);
@@ -181,5 +188,5 @@ export function buildEvents(data: CalendarData, screen: Screen = "schedule"): Ca
     };
   });
 
-  return [...green, ...appointments];
+  return [...onlyMe, ...green, ...appointments];
 }

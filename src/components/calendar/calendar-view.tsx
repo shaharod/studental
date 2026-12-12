@@ -4,6 +4,7 @@
  *
  *  Everyday calendar ("schedule"): only what I can act on.
  *    - Green: my partner and I are both free -> tap there to book a patient with both of us.
+ *    - Very pale grey: only I'm free (so I can see my own time, e.g. before planning something).
  *    - My appointments: filled = my patient, outlined = I assist. Tap to open, drag to move (owner only).
  *    - Tapping a time that isn't green asks first: book without my partner (only I'm free),
  *      book with my partner (only they're free: marks that time free for me), or book privately.
