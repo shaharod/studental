@@ -297,16 +297,17 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         </div>
       )}
 
-      {/* One row: moving between dates, and week / day. The month and year are in the calendar's top corner. */}
-      <div className="flex items-center gap-2">
-        <div className="flex shrink-0 items-center gap-1">
+      {/* Two columns. Top: moving between dates | Week / Day (the month and year are in the calendar's top corner).
+          Everyday calendar, below: the color key | "Edit free time", the same width as Week / Day, edges lined up. */}
+      <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3">
+        <div className="flex items-center gap-1">
           <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => slide(-1)}>‹</button>
           <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
           <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => slide(1)}>›</button>
         </div>
         <Segmented
           label="View"
-          className="ms-auto shrink-0"
+          className="w-full"
           value={viewType}
           onChange={(type) => api()?.changeView(type)}
           options={[
@@ -314,29 +315,27 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
             { value: "timeGridDay", label: "Day" },
           ]}
         />
+        {screen === "schedule" && (
+          <>
+            {/* What the colors mean (free time only; appointments explain themselves). */}
+            <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+              {data && (
+                <FreeKey
+                  withPartner={!!partnerName}
+                  toggles={{
+                    both: showBoth,
+                    onlyMe: showOnlyMe,
+                    onToggle: (which) => writeShow(SHOW_KEYS[which], !(which === "both" ? showBoth : showOnlyMe)),
+                  }}
+                />
+              )}
+            </p>
+            <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")}>
+              Edit free time
+            </button>
+          </>
+        )}
       </div>
-
-      {/* Everyday calendar: what the colors mean (free time only; appointments explain themselves),
-          and the way into the free-time screen, right under Week | Day. */}
-      {screen === "schedule" && (
-        <div className="flex items-center gap-2">
-          <p className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-            {data && (
-              <FreeKey
-                withPartner={!!partnerName}
-                toggles={{
-                  both: showBoth,
-                  onlyMe: showOnlyMe,
-                  onToggle: (which) => writeShow(SHOW_KEYS[which], !(which === "both" ? showBoth : showOnlyMe)),
-                }}
-              />
-            )}
-          </p>
-          <button type="button" className={`${toolBtn} shrink-0`} onClick={() => setScreen("free")}>
-            Edit free time
-          </button>
-        </div>
-      )}
 
       {mounted && (
         // The outer box clips the calendar while it slides, so the page never scrolls sideways.
