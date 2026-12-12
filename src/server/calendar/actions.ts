@@ -196,12 +196,12 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
     v.withPartner = false;
   } else {
     const notFree = await whoIsNotFree(supabase, user.id, v);
-    if (notFree.me) return { ok: false, notFree, error: "You're not free at this time." };
+    if (notFree.me) return { ok: false, notFree, error: "You have no open slot at this time." };
     if (notFree.partner) {
       return {
         ok: false,
         notFree,
-        error: `${notFree.partner} isn't marked as free at that time. Ask them to mark it as free, pick another time, or book without them.`,
+        error: `${notFree.partner} has no open slot at that time. Ask them to open one, pick another time, or book without them.`,
       };
     }
   }

@@ -3,7 +3,7 @@
  * My free time.
  *  - "add":  a new block (from the + button or a tap on an empty time). If I'm already free for
  *            all of it, nothing is sent: a pop-up says so. If it overlaps or touches my free time,
- *            the two are joined ("Free time extended.").
+ *            the two are joined ("Open slot extended.").
  *  - "match": my partner's free time I tapped: the same as "add", with their times filled in
  *            (I can shorten them first). After it, we're both free then.
  *  - "edit": a block I tapped. Remove all of it (or change the times first to remove only part),
@@ -69,17 +69,17 @@ export function FreeTimeDialog({
       if (action === "remove") setRefused(true);
       return setError(result.error);
     }
-    if (mode === "match") return onDone(`You're both free then now.`);
-    if (change === "extends") return onDone("Free time extended.");
-    onDone({ add: "Free time added.", remove: "Free time removed.", save: "Free time changed." }[action]);
+    if (mode === "match") return onDone(`You're both open then now.`);
+    if (change === "extends") return onDone("Open slot extended.");
+    onDone({ add: "Open slot added.", remove: "Open slot removed.", save: "Open slot changed." }[action]);
   }
 
   return (
-    <Dialog title={{ add: "Add free time", match: `Match ${partnerName}'s free time`, edit: "My free time" }[mode]} onClose={onClose}>
+    <Dialog title={{ add: "Add open slot", match: `Match ${partnerName}'s open slot`, edit: "My open slot" }[mode]} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {mode === "match" && (
           <p className="text-sm">
-            {partnerName} is free then. Mark yourself free too? You can shorten the times first.
+            {partnerName} has an open slot then. Open it for you too? You can shorten the times first.
           </p>
         )}
         <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={(t) => {
@@ -98,12 +98,12 @@ export function FreeTimeDialog({
           <Button variant="primary" onClick={onClose}>OK</Button>
         ) : mode !== "edit" ? (
           <Button variant="primary" disabled={busy === "add"} onClick={() => run("add")}>
-            {mode === "match" ? "I'm free then too" : "Add free time"}
+            {mode === "match" ? "I'm open then too" : "Add open slot"}
           </Button>
         ) : (
           <div className="flex flex-col gap-2">
             <Button variant="primary" disabled={busy === "save"} onClick={() => run("save")}>Save changes</Button>
-            <Button variant="danger" disabled={busy === "remove"} onClick={() => run("remove")}>Remove free time</Button>
+            <Button variant="danger" disabled={busy === "remove"} onClick={() => run("remove")}>Remove open slot</Button>
           </div>
         )}
       </div>

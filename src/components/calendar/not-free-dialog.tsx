@@ -30,9 +30,9 @@ export function NotFreeDialog({
 }) {
   if (situation === "onlyMe" && partnerName) {
     return (
-      <Dialog title={`${partnerName} isn't free`} onClose={onClose}>
+      <Dialog title={`${partnerName} has no open slot`} onClose={onClose}>
         <div className="flex flex-col gap-4">
-          <p role="alert" className="text-sm">{partnerName} isn&apos;t free at this time.</p>
+          <p role="alert" className="text-sm">{partnerName} has no open slot at this time.</p>
           <div className="flex flex-col gap-2">
             <Button variant="primary" disabled={busy} onClick={onBookWithoutPartner}>Book without {partnerName}</Button>
             <Button onClick={onClose}>Cancel</Button>
@@ -43,12 +43,12 @@ export function NotFreeDialog({
   }
   const canJoin = partnerName !== null && situation === "onlyPartner";
   const message = canJoin
-    ? `You're not free at this time. ${partnerName} is.`
+    ? `You have no open slot at this time. ${partnerName} does.`
     : partnerName
-      ? "Neither of you is free at this time."
-      : "You're not free at this time.";
+      ? "Neither of you has an open slot at this time."
+      : "You have no open slot at this time.";
   return (
-    <Dialog title="Not marked as free" onClose={onClose}>
+    <Dialog title="No open slot" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p role="alert" className="text-sm">{message}</p>
         <div className="flex flex-col gap-2">

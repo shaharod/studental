@@ -181,7 +181,7 @@ export function buildEvents(
         id: `free:${b.start}`,
         start: b.start,
         end: b.end,
-        title: "Free",
+        title: "Open",
         classNames: ["sd-free-block"],
         editable: true,
         extendedProps: { freeBlock: { start: b.start, end: b.end }, booked: bookedInside(b, mine, people) },
@@ -190,7 +190,7 @@ export function buildEvents(
       start: iso(s.start),
       end: iso(s.end),
       display: "background",
-      title: `${data.partner!.name} is free`,
+      title: `${data.partner!.name} is open`,
       classNames: ["sd-free-match"],
       extendedProps: { match: true },
     }));

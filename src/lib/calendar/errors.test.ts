@@ -10,11 +10,11 @@ describe("friendlyError", () => {
   });
   it("names who isn't free, and says 'you' for me", () => {
     const bob = friendlyError({ code: "23514", message: "not available at that time: Bob" }, limits, "Alice");
-    expect(bob).toMatch(/^Bob hasn't marked this time as free/);
+    expect(bob).toMatch(/^Bob has no open slot/);
     const me = friendlyError({ code: "23514", message: "not available at that time: Alice" }, limits, "Alice");
-    expect(me).toMatch(/^You haven't marked this time as free/);
+    expect(me).toMatch(/^You have no open slot/);
     const both = friendlyError({ code: "23514", message: "not available at that time: Alice, Bob" }, limits, "Alice");
-    expect(both).toMatch(/^You and Bob haven't/);
+    expect(both).toMatch(/^You and Bob have no open slot/);
   });
   it("explains removing free time under an appointment", () => {
     expect(friendlyError({ code: "23514", message: "you have an appointment in that time" }, limits)).toMatch(/Move or cancel/);

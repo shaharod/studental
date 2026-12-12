@@ -247,7 +247,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       return setToast({ kind: "error", text: r.error });
     }
     await reload();
-    setToast({ kind: "ok", text: "Free time changed." });
+    setToast({ kind: "ok", text: "Open slot changed." });
   }
 
   async function onMoved(info: EventDropArg | EventResizeDoneArg) {
@@ -275,7 +275,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       {screen === "free" && (
         <div className="flex items-center gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-800">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="text-sm font-medium">Editing your free time</p>
+            <p className="text-sm font-medium">Editing your open slots</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
               <FreeKey withPartner={!!partnerName} />
               {partnerName && (
@@ -298,7 +298,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       )}
 
       {/* Two columns. Top: moving between dates | Week / Day (the month and year are in the calendar's top corner).
-          Everyday calendar, below: the color key | "Edit free time", the same width as Week / Day, edges lined up. */}
+          Everyday calendar, below: the color key | "Edit open slots", the same width as Week / Day, edges lined up. */}
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3">
         <div className="flex items-center gap-1">
           <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => slide(-1)}>‹</button>
@@ -331,7 +331,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               )}
             </p>
             <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")}>
-              Edit free time
+              Edit open slots
             </button>
           </>
         )}
@@ -500,7 +500,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       {/* The + button: adds whatever the screen is about. */}
       <button
         type="button"
-        aria-label={screen === "free" ? "New free time" : "New appointment"}
+        aria-label={screen === "free" ? "New open slot" : "New appointment"}
         disabled={!data}
         onClick={screen === "free" ? addFreeTime : addAppointment}
         className="sd-fab-bottom fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-3xl leading-none text-white shadow-lg disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
@@ -552,7 +552,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           start={open.start}
           end={open.end}
           myFree={myFree}
-          onAlreadyFree={() => setOpen({ type: "info", title: "Already free", message: "You're already free at this time." })}
+          onAlreadyFree={() => setOpen({ type: "info", title: "Already open", message: "You already have an open slot at this time." })}
           onClose={() => setOpen(null)}
           onDone={done}
         />
@@ -639,8 +639,8 @@ function FreeKey({ withPartner, toggles }: { withPartner: boolean; toggles?: Tog
     );
   return (
     <>
-      {item("both", "var(--sd-bookable)", withPartner ? "Both free" : "Free", withPartner ? "Show when you are both free" : "Show your free time")}
-      {withPartner && item("onlyMe", "var(--sd-only-me)", "Only you", "Show when only you are free")}
+      {item("both", "var(--sd-bookable)", withPartner ? "Both open" : "Open", withPartner ? "Show when you both have an open slot" : "Show your open slots")}
+      {withPartner && item("onlyMe", "var(--sd-only-me)", "Only you", "Show when only you have an open slot")}
     </>
   );
 }

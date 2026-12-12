@@ -36,7 +36,7 @@ export function CopyWeekDialog({
       }
     }
     setBusy(false);
-    onDone(plan.length === 1 ? "Copied 1 free time from last week." : `Copied ${plan.length} free times from last week.`);
+    onDone(plan.length === 1 ? "Copied 1 open slot from last week." : `Copied ${plan.length} open slots from last week.`);
   }
 
   if (plan.length === 0) {
@@ -45,8 +45,8 @@ export function CopyWeekDialog({
         <div className="flex flex-col gap-4">
           <p className="text-sm">
             {hadAny
-              ? "Last week's free time is already here (or its days are over)."
-              : "You had no free time last week."}
+              ? "Last week's open slots are already here (or their days are over)."
+              : "You had no open slots last week."}
           </p>
           <Button variant="primary" onClick={onClose}>OK</Button>
         </div>
@@ -57,7 +57,7 @@ export function CopyWeekDialog({
     <Dialog title="Copy last week" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-sm">
-          Copy your free time from last week into this week ({plan.length === 1 ? "1 block" : `${plan.length} blocks`})?
+          Copy your open slots from last week into this week ({plan.length === 1 ? "1 slot" : `${plan.length} slots`})?
           Nothing you already have is removed.
         </p>
         <FormError message={error} />

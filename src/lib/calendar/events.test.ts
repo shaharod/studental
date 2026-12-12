@@ -112,7 +112,7 @@ describe("buildEvents, free-time screen", () => {
     // Partner free 8–12, busy 11–12 (their personal event); I'm free until 10: 10–11 is left to match.
     const match = free.filter((e) => e.classNames.includes("sd-free-match"));
     expect(match.map((e) => [e.start, e.end])).toEqual([[t(10), t(11)]]);
-    expect(match[0].title).toBe("Partner is free");
+    expect(match[0].title).toBe("Partner is open");
   });
 
   it("labels my appointments inside my free time (where the block would hide them)", () => {

@@ -25,13 +25,13 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
     if (who) {
       const others = who.split(", ").filter((n) => n !== myName);
       const includesMe = others.length < who.split(", ").length;
-      if (others.length === 0) return "You haven't marked this time as free. Add free time first, or pick another time.";
+      if (others.length === 0) return "You have no open slot at this time. Add one first, or pick another time.";
       const names = others.join(" and ");
-      return `${includesMe ? `You and ${names} haven't` : `${names} ${others.length > 1 ? "haven't" : "hasn't"}`} ` +
-        "marked this time as free. Pick another time, or ask them to mark it as free.";
+      return `${includesMe ? `You and ${names} have` : `${names} ${others.length > 1 ? "have" : "has"}`} ` +
+        "no open slot at this time. Pick another time, or ask them to open one.";
     }
     if (msg.includes("you have an appointment in that time")) {
-      return "You have a patient appointment in that time. Move or cancel it before removing your free time.";
+      return "You have a patient appointment in that time. Move or cancel it before removing your open slot.";
     }
   }
 

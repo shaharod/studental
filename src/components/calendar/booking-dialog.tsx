@@ -132,7 +132,7 @@ export function BookingDialog({
 
         {isPrivate ? (
           <p className="rounded-lg bg-zinc-100 p-3 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-            Private: only you{partner ? `, ${partner.name} won't see it` : ""}. Your free time isn&apos;t changed.
+            Private: only you{partner ? `, ${partner.name} won't see it` : ""}. Your open slots aren&apos;t changed.
           </p>
         ) : (
           <Choice

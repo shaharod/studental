@@ -87,16 +87,16 @@ async function tapHour(page: Page, step: number) {
 
 /** Open the free-time screen, or close it (Done) to go back to the everyday calendar. */
 async function freeScreen(page: Page, on: boolean) {
-  await page.getByRole("button", { name: on ? "Edit free time" : "Done", exact: true }).click();
+  await page.getByRole("button", { name: on ? "Edit open slots" : "Done", exact: true }).click();
 }
 
 /** Adds free time on the free-time screen, then goes back to the everyday calendar. */
 async function addFreeTime(page: Page, fromStep: number, toStep: number) {
   await freeScreen(page, true);
-  await page.getByRole("button", { name: "New free time" }).click();
+  await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, slot(fromStep), slot(toStep));
-  await page.getByRole("dialog").getByRole("button", { name: "Add free time" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Free time added.");
+  await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await freeScreen(page, false);
 }
 
@@ -122,13 +122,13 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.reload();
   // Everyday calendar: green only where both are free; no color key, and Bob's own free time isn't shown.
   await expect(alice.page.locator(".fc-bg-event.sd-bookable").first()).toBeVisible();
-  await expect(alice.page.getByText("Bob is free")).toHaveCount(0);
+  await expect(alice.page.getByText("Bob is open")).toHaveCount(0);
   // Free-time screen: Bob's free time (where Alice isn't free yet) is outlined, in words; a tap offers to match it.
   await freeScreen(alice.page, true);
-  await expect(alice.page.getByText("Bob is free").first()).toBeVisible();
+  await expect(alice.page.getByText("Bob is open").first()).toBeVisible();
   await tapHour(alice.page, 7 * HOUR);
-  const match = alice.page.getByRole("dialog", { name: "Match Bob's free time" });
-  await expect(match.getByRole("button", { name: "I'm free then too" })).toBeVisible();
+  const match = alice.page.getByRole("dialog", { name: "Match Bob's open slot" });
+  await expect(match.getByRole("button", { name: "I'm open then too" })).toBeVisible();
   await expect(match.getByLabel("From")).toHaveValue(slot(5 * HOUR).time);
   await expect(match.getByLabel("To")).toHaveValue(slot(bobUntil).time);
   await alice.page.getByRole("button", { name: "Close", exact: true }).click();
@@ -139,7 +139,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await procedure(alice.page, "Filling");
   await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob isn't marked as free");
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob has no open slot");
   await alice.page.getByRole("button", { name: "Book without Bob" }).click();
   const soloStatus = alice.page.locator("p[role=status]");
   await expect(soloStatus).toContainText(`Booked ${appConfig.patients.codePrefix}`);
@@ -157,15 +157,15 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await procedure(alice.page, "Private check");
   await fillTimes(alice.page, slot(6 * HOUR), slot(6 * HOUR + SHORT));
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You're not free at this time.");
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
   await alice.page.getByRole("button", { name: "Book as private" }).click();
   await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await expect(alice.page.locator("p[role=status]")).toHaveCount(0); // wait for that message to go away
 
   // Tapping a time where only Bob is free (hour 8): the warning offers "Book with Bob".
   await tapHour(alice.page, 8 * HOUR);
-  const warning = alice.page.getByRole("dialog", { name: "Not marked as free" });
-  await expect(warning.locator("p[role=alert]")).toHaveText("You're not free at this time. Bob is.");
+  const warning = alice.page.getByRole("dialog", { name: "No open slot" });
+  await expect(warning.locator("p[role=alert]")).toHaveText("You have no open slot at this time. Bob does.");
   await warning.getByRole("button", { name: "Book with Bob" }).click();
   await expect(alice.page.getByRole("dialog", { name: "New appointment" })).toBeVisible();
   await expect(alice.page.getByLabel("Bob assists")).toBeChecked();
@@ -176,7 +176,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
 
   // Tapping a time where neither is free (last hour shown): only "Book as private".
   await tapHour(alice.page, 12 * HOUR);
-  await expect(warning.locator("p[role=alert]")).toHaveText("Neither of you is free at this time.");
+  await expect(warning.locator("p[role=alert]")).toHaveText("Neither of you has an open slot at this time.");
   await expect(warning.getByRole("button", { name: "Book with Bob" })).toHaveCount(0);
   await warning.getByRole("button", { name: "Book as private" }).click();
   const privateWindow = alice.page.getByRole("dialog", { name: "New private appointment" });
@@ -247,7 +247,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("button", { name: "Edit", exact: true }).click();
   await fillTimes(alice.page, slot(2 * HOUR), slot(2 * HOUR + SHORT));
   await alice.page.getByRole("button", { name: "Save changes" }).click();
-  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob hasn't marked this time as free");
+  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob has no open slot");
   await alice.page.getByRole("button", { name: "Close" }).click();
 
   // On the free-time screen, tapping my free time opens it. Free time under a patient appointment can't be removed.
@@ -256,14 +256,14 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.locator(".sd-free-block").first()).toBeVisible(); // calendar data loaded
   // Tap the middle of that hour's row, like a finger (the day column sits on top of the row).
   await tapHour(alice.page, 2 * HOUR);
-  await expect(alice.page.getByRole("dialog", { name: "My free time" })).toBeVisible();
+  await expect(alice.page.getByRole("dialog", { name: "My open slot" })).toBeVisible();
   await expect(alice.page.getByRole("dialog").getByLabel("From")).toHaveValue(slot(1 * HOUR).time);
   await expect(alice.page.getByRole("dialog").getByLabel("To")).toHaveValue(slot(5 * HOUR).time);
-  await alice.page.getByRole("button", { name: "Remove free time" }).click();
+  await alice.page.getByRole("button", { name: "Remove open slot" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Move or cancel it");
   // Nothing changed, so nothing to save or remove: only OK.
   await expect(alice.page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
-  await expect(alice.page.getByRole("button", { name: "Remove free time" })).toHaveCount(0);
+  await expect(alice.page.getByRole("button", { name: "Remove open slot" })).toHaveCount(0);
   await alice.page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
   await expect(alice.page.getByRole("dialog")).toHaveCount(0);
 
@@ -336,31 +336,31 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
 
   // No free time yet: "+ Appointment" warns first (no partner: book as private, or cancel).
   await page.getByRole("button", { name: "New appointment" }).click();
-  await expect(page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You're not free at this time.");
+  await expect(page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
   await expect(page.getByRole("dialog").getByRole("button", { name: "Book as private" })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await addFreeTime(page, 0, 3 * HOUR);
 
   // Adding free time where I'm already free: only a pop-up, nothing changes.
   await freeScreen(page, true);
-  await page.getByRole("button", { name: "New free time" }).click();
+  await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, slot(1 * HOUR), slot(2 * HOUR));
-  await page.getByRole("dialog").getByRole("button", { name: "Add free time" }).click();
-  await expect(page.getByRole("dialog", { name: "Already free" })).toContainText("You're already free at this time.");
+  await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
+  await expect(page.getByRole("dialog", { name: "Already open" })).toContainText("You already have an open slot at this time.");
   await page.getByRole("button", { name: "OK" }).click();
   // Next to my free time: the two are joined.
-  await page.getByRole("button", { name: "New free time" }).click();
+  await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, slot(3 * HOUR), slot(4 * HOUR));
-  await page.getByRole("dialog").getByRole("button", { name: "Add free time" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Free time extended.");
+  await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Open slot extended.");
 
   // Change free time: tap it on the free-time screen, shorten it, save.
   await expect(page.locator(".sd-free-block").first()).toBeVisible();
   await tapHour(page, 1 * HOUR);
-  await expect(page.getByRole("dialog", { name: "My free time" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "My open slot" })).toBeVisible();
   await page.getByRole("dialog").getByLabel("To").fill(slot(3 * HOUR).time);
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Free time changed.");
+  await expect(page.locator("p[role=status]")).toHaveText("Open slot changed.");
   await tapHour(page, 1 * HOUR);
   await expect(page.getByRole("dialog").getByLabel("To")).toHaveValue(slot(3 * HOUR).time);
   await page.getByRole("button", { name: "Close", exact: true }).click();
@@ -432,9 +432,9 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   // Next week has no free time yet: copy last week's (one block).
   await page.getByRole("button", { name: "Copy last week" }).click();
   const copy = page.getByRole("dialog", { name: "Copy last week" });
-  await expect(copy).toContainText("1 block");
+  await expect(copy).toContainText("1 slot");
   await copy.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Copied 1 free time from last week.");
+  await expect(page.locator("p[role=status]")).toHaveText("Copied 1 open slot from last week.");
   await expect(page.locator(".sd-free-block")).toHaveCount(1);
   // Again: it's already here.
   await page.getByRole("button", { name: "Copy last week" }).click();
