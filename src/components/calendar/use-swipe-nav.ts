@@ -51,7 +51,13 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, ready: boolean, 
     if (ms > 0) {
       const anim = el.animate([{ transform: `translateX(${x}px)`, opacity }], { duration: ms, easing: EASE, fill: "forwards" });
       await anim.finished.catch(() => {});
-      anim.commitStyles();
+      // Keep the end position, unless the calendar left the page meanwhile (another screen):
+      // the browser refuses to keep styles on an element that isn't shown.
+      try {
+        anim.commitStyles();
+      } catch {
+        // nothing to keep
+      }
       anim.cancel();
     }
     el.style.transform = x === 0 ? "" : `translateX(${x}px)`;
@@ -66,12 +72,15 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, ready: boolean, 
     const { animMs, rtl, onStep } = opts.current;
     const towards = (rtl ? 1 : -1) * step; // later = content moves left (right in RTL)
     const width = el.offsetWidth;
-    await moveTo(towards * width * 0.6, 0, animMs * 0.6);
-    onStep(step);
-    await moveTo(-towards * width * 0.3, 0, 0);
-    await new Promise((r) => requestAnimationFrame(r)); // let the new dates draw first
-    await moveTo(0, 1, animMs);
-    busy.current = false;
+    try {
+      await moveTo(towards * width * 0.6, 0, animMs * 0.6);
+      onStep(step);
+      await moveTo(-towards * width * 0.3, 0, 0);
+      await new Promise((r) => requestAnimationFrame(r)); // let the new dates draw first
+      await moveTo(0, 1, animMs);
+    } finally {
+      busy.current = false; // never leave swiping locked, whatever happened
+    }
   }, [ref, moveTo]);
 
   /** The finger / touchpad let go after moving `dx`: change the dates, or spring back. */
