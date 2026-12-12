@@ -276,7 +276,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               <FreeKey withPartner={!!partnerName} />
               {partnerName && (
                 <span className="flex items-center gap-1">
-                  <span className="sd-swatch-match inline-block h-3 w-3 rounded-sm" /> {partnerName} (tap to match)
+                  <span className="sd-swatch-match inline-block h-3 w-3 shrink-0 rounded-sm" /> {partnerName} (tap to match)
                 </span>
               )}
             </p>
@@ -591,7 +591,8 @@ function subscribeShowOnlyMe(onChange: () => void) {
 
 /**
  * The colors of free time, as a small key: green = both free (or just "Free" with no partner), pale grey = only me.
- * With onToggleOnlyMe, "Only you" is a switch: a tiny ✓ in its square when shown, ✕ when hidden.
+ * With onToggleOnlyMe, "Only you" is a checkbox: its square filled pale grey with a small ✕ when shown, empty when hidden.
+ * The squares never shrink (iPhone Safari squeezed empty ones to nothing next to the text).
  */
 function FreeKey({
   withPartner,
@@ -602,30 +603,33 @@ function FreeKey({
   onlyMeShown?: boolean;
   onToggleOnlyMe?: () => void;
 }) {
-  const swatch = "sd-swatch-only-me inline-flex h-3 w-3 items-center justify-center rounded-sm";
+  const box = "inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-sm";
   return (
     <>
       <span className="flex items-center gap-1">
-        <span className="sd-swatch-both inline-block h-3 w-3 rounded-sm" /> {withPartner ? "Both free" : "Free"}
+        <span className={`sd-swatch-both ${box}`} /> {withPartner ? "Both free" : "Free"}
       </span>
       {withPartner &&
         (onToggleOnlyMe ? (
           <button
             type="button"
-            role="switch"
+            role="checkbox"
             aria-checked={onlyMeShown}
             aria-label="Show when only you are free"
             onClick={onToggleOnlyMe}
-            className={`-my-1 flex items-center gap-1 py-1 ${onlyMeShown ? "" : "opacity-50"}`}
+            className="-my-1 flex items-center gap-1 py-1"
           >
-            <span className={swatch} aria-hidden>
-              <span className="text-[8px] leading-none font-bold text-zinc-600 dark:text-zinc-300">{onlyMeShown ? "✓" : "✕"}</span>
+            <span
+              className={`${box} ${onlyMeShown ? "sd-swatch-only-me" : "border border-zinc-400 dark:border-zinc-500"}`}
+              aria-hidden
+            >
+              {onlyMeShown && <span className="text-[8px] leading-none font-bold text-zinc-600 dark:text-zinc-300">✕</span>}
             </span>
             Only you
           </button>
         ) : (
           <span className="flex items-center gap-1">
-            <span className={swatch} /> Only you
+            <span className={`sd-swatch-only-me ${box}`} /> Only you
           </span>
         ))}
     </>
