@@ -123,6 +123,7 @@ export function PatientDetails({
           patientId={patient.id}
           code={patient.code}
           local={local}
+          lookAlike={settings.lookAlike}
           onClose={() => setEditing(false)}
           onSaved={(text) => {
             setEditing(false);

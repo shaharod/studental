@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import type { LocalPatient } from "./backup";
-import { findLookAlikes, phoneDigits, typos } from "./look-alike";
+import { findLookAlikes, findSamePhone, phoneDigits, typos } from "./look-alike";
 
 const s = appConfig.patients.lookAlike;
 
@@ -79,5 +79,20 @@ describe("findLookAlikes", () => {
   it("works for Hebrew names", () => {
     const heb = patient("דנה כהן");
     expect(findLookAlikes({ name: "דנה כוהן", phone: "" }, [heb], s)[0]?.reason).toBe("similarName");
+  });
+});
+
+describe("findSamePhone", () => {
+  const lexie = patient("Lexie Grey", "050-123 4567");
+  const me = patient("Me", "050-123 4567");
+  it("finds identical numbers, written differently, but not myself", () => {
+    expect(findSamePhone("+972 50 1234567", [lexie, me], me.patientId, s)).toEqual([lexie]);
+  });
+  it("ignores similar numbers", () => {
+    expect(findSamePhone("050-123 4568", [lexie], me.patientId, s)).toEqual([]);
+  });
+  it("ignores numbers shorter than the minimum", () => {
+    const short = patient("Short", phoneOf(s.minPhoneDigits - 1));
+    expect(findSamePhone(phoneOf(s.minPhoneDigits - 1), [short], me.patientId, s)).toEqual([]);
   });
 });

@@ -106,3 +106,13 @@ export function findLookAlikes(
   }
   return found.sort((a, b) => STRENGTH[a.reason] - STRENGTH[b.reason]).slice(0, s.maxShown);
 }
+
+/**
+ * My saved patients with exactly the same phone digits (+972 counts as a leading 0), other than
+ * `self`. Used when editing a patient's phone: only identical numbers, not similar ones (user, 2026-12-13).
+ */
+export function findSamePhone(phone: string, saved: LocalPatient[], self: string, s: LookAlikeSettings): LocalPatient[] {
+  const digits = phoneDigits(phone);
+  if (digits.length < s.minPhoneDigits) return [];
+  return saved.filter((p) => p.patientId !== self && phoneDigits(p.phone) === digits).slice(0, s.maxShown);
+}

@@ -217,4 +217,28 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
 
   await page.getByRole("link", { name: "My Patients" }).click();
   await expect(page.getByRole("listitem", { name: /^Patient / })).toHaveCount(2);
+
+  // Editing: a phone IDENTICAL to another patient's is pointed out (written differently is still identical).
+  const phone = "050-7654321";
+  await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("dialog").getByLabel("Phone").fill(phone);
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("listitem", { name: /^Patient / }).filter({ hasNotText: code }).getByRole("link").click();
+  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  const dialog = page.getByRole("dialog");
+  const note = dialog.getByRole("note", { name: "Same phone" });
+  await dialog.getByLabel("Phone").fill("050-7654322"); // similar only: nothing to say
+  await expect(note).toBeHidden();
+  await dialog.getByLabel("Phone").fill("+972 50 765 4321");
+  await expect(note).toContainText(`${name} · ${code}`);
+  await dialog.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
+  await expect(page.locator("p[role=status]")).toContainText("saved on this device.");
+  // Editing only the name afterwards doesn't ask again.
+  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await dialog.getByLabel("Patient name").fill(`${name} Jr`);
+  await expect(note).toBeHidden();
+  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeVisible();
 });
