@@ -15,7 +15,7 @@ export default function EnrollPage() {
   if (!setup?.factorId) {
     return (
       <div className="flex flex-col gap-4">
-        <h2 className="text-xl font-semibold">Set up two-factor authentication</h2>
+        <h2 className="text-xl font-semibold">Set Up Two-Factor Authentication</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Studental protects patient data, so every account needs an authenticator app (for example Google
           Authenticator, Microsoft Authenticator or 1Password).
@@ -36,7 +36,7 @@ export default function EnrollPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Scan this code</h2>
+      <h2 className="text-xl font-semibold">Scan This Code</h2>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Open your authenticator app, add an account, and scan the QR code. Then enter the 6-digit code it shows.
       </p>

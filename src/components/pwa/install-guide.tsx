@@ -45,7 +45,7 @@ export function InstallGuide({ appName, onInstalled }: { appName: string; onInst
       {declined && <p className="text-zinc-500" role="status">Not installed. You can install it later from the Account page.</p>}
       <p className="text-zinc-600 dark:text-zinc-400">
         From now on, open {name} from its icon. Patient names you typed in the browser stay in the browser:
-        to move them, save a backup file on the Patients page here, then load it in the app.
+        to move them, save a backup file on the My Patients page here, then load it in the app.
       </p>
     </div>
   );

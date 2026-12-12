@@ -550,7 +550,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           start={open.start}
           end={open.end}
           myFree={myFree}
-          onAlreadyFree={() => setOpen({ type: "info", title: "Already open", message: "You already have an open slot at this time." })}
+          onAlreadyFree={() => setOpen({ type: "info", title: "Already Open", message: "You already have an open slot at this time." })}
           onClose={() => setOpen(null)}
           onDone={done}
         />

@@ -62,7 +62,7 @@ export function SyncSetupDialog({
   }
 
   return (
-    <Dialog title="Sync across my devices" onClose={onClose}>
+    <Dialog title="Sync Across My Devices" onClose={onClose}>
       {step === "save" ? (
         <div className="flex flex-col gap-4">
           <div role="alert" className="rounded-lg border-2 border-red-600 bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-100">

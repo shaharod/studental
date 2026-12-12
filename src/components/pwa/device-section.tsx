@@ -25,7 +25,7 @@ export function DeviceSection({ appName }: { appName: string }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">This phone</h3>
+      <h3 className="font-semibold">This Phone</h3>
       {standalone ? (
         <p className="text-sm">✓ {appName} is installed.</p>
       ) : (

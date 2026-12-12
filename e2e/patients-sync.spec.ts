@@ -72,7 +72,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
 
   // Patients: sync is off, and the page points to Account to turn it on.
-  await page.getByRole("link", { name: "Patients" }).click();
+  await page.getByRole("link", { name: "My Patients" }).click();
   await expect(page.getByText("Names and phones stay only on this device.")).toBeVisible();
   await page.getByRole("link", { name: "turn on sync in Account" }).click();
   await page.getByRole("button", { name: "Turn on sync" }).click();
@@ -102,7 +102,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await dialog.getByRole("button", { name: "Turn on sync" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Sync is on. 1 patient was saved, locked.");
   await expect(page.getByText("✓ Synced on this device")).toBeVisible();
-  await page.getByRole("link", { name: "Patients" }).click();
+  await page.getByRole("link", { name: "My Patients" }).click();
   await expect(page.getByText("Names and phones are synced, locked, to your other devices.")).toBeVisible();
 
   // The server holds only locked text, which the key unlocks.
@@ -133,7 +133,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByLabel("Email").fill(email);
   await page2.getByLabel("Password").fill(PASSWORD);
   await page2.getByRole("button", { name: "Log in" }).click();
-  await page2.getByRole("link", { name: "Patients" }).click();
+  await page2.getByRole("link", { name: "My Patients" }).click();
   await expect(page2.getByText("Names are hidden on this device.")).toBeVisible();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
   await page2.getByRole("link", { name: "Add this device in Account" }).click();
@@ -162,7 +162,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   expect(await page2.evaluate(() => navigator.clipboard.readText())).toBe(key);
   await page2.getByRole("button", { name: "Hide my recovery key" }).click();
   await expect(page2.getByLabel("Your recovery key")).toHaveCount(0);
-  await page2.getByRole("link", { name: "Patients" }).click();
+  await page2.getByRole("link", { name: "My Patients" }).click();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
 
   // A change on the second device reaches the first.
@@ -187,7 +187,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page2.getByRole("button", { name: "Add this device" })).toBeVisible();
   await page2.reload();
   await expect(page2.getByRole("button", { name: "Add this device" })).toBeVisible();
-  await page2.getByRole("link", { name: "Patients" }).click();
+  await page2.getByRole("link", { name: "My Patients" }).click();
   await expect(page2.getByText("Names are hidden on this device.")).toBeVisible();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
   expect((await unlockDetails(lockKey, patient!.id, (await row()).locked))?.name).toBe(`${name} K`);

@@ -88,7 +88,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
     <div className="flex max-w-2xl flex-col gap-6">
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-xl font-semibold">My patients</h2>
+          <h2 className="text-xl font-semibold">My Patients</h2>
           {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
         </div>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">

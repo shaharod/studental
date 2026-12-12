@@ -259,7 +259,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("dialog")).toHaveCount(0);
 
   // Backup file: save it, then load it on a "new device" (a fresh browser) logged into Alice.
-  await alice.page.getByRole("link", { name: "Patients" }).click();
+  await alice.page.getByRole("link", { name: "My Patients" }).click();
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientPhone);
   // Search finds by name; Edit opens the name and phone.
@@ -285,7 +285,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await phone.getByLabel("Password").fill(PASSWORD);
   await phone.getByRole("button", { name: "Log in" }).click();
   await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
-  await phone.getByRole("link", { name: "Patients" }).click();
+  await phone.getByRole("link", { name: "My Patients" }).click();
   await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
   await phone.getByLabel("Backup file").setInputFiles(backupPath);
   await expect(phone.locator("p[role=status]")).toHaveText("Backup loaded: 1 added, 0 updated.");

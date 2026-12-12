@@ -35,7 +35,7 @@ export function AddDeviceDialog({
   }
 
   return (
-    <Dialog title="Add this device" onClose={onClose}>
+    <Dialog title="Add This Device" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-sm">
           Paste or type your recovery key: the one you saved when you turned sync on (in your email, a password

@@ -105,7 +105,7 @@ export function BookingDialog({
   }
 
   return (
-    <Dialog title="New appointment" onClose={onClose}>
+    <Dialog title="New Appointment" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} />
 

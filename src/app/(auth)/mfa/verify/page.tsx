@@ -8,7 +8,7 @@ export default function VerifyPage() {
   const [state, action] = useActionState(verifyTotp, undefined);
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-semibold">Enter your code</h2>
+      <h2 className="text-xl font-semibold">Enter Your Code</h2>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">Open your authenticator app and enter the 6-digit code.</p>
       <form suppressHydrationWarning action={action} className="flex flex-col gap-4">
         <Field

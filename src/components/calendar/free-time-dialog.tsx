@@ -75,7 +75,7 @@ export function FreeTimeDialog({
   }
 
   return (
-    <Dialog title={{ add: "Add open slot", match: `Match ${partnerName}'s open slot`, edit: "My open slot" }[mode]} onClose={onClose}>
+    <Dialog title={{ add: "Add Open Slot", match: `Match ${partnerName}'s Open Slot`, edit: "My Open Slot" }[mode]} onClose={onClose}>
       <div className="flex flex-col gap-4">
         {mode === "match" && (
           <p className="text-sm">

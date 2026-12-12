@@ -40,7 +40,7 @@ export function SyncSection({ settings, userId, email }: { settings: CalendarSet
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">Sync across my devices</h3>
+      <h3 className="font-semibold">Sync Across My Devices</h3>
       {loading ? (
         <p className="text-sm">Loading…</p>
       ) : local.unavailable ? (
@@ -125,7 +125,7 @@ function RemoveDeviceDialog({
   }
 
   return (
-    <Dialog title="Remove this device?" onClose={onClose}>
+    <Dialog title="Remove This Device?" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-sm">
           This device will forget your recovery key and your patient names. Your other devices keep them.

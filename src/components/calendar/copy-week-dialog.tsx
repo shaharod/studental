@@ -41,7 +41,7 @@ export function CopyWeekDialog({
 
   if (plan.length === 0) {
     return (
-      <Dialog title="Nothing to copy" onClose={onClose}>
+      <Dialog title="Nothing to Copy" onClose={onClose}>
         <div className="flex flex-col gap-4">
           <p className="text-sm">
             {hadAny
@@ -54,7 +54,7 @@ export function CopyWeekDialog({
     );
   }
   return (
-    <Dialog title="Copy last week" onClose={onClose}>
+    <Dialog title="Copy Last Week" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-sm">
           Copy your open slots from last week into this week ({plan.length === 1 ? "1 slot" : `${plan.length} slots`})?

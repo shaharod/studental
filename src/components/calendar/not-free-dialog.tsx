@@ -27,7 +27,7 @@ export function NotFreeDialog({
 }) {
   if (situation === "onlyMe" && partnerName) {
     return (
-      <Dialog title={`${partnerName} has no open slot`} onClose={onClose}>
+      <Dialog title={`${partnerName} Has No Open Slot`} onClose={onClose}>
         <div className="flex flex-col gap-4">
           <p role="alert" className="text-sm">{partnerName} has no open slot at this time.</p>
           <div className="flex flex-col gap-2">
@@ -45,7 +45,7 @@ export function NotFreeDialog({
       ? "Neither of you has an open slot at this time."
       : "You have no open slot at this time.";
   return (
-    <Dialog title="No open slot" onClose={onClose}>
+    <Dialog title="No Open Slot" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p role="alert" className="text-sm">{message}</p>
         {!canJoin && (
