@@ -27,9 +27,39 @@ export function SyncSection({ settings, userId, email }: { settings: CalendarSet
   const [keyShown, setKeyShown] = useState(false);
   const [message, setMessage] = useState<string>();
 
+  /** Asks the server whether sync is on for my account (it may have been turned on on another device). */
+  const recheck = async (): Promise<boolean | null> => {
+    const r = await getPatientSync();
+    if (!r.ok) return null;
+    setAccountSync(r.data.on);
+    return r.data.on;
+  };
+
+  // Now, and again whenever this page comes back to the front: another device may have turned sync on meanwhile.
   useEffect(() => {
-    getPatientSync().then((r) => r.ok && setAccountSync(r.data.on));
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      getPatientSync().then((r) => r.ok && setAccountSync(r.data.on));
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("focus", check);
+    return () => {
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("focus", check);
+    };
   }, []);
+
+  /** "Turn on sync": check first, so a device never makes a second key for an account that already has one. */
+  async function startSetup() {
+    setMessage(undefined);
+    const on = await recheck();
+    if (on) {
+      setMessage("Sync was already turned on from another device. Add this device with your recovery key.");
+      return setDialog("add");
+    }
+    setDialog("setup");
+  }
 
   const loading = !(local.ready || local.unavailable) || accountSync === null;
   const done = (text: string) => {
@@ -79,7 +109,7 @@ export function SyncSection({ settings, userId, email }: { settings: CalendarSet
             only you have before they leave this device. Nobody else can read them, including Studental and your
             partner.
           </p>
-          <Button variant="primary" onClick={() => setDialog("setup")}>Turn on sync</Button>
+          <Button variant="primary" onClick={startSetup}>Turn on sync</Button>
         </>
       )}
       {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}

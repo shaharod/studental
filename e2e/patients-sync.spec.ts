@@ -198,3 +198,37 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page.getByRole("heading", { name: `${name} K` })).toBeVisible();
   await other.close();
 });
+
+test("Account rechecks sync: turned on from another device meanwhile → Add this device, never a second key", async ({ page }) => {
+  const email = `recheck-${Date.now()}-${rand()}@test.local`;
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Rechecker");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("link", { name: "Account" })).toBeVisible();
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByRole("button", { name: "Turn on sync" })).toBeVisible();
+
+  // "Another device" turns sync on while this page is open (written straight into the database).
+  const admin = db();
+  const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
+  const me = users.users.find((u) => u.email === email)!;
+  const turnOn = () => admin.from("patient_sync").insert({ user_id: me.id, key_check: "v1.AAAA.BBBB" });
+  expect((await turnOn()).error).toBeNull();
+
+  // Tapping the stale "Turn on sync" checks first and opens "Add this device" instead of a new key.
+  await page.getByRole("button", { name: "Turn on sync" }).click();
+  await expect(page.getByRole("dialog", { name: "Add this device" })).toBeVisible();
+  await expect(page.locator("p[role=status]")).toHaveText("Sync was already turned on from another device. Add this device with your recovery key.");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: "Add this device" })).toBeVisible();
+
+  // Coming back to the page also rechecks: sync turned off (account reset by hand), then back to the front.
+  await admin.from("patient_sync").delete().eq("user_id", me.id);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("button", { name: "Turn on sync" })).toBeVisible();
+  expect((await turnOn()).error).toBeNull();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByRole("button", { name: "Add this device" })).toBeVisible();
+});
