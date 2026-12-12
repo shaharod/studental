@@ -17,6 +17,7 @@ import { formatRange, fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
 import type { Appointment, CalendarSettings, Person } from "@/lib/calendar/types";
 import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/calendar/actions";
+import { AppointmentCourse } from "@/components/courses/course-field";
 import { TitleField } from "./title-field";
 
 export function AppointmentDialog({
@@ -100,6 +101,8 @@ export function AppointmentDialog({
               </div>
             ))}
           </dl>
+
+          {a.kind === "patient" && <AppointmentCourse appointmentId={a.id} />}
 
           {a.kind === "patient" && isOwner && !saved?.name && (
             <p className="text-zinc-600 dark:text-zinc-400">No patient name on this device yet. Add it with Edit.</p>

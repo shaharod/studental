@@ -17,6 +17,7 @@ import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
 import type { CalendarSettings, PatientCode, Person, Role } from "@/lib/calendar/types";
 import { createAppointment, listPatientCodes, type NotFree } from "@/server/calendar/actions";
+import { CourseField, useCourseChoices } from "@/components/courses/course-field";
 import { TitleField } from "./title-field";
 
 const NEW_PATIENT = "new";
@@ -46,6 +47,8 @@ export function BookingDialog({
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [title, setTitle] = useState("");
+  const courses = useCourseChoices();
+  const [courseId, setCourseId] = useState("");
   const [role, setRole] = useState<Role>("main");
   const [withPartner, setWithPartner] = useState(withPartnerAtStart);
   const [patientId, setPatientId] = useState(NEW_PATIENT);
@@ -89,6 +92,7 @@ export function BookingDialog({
       withPartner: partnerToo,
       patientId: patientId === NEW_PATIENT ? null : patientId,
       title: title.trim(),
+      courseId: courseId || null,
     });
     if (!result.ok) {
       setBusy(false);
@@ -107,7 +111,13 @@ export function BookingDialog({
   return (
     <Dialog title="New Appointment" onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} />
+        <CourseField choices={courses} value={courseId} onChange={setCourseId} />
+        <TitleField
+          value={title}
+          maxLength={settings.titleMaxLength}
+          onChange={setTitle}
+          first={courses.find((c) => c.id === courseId)?.procedures}
+        />
 
         <TimeFields
           date={times.date}

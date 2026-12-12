@@ -164,6 +164,8 @@ const createInput = z.discriminatedUnion("kind", [
     patientId: z.uuid().nullable(),
     /** The procedure, e.g. "Composite filling". Never a patient's name. */
     title,
+    /** Optional: one of MY courses (personal; my partner's link is their own). */
+    courseId: z.uuid().nullable().optional(),
   }),
 ]);
 export type CreateAppointmentInput = z.infer<typeof createInput>;
@@ -210,6 +212,12 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
     p_private: false,
   });
   if (error) return fail(error, await myDisplayName(supabase, user.id));
+
+  // My course for it (stage D2). The booking stands even if this fails; the course can be set later.
+  if (v.courseId) {
+    const linked = await supabase.rpc("set_appointment_course", { p_appointment_id: appointmentId, p_course_id: v.courseId });
+    if (linked.error) console.error("set_appointment_course failed", linked.error.code, linked.error.message);
+  }
 
   let patient: PatientCode | null = null;
   const { data } = await supabase
