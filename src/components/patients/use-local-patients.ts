@@ -5,20 +5,33 @@
  * Sync (Revision 3): once sync is on on this device, every change is also sent to the
  * server LOCKED with my recovery key (lib/patients/sync-crypto.ts). Names and phones are
  * never sent readable. If sending fails, the change is still saved here.
+ * It also fetches the other devices' changes: when the list opens, when the app comes back
+ * to the front, and every few seconds (config calendar.refreshSec). The newest change wins.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mergePatients, type LocalPatient } from "@/lib/patients/backup";
+import type { CalendarSettings } from "@/lib/calendar/types";
 import { openPatientStore, type PatientStore } from "@/lib/patients/local-store";
 import {
   deriveLockKey,
+  formatRecoveryKey,
+  isRightKey,
   lockDetails,
   makeKeyCheck,
   parseRecoveryKey,
-  type RecoveryKeyFormat,
+  unlockDetails,
 } from "@/lib/patients/sync-crypto";
-import { removePatientDetails, savePatientDetails, startPatientSync } from "@/server/patients/sync-actions";
+import { planSync } from "@/lib/patients/sync-merge";
+import {
+  getPatientSync,
+  listPatientDetails,
+  removePatientDetails,
+  savePatientDetails,
+  startPatientSync,
+} from "@/server/patients/sync-actions";
 
-export function useLocalPatients(dbName: string, userId: string, keyFormat: RecoveryKeyFormat) {
+export function useLocalPatients(settings: CalendarSettings, userId: string) {
+  const { localDbName: dbName, patientSync: keyFormat, refreshSec } = settings;
   const store = useRef<PatientStore | null>(null);
   const lockKey = useRef<CryptoKey | null>(null);
   const [patients, setPatients] = useState<LocalPatient[]>([]);
@@ -70,6 +83,48 @@ export function useLocalPatients(dbName: string, userId: string, keyFormat: Reco
     const result = await savePatientDetails(rows);
     setSyncError(result.ok ? undefined : result.error);
   }, []);
+
+  /**
+   * Brings this device and the server together: unlocks the server's copies, keeps the
+   * newest of each patient here, and sends up what the server lacks or has older.
+   */
+  const busySyncing = useRef(false);
+  const syncNow = useCallback(async () => {
+    const key = lockKey.current;
+    const s = store.current;
+    if (!key || !s || busySyncing.current) return;
+    busySyncing.current = true;
+    try {
+      const result = await listPatientDetails();
+      if (!result.ok) return setSyncError(result.error);
+      const fromServer: LocalPatient[] = [];
+      for (const row of result.data) {
+        const d = await unlockDetails(key, row.patientId, row.locked);
+        if (d) fromServer.push({ patientId: row.patientId, code: row.code, ...d });
+      }
+      const plan = planSync(await s.all(), fromServer);
+      if (plan.added + plan.updated > 0) {
+        await s.putMany(plan.patients);
+        await refresh();
+      }
+      await upload(plan.toSend);
+    } finally {
+      busySyncing.current = false;
+    }
+  }, [refresh, upload]);
+
+  // Fetch the other devices' changes: now, when the app comes back to the front, and regularly.
+  useEffect(() => {
+    if (!syncOnHere) return;
+    syncNow();
+    const onVisible = () => document.visibilityState === "visible" && syncNow();
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = setInterval(() => document.visibilityState === "visible" && syncNow(), refreshSec * 1000);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(timer);
+    };
+  }, [syncOnHere, syncNow, refreshSec]);
 
   const save = useCallback(
     async (p: Omit<LocalPatient, "updatedAt">) => {
@@ -127,6 +182,32 @@ export function useLocalPatients(dbName: string, userId: string, keyFormat: Reco
     [keyFormat, upload],
   );
 
+  /**
+   * Adds THIS device to sync with my existing recovery key (typed or pasted), after checking
+   * it's the right key for my account. Then fetches and unlocks all my patients.
+   */
+  const addThisDevice = useCallback(
+    async (typed: string): Promise<{ ok: true; patients: number } | { ok: false; error: string }> => {
+      const bytes = parseRecoveryKey(typed, keyFormat);
+      if (!bytes) return { ok: false, error: "That isn't a recovery key. Check it and try again." };
+      if (!store.current) return { ok: false, error: "Something went wrong. Please try again." };
+      const state = await getPatientSync();
+      if (!state.ok) return state;
+      if (!state.data.on) return { ok: false, error: "Sync isn't on for your account." };
+      const key = await deriveLockKey(bytes);
+      if (!(await isRightKey(key, state.data.keyCheck))) {
+        return { ok: false, error: "That's not the recovery key for your account. Check it and try again." };
+      }
+      // Keep the key in its usual form (groups with dashes), however it was typed.
+      await store.current.setRecoveryKey(formatRecoveryKey(bytes, keyFormat));
+      lockKey.current = key;
+      await syncNow();
+      setSyncOnHere(true);
+      return { ok: true, patients: (await store.current.all()).length };
+    },
+    [keyFormat, syncNow],
+  );
+
   /** patientId -> name, for showing names on the calendar. */
   const names = useMemo(() => new Map(patients.filter((p) => p.name).map((p) => [p.patientId, p.name])), [patients]);
   const byId = useMemo(() => new Map(patients.map((p) => [p.patientId, p])), [patients]);
@@ -143,6 +224,8 @@ export function useLocalPatients(dbName: string, userId: string, keyFormat: Reco
     remove,
     importPatients,
     turnOnSync,
+    addThisDevice,
+    syncNow,
   };
 }
 

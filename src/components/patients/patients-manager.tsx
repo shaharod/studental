@@ -11,6 +11,7 @@ import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME 
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
 import { getPatientSync } from "@/server/patients/sync-actions";
+import { AddDeviceDialog } from "./add-device-dialog";
 import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
@@ -18,10 +19,11 @@ import type { LocalPatient } from "@/lib/patients/backup";
 type Row = { patientId: string; code: string; onServer: boolean };
 
 export function PatientsManager({ settings, userId, email }: { settings: CalendarSettings; userId: string; email: string }) {
-  const local = useLocalPatients(settings.localDbName, userId, settings.patientSync);
+  const local = useLocalPatients(settings, userId);
   /** Sync on for my account (maybe set up on another device); null while loading. */
   const [accountSync, setAccountSync] = useState<boolean | null>(null);
   const [settingUp, setSettingUp] = useState(false);
+  const [addingDevice, setAddingDevice] = useState(false);
   const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
@@ -138,10 +140,17 @@ export function PatientsManager({ settings, userId, email }: { settings: Calenda
             else can read it, including Studental and your partner.
           </p>
         ) : accountSync ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Sync is on for your account, but this device doesn&apos;t have your recovery key yet. Adding this device
-            with your key is coming soon.
-          </p>
+          <>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Sync is on for your account, but this device doesn&apos;t have your recovery key yet. Add it to see your
+              patients&apos; names here too.
+            </p>
+            <div>
+              <Button variant="primary" onClick={() => setAddingDevice(true)} disabled={!local.ready}>
+                Add this device
+              </Button>
+            </div>
+          </>
         ) : (
           <>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
@@ -196,6 +205,16 @@ export function PatientsManager({ settings, userId, email }: { settings: Calenda
           onDone={(text) => {
             setSettingUp(false);
             setAccountSync(true);
+            setMessage(text);
+          }}
+        />
+      )}
+      {addingDevice && (
+        <AddDeviceDialog
+          local={local}
+          onClose={() => setAddingDevice(false)}
+          onDone={(text) => {
+            setAddingDevice(false);
             setMessage(text);
           }}
         />

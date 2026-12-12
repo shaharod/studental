@@ -23,8 +23,8 @@ const lockedRows = z.array(z.object({ patientId: z.uuid(), locked })).max(1000);
 const FAILED = "Couldn't reach the server. Your names are still saved on this device; try again later.";
 
 export type SyncState = { on: false } | { on: true; keyCheck: string };
-/** One patient's locked details, as stored. `updatedAt`: server time (ms). */
-export type LockedRow = { patientId: string; locked: string; updatedAt: number };
+/** One patient's locked details, with the patient's code (codes aren't locked). */
+export type LockedRow = { patientId: string; code: string; locked: string };
 
 /** Is sync on for my account? If so, the key check (to test a key against). */
 export async function getPatientSync(): Promise<ActionResult<SyncState>> {
@@ -75,14 +75,14 @@ export async function removePatientDetails(patientId: string): Promise<ActionRes
 export async function listPatientDetails(): Promise<ActionResult<LockedRow[]>> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from("patient_details").select("patient_id, locked, updated_at");
+  const { data, error } = await supabase.from("patient_details").select("patient_id, locked, patients(code)");
   if (error) return { ok: false, error: FAILED };
   return {
     ok: true,
     data: (data ?? []).map((r) => ({
       patientId: r.patient_id as string,
+      code: (r.patients as unknown as { code: string } | null)?.code ?? "",
       locked: r.locked as string,
-      updatedAt: Date.parse(r.updated_at as string),
     })),
   };
 }

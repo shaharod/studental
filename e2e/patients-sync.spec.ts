@@ -1,5 +1,5 @@
 /**
- * Turning on sync (Revision 3, step 3.4): the recovery key with its warning, the
+ * Turning on sync and adding a second device (Revision 3, steps 3.4-3.5): the recovery key with its warning, the
  * "type the last characters" check, and locked uploads. The patient's name and phone
  * still never reach the server readable: only locked text that the key unlocks.
  */
@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
-import { deriveLockKey, lastChars, parseRecoveryKey, unlockDetails } from "../src/lib/patients/sync-crypto";
+import { deriveLockKey, formatRecoveryKey, lastChars, parseRecoveryKey, unlockDetails } from "../src/lib/patients/sync-crypto";
 
 process.loadEnvFile(".env.local");
 
@@ -127,5 +127,27 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByRole("link", { name: "Patients" }).click();
   await expect(page2.getByText("this device doesn't have your recovery key yet")).toBeVisible();
   await expect(page2.getByRole("button", { name: "Turn on sync" })).toHaveCount(0);
+  await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
+
+  // Adding it: a wrong key is refused, the right one (typed loosely) unlocks the names.
+  await page2.getByRole("button", { name: "Add this device" }).click();
+  const add = page2.getByRole("dialog", { name: "Add this device" });
+  const wrong = parseRecoveryKey(key, sync)!.map((b) => b ^ 1);
+  await add.getByLabel("Recovery key").fill(formatRecoveryKey(wrong, sync));
+  await add.getByRole("button", { name: "Add this device" }).click();
+  await expect(add.locator("p[role=alert]")).toContainText("not the recovery key for your account");
+  await add.getByLabel("Recovery key").fill(key.toLowerCase().replace(/-/g, " "));
+  await add.getByRole("button", { name: "Add this device" }).click();
+  await expect(page2.locator("p[role=status]")).toHaveText("This device is added. 1 patient on it.");
+  await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
+
+  // A change on the second device reaches the first.
+  await page2.getByRole("button", { name: `Edit ${code}` }).click();
+  await page2.getByRole("dialog").getByLabel("Phone").fill("050-7654321");
+  await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page2.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.phone).toBe("050-7654321");
+  await page.reload();
+  await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toContainText("050-7654321");
   await other.close();
 });

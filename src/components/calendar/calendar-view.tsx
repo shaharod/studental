@@ -68,7 +68,7 @@ type ViewType = "timeGridDay" | "timeGridWeek";
 const iso = (t: number) => new Date(t).toISOString();
 
 export function CalendarView({ settings, userId }: { settings: CalendarSettings; userId: string }) {
-  const local = useLocalPatients(settings.localDbName, userId, settings.patientSync);
+  const local = useLocalPatients(settings, userId);
   const [screen, setScreen] = useState<Screen>("schedule");
   const [data, setData] = useState<CalendarData | null>(null);
   const [open, setOpen] = useState<Open>(null);
