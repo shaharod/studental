@@ -261,7 +261,11 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("dialog").getByLabel("To")).toHaveValue(slot(5 * HOUR).time);
   await alice.page.getByRole("button", { name: "Remove free time" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Move or cancel it");
-  await alice.page.getByRole("button", { name: "Close" }).click();
+  // Nothing changed, so nothing to save or remove: only OK.
+  await expect(alice.page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(alice.page.getByRole("button", { name: "Remove free time" })).toHaveCount(0);
+  await alice.page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
+  await expect(alice.page.getByRole("dialog")).toHaveCount(0);
 
   // Backup file: save it, then load it on a "new device" (a fresh browser) logged into Alice.
   await alice.page.getByRole("link", { name: "Patients" }).click();
