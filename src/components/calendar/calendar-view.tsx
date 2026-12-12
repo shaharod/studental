@@ -295,18 +295,17 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         </div>
       )}
 
-      {/* One row: the month, moving between dates, and week / day. */}
-      {/* Phones: a smaller title and tighter buttons, so it all fits on one line (if not, Week | Day wraps below). */}
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">
-        <h2 className="shrink-0 text-base font-semibold whitespace-nowrap sm:text-lg">{view.title}</h2>
+      {/* One row: the month, moving between dates, and week / day. The title is smaller on phones. */}
+      <div className="flex items-center gap-2">
+        <h2 className="min-w-0 truncate text-base font-semibold sm:text-lg">{view.title}</h2>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" className={`${toolBtn} w-8 sm:w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
           <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
-          <button type="button" className={`${toolBtn} w-8 sm:w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
         </div>
         <Segmented
           label="View"
-          className="ms-auto shrink-0 [&>button]:px-2.5 sm:[&>button]:px-3"
+          className="ms-auto shrink-0"
           value={view.type}
           onChange={(type) => api()?.changeView(type)}
           options={[
@@ -534,4 +533,4 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
 
 const noSubscribe = () => () => {};
 const toolBtn =
-  "h-9 rounded-lg border border-zinc-200 px-2.5 text-sm sm:px-3 hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
+  "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
