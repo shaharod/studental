@@ -164,8 +164,6 @@ const createInput = z.discriminatedUnion("kind", [
     patientId: z.uuid().nullable(),
     /** The procedure, e.g. "Composite filling". Never a patient's name. */
     title,
-    /** Book privately: only me, as main, even at a time I haven't marked as free (free time unchanged). */
-    private: z.boolean().optional(),
   }),
 ]);
 export type CreateAppointmentInput = z.infer<typeof createInput>;
@@ -180,9 +178,9 @@ export type CreateResult =
  * Books an appointment. For a patient appointment, returns the patient's code.
  * A normal booking needs everyone in it to be free. Before booking we check who isn't,
  * so the screen can offer the right choice:
- *   - I'm not free: book privately (only me), or pick another time.
+ *   - I'm not free: pick another time (or add an open slot first).
  *   - only my partner isn't free: ask them, pick another time, or book without them.
- * A private booking (only me, as main) needs no free time and doesn't change it.
+ * No private bookings for now (2026-12-12, user's decision); the database still supports them.
  */
 export async function createAppointment(input: CreateAppointmentInput): Promise<CreateResult> {
   const parsed = createInput.safeParse(input);
@@ -191,19 +189,14 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
-  if (v.private) {
-    v.myRole = "main";
-    v.withPartner = false;
-  } else {
-    const notFree = await whoIsNotFree(supabase, user.id, v);
-    if (notFree.me) return { ok: false, notFree, error: "You have no open slot at this time." };
-    if (notFree.partner) {
-      return {
-        ok: false,
-        notFree,
-        error: `${notFree.partner} has no open slot at that time. Ask them to open one, pick another time, or book without them.`,
-      };
-    }
+  const notFree = await whoIsNotFree(supabase, user.id, v);
+  if (notFree.me) return { ok: false, notFree, error: "You have no open slot at this time." };
+  if (notFree.partner) {
+    return {
+      ok: false,
+      notFree,
+      error: `${notFree.partner} has no open slot at that time. Ask them to open one, pick another time, or book without them.`,
+    };
   }
 
   const { data: appointmentId, error } = await supabase.rpc("create_appointment", {
@@ -214,7 +207,7 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
     p_patient_id: v.patientId,
     p_with_partner: v.withPartner,
     p_title: v.title,
-    p_private: Boolean(v.private),
+    p_private: false,
   });
   if (error) return fail(error, await myDisplayName(supabase, user.id));
 

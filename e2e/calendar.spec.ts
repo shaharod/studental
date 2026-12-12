@@ -152,15 +152,14 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(bob.page.getByText(soloCode)).toHaveCount(0);
   await expect(soloStatus).toHaveCount(0); // wait for Alice's message to go away
 
-  // In the booking window, a time I'm not free (hour 6): "Book as private" (only me).
+  // In the booking window, a time I have no open slot (hour 6): no private booking, only "Pick another time".
   await alice.page.getByRole("button", { name: "New appointment" }).click();
-  await procedure(alice.page, "Private check");
+  await procedure(alice.page, "Unplanned check");
   await fillTimes(alice.page, slot(6 * HOUR), slot(6 * HOUR + SHORT));
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
-  await alice.page.getByRole("button", { name: "Book as private" }).click();
-  await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
-  await expect(alice.page.locator("p[role=status]")).toHaveCount(0); // wait for that message to go away
+  await expect(alice.page.getByRole("button", { name: "Book as private" })).toHaveCount(0);
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
   // Tapping a time where only Bob is free (hour 8): the warning offers "Book with Bob".
   await tapHour(alice.page, 8 * HOUR);
@@ -174,24 +173,16 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
 
-  // Tapping a time where neither is free (last hour shown): only "Book as private".
+  // Tapping a time where neither is free (last hour shown): nothing to book, only OK.
   await tapHour(alice.page, 12 * HOUR);
   await expect(warning.locator("p[role=alert]")).toHaveText("Neither of you has an open slot at this time.");
   await expect(warning.getByRole("button", { name: "Book with Bob" })).toHaveCount(0);
-  await warning.getByRole("button", { name: "Book as private" }).click();
-  const privateWindow = alice.page.getByRole("dialog", { name: "New private appointment" });
-  await expect(privateWindow).toContainText("Bob won't see it");
-  await expect(alice.page.getByLabel("Bob assists")).toHaveCount(0);
-  await procedure(alice.page, "Late private");
-  await privateWindow.getByRole("button", { name: "Book" }).click();
-  await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
-  await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
+  await expect(warning.getByRole("button", { name: "Book as private" })).toHaveCount(0);
+  await warning.getByRole("button", { name: "OK" }).click();
 
-  // Bob sees the shared one ("Scaling"), not the private ones.
+  // Bob sees the shared one ("Scaling").
   await bob.page.reload();
   await expect(bob.page.locator(".sd-appt", { hasText: "Scaling" })).toBeVisible();
-  await expect(bob.page.locator(".sd-appt", { hasText: "private" })).toHaveCount(0);
-  await expect(bob.page.locator(".sd-appt", { hasText: "Private" })).toHaveCount(0);
 
   // Book in the shared free time, as main, with Bob assisting, a new patient with a name.
   // The procedure may not contain the patient's name.
@@ -334,11 +325,11 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("button", { name: "Day", exact: true }).click(); // day view: wide columns
 
-  // No free time yet: "+ Appointment" warns first (no partner: book as private, or cancel).
+  // No open slots yet: "+ Appointment" warns first (no private booking: only OK).
   await page.getByRole("button", { name: "New appointment" }).click();
   await expect(page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Book as private" })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Book as private" })).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
   await addFreeTime(page, 0, 3 * HOUR);
 
   // Adding free time where I'm already free: only a pop-up, nothing changes.

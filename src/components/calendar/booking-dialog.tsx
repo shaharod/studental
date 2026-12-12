@@ -7,8 +7,7 @@
  * Every appointment has a title: the procedure. It's shared with my partner, so it may not
  * contain a patient's name (checked here against the names on this device).
  *
- * `isPrivate`: only me, as main, at a time I haven't marked as free. My partner never sees it
- * and my free time isn't changed. Offered when I'm not free (here or in the warning before).
+ * No private bookings for now (2026-12-12, user's decision): every booking is in an open slot.
  */
 import { useEffect, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
@@ -28,7 +27,6 @@ export function BookingDialog({
   partner,
   start,
   end,
-  isPrivate: privateAtStart = false,
   withPartner: withPartnerAtStart = true,
   local,
   onClose,
@@ -39,7 +37,6 @@ export function BookingDialog({
   partner: Person | null;
   start: string;
   end: string;
-  isPrivate?: boolean;
   /** Start with "<partner> assists" ticked (default) or not (my partner isn't free then). */
   withPartner?: boolean;
   local: LocalPatients;
@@ -51,7 +48,6 @@ export function BookingDialog({
   const [title, setTitle] = useState("");
   const [role, setRole] = useState<Role>("main");
   const [withPartner, setWithPartner] = useState(withPartnerAtStart);
-  const [isPrivate, setIsPrivate] = useState(privateAtStart);
   const [patientId, setPatientId] = useState(NEW_PATIENT);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -69,8 +65,8 @@ export function BookingDialog({
   const choosable = codes.filter((c) => c.ownerUserId === mainId);
   const iOwnPatient = role === "main";
 
-  /** asPrivate: book only me, without needing free time. withoutPartner: only me, in my own free time. */
-  async function book(opts: { asPrivate?: boolean; withoutPartner?: boolean } = {}) {
+  /** withoutPartner: only me, in my own open slot. */
+  async function book(opts: { withoutPartner?: boolean } = {}) {
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
@@ -80,13 +76,8 @@ export function BookingDialog({
     if (patientNameIn(title, names, settings.nameCheckMinLetters)) {
       return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
     }
-    const priv = isPrivate || Boolean(opts.asPrivate);
-    if (opts.asPrivate) {
-      setIsPrivate(true);
-      setRole("main");
-    }
     if (opts.withoutPartner) setWithPartner(false);
-    const partnerToo = !priv && (role === "assistant" || (withPartner && partner !== null && !opts.withoutPartner));
+    const partnerToo = (role === "assistant" || (withPartner && partner !== null && !opts.withoutPartner));
     setBusy(true);
     setError(undefined);
     setNotFree(undefined);
@@ -94,11 +85,10 @@ export function BookingDialog({
       kind: "patient",
       start: from,
       end: to,
-      myRole: priv ? "main" : role,
+      myRole: role,
       withPartner: partnerToo,
       patientId: patientId === NEW_PATIENT ? null : patientId,
       title: title.trim(),
-      private: priv,
     });
     if (!result.ok) {
       setBusy(false);
@@ -107,7 +97,7 @@ export function BookingDialog({
     }
     const patient = result.data.patient;
     // Only now, with the code known, is the name saved: on this device only.
-    if (patient && (priv || iOwnPatient) && patientId === NEW_PATIENT && (name.trim() || phone.trim())) {
+    if (patient && iOwnPatient && patientId === NEW_PATIENT && (name.trim() || phone.trim())) {
       await local.save({ patientId: patient.id, code: patient.code, name, phone });
     }
     setBusy(false);
@@ -115,7 +105,7 @@ export function BookingDialog({
   }
 
   return (
-    <Dialog title={isPrivate ? "New private appointment" : "New appointment"} onClose={onClose}>
+    <Dialog title="New appointment" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} />
 
@@ -130,26 +120,20 @@ export function BookingDialog({
           }}
         />
 
-        {isPrivate ? (
-          <p className="rounded-lg bg-zinc-100 p-3 text-sm text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-            Private: only you{partner ? `, ${partner.name} won't see it` : ""}. Your open slots aren&apos;t changed.
-          </p>
-        ) : (
-          <Choice
-            label="My role"
-            value={role}
-            onChange={(r) => {
-              setRole(r);
-              setPatientId(NEW_PATIENT);
-              setNotFree(undefined);
-            }}
-            options={[
-              { value: "main", label: "Main" },
-              { value: "assistant", label: "Assistant", disabled: !partner },
-            ]}
-          />
-        )}
-        {!isPrivate && partner && role === "main" && (
+        <Choice
+          label="My role"
+          value={role}
+          onChange={(r) => {
+            setRole(r);
+            setPatientId(NEW_PATIENT);
+            setNotFree(undefined);
+          }}
+          options={[
+            { value: "main", label: "Main" },
+            { value: "assistant", label: "Assistant", disabled: !partner },
+          ]}
+        />
+        {partner && role === "main" && (
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -162,7 +146,7 @@ export function BookingDialog({
             {partner.name} assists
           </label>
         )}
-        {!isPrivate && role === "assistant" && partner && (
+        {role === "assistant" && partner && (
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {partner.name} is the main. The patient belongs to them; they add the name on their own phone.
           </p>
@@ -197,13 +181,8 @@ export function BookingDialog({
 
         <FormError message={error} />
         {notFree?.me && (
-          // I'm not free: a private booking (only me) is possible, or another time.
+          // I have no open slot then: pick another time (or add an open slot first).
           <div className="flex flex-col gap-2">
-            {role === "main" && (
-              <Button variant="primary" disabled={busy} onClick={() => book({ asPrivate: true })}>
-                Book as private
-              </Button>
-            )}
             <Button onClick={() => { setError(undefined); setNotFree(undefined); }}>Pick another time</Button>
           </div>
         )}

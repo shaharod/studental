@@ -2,10 +2,9 @@
 /**
  * Shown when I tap a time that isn't green (we aren't both free then):
  *  - "onlyMe":      I'm free, my partner isn't -> book without them, or cancel.
- *  - "onlyPartner": my partner is free, I'm not -> book privately, or book with them
- *                   (that time is marked free for me first).
- *  - "neither":     book privately, or cancel.
- * A private booking is only me; my partner never sees it, and my free time isn't changed.
+ *  - "onlyPartner": my partner is free, I'm not -> book with them (that time is marked free for me first), or cancel.
+ *  - "neither":     add an open slot first; only OK.
+ * No private bookings for now (2026-12-12, user's decision): every booking is in an open slot.
  */
 import { Button, Dialog } from "@/components/ui/dialog";
 
@@ -15,7 +14,6 @@ export function NotFreeDialog({
   partnerName,
   situation,
   busy,
-  onBookPrivate,
   onBookWithPartner,
   onBookWithoutPartner,
   onClose,
@@ -23,7 +21,6 @@ export function NotFreeDialog({
   partnerName: string | null;
   situation: NotFreeSituation;
   busy: boolean;
-  onBookPrivate: () => void;
   onBookWithPartner: () => void;
   onBookWithoutPartner: () => void;
   onClose: () => void;
@@ -51,12 +48,14 @@ export function NotFreeDialog({
     <Dialog title="No open slot" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p role="alert" className="text-sm">{message}</p>
+        {!canJoin && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">To book here, add an open slot first (the Open slots button).</p>
+        )}
         <div className="flex flex-col gap-2">
-          <Button variant="primary" disabled={busy} onClick={onBookPrivate}>Book as private</Button>
           {canJoin && (
-            <Button disabled={busy} onClick={onBookWithPartner}>Book with {partnerName}</Button>
+            <Button variant="primary" disabled={busy} onClick={onBookWithPartner}>Book with {partnerName}</Button>
           )}
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{canJoin ? "Cancel" : "OK"}</Button>
         </div>
       </div>
     </Dialog>

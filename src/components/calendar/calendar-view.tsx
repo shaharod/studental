@@ -7,7 +7,7 @@
  *    - Very pale grey: only I'm free (so I can see my own time, e.g. before planning something).
  *    - My appointments: filled = my patient, outlined = I assist. Tap to open, drag to move (owner only).
  *    - Tapping a time that isn't green asks first: book without my partner (only I'm free),
- *      book with my partner (only they're free: marks that time free for me), or book privately.
+ *      book with my partner (only they're free: marks that time free for me). Neither free: add an open slot first.
  *  Editing my free time ("free", opened with the "Edit free time" button, closed with Done):
  *    - The same colors as the everyday calendar (green = both free, pale grey = only me).
  *    - My free time as see-through blocks on top: tap to change or remove, drag to move, drag the bottom edge to resize.
@@ -55,7 +55,7 @@ import { InfoDialog } from "./info-dialog";
 import { NotFreeDialog, type NotFreeSituation } from "./not-free-dialog";
 
 type Open =
-  | { type: "book"; start: string; end: string; isPrivate?: boolean; withPartner?: boolean }
+  | { type: "book"; start: string; end: string; withPartner?: boolean }
   | { type: "free"; mode: "add" | "match" | "edit"; start: string; end: string }
   | { type: "notFree"; situation: NotFreeSituation; start: string; end: string }
   | { type: "info"; title: string; message: string }
@@ -525,7 +525,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           partner={data.partner}
           start={open.start}
           end={open.end}
-          isPrivate={open.isPrivate}
           withPartner={open.withPartner}
           local={local}
           onClose={() => setOpen(null)}
@@ -537,7 +536,6 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           partnerName={partnerName}
           situation={open.situation}
           busy={working}
-          onBookPrivate={() => setOpen({ type: "book", start: open.start, end: open.end, isPrivate: true })}
           onBookWithPartner={() => bookWithPartner(open.start, open.end)}
           onBookWithoutPartner={() => setOpen({ type: "book", start: open.start, end: open.end, withPartner: false })}
           onClose={() => setOpen(null)}
