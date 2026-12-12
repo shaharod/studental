@@ -10,11 +10,11 @@ import { iconList, iconPath } from "./paths";
 export function buildManifest(config: AppConfig): MetadataRoute.Manifest {
   const { pwa } = config;
   return {
-    id: APP_ROUTES.calendar,
+    id: APP_ROUTES.home, // never change: it is how phones recognise the installed app
     name: pwa.name,
     short_name: pwa.shortName,
     description: pwa.description,
-    start_url: APP_ROUTES.calendar,
+    start_url: APP_ROUTES.home,
     scope: "/",
     display: "standalone", // own window, no browser bars
     background_color: pwa.themeColor.light,

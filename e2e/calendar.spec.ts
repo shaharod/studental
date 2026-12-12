@@ -44,6 +44,7 @@ async function signUp(browser: Browser, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
   return { page, email, context };
 }
 
@@ -296,6 +297,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
     await phone.getByLabel("Email").fill(alice.email);
     await phone.getByLabel("Password").fill(PASSWORD);
     await phone.getByRole("button", { name: "Log in" }).click();
+    await phone.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
     await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
     await phone.getByRole("link", { name: "My Patients" }).click();
     await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
@@ -352,6 +354,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
   await page.getByRole("button", { name: "Day", exact: true }).click(); // day view: wide columns
 
   // No open slots yet: "+ Appointment" warns first (no private booking: only OK).

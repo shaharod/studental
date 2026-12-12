@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { APP_ROUTES } from "@/lib/app-routes";
 
 const LINKS = [
+  { href: APP_ROUTES.home, label: "Home" },
   { href: APP_ROUTES.calendar, label: "Calendar" },
   { href: APP_ROUTES.patients, label: "My Patients" },
   { href: APP_ROUTES.account, label: "Account" },
@@ -16,7 +17,7 @@ export function AppNav() {
     <nav className="flex gap-6 border-b border-zinc-200 dark:border-zinc-800">
       {LINKS.map((l) => {
         // A page under a link (e.g. one patient under My Patients) keeps that link underlined.
-        const active = path === l.href || (l.href !== "/" && path.startsWith(`${l.href}/`));
+        const active = path === l.href || (l.href !== APP_ROUTES.home && path.startsWith(`${l.href}/`));
         return (
           <Link
             key={l.href}

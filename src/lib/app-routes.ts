@@ -1,6 +1,7 @@
 /** Pages inside the app (after login). */
 export const APP_ROUTES = {
-  calendar: "/",
+  home: "/",
+  calendar: "/calendar",
   patients: "/patients",
   account: "/account",
 } as const;

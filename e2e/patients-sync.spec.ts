@@ -53,6 +53,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 
   // An open slot, then a patient with a name and phone.
   await page.getByRole("button", { name: "Open slots", exact: true }).click();

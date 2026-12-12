@@ -133,6 +133,12 @@ export const defaults = {
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
     greetingHours: { morning: 5, afternoon: 12, evening: 17, night: 21 },
   },
+  home: {
+    /** With no patients today, the Home screen shows the next appointment within this many days. */
+    nextLookaheadDays: 30,
+    /** Move the "now" line and grey out finished appointments this often (seconds). */
+    clockTickSec: 60,
+  },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
     defaultLocale: "en" as "he" | "en",
@@ -259,6 +265,7 @@ export const configSchema = z
         .object({ morning: hour, afternoon: hour, evening: hour, night: hour })
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
+    home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),

@@ -8,9 +8,10 @@ import { iconList, PWA_PATHS } from "./paths";
 describe("install file (manifest)", () => {
   const m = buildManifest(appConfig);
 
-  it("opens the calendar full screen, with the configured names and colors", () => {
+  it("opens the Home screen full screen, with the configured names and colors", () => {
     expect(m.display).toBe("standalone");
-    expect(m.start_url).toBe(APP_ROUTES.calendar);
+    expect(m.start_url).toBe(APP_ROUTES.home);
+    expect(m.id).toBe("/"); // installed apps are recognised by it
     expect(m.name).toBe(appConfig.pwa.name);
     expect(m.short_name).toBe(appConfig.pwa.shortName);
     expect(m.theme_color).toBe(appConfig.pwa.themeColor.light);

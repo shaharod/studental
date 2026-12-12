@@ -47,6 +47,7 @@ async function patientWithAppointment(page: Page, name: string) {
   await page.getByLabel("Email").fill(`page-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 
   // An open slot tomorrow, then a patient in it.
   await page.getByRole("button", { name: "Open slots", exact: true }).click();
@@ -90,7 +91,7 @@ test("patient page: appointment details, Show in Calendar, back, and cancel", as
   await facts.getByRole("link", { name: "Show in Calendar" }).click();
   const box = page.getByRole("dialog", { name: "Checkup" });
   await expect(box.getByRole("link", { name: "Back to patient" })).toBeVisible();
-  await expect(page).toHaveURL(/\/$/); // the address is the plain calendar again
+  await expect(page).toHaveURL(/\/calendar$/); // the address is the plain calendar again
   await box.getByRole("link", { name: "Back to patient" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/patients/${code}$`));
@@ -151,4 +152,24 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   expect(sheets.get(APPOINTMENTS_SHEET)![1]).toEqual(
     expect.arrayContaining([code, name, slot(HOUR).date, slot(HOUR).time, slot(2 * HOUR).time, "Checkup", "Upcoming", "You"]),
   );
+});
+
+test("Home: with nothing today, the next appointment shows the name and phone, and opens the patient", async ({ page }) => {
+  const name = `Owen Home ${rand()}`;
+  const phone = "050-1112233";
+  const code = await patientWithAppointment(page, name);
+  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("dialog").getByLabel("Phone").fill(phone);
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  const today = page.getByRole("region", { name: "Today" });
+  await expect(today.getByText("No appointments today.")).toBeVisible();
+  const tomorrow = DateTime.now().setZone(timeZone).plus({ days: 1 }).setLocale(appConfig.i18n.formatLocale.en);
+  await expect(today.getByRole("heading", { name: `Next: ${tomorrow.toFormat("ccc d LLL")}` })).toBeVisible();
+  await expect(today.getByRole("link", { name: `Call ${name}` })).toHaveAttribute("href", `tel:${phone}`);
+  await expect(today).toContainText("Checkup · Main");
+  await today.getByRole("link", { name: new RegExp(`^[0-9:–]+ ${name}`) }).click(); // the row, not the call button
+  await expect(page).toHaveURL(new RegExp(`/patients/${code}$`));
 });
