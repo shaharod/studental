@@ -24,7 +24,7 @@ export function AddDeviceDialog({
   async function add() {
     setBusy(true);
     setError(undefined);
-    const result = await local.addThisDevice(typed);
+    const result = await local.addThisDevice(typed).catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     onDone(

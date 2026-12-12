@@ -100,7 +100,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(dialog.locator("p[role=alert]")).toContainText("doesn't match");
   await confirm.fill(lastChars(key, sync.confirmChars).toLowerCase()); // lower case is fine
   await dialog.getByRole("button", { name: "Turn on sync" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Sync is on. 1 patient was saved, locked.");
+  await expect(page.locator("p[role=status]")).toHaveText("Sync is on. 1 patient was saved, locked.", { timeout: 20_000 });
   await expect(page.getByText("✓ Synced on this device")).toBeVisible();
   await page.getByRole("link", { name: "My Patients" }).click();
   await expect(page.getByText("Names and phones are synced, locked, to your other devices.")).toBeVisible();
@@ -121,7 +121,8 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
   await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`);
+  // Saving waits for any sync that is already talking to the server (slow when many tests run at once).
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
   await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.name).toBe(`${name} K`);
 
   // Nothing readable ever went to our server.
@@ -171,7 +172,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByRole("button", { name: "Edit name and phone" }).click();
   await page2.getByRole("dialog").getByLabel("Phone").fill("050-7654321");
   await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page2.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`);
+  await expect(page2.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
   await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.phone).toBe("050-7654321");
   await page.reload(); // the first device is still on the patient's page
   await expect(page.getByRole("link", { name: "050-7654321" })).toBeVisible();

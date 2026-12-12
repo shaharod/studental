@@ -51,13 +51,15 @@ export function SyncSetupDialog({
     }
     setBusy(true);
     setError(undefined);
-    const result = await local.turnOnSync(key);
+    const result = await local.turnOnSync(key).catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     onDone(
-      result.sent === 1
-        ? "Sync is on. 1 patient was saved, locked."
-        : `Sync is on. ${result.sent} patients were saved, locked.`,
+      !result.uploaded
+        ? "Sync is on. Your patients couldn't be sent yet; this device will keep trying."
+        : result.sent === 1
+          ? "Sync is on. 1 patient was saved, locked."
+          : `Sync is on. ${result.sent} patients were saved, locked.`,
     );
   }
 

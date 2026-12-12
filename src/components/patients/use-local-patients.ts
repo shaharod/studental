@@ -32,7 +32,15 @@ import {
 import { listDeletedPatients } from "@/server/patients/patient-actions";
 
 export function useLocalPatients(settings: CalendarSettings, userId: string) {
-  const { localDbName: dbName, patientSync: keyFormat, refreshSec } = settings;
+  const { localDbName: dbName, refreshSec } = settings;
+  // The page sends a NEW settings object every time the server refreshes it (e.g. after a
+  // server action). Build the key format from its plain values so it stays the same object;
+  // otherwise the store below would close and reopen in the middle of a sync.
+  const { recoveryKeyBytes, recoveryKeyAlphabet, recoveryKeyGroup, confirmChars } = settings.patientSync;
+  const keyFormat = useMemo(
+    () => ({ recoveryKeyBytes, recoveryKeyAlphabet, recoveryKeyGroup, confirmChars }),
+    [recoveryKeyBytes, recoveryKeyAlphabet, recoveryKeyGroup, confirmChars],
+  );
   const store = useRef<PatientStore | null>(null);
   const lockKey = useRef<CryptoKey | null>(null);
   const [patients, setPatients] = useState<LocalPatient[]>([]);
@@ -97,9 +105,8 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     if (ready) forgetDeleted();
   }, [ready, forgetDeleted]);
 
-  /** Sends these patients to the server, locked (only when sync is on here). */
-  const upload = useCallback(async (list: LocalPatient[]): Promise<boolean> => {
-    const key = lockKey.current;
+  /** Sends these patients to the server, locked with `key` (by default this device's key, if sync is on here). */
+  const upload = useCallback(async (list: LocalPatient[], key = lockKey.current): Promise<boolean> => {
     if (!key || list.length === 0) return true;
     const rows = await Promise.all(
       list.map(async (p) => ({
@@ -141,7 +148,11 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
           await s.putMany(plan.patients);
           await refresh();
         }
-        return await upload(plan.toSend);
+        return await upload(plan.toSend, key);
+      } catch {
+        // This page closed its store meanwhile (e.g. the user moved to another page). The
+        // next page syncs again, so nothing is lost.
+        return false;
       } finally {
         running.current = null;
       }
@@ -203,19 +214,23 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
    * server, keeps the key on this device, and sends all my patients, locked.
    */
   const turnOnSync = useCallback(
-    async (recoveryKey: string): Promise<{ ok: true; sent: number } | { ok: false; error: string }> => {
+    async (
+      recoveryKey: string,
+    ): Promise<{ ok: true; sent: number; uploaded: boolean } | { ok: false; error: string }> => {
+      // Keep this store and key for the whole job, even if the page changes meanwhile.
+      const s = store.current;
       const bytes = parseRecoveryKey(recoveryKey, keyFormat);
-      if (!bytes || !store.current) return { ok: false, error: "Something went wrong. Please try again." };
+      if (!bytes || !s) return { ok: false, error: "Something went wrong. Please try again." };
       const key = await deriveLockKey(bytes);
       const started = await startPatientSync(await makeKeyCheck(key));
       if (!started.ok) return started;
-      await store.current.setRecoveryKey(recoveryKey);
+      await s.setRecoveryKey(recoveryKey);
+      const all = await s.all();
+      const uploaded = await upload(all, key);
       lockKey.current = key;
       setRecoveryKey(recoveryKey);
       setSyncOnHere(true);
-      const all = await store.current.all();
-      await upload(all);
-      return { ok: true, sent: all.length };
+      return { ok: true, sent: all.length, uploaded };
     },
     [keyFormat, upload],
   );
@@ -228,7 +243,8 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     async (typed: string): Promise<{ ok: true; patients: number } | { ok: false; error: string }> => {
       const bytes = parseRecoveryKey(typed, keyFormat);
       if (!bytes) return { ok: false, error: "That isn't a recovery key. Check it and try again." };
-      if (!store.current) return { ok: false, error: "Something went wrong. Please try again." };
+      const s = store.current;
+      if (!s) return { ok: false, error: "Something went wrong. Please try again." };
       const state = await getPatientSync();
       if (!state.ok) return state;
       if (!state.data.on) return { ok: false, error: "Sync isn't on for your account." };
@@ -238,12 +254,12 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       }
       // Keep the key in its usual form (groups with dashes), however it was typed.
       const formatted = formatRecoveryKey(bytes, keyFormat);
-      await store.current.setRecoveryKey(formatted);
+      await s.setRecoveryKey(formatted);
       lockKey.current = key;
       setRecoveryKey(formatted);
       await syncNow();
       setSyncOnHere(true);
-      return { ok: true, patients: (await store.current.all()).length };
+      return { ok: true, patients: (await s.all()).length };
     },
     [keyFormat, syncNow],
   );

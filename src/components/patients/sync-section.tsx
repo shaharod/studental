@@ -118,7 +118,7 @@ function RemoveDeviceDialog({
   async function remove() {
     setBusy(true);
     setError(undefined);
-    const result = await local.removeThisDevice();
+    const result = await local.removeThisDevice().catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
     setBusy(false);
     if (!result.ok) return setError(result.error);
     onDone("This device is removed. Your other devices still have your patients.");
