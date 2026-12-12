@@ -1,9 +1,11 @@
 /**
  * The patient page (stage B3): tap an appointment for its plain facts; an upcoming one opens on the
- * calendar ("Show in Calendar") with "‹ Back to patient" in its box.
+ * calendar ("Show in Calendar") with "‹ Back to patient" in its box, or can be cancelled right there.
+ * Deleting a patient with upcoming appointments lists them and cancels them in the same step.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
+import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
 
 process.loadEnvFile(".env.local");
@@ -31,8 +33,11 @@ async function fillTimes(page: Page, from: number, to: number) {
   await dialog.getByLabel("To").fill(slot(to).time);
 }
 
-test("patient page: appointment details, Show in Calendar, and back", async ({ page }) => {
-  const name = `Owen Page ${rand()}`;
+const db = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+
+/** A new account with one patient booked tomorrow ("Checkup"); ends on that patient's page. Returns the code. */
+async function patientWithAppointment(page: Page, name: string) {
   await page.goto("/signup");
   await page.getByLabel("Your name").fill("Pager");
   await page.getByLabel("Email").fill(`page-${Date.now()}-${rand()}@test.local`);
@@ -59,10 +64,17 @@ test("patient page: appointment details, Show in Calendar, and back", async ({ p
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
 
-  // The patient's page: the appointment is upcoming; tap it for its facts.
   await page.getByRole("link", { name: "My Patients" }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
+  return code;
+}
+
+test("patient page: appointment details, Show in Calendar, back, and cancel", async ({ page }) => {
+  const name = `Owen Page ${rand()}`;
+  const code = await patientWithAppointment(page, name);
+
+  // The appointment is upcoming; tap it for its facts.
   await page.getByRole("button", { name: /Checkup/ }).click();
   const facts = page.getByRole("dialog", { name: "Checkup" });
   await expect(facts).toContainText(name);
@@ -78,4 +90,36 @@ test("patient page: appointment details, Show in Calendar, and back", async ({ p
   await box.getByRole("link", { name: "Back to patient" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/patients/${code}$`));
+
+  // Cancel it from the patient page: asks first.
+  await page.getByRole("button", { name: /Checkup/ }).click();
+  await page.getByRole("dialog", { name: "Checkup" }).getByRole("button", { name: "Cancel appointment" }).click();
+  await page.getByRole("button", { name: "Keep it" }).click();
+  await page.getByRole("button", { name: "Cancel appointment" }).click();
+  await page.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Appointment cancelled.");
+  await expect(page.getByText("No upcoming appointments.")).toBeVisible();
+});
+
+test("deleting a patient with an upcoming appointment cancels it in the same step", async ({ page }) => {
+  const name = `Tal Delete ${rand()}`;
+  const code = await patientWithAppointment(page, name);
+  const { data: patient } = await db().from("patients").select("id").eq("code", code).single();
+
+  // The dialog lists the upcoming appointment; "Keep patient" changes nothing.
+  await page.getByRole("button", { name: "Delete patient" }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete patient?" });
+  await expect(dialog).toContainText("They have 1 upcoming appointment:");
+  await expect(dialog.getByRole("listitem")).toContainText("Checkup");
+  await dialog.getByRole("button", { name: "Keep patient" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete patient" }).click();
+  await dialog.getByRole("button", { name: "Cancel appointments and delete" }).click();
+  await expect(page).toHaveURL(/\/patients$/);
+  await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toHaveCount(0);
+  const left = await db().from("appointments").select("id", { count: "exact", head: true }).eq("patient_id", patient!.id);
+  expect(left.count).toBe(0);
+  await page.getByRole("link", { name: "Calendar" }).click();
+  await expect(page.locator(".sd-appt", { hasText: "Checkup" })).toHaveCount(0);
 });

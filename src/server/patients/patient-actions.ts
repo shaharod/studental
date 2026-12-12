@@ -23,6 +23,8 @@ export type PatientVisit = {
   myRole: Role;
   /** My partner's name when they are in it too, and their role. */
   partner: { name: string; role: Role } | null;
+  /** I own it (booked it as main), so I may change or cancel it. */
+  mine: boolean;
   /** When it was booked, and by whom ("me" or my partner's name). */
   bookedAt: string;
   bookedBy: "me" | string;
@@ -51,7 +53,7 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
   const [appointments, titles] = await Promise.all([
     supabase
       .from("appointments")
-      .select("id, starts_at, ends_at, created_at, created_by, appointment_participants(user_id, workspace_roles(key))")
+      .select("id, starts_at, ends_at, created_at, created_by, owner_user_id, appointment_participants(user_id, workspace_roles(key))")
       .eq("patient_id", patient.id)
       .eq("status", "scheduled")
       .order("starts_at"),
@@ -67,6 +69,7 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
     ends_at: string;
     created_at: string;
     created_by: string;
+    owner_user_id: string;
     appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
   };
   const rows = appointments.data as unknown as Row[];
@@ -98,6 +101,7 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
           partner: other
             ? { name: nameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
             : null,
+          mine: r.owner_user_id === user.id,
           bookedAt: r.created_at,
           bookedBy: r.created_by === user.id ? "me" : nameOf(r.created_by),
         };
@@ -108,15 +112,23 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
 
 /**
  * Delete one of MY patients, with their past appointments and the locked name/phone.
- * Refused while the patient has an upcoming appointment.
+ * With cancelUpcoming, their upcoming appointments are cancelled in the same step (also off
+ * my partner's calendar); without it, an upcoming appointment refuses the delete.
+ * An upcoming appointment my partner owns always refuses.
  */
-export async function deleteMyPatient(patientId: string): Promise<ActionResult> {
+export async function deleteMyPatient(patientId: string, cancelUpcoming = false): Promise<ActionResult> {
   if (!z.uuid().safeParse(patientId).success) return { ok: false, error: FAILED };
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("delete_my_patient", { p_patient_id: patientId });
+  const { error } = await supabase.rpc("delete_my_patient", {
+    p_patient_id: patientId,
+    p_cancel_upcoming: cancelUpcoming === true,
+  });
   if (error?.code === "55006") {
-    return { ok: false, error: "This patient still has upcoming appointments. Cancel them first, then delete." };
+    return { ok: false, error: "This patient has new upcoming appointments. Close this and try again." };
+  }
+  if (error?.code === "55000") {
+    return { ok: false, error: "Your partner has an upcoming appointment with this patient, so it can't be deleted yet." };
   }
   if (error?.code === "42501") return { ok: false, error: "This patient was already deleted." };
   if (error) {

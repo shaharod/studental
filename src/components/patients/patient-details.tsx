@@ -1,7 +1,8 @@
 "use client";
 /**
  * One of MY patients: name and phone (from this device), the code, their appointments
- * (upcoming first, then past; tap one for its details), and deleting the patient.
+ * (upcoming first, then past; tap one for its details, cancel an upcoming one), and deleting
+ * the patient (with their upcoming appointments, after asking).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +12,7 @@ import { FormError } from "@/components/ui/form";
 import { APP_ROUTES, calendarFocusRoute } from "@/lib/app-routes";
 import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import { cancelAppointment } from "@/server/calendar/actions";
 import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/patients/patient-actions";
 import { EditPatientDialog } from "./edit-patient-dialog";
 import { useLocalPatients } from "./use-local-patients";
@@ -27,6 +29,7 @@ export function PatientDetails({
   settings: CalendarSettings;
   userId: string;
 }) {
+  const router = useRouter();
   const local = useLocalPatients(settings, userId);
   const saved = local.byId.get(patient.id);
   const [editing, setEditing] = useState(false);
@@ -107,11 +110,6 @@ export function PatientDetails({
             Delete patient
           </Button>
         </div>
-        {upcoming.length > 0 && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            A patient with upcoming appointments can&apos;t be deleted. Cancel them on the calendar first.
-          </p>
-        )}
       </section>
 
       {editing && (
@@ -136,14 +134,20 @@ export function PatientDetails({
           now={now}
           settings={settings}
           onClose={() => setVisit(null)}
+          onCancelled={() => {
+            setVisit(null);
+            setMessage("Appointment cancelled.");
+            router.refresh(); // load the patient's appointments again
+          }}
         />
       )}
       {deleting && (
         <DeletePatientDialog
           patient={patient}
           name={saved?.name}
-          backupFileOn={settings.backupFileOn}
-          blocked={upcoming.length > 0}
+          upcoming={upcoming}
+          now={now}
+          settings={settings}
           onDeleted={() => local.remove(patient.id)}
           onClose={() => setDeleting(false)}
         />
@@ -209,6 +213,7 @@ function VisitDialog({
   now,
   settings,
   onClose,
+  onCancelled,
 }: {
   visit: PatientVisit;
   upcoming: boolean;
@@ -217,8 +222,22 @@ function VisitDialog({
   now: string;
   settings: CalendarSettings;
   onClose: () => void;
+  onCancelled: () => void;
 }) {
   const role = (r: "main" | "assistant") => (r === "main" ? "Main" : "Assisting");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function cancel() {
+    setBusy(true);
+    setError(undefined);
+    const r = await cancelAppointment(v.id);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    onCancelled();
+  }
+
   return (
     <Dialog title={v.title ?? "No procedure"} onClose={onClose}>
       <div className="flex flex-col gap-4 text-sm">
@@ -250,24 +269,43 @@ function VisitDialog({
             Show in Calendar
           </Link>
         )}
+        {upcoming && v.mine && (
+          <>
+            <FormError message={error} />
+            {confirmCancel ? (
+              <div className="flex gap-2">
+                <Button variant="danger" className="flex-1" disabled={busy} onClick={cancel}>Yes, cancel it</Button>
+                <Button className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
+              </div>
+            ) : (
+              <Button variant="danger" onClick={() => setConfirmCancel(true)}>Cancel appointment</Button>
+            )}
+          </>
+        )}
       </div>
     </Dialog>
   );
 }
 
-/** Asks first; then deletes the patient, their past appointments, and the name on every device. */
+/**
+ * Asks first; then deletes the patient, their appointments, and the name on every device.
+ * Upcoming appointments are listed and cancelled in the same step (also off my partner's
+ * calendar). One my partner owns blocks the delete: I never cancel my partner's appointment.
+ */
 function DeletePatientDialog({
   patient,
   name,
-  backupFileOn,
-  blocked,
+  upcoming,
+  now,
+  settings,
   onDeleted,
   onClose,
 }: {
   patient: PatientPage;
   name?: string;
-  backupFileOn: boolean;
-  blocked: boolean;
+  upcoming: PatientVisit[];
+  now: string;
+  settings: CalendarSettings;
   onDeleted: () => Promise<void>;
   onClose: () => void;
 }) {
@@ -275,28 +313,53 @@ function DeletePatientDialog({
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const who = name ? `${name} (${patient.code})` : patient.code;
+  const partnersOwn = upcoming.some((v) => !v.mine);
+  const partner = upcoming.find((v) => v.partner)?.partner?.name;
 
   return (
     <Dialog title="Delete Patient?" onClose={onClose}>
       <div className="flex flex-col gap-4 text-sm">
-        {blocked ? (
-          <p>{who} still has upcoming appointments. Cancel them on the calendar first, then delete.</p>
-        ) : (
+        {partnersOwn ? (
           <p>
-            This deletes {who}, their past appointments, and their name and phone on all your devices. It can&apos;t be
-            undone.{backupFileOn && " To keep a copy, save a backup file first."}
+            Your partner has an upcoming appointment with {who}, so it can&apos;t be deleted yet. Ask your partner to
+            cancel it first.
           </p>
+        ) : (
+          <>
+            {upcoming.length > 0 && (
+              <>
+                <p>
+                  {upcoming.length === 1 ? "They have 1 upcoming appointment:" : `They have ${upcoming.length} upcoming appointments:`}
+                </p>
+                <ul className="flex list-disc flex-col gap-0.5 ps-5">
+                  {upcoming.map((v) => (
+                    <li key={v.id}>
+                      {v.title ?? "No procedure"}, {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
+                    </li>
+                  ))}
+                </ul>
+                <p>
+                  {upcoming.length === 1 ? "It will be cancelled" : "They will be cancelled"}
+                  {partner ? ` and removed from ${partner}'s calendar too.` : "."}
+                </p>
+              </>
+            )}
+            <p>
+              This deletes {who}, their past appointments, and their name and phone on all your devices. It can&apos;t be
+              undone.{settings.backupFileOn && " To keep a copy, save a backup file first."}
+            </p>
+          </>
         )}
         <FormError message={error} />
         <div className="flex flex-wrap gap-2">
-          {!blocked && (
+          {!partnersOwn && (
             <Button
               variant="danger"
               disabled={busy}
               onClick={async () => {
                 setBusy(true);
                 setError(undefined);
-                const result = await deleteMyPatient(patient.id);
+                const result = await deleteMyPatient(patient.id, upcoming.length > 0);
                 if (!result.ok) {
                   setBusy(false);
                   return setError(result.error);
@@ -305,10 +368,10 @@ function DeletePatientDialog({
                 router.push(APP_ROUTES.patients);
               }}
             >
-              Delete patient
+              {upcoming.length > 0 ? "Cancel appointments and delete" : "Delete patient"}
             </Button>
           )}
-          <Button onClick={onClose}>{blocked ? "OK" : "Keep patient"}</Button>
+          <Button onClick={onClose}>{partnersOwn ? "OK" : "Keep patient"}</Button>
         </div>
       </div>
     </Dialog>
