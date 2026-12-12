@@ -135,10 +135,6 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
 
       {rows.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">Export</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            An Excel file of your patients and their appointments, to keep or print.
-          </p>
           <div>
             <Button onClick={() => setExporting(true)} disabled={!local.ready}>Export to Excel</Button>
           </div>
@@ -235,19 +231,24 @@ function ExportDialog({
   return (
     <Dialog title="Export My Patients" onClose={onClose}>
       <div className="flex flex-col gap-4 text-sm">
-        <p>Two sheets: your patients (with their next and last appointments), and all their appointments.</p>
-        <p role="note" className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 font-medium dark:border-zinc-700 dark:bg-zinc-900">
+        <div
+          aria-hidden
+          className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-red-600 text-2xl font-bold text-red-600 dark:border-red-500 dark:text-red-500"
+        >
+          !
+        </div>
+        <p role="note" className="text-center font-medium">
           This file has your patients&apos; names, phones and procedures. Keep it private, and don&apos;t send it to
           anyone.
         </p>
         {namesHidden && (
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-center text-zinc-600 dark:text-zinc-400">
             Names are hidden on this device, so the file will have codes only. Add this device in Account first to
             include names.
           </p>
         )}
         <FormError message={error} />
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           <Button variant="primary" disabled={busy} onClick={save}>Save file</Button>
           <Button onClick={onClose}>Cancel</Button>
         </div>
