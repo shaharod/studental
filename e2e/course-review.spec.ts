@@ -102,6 +102,12 @@ test("past appointments wait for review under a course: count, skip, other proce
     expect(error).toBeNull();
   }
 
+  // Home shows the same numbers on its course rows.
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  const home = page.getByRole("region", { name: "My Courses" });
+  await expect(home.getByRole("link", { name: /Operative/ })).toContainText("3 to review");
+  await expect(home.getByRole("link", { name: /Perio/ })).toContainText("1 to review");
+
   // My Courses: Operative has 3 to review (filling, checkup, linked scaling); Perio 1 (checkup).
   await page.getByRole("link", { name: "Courses", exact: true }).click();
   await expect(page.getByRole("link", { name: /Operative/ })).toContainText("3 to review");

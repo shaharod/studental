@@ -1,8 +1,9 @@
-import { CoursesSection } from "@/components/home/courses-section";
+import { CoursesSection, type HomeCourse } from "@/components/home/courses-section";
 import { TodaySection } from "@/components/home/today-section";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
-import { courseProgress, type CourseProgress } from "@/lib/courses/progress";
+import { courseProgress } from "@/lib/courses/progress";
+import { reviewCounts } from "@/lib/courses/review";
 import { homeRange } from "@/lib/home/today";
 import { requireUser } from "@/server/auth/session";
 import { fetchCalendar } from "@/server/calendar/actions";
@@ -15,15 +16,20 @@ export default async function HomePage() {
   const now = new Date();
   const { from, to } = homeRange(now, appConfig.calendar.timeZone, appConfig.home.nextLookaheadDays);
   const [result, courses] = await Promise.all([fetchCalendar(from, to), getCoursesData()]);
-  // Active courses only, with their progress worked out here (plain data for the page).
-  const progress: ActionResult<CourseProgress[]> = courses.ok
-    ? {
-        ok: true,
-        data: courses.data.courses
-          .filter((c) => !c.archived)
-          .map((c) => courseProgress(c, courses.data.requirements, courses.data.logs, appConfig.courses.doneAtPercent)),
-      }
-    : courses;
+  // Active courses only, with their progress and appointments to review worked out here (plain data for the page).
+  let progress: ActionResult<HomeCourse[]> = courses.ok ? { ok: true, data: [] } : courses;
+  if (courses.ok) {
+    const toReview = reviewCounts(courses.data);
+    progress = {
+      ok: true,
+      data: courses.data.courses
+        .filter((c) => !c.archived)
+        .map((c) => ({
+          progress: courseProgress(c, courses.data.requirements, courses.data.logs, appConfig.courses.doneAtPercent),
+          toReview: toReview.get(c.id) ?? 0,
+        })),
+    };
+  }
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       <TodaySection

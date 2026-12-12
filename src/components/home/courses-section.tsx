@@ -1,6 +1,7 @@
 /**
  * Home screen, bottom part: my active courses, each with its progress bar and the
- * procedures still needed. Tap a course for its page. Archived courses aren't shown.
+ * procedures still needed, and how many past appointments wait for review (Count / Skip on
+ * the course page). Tap a course for its page. Archived courses aren't shown.
  */
 import Link from "next/link";
 import { ProgressBar } from "@/components/courses/progress-bar";
@@ -8,7 +9,10 @@ import { APP_ROUTES, BACK_FROM, courseRoute } from "@/lib/app-routes";
 import type { ActionResult } from "@/lib/calendar/types";
 import type { CourseProgress } from "@/lib/courses/progress";
 
-export function CoursesSection({ result }: { result: ActionResult<CourseProgress[]> }) {
+/** One course on Home: its progress, and how many past appointments wait for review. */
+export type HomeCourse = { progress: CourseProgress; toReview: number };
+
+export function CoursesSection({ result }: { result: ActionResult<HomeCourse[]> }) {
   return (
     <section className="flex flex-col gap-2" aria-labelledby="home-courses">
       <div className="flex items-baseline justify-between gap-3">
@@ -26,8 +30,8 @@ export function CoursesSection({ result }: { result: ActionResult<CourseProgress
         </p>
       ) : (
         <ul className="flex flex-col">
-          {result.data.map((p) => (
-            <CourseRow key={p.course.id} p={p} />
+          {result.data.map((c) => (
+            <CourseRow key={c.progress.course.id} p={c.progress} toReview={c.toReview} />
           ))}
         </ul>
       )}
@@ -35,7 +39,7 @@ export function CoursesSection({ result }: { result: ActionResult<CourseProgress
   );
 }
 
-function CourseRow({ p }: { p: CourseProgress }) {
+function CourseRow({ p, toReview }: { p: CourseProgress; toReview: number }) {
   const needed = p.requirements.filter((r) => r.left > 0).map((r) => `${r.left} ${r.requirement.procedure}`);
   return (
     <li className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
@@ -51,6 +55,7 @@ function CourseRow({ p }: { p: CourseProgress }) {
           {needed.length > 0 && (
             <span className="text-zinc-600 dark:text-zinc-400">Still needed: {needed.join(", ")}</span>
           )}
+          {toReview > 0 && <span className="font-medium">{toReview} to review</span>}
         </span>
         <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
       </Link>
