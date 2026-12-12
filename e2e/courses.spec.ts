@@ -1,0 +1,102 @@
+/**
+ * Courses (stage D1): add a course and requirements, log procedures, watch the progress,
+ * delete a log, archive and delete the course. Courses are personal: a second account sees nothing.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { appConfig } from "../src/config/app.config";
+
+const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
+
+function rand() {
+  return Math.floor(Math.random() * 250) + 1;
+}
+test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
+
+async function signUp(page: Page, name: string) {
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Email").fill(`courses-${Date.now()}-${rand()}@test.local`);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("link", { name: "Courses", exact: true })).toBeVisible();
+}
+
+async function addRequirement(page: Page, procedure: string, count: number, countsAs: "Main" | "Assistant" | "Either") {
+  await page.getByRole("button", { name: "+ Add Requirement" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Procedure").fill(procedure);
+  await dialog.getByLabel("How many").fill(String(count));
+  await dialog.getByText(countsAs, { exact: true }).click();
+  await dialog.getByRole("button", { name: "Add Requirement" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Requirement added.");
+}
+
+async function log(page: Page, procedure: string, role?: "Main" | "Assistant") {
+  await page.getByRole("button", { name: `Log ${procedure}` }).click();
+  const dialog = page.getByRole("dialog");
+  if (role) await dialog.getByText(role, { exact: true }).click();
+  await dialog.getByRole("button", { name: "Log", exact: true }).click();
+  await expect(page.locator("p[role=status]")).toHaveText(`Logged: ${procedure}.`);
+}
+
+test("courses: requirements, logging, progress, archive, delete; private to me", async ({ page, browser }) => {
+  await signUp(page, "Coursey");
+  await page.getByRole("link", { name: "Courses", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "My Courses" })).toBeVisible();
+  await expect(page.getByText("No courses yet.")).toBeVisible();
+
+  // Add a course: it opens its page.
+  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("dialog").getByLabel("Course name").fill("Operative 4");
+  await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
+  await expect(page.getByRole("heading", { name: "Operative 4" })).toBeVisible();
+
+  await addRequirement(page, "Composite filling", 2, "Main");
+  await addRequirement(page, "Extraction", 3, "Either");
+  await expect(page.getByText("0 of 5 done · 5 left")).toBeVisible();
+
+  // Log: main-only shows no role choice; "either" asks.
+  await log(page, "Composite filling");
+  await log(page, "Composite filling");
+  await log(page, "Extraction", "Assistant");
+  await expect(page.getByText("3 of 5 done · 2 left")).toBeVisible();
+  await expect(page.getByRole("progressbar", { name: "Composite filling: 2 of 2" })).toHaveAttribute("aria-valuenow", "100");
+
+  // A main-only requirement can't be narrowed... the other way: "either" with an assistant log can't become main-only.
+  await page.getByRole("button", { name: "Edit Extraction" }).click();
+  await page.getByRole("dialog").getByText("Main", { exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("dialog").locator("p[role=alert]")).toContainText("other role");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+
+  // Delete one logged procedure.
+  await page.getByRole("button", { name: "Delete logged Extraction" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Logged procedure deleted.");
+  await expect(page.getByText("2 of 5 done · 3 left")).toBeVisible();
+
+  // My Courses shows the total.
+  await page.getByRole("link", { name: "Back to My Courses" }).click();
+  await expect(page.getByRole("link", { name: /Operative 4/ })).toContainText("2 of 5");
+
+  // A second account (even a partner) sees none of it.
+  const other = await browser.newPage();
+  await signUp(other, "Stranger");
+  await other.goto("/courses");
+  await expect(other.getByText("No courses yet.")).toBeVisible();
+  await other.close();
+
+  // Archive: moves under "Archived".
+  await page.getByRole("link", { name: /Operative 4/ }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Course archived.");
+  await page.getByRole("link", { name: "Back to My Courses" }).click();
+  await expect(page.getByRole("heading", { name: /Archived/ })).toBeVisible();
+  await expect(page.getByText("No active courses.")).toBeVisible();
+
+  // Delete: back to an empty list.
+  await page.getByRole("link", { name: /Operative 4/ }).click();
+  await page.getByRole("button", { name: "Delete course" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete course" }).click();
+  await expect(page.getByText("No courses yet.")).toBeVisible();
+});

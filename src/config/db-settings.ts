@@ -24,6 +24,8 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "retention.loggedDays": c.retention.loggedDays,
     "retention.unloggedDays": c.retention.unloggedDays,
     "retention.cancelledDays": c.retention.cancelledDays,
+    "courses.nameMaxLength": c.courses.nameMaxLength,
+    "courses.maxRequiredCount": c.courses.maxRequiredCount,
   };
 }
 

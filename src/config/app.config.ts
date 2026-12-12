@@ -162,6 +162,17 @@ export const defaults = {
     /** After "Not now" on the install banner, show it again after this many days. */
     installBannerSnoozeDays: 14,
   },
+  courses: {
+    /** Longest course name ("Operative Dentistry 4"). Also enforced by the database.
+     *  A requirement's procedure uses appointment.titleMaxLength, so the two can be matched later. */
+    nameMaxLength: 60,
+    /** Biggest number of procedures one requirement can ask for. Also enforced by the database. */
+    maxRequiredCount: 500,
+    /** A requirement's bar turns green at this share done (100 = only when complete). */
+    doneAtPercent: 100,
+    /** How many logged procedures a course page lists before "Show all". */
+    recentLogCount: 10,
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -276,6 +287,12 @@ export const configSchema = z
       appleIconSize: positiveInt,
       cachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       installBannerSnoozeDays: positiveInt,
+    }),
+    courses: z.object({
+      nameMaxLength: positiveInt,
+      maxRequiredCount: positiveInt,
+      doneAtPercent: z.coerce.number().int().min(1).max(100),
+      recentLogCount: positiveInt,
     }),
   })
   // Rules that involve more than one value:

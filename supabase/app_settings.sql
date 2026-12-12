@@ -16,5 +16,7 @@ insert into private.app_settings (key, value) values
   ('patients.lockedMaxChars', '2000'::jsonb),
   ('retention.loggedDays', '90'::jsonb),
   ('retention.unloggedDays', '90'::jsonb),
-  ('retention.cancelledDays', '30'::jsonb)
+  ('retention.cancelledDays', '30'::jsonb),
+  ('courses.nameMaxLength', '60'::jsonb),
+  ('courses.maxRequiredCount', '500'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();
