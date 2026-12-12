@@ -79,20 +79,20 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
     <div className="flex max-w-2xl flex-col gap-6">
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3">
+          <div className="flex items-baseline gap-2">
             <h2 className="text-xl font-semibold">My Patients</h2>
-            {rows.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setExporting(true)}
-                disabled={!local.ready}
-                className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
-              >
-                Export to Excel
-              </button>
-            )}
+            {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
           </div>
-          {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
+          {rows.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setExporting(true)}
+              disabled={!local.ready}
+              className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
+            >
+              Export to Excel
+            </button>
+          )}
         </div>
         {exportMessage && <p role="status" className="text-sm text-green-800 dark:text-green-300">{exportMessage}</p>}
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
