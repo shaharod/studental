@@ -10,9 +10,10 @@
  *  Editing my free time ("free", opened with the "Edit free time" button, closed with Done):
  *    - My free time solid: tap to change or remove, drag to move, drag the bottom edge to resize.
  *    - My partner's free time dashed, where I'm not free yet: tap to match it ("I'm free then too").
- *    - Tap anywhere else (or +) to add free time.
+ *    - Tap anywhere else (or +) to add free time. "Copy last week" copies last week's free time into this week.
+ *    - My appointments inside my free time show as small labels in the block.
  *
- * On a phone: hold, then drag. The data is reloaded every refreshSec to show the partner's changes.
+ * On a phone: swipe sideways for the next / previous week (or day); hold, then drag. The data is reloaded every refreshSec to show the partner's changes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import FullCalendar from "@fullcalendar/react";
@@ -33,12 +34,15 @@ import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
 import { bookableKind, buildEvents, matchableOf, segmentsOf, type Screen } from "@/lib/calendar/events";
-import { pickFreeBlock, type Span } from "@/lib/calendar/free-time";
+import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
+import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
+import type { Booked } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings } from "@/lib/calendar/types";
 import { addAvailability, fetchCalendar, moveAppointment } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
+import { CopyWeekDialog } from "./copy-week-dialog";
 import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
 import { InfoDialog } from "./info-dialog";
@@ -50,6 +54,7 @@ type Open =
   | { type: "notFree"; situation: NotFreeSituation; start: string; end: string }
   | { type: "info"; title: string; message: string }
   | { type: "appointment"; id: string }
+  | { type: "copyWeek"; plan: IsoRange[]; hadAny: boolean }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
 type ViewType = "timeGridDay" | "timeGridWeek";
@@ -66,6 +71,8 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   const range = useRef<{ start: string; end: string } | null>(null);
   const calendarRef = useRef<FullCalendar>(null);
   const api = () => calendarRef.current?.getApi();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ x: number; y: number; t: number } | null>(null);
   // What our own toolbar shows: the month ("Dec 2026") and day/week.
   const [view, setView] = useState<{ title: string; type: ViewType }>({ title: "", type: "timeGridWeek" });
 
@@ -115,6 +122,52 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
         .map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) })),
     [data],
   );
+
+  /** Next / previous week (or day), with a short slide so it's clear the dates changed. */
+  function go(step: 1 | -1) {
+    if (step === 1) api()?.next();
+    else api()?.prev();
+    const rtl = settings.locale === "he" ? -1 : 1;
+    gridRef.current?.animate(
+      [{ transform: `translateX(${step * rtl * 24}px)`, opacity: 0.4 }, { transform: "none", opacity: 1 }],
+      { duration: 180, easing: "ease-out" },
+    );
+  }
+
+  // Swipe: a quick sideways stroke (shorter than a long press, which starts a drag) changes the dates.
+  // Touches starting at the very edge are left to the phone (its "back" gesture).
+  function onTouchStart(e: React.TouchEvent) {
+    const t = e.touches[0];
+    const edge = 24;
+    swipe.current =
+      e.touches.length === 1 && t.clientX > edge && t.clientX < window.innerWidth - edge
+        ? { x: t.clientX, y: t.clientY, t: e.timeStamp }
+        : null;
+  }
+  function onTouchEnd(e: React.TouchEvent) {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    if (e.timeStamp - s.t > settings.longPressMs) return;
+    if (Math.abs(dx) < settings.swipeMinPx || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const forward = settings.locale === "he" ? dx > 0 : dx < 0; // finger moves left = later (right-to-left: the other way)
+    go(forward ? 1 : -1);
+  }
+
+  /** "Copy last week": load last week's free time, then ask before copying it into the week shown. */
+  async function copyLastWeek() {
+    if (!data || !range.current) return;
+    const week = weekOf(range.current.start, settings.timeZone, settings.weekStart);
+    setWorking(true);
+    const r = await fetchCalendar(shiftDays(week.start, settings.timeZone, -7), week.start);
+    setWorking(false);
+    if (!r.ok) return setToast({ kind: "error", text: r.error });
+    const lastWeek = r.data.availability.filter((b) => b.userId === data.me.id);
+    setOpen({ type: "copyWeek", plan: copyPlan(lastWeek, myFree, Date.now(), settings.timeZone), hadAny: lastWeek.length > 0 });
+  }
 
   /** "Book with <partner>" from the warning: mark that time free for me (quietly), then book with them. */
   async function bookWithPartner(start: string, end: string) {
@@ -229,6 +282,14 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                 </span>
               )}
             </p>
+            <button
+              type="button"
+              disabled={working || !data}
+              onClick={copyLastWeek}
+              className="mt-1 self-start rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
+            >
+              Copy last week
+            </button>
           </div>
           <Button variant="primary" onClick={() => setScreen("schedule")}>Done</Button>
         </div>
@@ -238,9 +299,9 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       <div className="flex items-center gap-2">
         <h2 className="min-w-0 truncate text-lg font-semibold">{view.title}</h2>
         <div className="flex shrink-0 items-center gap-1">
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => api()?.prev()}>‹</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
           <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => api()?.next()}>›</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
         </div>
         <Segmented
           label="View"
@@ -255,7 +316,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       </div>
 
       {mounted && (
-        <div className="sd-calendar">
+        <div ref={gridRef} className="sd-calendar" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           <FullCalendar
             ref={calendarRef}
             plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
@@ -344,6 +405,24 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
                   <div className="truncate px-1 pt-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">{arg.event.title}</div>
                 ) : null;
               }
+              // My free time: "Free", and my appointments inside it as small labels at their times.
+              const booked = arg.event.extendedProps.booked as Booked[] | undefined;
+              if (booked) {
+                return (
+                  <div className="relative h-full overflow-hidden text-xs leading-tight">
+                    <div className="px-1 py-0.5 font-medium">{arg.event.title}</div>
+                    {booked.map((b, i) => (
+                      <div
+                        key={i}
+                        className="sd-booked-label absolute inset-x-0.5 overflow-hidden rounded px-1 text-[10px] leading-tight"
+                        style={{ top: `${b.top * 100}%`, height: `${b.height * 100}%` }}
+                      >
+                        <span className="block truncate">{b.title}</span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }
               // Week view: just the procedure (columns are narrow). Day view: also the time and who's in it.
               const isDay = arg.view.type === "timeGridDay";
               return (
@@ -430,6 +509,9 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           onClose={() => setOpen(null)}
           onDone={done}
         />
+      )}
+      {open?.type === "copyWeek" && (
+        <CopyWeekDialog plan={open.plan} hadAny={open.hadAny} onClose={() => setOpen(null)} onDone={done} />
       )}
       {appointment && data && (
         <AppointmentDialog

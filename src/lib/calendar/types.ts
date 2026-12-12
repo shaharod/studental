@@ -49,6 +49,7 @@ export type CalendarSettings = {
   titleMaxLength: number;
   nameCheckMinLetters: number;
   longPressMs: number;
+  swipeMinPx: number;
   refreshSec: number;
   rowMin: number;
   localDbName: string;

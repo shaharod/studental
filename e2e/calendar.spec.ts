@@ -380,3 +380,45 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await expect(block).toContainText(slot(2 * HOUR).time);
   await context.close();
 });
+
+test("free-time screen: copy last week, labels for my appointments; swipe to change weeks", async ({ browser }) => {
+  const { page } = await signUp(browser, "Copier");
+  await addFreeTime(page, 0, 3 * HOUR);
+
+  // An appointment inside my free time: on the free-time screen it shows as a label in the block.
+  await page.getByRole("button", { name: "New appointment" }).click();
+  await procedure(page, "Checkup");
+  await fillTimes(page, slot(1 * HOUR), slot(2 * HOUR));
+  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(page.locator("p[role=status]")).toContainText("Booked");
+  await freeScreen(page, true);
+  await expect(page.locator(".sd-free-block .sd-booked-label", { hasText: "Checkup" })).toBeVisible();
+
+  // Swipe left on the calendar: next week (the first day shown moves 7 days on).
+  const firstDay = () => page.locator(".fc-col-header-cell").first().getAttribute("data-date");
+  const before = await firstDay();
+  const grid = (await page.locator(".sd-calendar").boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const y = grid.y + 200;
+  const touch = (type: string, x: number) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  await touch("touchStart", grid.x + grid.width * 0.8);
+  await touch("touchMove", grid.x + grid.width * 0.5);
+  await touch("touchMove", grid.x + grid.width * 0.2);
+  await touch("touchEnd", 0);
+  await expect.poll(firstDay).not.toBe(before);
+  const diff = DateTime.fromISO((await firstDay())!).diff(DateTime.fromISO(before!), "days").days;
+  expect(diff).toBe(7);
+
+  // Next week has no free time yet: copy last week's (one block).
+  await page.getByRole("button", { name: "Copy last week" }).click();
+  const copy = page.getByRole("dialog", { name: "Copy last week" });
+  await expect(copy).toContainText("1 block");
+  await copy.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Copied 1 free time from last week.");
+  await expect(page.locator(".sd-free-block")).toHaveCount(1);
+  // Again: it's already here.
+  await page.getByRole("button", { name: "Copy last week" }).click();
+  await expect(page.getByRole("dialog", { name: "Nothing to copy" })).toContainText("already here");
+  await page.getByRole("button", { name: "OK" }).click();
+});

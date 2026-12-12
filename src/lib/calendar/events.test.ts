@@ -95,6 +95,12 @@ describe("buildEvents, free-time screen", () => {
     expect(match[0].title).toBe("Partner is free");
   });
 
+  it("labels my appointments inside my free time (where the block would hide them)", () => {
+    // Free 6–10, Root canal 8–9: half way down, a quarter of the height.
+    const block = free.find((e) => e.classNames.includes("sd-free-block"));
+    expect(block?.extendedProps?.booked).toEqual([{ title: "Root canal", top: 0.5, height: 0.25 }]);
+  });
+
   it("shows my appointments faded, not as blocks", () => {
     expect(free.find((e) => e.id === "a1")).toBeUndefined();
     expect(free.filter((e) => e.classNames.includes("sd-appt-faded"))).toHaveLength(1);

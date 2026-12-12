@@ -1,0 +1,71 @@
+"use client";
+/**
+ * "Copy last week" (free-time screen): asks before copying my free time from the week before
+ * into the week shown. Nothing is removed; copied blocks join any free time already there.
+ */
+import { useState } from "react";
+import { Button, Dialog } from "@/components/ui/dialog";
+import { FormError } from "@/components/ui/form";
+import type { IsoRange } from "@/lib/calendar/free-time";
+import { addAvailability } from "@/server/calendar/actions";
+
+export function CopyWeekDialog({
+  plan,
+  hadAny,
+  onClose,
+  onDone,
+}: {
+  /** What will be added (already moved one week ahead). */
+  plan: IsoRange[];
+  /** Did I have any free time last week at all? (Only changes the message when there's nothing to copy.) */
+  hadAny: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function copy() {
+    setBusy(true);
+    setError(undefined);
+    for (const b of plan) {
+      const r = await addAvailability(b.start, b.end);
+      if (!r.ok) {
+        setBusy(false);
+        return setError(r.error);
+      }
+    }
+    setBusy(false);
+    onDone(plan.length === 1 ? "Copied 1 free time from last week." : `Copied ${plan.length} free times from last week.`);
+  }
+
+  if (plan.length === 0) {
+    return (
+      <Dialog title="Nothing to copy" onClose={onClose}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm">
+            {hadAny
+              ? "Last week's free time is already here (or its days are over)."
+              : "You had no free time last week."}
+          </p>
+          <Button variant="primary" onClick={onClose}>OK</Button>
+        </div>
+      </Dialog>
+    );
+  }
+  return (
+    <Dialog title="Copy last week" onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm">
+          Copy your free time from last week into this week ({plan.length === 1 ? "1 block" : `${plan.length} blocks`})?
+          Nothing you already have is removed.
+        </p>
+        <FormError message={error} />
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" disabled={busy} onClick={copy}>Copy</Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

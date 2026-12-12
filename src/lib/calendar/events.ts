@@ -6,7 +6,8 @@
  *       (With no partner: green where I'm free.)
  *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
  *  "free" (editing my free time):
- *     - My free time as solid blocks that can be tapped, dragged and resized.
+ *     - My free time as solid blocks that can be tapped, dragged and resized. My appointments inside
+ *       a block show there as small labels (the block would hide them otherwise).
  *     - My partner's free time as dashed outlines, where I'm not free yet: tap one to match it.
  *     - My appointments faded in the background, for reference.
  *
@@ -30,10 +31,15 @@ export type CalendarEvent = {
     subtitle?: string;
     /** On my free-time blocks (free screen): the block's own times, to change or remove it. */
     freeBlock?: { start: string; end: string };
+    /** On my free-time blocks: my appointments inside, placed as parts of the block's height (0–1). */
+    booked?: Booked[];
     /** On my partner's free time (free screen): tap to match it. */
     match?: true;
   };
 };
+
+/** An appointment drawn inside a free-time block: its procedure, where it starts and how tall it is (0–1). */
+export type Booked = { title: string; top: number; height: number };
 
 const ms = (iso: string) => new Date(iso).getTime();
 const iso = (t: number) => new Date(t).toISOString();
@@ -104,6 +110,19 @@ export function appointmentLabel(a: Appointment, people: Person[]) {
   return { title, subtitle };
 }
 
+/** My appointments that fall inside a free-time block, placed relative to it (cut at its edges). */
+function bookedInside(block: { start: string; end: string }, appointments: Appointment[], people: Person[]): Booked[] {
+  const s = ms(block.start);
+  const length = ms(block.end) - s;
+  return appointments
+    .filter((a) => ms(a.start) < ms(block.end) && s < ms(a.end))
+    .map((a) => {
+      const from = Math.max(ms(a.start), s);
+      const to = Math.min(ms(a.end), ms(block.end));
+      return { title: appointmentLabel(a, people).title, top: (from - s) / length, height: (to - from) / length };
+    });
+}
+
 export function buildEvents(data: CalendarData, screen: Screen = "schedule"): CalendarEvent[] {
   const meId = data.me.id;
   const people = data.partner ? [data.me, data.partner] : [data.me];
@@ -123,7 +142,7 @@ export function buildEvents(data: CalendarData, screen: Screen = "schedule"): Ca
         title: "Free",
         classNames: ["sd-free-block"],
         editable: true,
-        extendedProps: { freeBlock: { start: b.start, end: b.end } },
+        extendedProps: { freeBlock: { start: b.start, end: b.end }, booked: bookedInside(b, mine, people) },
       }));
     const toMatch: CalendarEvent[] = matchableOf(data).map((s) => ({
       start: iso(s.start),

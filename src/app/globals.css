@@ -86,6 +86,12 @@ body {
 .fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-mine); }
 .fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-mine); }
 
+/* My appointment inside my free time (free-time screen): a light label on the solid block. */
+.sd-booked-label { background: rgb(255 255 255 / 0.85); color: var(--sd-mine); border: 1px solid rgb(255 255 255 / 0.9); }
+@media (prefers-color-scheme: dark) {
+  .sd-booked-label { background: rgb(30 27 75 / 0.9); color: #c7d2fe; border-color: rgb(199 210 254 / 0.4); }
+}
+
 /* Small samples of the free-time screen's styles, for its one-line key. */
 .sd-swatch-mine { background: var(--sd-mine); }
 .sd-swatch-match { border: 1.5px dashed var(--sd-match-line); }
