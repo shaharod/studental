@@ -111,7 +111,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
   await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`);
   await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.name).toBe(`${name} K`);
 
   // Nothing readable ever went to our server.
@@ -145,7 +145,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByRole("button", { name: `Edit ${code}` }).click();
   await page2.getByRole("dialog").getByLabel("Phone").fill("050-7654321");
   await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page2.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await expect(page2.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`);
   await expect.poll(async () => (await unlockDetails(lockKey, patient!.id, (await row()).locked))?.phone).toBe("050-7654321");
   await page.reload();
   await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toContainText("050-7654321");

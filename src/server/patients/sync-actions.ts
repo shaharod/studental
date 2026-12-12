@@ -44,11 +44,18 @@ export async function startPatientSync(keyCheck: string): Promise<ActionResult> 
   if (error?.code === "23505") {
     return { ok: false, error: "Sync is already on for your account (turned on on another device)." };
   }
-  if (error) return { ok: false, error: FAILED };
+  if (error) {
+    console.error("start_patient_sync failed", error.code, error.message);
+    return { ok: false, error: FAILED };
+  }
   return { ok: true, data: null };
 }
 
-/** Save the locked details of some of MY patients (adds or replaces). */
+/**
+ * Save the locked details of some of MY patients (adds or replaces). A patient the server
+ * doesn't let me save (not mine, or no longer in my workspace) is skipped, so one leftover
+ * can't stop the rest.
+ */
 export async function savePatientDetails(rows: { patientId: string; locked: string }[]): Promise<ActionResult> {
   const parsed = lockedRows.safeParse(rows);
   if (!parsed.success) return { ok: false, error: FAILED };
@@ -56,7 +63,11 @@ export async function savePatientDetails(rows: { patientId: string; locked: stri
   const supabase = await createSupabaseServerClient();
   for (const r of parsed.data) {
     const { error } = await supabase.rpc("save_patient_details", { p_patient_id: r.patientId, p_locked: r.locked });
-    if (error) return { ok: false, error: FAILED };
+    if (error?.code === "42501") continue; // not one of my current patients: skip it
+    if (error) {
+      console.error("save_patient_details failed", error.code, error.message); // codes only, never names
+      return { ok: false, error: FAILED };
+    }
   }
   return { ok: true, data: null };
 }

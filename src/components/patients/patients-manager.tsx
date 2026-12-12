@@ -16,7 +16,7 @@ import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
 
-type Row = { patientId: string; code: string; onServer: boolean };
+type Row = { patientId: string; code: string };
 
 export function PatientsManager({ settings, userId, email }: { settings: CalendarSettings; userId: string; email: string }) {
   const local = useLocalPatients(settings, userId);
@@ -34,14 +34,12 @@ export function PatientsManager({ settings, userId, email }: { settings: Calenda
     getPatientSync().then((r) => r.ok && setAccountSync(r.data.on));
   }, []);
 
-  // My patients on the server, plus any on this device the server no longer has.
-  const mine = (codes ?? []).filter((c) => c.ownerUserId === userId);
-  const rows: Row[] = [
-    ...mine.map((c) => ({ patientId: c.id, code: c.code, onServer: true })),
-    ...local.patients
-      .filter((p) => !mine.some((c) => c.id === p.patientId))
-      .map((p) => ({ patientId: p.patientId, code: p.code, onServer: false })),
-  ];
+  // My patients, as the server knows them: the same list on every device. (Names this device
+  // has for patients the server no longer shows me, e.g. from before joining my partner, aren't
+  // listed: they can't sync. They stay in the backup file.)
+  const rows: Row[] = (codes ?? [])
+    .filter((c) => c.ownerUserId === userId)
+    .map((c) => ({ patientId: c.id, code: c.code }));
 
   async function exportBackup() {
     setError(undefined);
@@ -253,7 +251,6 @@ function PatientRow({ row, saved, onEdit }: { row: Row; saved?: LocalPatient; on
               {saved.phone}
             </a>
           )}
-          {!row.onServer && <span>(no appointments left)</span>}
         </span>
       </div>
       <Button className="py-1.5" onClick={onEdit} aria-label={`Edit ${row.code}`}>Edit</Button>
@@ -261,7 +258,7 @@ function PatientRow({ row, saved, onEdit }: { row: Row; saved?: LocalPatient; on
   );
 }
 
-/** Change a patient's name and phone (on this device only), or delete one the server no longer has. */
+/** Change a patient's name and phone (synced to my other devices when sync is on). */
 function EditPatientDialog({
   row,
   local,
@@ -291,22 +288,11 @@ function EditPatientDialog({
           variant="primary"
           onClick={async () => {
             await local.save({ patientId: row.patientId, code: row.code, name, phone });
-            onSaved(`${row.code} saved on this device.`);
+            onSaved(local.syncOnHere ? `${row.code} saved on all your devices.` : `${row.code} saved on this device.`);
           }}
         >
           Save
         </Button>
-        {!row.onServer && (
-          <Button
-            variant="danger"
-            onClick={async () => {
-              await local.remove(row.patientId);
-              onSaved(`${row.code} deleted from this device.`);
-            }}
-          >
-            Delete from this device
-          </Button>
-        )}
       </div>
     </Dialog>
   );
