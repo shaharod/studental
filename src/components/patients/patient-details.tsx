@@ -1,15 +1,15 @@
 "use client";
 /**
  * One of MY patients: name and phone (from this device), the code, their appointments
- * (upcoming first, then past), and deleting the patient.
+ * (upcoming first, then past; tap one for its details), and deleting the patient.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { APP_ROUTES } from "@/lib/app-routes";
-import { formatVisit } from "@/lib/calendar/time";
+import { APP_ROUTES, calendarFocusRoute } from "@/lib/app-routes";
+import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/patients/patient-actions";
 import { EditPatientDialog } from "./edit-patient-dialog";
@@ -32,6 +32,8 @@ export function PatientDetails({
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string>();
+  /** The appointment whose details are open, and whether it's still upcoming. */
+  const [visit, setVisit] = useState<{ v: PatientVisit; upcoming: boolean } | null>(null);
 
   const nowMs = Date.parse(now);
   const upcoming = patient.visits.filter((v) => Date.parse(v.end) > nowMs);
@@ -79,8 +81,22 @@ export function PatientDetails({
         {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
       </section>
 
-      <VisitList title="Upcoming" visits={upcoming} now={now} settings={settings} empty="No upcoming appointments." />
-      <VisitList title="Past" visits={past} now={now} settings={settings} empty="No past appointments." />
+      <VisitList
+        title="Upcoming"
+        visits={upcoming}
+        now={now}
+        settings={settings}
+        empty="No upcoming appointments."
+        onOpen={(v) => setVisit({ v, upcoming: true })}
+      />
+      <VisitList
+        title="Past"
+        visits={past}
+        now={now}
+        settings={settings}
+        empty="No past appointments."
+        onOpen={(v) => setVisit({ v, upcoming: false })}
+      />
 
       <section className="flex flex-col gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <div>
@@ -111,6 +127,17 @@ export function PatientDetails({
           }}
         />
       )}
+      {visit && (
+        <VisitDialog
+          visit={visit.v}
+          upcoming={visit.upcoming}
+          patientCode={patient.code}
+          patientName={saved?.name}
+          now={now}
+          settings={settings}
+          onClose={() => setVisit(null)}
+        />
+      )}
       {deleting && (
         <DeletePatientDialog
           patient={patient}
@@ -131,12 +158,14 @@ function VisitList({
   now,
   settings,
   empty,
+  onOpen,
 }: {
   title: string;
   visits: PatientVisit[];
   now: string;
   settings: CalendarSettings;
   empty: string;
+  onOpen: (v: PatientVisit) => void;
 }) {
   return (
     <section className="flex flex-col gap-2">
@@ -149,17 +178,80 @@ function VisitList({
       ) : (
         <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
           {visits.map((v) => (
-            <li key={v.id} className="flex flex-col gap-0.5 py-2.5 text-sm">
-              <span className="font-medium">{v.title ?? "No procedure"}</span>
-              <span className="text-zinc-600 dark:text-zinc-400">
-                {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
-                {v.partner && ` · ${v.partner.name} ${v.partner.role === "assistant" ? "assisting" : "as main"}`}
-              </span>
+            <li key={v.id}>
+              <button type="button" onClick={() => onOpen(v)} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="font-medium">{v.title ?? "No procedure"}</span>
+                  <span className="text-zinc-600 dark:text-zinc-400">
+                    {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
+                    {v.partner && ` · ${v.partner.name} ${v.partner.role === "assistant" ? "assisting" : "as main"}`}
+                  </span>
+                </span>
+                <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+              </button>
             </li>
           ))}
         </ul>
       )}
     </section>
+  );
+}
+
+/**
+ * One appointment's plain facts: when, the patient, who was in it, who booked it.
+ * Nothing medical. Upcoming ones link to the calendar, where they can be changed.
+ */
+function VisitDialog({
+  visit: v,
+  upcoming,
+  patientCode,
+  patientName,
+  now,
+  settings,
+  onClose,
+}: {
+  visit: PatientVisit;
+  upcoming: boolean;
+  patientCode: string;
+  patientName?: string;
+  now: string;
+  settings: CalendarSettings;
+  onClose: () => void;
+}) {
+  const role = (r: "main" | "assistant") => (r === "main" ? "Main" : "Assisting");
+  return (
+    <Dialog title={v.title ?? "No procedure"} onClose={onClose}>
+      <div className="flex flex-col gap-4 text-sm">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+          <dt className="text-zinc-500 dark:text-zinc-400">When</dt>
+          <dd>
+            {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)} (
+            {formatDuration(minutesBetween(v.start, v.end))})
+          </dd>
+          <dt className="text-zinc-500 dark:text-zinc-400">Patient</dt>
+          <dd>
+            {patientName && <>{patientName} · </>}
+            <span className="font-mono" dir="ltr">{patientCode}</span>
+          </dd>
+          <dt className="text-zinc-500 dark:text-zinc-400">You</dt>
+          <dd>{role(v.myRole)}</dd>
+          <dt className="text-zinc-500 dark:text-zinc-400">Partner</dt>
+          <dd>{v.partner ? `${v.partner.name}, ${role(v.partner.role).toLowerCase()}` : "No partner"}</dd>
+          <dt className="text-zinc-500 dark:text-zinc-400">Booked</dt>
+          <dd>
+            {formatDay(v.bookedAt, now, settings.timeZone, settings.formatLocale)}, by {v.bookedBy === "me" ? "you" : v.bookedBy}
+          </dd>
+        </dl>
+        {upcoming && (
+          <Link
+            href={calendarFocusRoute(v.id, v.start, patientCode)}
+            className="rounded-lg bg-zinc-900 px-4 py-2 text-center font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+          >
+            Show in Calendar
+          </Link>
+        )}
+      </div>
+    </Dialog>
   );
 }
 

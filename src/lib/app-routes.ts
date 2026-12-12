@@ -9,3 +9,16 @@ export const APP_ROUTES = {
 export function patientRoute(code: string): string {
   return `${APP_ROUTES.patients}/${encodeURIComponent(code)}`;
 }
+
+/** Web-address names the calendar reads to open one appointment (from a patient's page). */
+export const CALENDAR_FOCUS = { appointment: "appointment", at: "at", patient: "patient" } as const;
+
+/** The calendar, on the week of this appointment, with its box open and a way back to the patient. */
+export function calendarFocusRoute(appointmentId: string, start: string, patientCode: string): string {
+  const q = new URLSearchParams({
+    [CALENDAR_FOCUS.appointment]: appointmentId,
+    [CALENDAR_FOCUS.at]: start,
+    [CALENDAR_FOCUS.patient]: patientCode,
+  });
+  return `${APP_ROUTES.calendar}?${q}`;
+}

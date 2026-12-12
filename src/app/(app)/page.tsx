@@ -1,9 +1,25 @@
-import { CalendarView } from "@/components/calendar/calendar-view";
+import { CalendarView, type CalendarFocus } from "@/components/calendar/calendar-view";
+import { CALENDAR_FOCUS } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
+import { z } from "zod";
 
-// Home page: the shared calendar.
-export default async function CalendarPage() {
+const focusShape = z.object({
+  appointmentId: z.uuid(),
+  at: z.iso.datetime({ offset: true }),
+  patientCode: z.string().min(1).max(40),
+});
+
+// Home page: the shared calendar. From a patient's page it may open one appointment.
+export default async function CalendarPage({ searchParams }: PageProps<"/">) {
   const user = await requireUser();
-  return <CalendarView settings={calendarSettings()} userId={user.id} />;
+  const q = await searchParams;
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const parsed = focusShape.safeParse({
+    appointmentId: one(q[CALENDAR_FOCUS.appointment]),
+    at: one(q[CALENDAR_FOCUS.at]),
+    patientCode: one(q[CALENDAR_FOCUS.patient]),
+  });
+  const focus: CalendarFocus | null = parsed.success ? parsed.data : null;
+  return <CalendarView settings={calendarSettings()} userId={user.id} focus={focus} />;
 }

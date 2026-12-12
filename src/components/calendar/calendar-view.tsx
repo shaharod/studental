@@ -17,10 +17,13 @@
  *
  * Swipe sideways (finger or touchpad) for the next / previous week or day (use-swipe-nav.ts).
  * The dates before and after are loaded ahead, so they appear with their appointments at once.
+ * Opened from a patient's page ("Show in Calendar"): starts on that appointment's week with its box
+ * open, and the box has "‹ Back to patient".
  * On a phone: hold, then drag an appointment. The data is reloaded every refreshSec to show the partner's changes.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import FullCalendar from "@fullcalendar/react";
+import { useRouter } from "next/navigation";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin, { type DateClickArg, type EventResizeDoneArg } from "@fullcalendar/interaction";
 import luxonPlugin from "@fullcalendar/luxon3";
@@ -38,6 +41,7 @@ import type {
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
+import { APP_ROUTES, patientRoute } from "@/lib/app-routes";
 import { bookableKind, buildEvents, matchableOf, partnerFreeOf, partsInside, segmentsOf, type Screen } from "@/lib/calendar/events";
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
@@ -67,8 +71,24 @@ type ViewType = "timeGridDay" | "timeGridWeek";
 
 const iso = (t: number) => new Date(t).toISOString();
 
-export function CalendarView({ settings, userId }: { settings: CalendarSettings; userId: string }) {
+/** An appointment to open right away (from a patient's page). */
+export type CalendarFocus = { appointmentId: string; at: string; patientCode: string };
+
+export function CalendarView({
+  settings,
+  userId,
+  focus,
+}: {
+  settings: CalendarSettings;
+  userId: string;
+  focus: CalendarFocus | null;
+}) {
   const local = useLocalPatients(settings, userId);
+  const router = useRouter();
+  /** "‹ Back to patient" in the appointment box, when it was opened from a patient's page. */
+  const [backTo, setBackTo] = useState<string | null>(null);
+  /** The focus was handled (opened, or said it's gone): don't do it again. */
+  const focusDone = useRef(false);
   const [screen, setScreen] = useState<Screen>("schedule");
   const [data, setData] = useState<CalendarData | null>(null);
   const [open, setOpen] = useState<Open>(null);
@@ -86,6 +106,25 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
+  // Opened from a patient's page: once the appointment's dates are loaded, open its box. The web
+  // address goes back to the plain calendar, so reloading the page doesn't open it again.
+  const openFocus = useCallback(
+    (loaded: CalendarData, shown: { start: string; end: string }) => {
+      if (!focus || focusDone.current) return;
+      const at = Date.parse(focus.at);
+      if (!(at >= Date.parse(shown.start) && at < Date.parse(shown.end))) return; // other dates
+      focusDone.current = true;
+      router.replace(APP_ROUTES.calendar, { scroll: false });
+      if (loaded.appointments.some((a) => a.id === focus.appointmentId)) {
+        setBackTo(patientRoute(focus.patientCode));
+        setOpen({ type: "appointment", id: focus.appointmentId });
+      } else {
+        setToast({ kind: "error", text: "That appointment isn't on the calendar anymore." });
+      }
+    },
+    [focus, router],
+  );
+
   /** Loads the dates shown (and, quietly, the dates before and after, for swiping). */
   const reload = useCallback(async () => {
     const shown = range.current;
@@ -94,6 +133,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     if (!r.ok) return setToast({ kind: "error", text: r.error });
     cache.current.set(`${shown.start}|${shown.end}`, r.data);
     if (range.current === shown) setData(r.data); // not if the dates changed meanwhile
+    openFocus(r.data, shown);
     const days = Math.round((Date.parse(shown.end) - Date.parse(shown.start)) / 86_400_000); // 7 or 1
     for (const step of [days, -days]) {
       const next = { start: shiftDays(shown.start, settings.timeZone, step), end: shiftDays(shown.end, settings.timeZone, step) };
@@ -101,7 +141,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       if (cache.current.has(key)) continue;
       fetchCalendar(next.start, next.end).then((n) => n.ok && cache.current.set(key, n.data));
     }
-  }, [settings.timeZone]);
+  }, [settings.timeZone, openFocus]);
 
   // Pick up the partner's changes: every refreshSec, and when the app comes back to the front.
   useEffect(() => {
@@ -267,6 +307,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
 
   const appointment = open?.type === "appointment" ? data?.appointments.find((a) => a.id === open.id) : undefined;
 
+
   const partnerName = data?.partner?.name ?? null;
 
   return (
@@ -345,6 +386,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               ref={calendarRef}
               plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
               initialView="timeGridWeek"
+              initialDate={focus?.at}
               headerToolbar={false}
               // The corner above the hours: the month and year of the first day shown, in the day headers' style.
               // (FullCalendar's week-number slot is the only content slot it has there.)
@@ -565,8 +607,15 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
           me={data.me}
           partner={data.partner}
           local={local}
-          onClose={() => setOpen(null)}
-          onDone={done}
+          backHref={backTo ?? undefined}
+          onClose={() => {
+            setOpen(null);
+            setBackTo(null);
+          }}
+          onDone={(text) => {
+            setBackTo(null);
+            return done(text);
+          }}
         />
       )}
       {local.unavailable && (

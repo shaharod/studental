@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { addMinutes, formatVisit, fromLocalParts, minutesBetween, nextGridTime, toLocalParts } from "./time";
+import { addMinutes, formatDay, formatDuration, formatVisit, fromLocalParts, minutesBetween, nextGridTime, toLocalParts } from "./time";
 
 const tz = appConfig.calendar.timeZone;
 const grid = appConfig.appointment.gridMin;
@@ -41,5 +41,22 @@ describe("formatVisit", () => {
     expect(sameYear).not.toContain("2030");
     expect(otherYear).toContain("2030");
     expect(otherYear.replace(" 2030", "")).toBe(sameYear);
+  });
+});
+
+describe("formatDuration", () => {
+  it("writes hours and minutes short", () => {
+    expect(formatDuration(grid)).toBe(`${grid} min`);
+    expect(formatDuration(60)).toBe("1 h");
+    expect(formatDuration(60 + grid)).toBe(`1 h ${grid} min`);
+  });
+});
+
+describe("formatDay", () => {
+  const locale = appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale];
+  it("adds the year only for another year", () => {
+    const day = fromLocalParts("2030-07-01", "09:00", tz)!;
+    expect(formatDay(day, fromLocalParts("2030-02-01", "09:00", tz)!, tz, locale)).not.toContain("2030");
+    expect(formatDay(day, fromLocalParts("2031-02-01", "09:00", tz)!, tz, locale)).toContain("2030");
   });
 });

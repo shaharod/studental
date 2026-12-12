@@ -45,3 +45,17 @@ export function formatVisit(startIso: string, endIso: string, now: string, timeZ
   const year = DateTime.fromISO(startIso, { zone: timeZone }).year;
   return year === DateTime.fromISO(now, { zone: timeZone }).year ? range : range.replace(",", ` ${year},`);
 }
+
+/** A length in minutes, written short: "45 min", "1 h", "1 h 30 min". */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** "Sat 12 Dec", with the year added when it isn't the year of `now`. */
+export function formatDay(isoTime: string, now: string, timeZone: string, locale: string): string {
+  const d = DateTime.fromISO(isoTime, { zone: timeZone }).setLocale(locale);
+  return d.year === DateTime.fromISO(now, { zone: timeZone }).year ? d.toFormat("ccc d LLL") : d.toFormat("ccc d LLL yyyy");
+}

@@ -1,0 +1,81 @@
+/**
+ * The patient page (stage B3): tap an appointment for its plain facts; an upcoming one opens on the
+ * calendar ("Show in Calendar") with "‹ Back to patient" in its box.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { DateTime } from "luxon";
+import { appConfig } from "../src/config/app.config";
+
+process.loadEnvFile(".env.local");
+const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
+const { timeZone, dayStart } = appConfig.calendar;
+const { gridMin } = appConfig.appointment;
+const HOUR = Math.max(1, Math.round(60 / gridMin));
+
+function rand() {
+  return Math.floor(Math.random() * 250) + 1;
+}
+test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
+
+/** TOMORROW (so the appointment is always upcoming), `steps` grid steps after the start of the visible day. */
+function slot(steps: number) {
+  const [h, m] = dayStart.split(":").map(Number);
+  const dt = DateTime.now().setZone(timeZone).startOf("day").plus({ days: 1, hours: h, minutes: m + steps * gridMin });
+  return { date: dt.toFormat("yyyy-MM-dd"), time: dt.toFormat("HH:mm") };
+}
+
+async function fillTimes(page: Page, from: number, to: number) {
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Date").fill(slot(from).date);
+  await dialog.getByLabel("From").fill(slot(from).time);
+  await dialog.getByLabel("To").fill(slot(to).time);
+}
+
+test("patient page: appointment details, Show in Calendar, and back", async ({ page }) => {
+  const name = `Owen Page ${rand()}`;
+  await page.goto("/signup");
+  await page.getByLabel("Your name").fill("Pager");
+  await page.getByLabel("Email").fill(`page-${Date.now()}-${rand()}@test.local`);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+
+  // An open slot tomorrow, then a patient in it.
+  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "New open slot" }).click();
+  await fillTimes(page, 0, 3 * HOUR);
+  await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
+  await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  // Show tomorrow, so a new appointment starts there (not at "now", which may have no open slot).
+  await page.getByRole("button", { name: "Day", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible(); // tomorrow's open slot has loaded
+  await page.getByRole("button", { name: "New appointment" }).click();
+  await fillTimes(page, HOUR, 2 * HOUR);
+  await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
+  await page.getByLabel("Patient name (optional)").fill(name);
+  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  const status = page.locator("p[role=status]");
+  await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
+
+  // The patient's page: the appointment is upcoming; tap it for its facts.
+  await page.getByRole("link", { name: "My Patients" }).click();
+  await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await page.getByRole("button", { name: /Checkup/ }).click();
+  const facts = page.getByRole("dialog", { name: "Checkup" });
+  await expect(facts).toContainText(name);
+  await expect(facts).toContainText("1 h");
+  await expect(facts).toContainText("No partner");
+  await expect(facts).toContainText("by you");
+
+  // Show in Calendar: the calendar opens that appointment, with a way back.
+  await facts.getByRole("link", { name: "Show in Calendar" }).click();
+  const box = page.getByRole("dialog", { name: "Checkup" });
+  await expect(box.getByRole("link", { name: "Back to patient" })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/); // the address is the plain calendar again
+  await box.getByRole("link", { name: "Back to patient" }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/patients/${code}$`));
+});

@@ -7,6 +7,7 @@
  *    the time and the patient's details (those stay on this device), or cancel the appointment.
  *    The database enforces this too.
  */
+import Link from "next/link";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
@@ -24,6 +25,7 @@ export function AppointmentDialog({
   me,
   partner,
   local,
+  backHref,
   onClose,
   onDone,
 }: {
@@ -32,6 +34,8 @@ export function AppointmentDialog({
   me: Person;
   partner: Person | null;
   local: LocalPatients;
+  /** Opened from a patient's page: a link back there. */
+  backHref?: string;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
@@ -46,6 +50,14 @@ export function AppointmentDialog({
 
   return (
     <Dialog title={title} onClose={onClose}>
+      {backHref && !editing && (
+        <Link
+          href={backHref}
+          className="-mt-1 mb-3 flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+        >
+          <span aria-hidden className="text-lg leading-none">‹</span> Back to patient
+        </Link>
+      )}
       {editing ? (
         <EditForm
           settings={settings}

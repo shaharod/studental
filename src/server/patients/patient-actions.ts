@@ -19,8 +19,13 @@ export type PatientVisit = {
   end: string;
   /** The procedure, or null for old appointments without one. */
   title: string | null;
+  /** My role in it (on my own patients' page: normally main). */
+  myRole: Role;
   /** My partner's name when they are in it too, and their role. */
   partner: { name: string; role: Role } | null;
+  /** When it was booked, and by whom ("me" or my partner's name). */
+  bookedAt: string;
+  bookedBy: "me" | string;
 };
 
 export type PatientPage = { id: string; code: string; visits: PatientVisit[] };
@@ -46,7 +51,7 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
   const [appointments, titles] = await Promise.all([
     supabase
       .from("appointments")
-      .select("id, starts_at, ends_at, appointment_participants(user_id, workspace_roles(key))")
+      .select("id, starts_at, ends_at, created_at, created_by, appointment_participants(user_id, workspace_roles(key))")
       .eq("patient_id", patient.id)
       .eq("status", "scheduled")
       .order("starts_at"),
@@ -60,11 +65,15 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
     id: string;
     starts_at: string;
     ends_at: string;
+    created_at: string;
+    created_by: string;
     appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
   };
   const rows = appointments.data as unknown as Row[];
 
-  const partnerIds = [...new Set(rows.flatMap((r) => r.appointment_participants.map((p) => p.user_id)))].filter(
+  const partnerIds = [
+    ...new Set(rows.flatMap((r) => [r.created_by, ...r.appointment_participants.map((p) => p.user_id)])),
+  ].filter(
     (id) => id !== user.id,
   );
   const { data: profiles } = partnerIds.length
@@ -79,14 +88,18 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
       code: patient.code,
       visits: rows.map((r) => {
         const other = r.appointment_participants.find((p) => p.user_id !== user.id);
+        const mine = r.appointment_participants.find((p) => p.user_id === user.id);
         return {
           id: r.id,
           start: r.starts_at,
           end: r.ends_at,
           title: titleOf.get(r.id) ?? null,
+          myRole: mine?.workspace_roles?.key === "assistant" ? "assistant" : "main",
           partner: other
             ? { name: nameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
             : null,
+          bookedAt: r.created_at,
+          bookedBy: r.created_by === user.id ? "me" : nameOf(r.created_by),
         };
       }),
     },
