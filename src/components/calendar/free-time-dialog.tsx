@@ -46,23 +46,25 @@ export function FreeTimeDialog({
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [error, setError] = useState<string>();
-  const [busy, setBusy] = useState(false);
+  /** The button being worked on: only that one fades; the others ignore taps meanwhile. */
+  const [busy, setBusy] = useState<"add" | "remove" | "save" | null>(null);
   /** Removing was refused: nothing to save or remove now, just OK. */
   const [refused, setRefused] = useState(false);
 
   async function run(action: "add" | "remove" | "save") {
+    if (busy) return;
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
     const change = action === "add" ? freeTimeChange(myFree, { start: Date.parse(from), end: Date.parse(to) }) : null;
     if (change === "inside") return onAlreadyFree();
-    setBusy(true);
+    setBusy(action);
     setError(undefined);
     const result =
       action === "save"
         ? await changeFreeTime({ start, end }, { start: from, end: to })
         : await (action === "remove" ? removeAvailability : addAvailability)(from, to);
-    setBusy(false);
+    setBusy(null);
     if (!result.ok) {
       if (action === "remove") setRefused(true);
       return setError(result.error);
@@ -95,13 +97,13 @@ export function FreeTimeDialog({
         {refused ? (
           <Button variant="primary" onClick={onClose}>OK</Button>
         ) : mode !== "edit" ? (
-          <Button variant="primary" disabled={busy} onClick={() => run("add")}>
+          <Button variant="primary" disabled={busy === "add"} onClick={() => run("add")}>
             {mode === "match" ? "I'm free then too" : "Add free time"}
           </Button>
         ) : (
           <div className="flex flex-col gap-2">
-            <Button variant="primary" disabled={busy} onClick={() => run("save")}>Save changes</Button>
-            <Button variant="danger" disabled={busy} onClick={() => run("remove")}>Remove free time</Button>
+            <Button variant="primary" disabled={busy === "save"} onClick={() => run("save")}>Save changes</Button>
+            <Button variant="danger" disabled={busy === "remove"} onClick={() => run("remove")}>Remove free time</Button>
           </div>
         )}
       </div>
