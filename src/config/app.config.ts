@@ -44,6 +44,8 @@ export const defaults = {
     localDbName: "studental-patients",
     /** Start of the backup file name; the date is appended. */
     backupFilePrefix: "studental-patients-backup",
+    /** Start of the Export file name (My Patients → Export); the date is appended. */
+    exportFilePrefix: "Studental patients",
     /** Show the backup file (save/load on My Patients, and the hints that mention it).
      *  Hidden for now (user, 2026-12-12); the code stays. */
     backupFileOn: false,
@@ -209,6 +211,7 @@ export const configSchema = z
       codeAlphabet: z.string().min(10),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
       backupFileOn: z.boolean(),
       nameCheckMinLetters: positiveInt,
       lockedMaxChars: positiveInt,

@@ -4,7 +4,8 @@
  * An .xlsx file is a zip of a few XML text files. We write:
  *   - sheets of plain text cells (text, so Excel keeps phone numbers like "050…" as typed),
  *   - optionally LOCKED sheets (read-only in Excel; cells can still be selected and copied),
- *   - optionally "very hidden" sheets (Excel's menus can't show them).
+ *   - optionally "very hidden" sheets (Excel's menus can't show them),
+ *   - optionally a frozen header row with filter buttons (for the Export file).
  * The reader understands our own files and the same files after Excel re-saves them.
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
@@ -19,7 +20,17 @@ export type SheetSpec = {
   widths?: number[];
   /** Show the first row in bold. */
   boldHeader?: boolean;
+  /** Keep the first row in view while scrolling. */
+  freezeHeader?: boolean;
+  /** Filter/sort buttons on the first row. */
+  autoFilter?: boolean;
 };
+
+/** Range of all cells of a sheet, e.g. "A1:F12" (at least the first row). */
+function usedRange(sheet: SheetSpec): string {
+  const width = Math.max(1, ...sheet.rows.map((r) => r.length));
+  return `A1:${colName(width - 1)}${Math.max(1, sheet.rows.length)}`;
+}
 
 const esc = (s: string) =>
   s
@@ -63,18 +74,33 @@ function sheetXml(sheet: SheetSpec): string {
       return `<row r="${r + 1}">${cells}</row>`;
     })
     .join("");
+  const views = sheet.freezeHeader
+    ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+    : "";
+  const filter = sheet.autoFilter ? `<autoFilter ref="${usedRange(sheet)}"/>` : "";
   const lock = sheet.lockPassword
     ? `<sheetProtection password="${legacyPasswordHash(sheet.lockPassword)}" sheet="1" objects="1" scenarios="1"/>`
     : "";
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    `${cols}<sheetData>${rows}</sheetData>${lock}</worksheet>`
+    `${views}${cols}<sheetData>${rows}</sheetData>${lock}${filter}</worksheet>`
   );
 }
 
-/** Builds an .xlsx file from sheets of text. */
-export function buildXlsx(sheets: SheetSpec[]): Uint8Array {
+/**
+ * Builds an .xlsx file from sheets of text. `lockStructure` (on unless turned off): sheets
+ * can't be added, renamed, deleted or unhidden in Excel.
+ */
+export function buildXlsx(sheets: SheetSpec[], { lockStructure = true }: { lockStructure?: boolean } = {}): Uint8Array {
+  // Excel keeps each sheet's filter range in a hidden name; it repairs files without one.
+  const filterNames = sheets
+    .map((s, i) =>
+      s.autoFilter
+        ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${esc(s.name.replace(/'/g, "''"))}'!${usedRange(s).replace(/([A-Z]+)(\d+)/g, "$$$1$$$2")}</definedName>`
+        : "",
+    )
+    .join("");
   const ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   const rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
   const files: Record<string, Uint8Array> = {
@@ -101,14 +127,17 @@ export function buildXlsx(sheets: SheetSpec[]): Uint8Array {
     "xl/workbook.xml": strToU8(
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook ${ns} xmlns:r="${rel}">` +
         // Lock the structure too: sheets can't be added, renamed, deleted or unhidden.
-        '<workbookProtection lockStructure="1"/><sheets>' +
+        (lockStructure ? '<workbookProtection lockStructure="1"/>' : "") +
+        "<sheets>" +
         sheets
           .map(
             (s, i) =>
               `<sheet name="${esc(s.name)}" sheetId="${i + 1}"${s.veryHidden ? ' state="veryHidden"' : ""} r:id="rId${i + 1}"/>`,
           )
           .join("") +
-        "</sheets></workbook>",
+        "</sheets>" +
+        (filterNames ? `<definedNames>${filterNames}</definedNames>` : "") +
+        "</workbook>",
     ),
     "xl/_rels/workbook.xml.rels": strToU8(
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +

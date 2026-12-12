@@ -2,11 +2,15 @@
  * The patient page (stage B3): tap an appointment for its plain facts; an upcoming one opens on the
  * calendar ("Show in Calendar") with "‹ Back to patient" in its box, or can be cancelled right there.
  * Deleting a patient with upcoming appointments lists them and cancels them in the same step.
+ * Export (stage B4): an Excel file with a Patients sheet and an Appointments sheet.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
+import { readFileSync } from "node:fs";
 import { appConfig } from "../src/config/app.config";
+import { APPOINTMENT_HEADER, APPOINTMENTS_SHEET, PATIENT_HEADER, PATIENTS_SHEET } from "../src/lib/patients/export";
+import { readXlsx } from "../src/lib/patients/xlsx";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -122,4 +126,29 @@ test("deleting a patient with an upcoming appointment cancels it in the same ste
   expect(left.count).toBe(0);
   await page.getByRole("link", { name: "Calendar" }).click();
   await expect(page.locator(".sd-appt", { hasText: "Checkup" })).toHaveCount(0);
+});
+
+test("export: an Excel file with my patients and their appointments", async ({ page }) => {
+  const name = `Dor Export ${rand()}`;
+  const code = await patientWithAppointment(page, name);
+
+  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("button", { name: "Export to Excel" }).click();
+  const dialog = page.getByRole("dialog", { name: "Export My Patients" });
+  await expect(dialog.getByRole("note")).toContainText("Keep it private");
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Save file" }).click();
+  const file = await download;
+  const today = DateTime.now().setZone(timeZone).toFormat("yyyy-MM-dd");
+  expect(file.suggestedFilename()).toBe(`${appConfig.patients.exportFilePrefix} ${today}.xlsx`);
+  await expect(page.locator("p[role=status]")).toContainText("Keep it private.");
+
+  const sheets = readXlsx(new Uint8Array(readFileSync(await file.path())));
+  expect([...sheets.keys()]).toEqual([PATIENTS_SHEET, APPOINTMENTS_SHEET]);
+  expect(sheets.get(PATIENTS_SHEET)![0]).toEqual(PATIENT_HEADER);
+  expect(sheets.get(PATIENTS_SHEET)![1]).toEqual([code, name, "", `${slot(HOUR).date} ${slot(HOUR).time}`, "", "0"]);
+  expect(sheets.get(APPOINTMENTS_SHEET)![0]).toEqual(APPOINTMENT_HEADER);
+  expect(sheets.get(APPOINTMENTS_SHEET)![1]).toEqual(
+    expect.arrayContaining([code, name, slot(HOUR).date, slot(HOUR).time, slot(2 * HOUR).time, "Checkup", "Upcoming", "You"]),
+  );
 });

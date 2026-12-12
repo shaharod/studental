@@ -1,18 +1,22 @@
 "use client";
 /**
  * My patients: each code the server knows (mine only), with the name and phone
- * kept on THIS device. Plus the backup file: save it somewhere safe, load it on a new phone.
+ * kept on THIS device. Export: a readable Excel copy of the list and the appointments (stage B4).
+ * Plus the backup file (hidden for now): save it somewhere safe, load it on a new phone.
  * Sync itself (Revision 3) is set up on the Account page; here, a line says whether names sync.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/dialog";
+import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { patientRoute } from "@/lib/app-routes";
+import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
+import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
 import { getPatientSync } from "@/server/patients/sync-actions";
+import { saveFile } from "./save-file";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
 
@@ -46,24 +50,9 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
     const lock = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
     const bytes = backupWorkbook(makeBackup(userId, local.patients, now), lock);
     const name = backupFileName(settings.backupFilePrefix, now, settings.timeZone);
-    const file = new File([bytes as BlobPart], name, { type: XLSX_MIME });
-    // Phones: the share sheet ("Save to Files"). Elsewhere (or over plain http): a download.
-    if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: name });
-        setMessage("Backup ready. Keep it somewhere only you can open.");
-        return;
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-      }
-    }
-    const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage(`Saved ${name}. Keep it somewhere only you can open.`);
+    const saved = await saveFile(new File([bytes as BlobPart], name, { type: XLSX_MIME }));
+    if (saved === "shared") setMessage("Backup ready. Keep it somewhere only you can open.");
+    if (saved === "downloaded") setMessage(`Saved ${name}. Keep it somewhere only you can open.`);
   }
 
   async function importBackup(file: File) {
@@ -75,6 +64,8 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
     setMessage(`Backup loaded: ${added} added, ${updated} updated.`);
   }
 
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string>();
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();
   const shown = q
@@ -142,6 +133,31 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         )}
       </section>
 
+      {rows.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold">Export</h2>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            An Excel file of your patients and their appointments, to keep or print.
+          </p>
+          <div>
+            <Button onClick={() => setExporting(true)} disabled={!local.ready}>Export to Excel</Button>
+          </div>
+          {exportMessage && <p role="status" className="text-sm text-green-800 dark:text-green-300">{exportMessage}</p>}
+        </section>
+      )}
+      {exporting && (
+        <ExportDialog
+          settings={settings}
+          names={local.byId}
+          namesHidden={!local.syncOnHere && accountSync === true}
+          onClose={() => setExporting(false)}
+          onDone={(text) => {
+            setExporting(false);
+            setExportMessage(text);
+          }}
+        />
+      )}
+
       {settings.backupFileOn && ( // hidden for now (config patients.backupFileOn)
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Backup</h2>
@@ -175,6 +191,68 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
       )}
 
     </div>
+  );
+}
+
+/**
+ * Export: warns first (the file holds names, phones and procedures together), then fetches
+ * my patients' appointments, builds the Excel file here in the browser, and saves it.
+ */
+function ExportDialog({
+  settings,
+  names,
+  namesHidden,
+  onClose,
+  onDone,
+}: {
+  settings: CalendarSettings;
+  names: Map<string, LocalPatient>;
+  /** Sync is on, but this device has no key: the file would hold codes only. */
+  namesHidden: boolean;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function save() {
+    setBusy(true);
+    setError(undefined);
+    const result = await listMyPatientsWithVisits();
+    if (!result.ok) {
+      setBusy(false);
+      return setError(result.error);
+    }
+    const now = new Date();
+    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone));
+    const name = exportFileName(settings.exportFilePrefix, now, settings.timeZone);
+    const saved = await saveFile(new File([bytes as BlobPart], name, { type: XLSX_MIME }));
+    setBusy(false);
+    if (saved === "cancelled") return;
+    onDone(saved === "shared" ? "Export ready. Keep it private." : `Saved ${name}. Keep it private.`);
+  }
+
+  return (
+    <Dialog title="Export My Patients" onClose={onClose}>
+      <div className="flex flex-col gap-4 text-sm">
+        <p>Two sheets: your patients (with their next and last appointments), and all their appointments.</p>
+        <p role="note" className="rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 font-medium dark:border-zinc-700 dark:bg-zinc-900">
+          This file has your patients&apos; names, phones and procedures. Keep it private, and don&apos;t send it to
+          anyone.
+        </p>
+        {namesHidden && (
+          <p className="text-zinc-600 dark:text-zinc-400">
+            Names are hidden on this device, so the file will have codes only. Add this device in Account first to
+            include names.
+          </p>
+        )}
+        <FormError message={error} />
+        <div className="flex flex-wrap gap-2">
+          <Button variant="primary" disabled={busy} onClick={save}>Save file</Button>
+          <Button onClick={onClose}>Cancel</Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 

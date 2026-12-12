@@ -49,22 +49,54 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
     .maybeSingle();
   if (error) return { ok: false, error: FAILED };
   if (!patient) return { ok: true, data: null };
+  const visits = await visitsOf(supabase, user.id, [patient.id]);
+  if (!visits) return { ok: false, error: FAILED };
+  return { ok: true, data: { id: patient.id, code: patient.code, visits: visits.get(patient.id) ?? [] } };
+}
 
+/**
+ * ALL my patients (I'm the main member) with their scheduled appointments, for the Export
+ * file. Codes, times and procedures only: the browser adds names and phones.
+ */
+export async function listMyPatientsWithVisits(): Promise<ActionResult<PatientPage[]>> {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data: patients, error } = await supabase.from("patients").select("id, code").eq("owner_user_id", user.id);
+  if (error) return { ok: false, error: FAILED };
+  const visits = await visitsOf(supabase, user.id, patients.map((p) => p.id as string));
+  if (!visits) return { ok: false, error: FAILED };
+  return {
+    ok: true,
+    data: patients.map((p) => ({ id: p.id as string, code: p.code as string, visits: visits.get(p.id as string) ?? [] })),
+  };
+}
+
+/** The scheduled appointments of these patients, by patient id, oldest first. null = the database failed. */
+async function visitsOf(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  meId: string,
+  patientIds: string[],
+): Promise<Map<string, PatientVisit[]> | null> {
+  const out = new Map<string, PatientVisit[]>();
+  if (patientIds.length === 0) return out;
   const [appointments, titles] = await Promise.all([
     supabase
       .from("appointments")
-      .select("id, starts_at, ends_at, created_at, created_by, owner_user_id, appointment_participants(user_id, workspace_roles(key))")
-      .eq("patient_id", patient.id)
+      .select(
+        "id, patient_id, starts_at, ends_at, created_at, created_by, owner_user_id, appointment_participants(user_id, workspace_roles(key))",
+      )
+      .in("patient_id", patientIds)
       .eq("status", "scheduled")
       .order("starts_at"),
     // Titles only of the appointments I'm in (the database won't give out others): all of them.
     supabase.rpc("my_appointment_titles", { p_from: "-infinity", p_to: "infinity" }),
   ]);
-  if (appointments.error || titles.error) return { ok: false, error: FAILED };
+  if (appointments.error || titles.error) return null;
   const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
 
   type Row = {
     id: string;
+    patient_id: string;
     starts_at: string;
     ends_at: string;
     created_at: string;
@@ -76,38 +108,31 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
 
   const partnerIds = [
     ...new Set(rows.flatMap((r) => [r.created_by, ...r.appointment_participants.map((p) => p.user_id)])),
-  ].filter(
-    (id) => id !== user.id,
-  );
+  ].filter((id) => id !== meId);
   const { data: profiles } = partnerIds.length
     ? await supabase.from("profiles").select("user_id, display_name").in("user_id", partnerIds)
     : { data: [] };
   const nameOf = (id: string) => (profiles ?? []).find((p) => p.user_id === id)?.display_name ?? "";
 
-  return {
-    ok: true,
-    data: {
-      id: patient.id,
-      code: patient.code,
-      visits: rows.map((r) => {
-        const other = r.appointment_participants.find((p) => p.user_id !== user.id);
-        const mine = r.appointment_participants.find((p) => p.user_id === user.id);
-        return {
-          id: r.id,
-          start: r.starts_at,
-          end: r.ends_at,
-          title: titleOf.get(r.id) ?? null,
-          myRole: mine?.workspace_roles?.key === "assistant" ? "assistant" : "main",
-          partner: other
-            ? { name: nameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
-            : null,
-          mine: r.owner_user_id === user.id,
-          bookedAt: r.created_at,
-          bookedBy: r.created_by === user.id ? "me" : nameOf(r.created_by),
-        };
-      }),
-    },
-  };
+  for (const r of rows) {
+    const other = r.appointment_participants.find((p) => p.user_id !== meId);
+    const mine = r.appointment_participants.find((p) => p.user_id === meId);
+    const visit: PatientVisit = {
+      id: r.id,
+      start: r.starts_at,
+      end: r.ends_at,
+      title: titleOf.get(r.id) ?? null,
+      myRole: mine?.workspace_roles?.key === "assistant" ? "assistant" : "main",
+      partner: other
+        ? { name: nameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
+        : null,
+      mine: r.owner_user_id === meId,
+      bookedAt: r.created_at,
+      bookedBy: r.created_by === meId ? "me" : nameOf(r.created_by),
+    };
+    out.set(r.patient_id, [...(out.get(r.patient_id) ?? []), visit]);
+  }
+  return out;
 }
 
 /**
