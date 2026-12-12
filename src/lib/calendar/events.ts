@@ -5,7 +5,7 @@
  *     - Green background where my partner and I are both really free: a patient can come with both of us.
  *       (With no partner: green where I'm free.)
  *     - Pale grey where only I am free (my partner isn't): no patient can come, but I can see my own time.
- *       Can be hidden (showOnlyMe: false; the "Only you" switch in the key).
+ *     Each of the two can be hidden on this screen (`show`; the checkboxes in the key).
  *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
  *  "free" (editing my free time):
  *     - The same colors underneath (green = both free, pale grey = only me).
@@ -68,14 +68,18 @@ export function segmentsOf(data: CalendarData): FreeSegment[] {
   );
 }
 
+/** Which free-time colors the everyday screen shows (the key's checkboxes). */
+export type ShowFree = { both: boolean; onlyMe: boolean };
+const SHOW_ALL: ShowFree = { both: true, onlyMe: true };
+
 /**
  * The colors under the calendar, the same on both screens: green where a patient can come
  * (both of us free, or me free with no partner), pale grey where only I'm free.
  */
-function freeColors(data: CalendarData, showOnlyMe = true): CalendarEvent[] {
+function freeColors(data: CalendarData, show: ShowFree = SHOW_ALL): CalendarEvent[] {
   const bookable = bookableKind(data);
   return segmentsOf(data)
-    .filter((s) => s.kind === bookable || (showOnlyMe && data.partner && s.kind === "mine"))
+    .filter((s) => (s.kind === bookable ? show.both : show.onlyMe && data.partner && s.kind === "mine"))
     .map((s) => ({
       start: iso(s.start),
       end: iso(s.end),
@@ -159,8 +163,8 @@ function bookedInside(block: { start: string; end: string }, appointments: Appoi
 export function buildEvents(
   data: CalendarData,
   screen: Screen = "schedule",
-  /** Everyday screen: show the pale grey "only I'm free" (the free-time screen always shows it). */
-  showOnlyMe = true,
+  /** Everyday screen: which free-time colors to show (the free-time screen always shows both). */
+  show: ShowFree = SHOW_ALL,
 ): CalendarEvent[] {
   const meId = data.me.id;
   const people = data.partner ? [data.me, data.partner] : [data.me];
@@ -215,5 +219,5 @@ export function buildEvents(
     };
   });
 
-  return [...freeColors(data, showOnlyMe), ...appointments];
+  return [...freeColors(data, show), ...appointments];
 }

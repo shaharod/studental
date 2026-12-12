@@ -120,9 +120,13 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
     return () => clearTimeout(t);
   }, [toast]);
 
-  // The "Only you" switch in the key: show or hide the pale grey (kept on this device).
-  const showOnlyMe = useSyncExternalStore(subscribeShowOnlyMe, readShowOnlyMe, () => true);
-  const events = useMemo(() => (data ? buildEvents(data, screen, showOnlyMe) : []), [data, screen, showOnlyMe]);
+  // The key's checkboxes: show or hide green / pale grey on the everyday screen (kept on this device).
+  const showBoth = useSyncExternalStore(subscribeShow, () => readShow(SHOW_KEYS.both), () => true);
+  const showOnlyMe = useSyncExternalStore(subscribeShow, () => readShow(SHOW_KEYS.onlyMe), () => true);
+  const events = useMemo(
+    () => (data ? buildEvents(data, screen, { both: showBoth, onlyMe: showOnlyMe }) : []),
+    [data, screen, showBoth, showOnlyMe],
+  );
   const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
   /** Free-time screen, while marking or dragging: where it will turn green (my partner is free there too). */
@@ -276,7 +280,7 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
               <FreeKey withPartner={!!partnerName} />
               {partnerName && (
                 <span className="flex items-center gap-1">
-                  <span className="sd-swatch-match inline-block h-3 w-3 shrink-0 rounded-sm" /> {partnerName} (tap to match)
+                  <span className="sd-swatch sd-swatch-match" /> {partnerName} (tap to match)
                 </span>
               )}
             </p>
@@ -315,7 +319,14 @@ export function CalendarView({ settings, userId }: { settings: CalendarSettings;
       {/* Everyday calendar: what the colors mean (free time only; appointments explain themselves). */}
       {screen === "schedule" && data && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
-          <FreeKey withPartner={!!partnerName} onlyMeShown={showOnlyMe} onToggleOnlyMe={() => writeShowOnlyMe(!showOnlyMe)} />
+          <FreeKey
+            withPartner={!!partnerName}
+            toggles={{
+              both: showBoth,
+              onlyMe: showOnlyMe,
+              onToggle: (which) => writeShow(SHOW_KEYS[which], !(which === "both" ? showBoth : showOnlyMe)),
+            }}
+          />
         </p>
       )}
 
@@ -577,61 +588,51 @@ const noSubscribe = () => () => {};
 const toolBtn =
   "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
 
-/** "Show only-me free time" (the key's switch), kept on this device. On unless turned off. */
-const SHOW_ONLY_ME_KEY = "sd_calendar_show_only_me";
-const readShowOnlyMe = () => localStorage.getItem(SHOW_ONLY_ME_KEY) !== "off";
-function writeShowOnlyMe(on: boolean) {
-  localStorage.setItem(SHOW_ONLY_ME_KEY, on ? "on" : "off");
-  window.dispatchEvent(new Event(SHOW_ONLY_ME_KEY)); // tells useSyncExternalStore to read it again
+/** The key's checkboxes, kept on this device. Each is on unless turned off. */
+const SHOW_KEYS = { both: "sd_calendar_show_both", onlyMe: "sd_calendar_show_only_me" } as const;
+const SHOW_CHANGED = "sd_calendar_show_changed";
+const readShow = (key: string) => localStorage.getItem(key) !== "off";
+function writeShow(key: string, on: boolean) {
+  localStorage.setItem(key, on ? "on" : "off");
+  window.dispatchEvent(new Event(SHOW_CHANGED)); // tells useSyncExternalStore to read them again
 }
-function subscribeShowOnlyMe(onChange: () => void) {
-  window.addEventListener(SHOW_ONLY_ME_KEY, onChange);
-  return () => window.removeEventListener(SHOW_ONLY_ME_KEY, onChange);
+function subscribeShow(onChange: () => void) {
+  window.addEventListener(SHOW_CHANGED, onChange);
+  return () => window.removeEventListener(SHOW_CHANGED, onChange);
 }
+
+type Toggles = { both: boolean; onlyMe: boolean; onToggle: (which: "both" | "onlyMe") => void };
 
 /**
  * The colors of free time, as a small key: green = both free (or just "Free" with no partner), pale grey = only me.
- * With onToggleOnlyMe, "Only you" is a checkbox: its square filled pale grey with a small ✕ when shown, empty when hidden.
- * The squares never shrink (iPhone Safari squeezed empty ones to nothing next to the text).
+ * With `toggles` (everyday screen), each is a checkbox: a small ✕ in its square when shown, none when hidden.
+ * The squares' size is fixed in globals.css (.sd-swatch): iPhone Safari drew them with no size otherwise.
  */
-function FreeKey({
-  withPartner,
-  onlyMeShown = true,
-  onToggleOnlyMe,
-}: {
-  withPartner: boolean;
-  onlyMeShown?: boolean;
-  onToggleOnlyMe?: () => void;
-}) {
-  const box = "inline-flex h-3 w-3 shrink-0 items-center justify-center rounded-sm";
+function FreeKey({ withPartner, toggles }: { withPartner: boolean; toggles?: Toggles }) {
+  const item = (which: "both" | "onlyMe", swatch: string, label: string, ariaLabel: string) =>
+    toggles ? (
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={toggles[which]}
+        aria-label={ariaLabel}
+        onClick={() => toggles.onToggle(which)}
+        className="-my-1 flex items-center gap-1 py-1"
+      >
+        <span className={`sd-swatch ${swatch}`} aria-hidden>
+          {toggles[which] && <span className="text-[8px] leading-none font-bold text-zinc-600 dark:text-zinc-300">✕</span>}
+        </span>
+        {label}
+      </button>
+    ) : (
+      <span className="flex items-center gap-1">
+        <span className={`sd-swatch ${swatch}`} /> {label}
+      </span>
+    );
   return (
     <>
-      <span className="flex items-center gap-1">
-        <span className={`sd-swatch-both ${box}`} /> {withPartner ? "Both free" : "Free"}
-      </span>
-      {withPartner &&
-        (onToggleOnlyMe ? (
-          <button
-            type="button"
-            role="checkbox"
-            aria-checked={onlyMeShown}
-            aria-label="Show when only you are free"
-            onClick={onToggleOnlyMe}
-            className="-my-1 flex items-center gap-1 py-1"
-          >
-            <span
-              className={`${box} ${onlyMeShown ? "sd-swatch-only-me" : "border border-zinc-400 dark:border-zinc-500"}`}
-              aria-hidden
-            >
-              {onlyMeShown && <span className="text-[8px] leading-none font-bold text-zinc-600 dark:text-zinc-300">✕</span>}
-            </span>
-            Only you
-          </button>
-        ) : (
-          <span className="flex items-center gap-1">
-            <span className={`sd-swatch-only-me ${box}`} /> Only you
-          </span>
-        ))}
+      {item("both", "sd-swatch-both", withPartner ? "Both free" : "Free", withPartner ? "Show when you are both free" : "Show your free time")}
+      {withPartner && item("onlyMe", "sd-swatch-only-me", "Only you", "Show when only you are free")}
     </>
   );
 }

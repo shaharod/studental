@@ -70,11 +70,14 @@ describe("buildEvents", () => {
     ]);
   });
 
-  it("can hide the pale grey on the everyday screen, but never on the free-time screen", () => {
-    const only = (events: ReturnType<typeof buildEvents>) => events.filter((e) => e.classNames.includes("sd-only-me"));
-    expect(only(buildEvents(data, "schedule", false))).toHaveLength(0);
-    expect(buildEvents(data, "schedule", false).filter((e) => e.classNames.includes("sd-bookable"))).toHaveLength(1);
-    expect(only(buildEvents(data, "free", false))).toHaveLength(1);
+  it("can hide either color on the everyday screen, but never on the free-time screen", () => {
+    const count = (events: ReturnType<typeof buildEvents>, c: string) => events.filter((e) => e.classNames.includes(c)).length;
+    const noGrey = buildEvents(data, "schedule", { both: true, onlyMe: false });
+    expect([count(noGrey, "sd-bookable"), count(noGrey, "sd-only-me")]).toEqual([1, 0]);
+    const noGreen = buildEvents(data, "schedule", { both: false, onlyMe: true });
+    expect([count(noGreen, "sd-bookable"), count(noGreen, "sd-only-me")]).toEqual([0, 1]);
+    const free = buildEvents(data, "free", { both: false, onlyMe: false });
+    expect([count(free, "sd-bookable"), count(free, "sd-only-me")]).toEqual([1, 1]);
   });
 
   it("never shows my partner's free time alone on the everyday screen", () => {
