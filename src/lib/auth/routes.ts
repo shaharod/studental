@@ -8,7 +8,12 @@ export const ROUTES = {
   signup: "/signup",
   mfaEnroll: "/mfa/enroll",
   mfaVerify: "/mfa/verify",
+  /** Where a finished login lands: Home, with the welcome message (stage E1). */
+  homeAfterLogin: "/?welcome=1",
 } as const;
+
+/** The query parameter that makes Home show the welcome message once, right after a login. */
+export const WELCOME_PARAM = "welcome";
 
 /** Pages for people who are NOT logged in. */
 const GUEST_ONLY = new Set<string>([ROUTES.login, ROUTES.signup]);

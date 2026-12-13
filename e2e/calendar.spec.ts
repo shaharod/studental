@@ -12,6 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { addNewPatient } from "./booking";
+import { closeWelcome } from "./welcome";
 import { readXlsx } from "../src/lib/patients/xlsx";
 
 process.loadEnvFile(".env.local");
@@ -300,6 +301,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
     await phone.getByLabel("Email").fill(alice.email);
     await phone.getByLabel("Password").fill(PASSWORD);
     await phone.getByRole("button", { name: "Log in" }).click();
+    await closeWelcome(phone);
     await phone.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
     await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
     await phone.getByRole("link", { name: "My Patients" }).click();

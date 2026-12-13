@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { generate } from "otplib";
 import { appConfig } from "../src/config/app.config";
 import { logOut } from "./account";
+import { closeWelcome, welcomeDialog } from "./welcome";
 
 /** A password that satisfies the configured rules. */
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -73,6 +74,16 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
+
+  // The welcome message shows once after the login. No sync on this device: no recovery key part.
+  const welcome = welcomeDialog(page);
+  await expect(welcome).toContainText("This app holds sensitive information (patient names and procedures).");
+  await expect(welcome.getByRole("button", { name: "Show my recovery key" })).toHaveCount(0);
+  await closeWelcome(page);
+  await expect(page).toHaveURL(/\/$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
+  await expect(welcomeDialog(page)).toHaveCount(0);
 });
 
 test("sign-up forces 2FA setup, then login requires the code", async ({ page }) => {
@@ -106,6 +117,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   await page.getByLabel("6-digit code").fill(await freshCode(secret, lastCode));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
+  await closeWelcome(page); // shown after the code, the end of the login
 
   // Log out everywhere.
   await logOut(page, "all devices");

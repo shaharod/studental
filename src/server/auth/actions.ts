@@ -61,8 +61,8 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   await recordAttempt(email, ip, "password", !error);
   if (error) return { error: "Wrong email or password." };
 
-  // The proxy sends the user on to 2FA (if required) or into the app.
-  redirect(ROUTES.home);
+  // The proxy sends the user on to 2FA (if required) or into the app, where Home shows the welcome message.
+  redirect(ROUTES.homeAfterLogin);
 }
 
 // ---------------------------------------------------------------------------
@@ -119,7 +119,8 @@ export async function verifyTotp(prev: EnrollState, form: FormData): Promise<Enr
   await recordAttempt(email, ip, "totp", !error);
   if (error) return { ...prev, error: "That code didn't work. Check the time on your phone and try again." };
 
-  redirect(ROUTES.home);
+  // With 2FA on, the welcome message waits until here (the proxy dropped it on the way to the code page).
+  redirect(ROUTES.homeAfterLogin);
 }
 
 // ---------------------------------------------------------------------------

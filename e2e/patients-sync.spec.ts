@@ -9,7 +9,8 @@ import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { addNewPatient } from "./booking";
 import { deriveLockKey, formatRecoveryKey, lastChars, parseRecoveryKey, unlockDetails } from "../src/lib/patients/sync-crypto";
-import { openAccountSettings } from "./account";
+import { logOut, openAccountSettings } from "./account";
+import { closeWelcome, welcomeDialog } from "./welcome";
 
 process.loadEnvFile(".env.local");
 
@@ -137,6 +138,8 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByLabel("Email").fill(email);
   await page2.getByLabel("Password").fill(PASSWORD);
   await page2.getByRole("button", { name: "Log in" }).click();
+  await expect(welcomeDialog(page2).getByRole("button", { name: "Show my recovery key" })).toHaveCount(0); // no key here yet
+  await closeWelcome(page2);
   await page2.getByRole("link", { name: "My Patients" }).click();
   await expect(page2.getByText("Names are hidden on this device.")).toBeVisible();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
@@ -168,6 +171,20 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page2.getByLabel("Your recovery key")).toHaveCount(0);
   await page2.getByRole("link", { name: "Back" }).click(); // back to My Patients, where it was opened
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
+
+  // Logging in again on a device with the key: the welcome message reminds me to keep it safe and can show it.
+  await logOut(page2, "this device");
+  await expect(page2).toHaveURL(/\/login$/);
+  await page2.getByLabel("Email").fill(email);
+  await page2.getByLabel("Password").fill(PASSWORD);
+  await page2.getByRole("button", { name: "Log in" }).click();
+  const welcome = welcomeDialog(page2);
+  await expect(welcome).toContainText("Keep your recovery key somewhere safe");
+  await expect(welcome).toContainText("You can also find it anytime in Account Settings.");
+  await welcome.getByRole("button", { name: "Show my recovery key" }).click();
+  await expect(welcome.getByLabel("Your recovery key")).toHaveText(key);
+  await closeWelcome(page2);
+  await page2.getByRole("link", { name: "My Patients", exact: true }).click();
 
   // A change on the second device reaches the first.
   await page2.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
