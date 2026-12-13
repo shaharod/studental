@@ -6,7 +6,7 @@
  * Sync itself (Revision 3) is set up on the Account page; here, a line says whether names sync.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { patientRoute } from "@/lib/app-routes";
@@ -17,6 +17,7 @@ import { listPatientCodes } from "@/server/calendar/actions";
 import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
 import { getPatientSync } from "@/server/patients/sync-actions";
 import { saveFile } from "./save-file";
+import { FindDuplicatesDialog } from "./duplicates";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
 
@@ -65,6 +66,11 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
   }
 
   const [exporting, setExporting] = useState(false);
+  const [findingDuplicates, setFindingDuplicates] = useState(false);
+  const myIds = useMemo(
+    () => new Set((codes ?? []).filter((c) => c.ownerUserId === userId).map((c) => c.id)),
+    [codes, userId],
+  );
   const [exportMessage, setExportMessage] = useState<string>();
   const [query, setQuery] = useState("");
   const q = query.trim().toLocaleLowerCase();
@@ -84,14 +90,26 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
           </div>
           {rows.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setExporting(true)}
-              disabled={!local.ready}
-              className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
-            >
-              Export to Excel
-            </button>
+            <div className="flex gap-2">
+              {rows.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setFindingDuplicates(true)}
+                  disabled={!local.ready}
+                  className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
+                >
+                  Find Duplicates
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setExporting(true)}
+                disabled={!local.ready}
+                className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
+              >
+                Export to Excel
+              </button>
+            </div>
           )}
         </div>
         {exportMessage && <p role="status" className="text-sm text-green-800 dark:text-green-300">{exportMessage}</p>}
@@ -146,6 +164,17 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         )}
       </section>
 
+      {findingDuplicates && (
+        <FindDuplicatesDialog
+          settings={settings}
+          local={local}
+          myIds={myIds}
+          onClose={() => {
+            setFindingDuplicates(false);
+            listPatientCodes().then((r) => r.ok && setCodes(r.data)); // merged patients are gone
+          }}
+        />
+      )}
       {exporting && (
         <ExportDialog
           settings={settings}
