@@ -1,7 +1,7 @@
 "use client";
 /**
  * The Account menu: a person in a circle, before the greeting. Tapping it opens a small menu
- * under it with "Log Out" and "Account Settings". The icon is filled while the menu is open.
+ * under it with "Account Settings" and "Log Out" (red). The icon is filled while the menu is open.
  *  - Log Out opens a window: This Device / All Devices / Cancel.
  *  - Account Settings opens its own screen, remembering this page for its "‹ Back".
  */
@@ -53,10 +53,13 @@ export function AccountMenu() {
           aria-label="Account"
           className="absolute start-0 top-full z-40 mt-2 min-w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
         >
+          <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
+            Account Settings
+          </Link>
           <button
             type="button"
             role="menuitem"
-            className={ITEM}
+            className={`${ITEM} text-red-700 dark:text-red-300`}
             onClick={() => {
               setOpen(false);
               setLoggingOut(true);
@@ -64,9 +67,6 @@ export function AccountMenu() {
           >
             Log Out
           </button>
-          <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
-            Account Settings
-          </Link>
         </div>
       )}
       {loggingOut && (
