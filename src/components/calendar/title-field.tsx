@@ -12,12 +12,15 @@ export function TitleField({
   maxLength,
   onChange,
   first = [],
+  labelInside = false,
 }: {
   value: string;
   maxLength: number;
   onChange: (v: string) => void;
   /** Suggested before the rest (e.g. the chosen course's procedures). */
   first?: string[];
+  /** "Procedure" as faded text inside the box (gone once typing) instead of a label above. */
+  labelInside?: boolean;
 }) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -27,15 +30,16 @@ export function TitleField({
 
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">Procedure</span>
+      {!labelInside && <span className="font-medium">Procedure</span>}
       <input
+        aria-label={labelInside ? "Procedure" : undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         list={listId}
         maxLength={maxLength}
         required
         autoComplete="off"
-        placeholder="e.g. Composite filling"
+        placeholder={labelInside ? "Procedure" : "e.g. Composite filling"}
         className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
       />
       <datalist id={listId}>

@@ -8,6 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
+import { addNewPatient } from "./booking";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -41,8 +42,12 @@ async function book(page: Page, from: number, procedure: string, course?: string
   await page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(page, from, from + HOUR);
   const dialog = page.getByRole("dialog");
-  if (course) await dialog.getByLabel("Course (optional)").selectOption({ label: course });
   await dialog.getByLabel("Procedure").fill(procedure);
+  await addNewPatient(page);
+  if (course) {
+    await dialog.getByRole("button", { name: "+ Add Course" }).click();
+    await dialog.getByLabel("Course (optional)").selectOption({ label: course });
+  }
   await dialog.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText("Booked");
 }

@@ -11,6 +11,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
+import { addNewPatient } from "./booking";
 import { readXlsx } from "../src/lib/patients/xlsx";
 
 process.loadEnvFile(".env.local");
@@ -141,6 +142,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("button", { name: "New appointment" }).click();
   await procedure(alice.page, "Filling");
   await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
+  await addNewPatient(alice.page);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob has no open slot");
   await alice.page.getByRole("button", { name: "Book without Bob" }).click();
@@ -159,6 +161,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("button", { name: "New appointment" }).click();
   await procedure(alice.page, "Unplanned check");
   await fillTimes(alice.page, slot(6 * HOUR), slot(6 * HOUR + SHORT));
+  await addNewPatient(alice.page);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
   await expect(alice.page.getByRole("button", { name: "Book as private" })).toHaveCount(0);
@@ -172,6 +175,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("dialog", { name: "New appointment" })).toBeVisible();
   await expect(alice.page.getByLabel("Bob assists")).toBeChecked();
   await procedure(alice.page, "Scaling");
+  await addNewPatient(alice.page);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
@@ -191,8 +195,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   // The procedure may not contain the patient's name.
   await alice.page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(alice.page, slot(3 * HOUR), slot(3 * HOUR + SHORT));
-  await alice.page.getByLabel("Patient name (optional)").fill(patientName);
-  await alice.page.getByLabel("Phone (optional)").fill(patientPhone);
+  await addNewPatient(alice.page, patientName, patientPhone);
   await procedure(alice.page, `Crown for ${patientName}`);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("contains a patient's name");
@@ -392,6 +395,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByRole("button", { name: "New appointment" }).click();
   await procedure(page, "Filling");
   await fillTimes(page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
+  await addNewPatient(page);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
 
@@ -421,6 +425,7 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   await page.getByRole("button", { name: "New appointment" }).click();
   await procedure(page, "Checkup");
   await fillTimes(page, slot(1 * HOUR), slot(2 * HOUR));
+  await addNewPatient(page);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText("Booked");
   await freeScreen(page, true);

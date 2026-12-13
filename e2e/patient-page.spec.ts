@@ -9,6 +9,7 @@ import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { appConfig } from "../src/config/app.config";
+import { addNewPatient, randomPhone } from "./booking";
 import { APPOINTMENT_HEADER, APPOINTMENTS_SHEET, PATIENT_HEADER, PATIENTS_SHEET } from "../src/lib/patients/export";
 import { readXlsx } from "../src/lib/patients/xlsx";
 
@@ -41,7 +42,7 @@ const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
 /** A new account with one patient booked tomorrow ("Checkup"); ends on that patient's page. Returns the code. */
-async function patientWithAppointment(page: Page, name: string) {
+async function patientWithAppointment(page: Page, name: string, phone = randomPhone()) {
   await page.goto("/signup");
   await page.getByLabel("Your name").fill("Pager");
   await page.getByLabel("Email").fill(`page-${Date.now()}-${rand()}@test.local`);
@@ -63,7 +64,7 @@ async function patientWithAppointment(page: Page, name: string) {
   await page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(page, HOUR, 2 * HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
-  await page.getByLabel("Patient name (optional)").fill(name);
+  await addNewPatient(page, name, phone);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   const status = page.locator("p[role=status]");
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
@@ -131,7 +132,8 @@ test("deleting a patient with an upcoming appointment cancels it in the same ste
 
 test("export: an Excel file with my patients and their appointments", async ({ page }) => {
   const name = `Dor Export ${rand()}`;
-  const code = await patientWithAppointment(page, name);
+  const phone = randomPhone();
+  const code = await patientWithAppointment(page, name, phone);
 
   await page.getByRole("link", { name: "My Patients", exact: true }).click();
   await page.getByRole("button", { name: "Export to Excel" }).click();
@@ -147,7 +149,7 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   const sheets = readXlsx(new Uint8Array(readFileSync(await file.path())));
   expect([...sheets.keys()]).toEqual([PATIENTS_SHEET, APPOINTMENTS_SHEET]);
   expect(sheets.get(PATIENTS_SHEET)![0]).toEqual(PATIENT_HEADER);
-  expect(sheets.get(PATIENTS_SHEET)![1]).toEqual([code, name, "", `${slot(HOUR).date} ${slot(HOUR).time}`, "", "0"]);
+  expect(sheets.get(PATIENTS_SHEET)![1]).toEqual([code, name, phone, `${slot(HOUR).date} ${slot(HOUR).time}`, "", "0"]);
   expect(sheets.get(APPOINTMENTS_SHEET)![0]).toEqual(APPOINTMENT_HEADER);
   expect(sheets.get(APPOINTMENTS_SHEET)![1]).toEqual(
     expect.arrayContaining([code, name, slot(HOUR).date, slot(HOUR).time, slot(2 * HOUR).time, "Checkup", "Upcoming", "You"]),
@@ -191,27 +193,39 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
     await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   }
   const box = page.getByRole("group", { name: "Already in My Patients?" });
+  const picker = page.getByRole("dialog", { name: "Add Patient" });
+  const booking = page.getByRole("dialog", { name: "New Appointment" });
 
   // A typo in the name: the box offers the patient I have; using it books them, no new patient.
   await newAppointment(2 * HOUR, 3 * HOUR);
-  await page.getByLabel("Patient name (optional)").fill("owen twinn");
+  await booking.getByRole("button", { name: "+ Add Patient" }).click();
+  await picker.getByLabel("Patient name").fill("owen twinn");
   await expect(box).toContainText(name);
   await expect(box).toContainText(`${code} · Similar name`);
   await box.getByRole("button", { name: "Use this patient" }).click();
-  await expect(box).toBeHidden();
-  await expect(page.getByRole("dialog").getByLabel("Which patient")).toHaveValue(/.+/);
-  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(picker).toBeHidden();
+  await expect(booking.getByRole("group", { name: "Patient", exact: true })).toContainText(name);
+  await booking.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`Booked ${code}.`); // the same patient
 
   // Someone else with the same name: Book waits for an answer; "No, someone else" adds a new patient.
+  // Name and phone are both required.
   await newAppointment(0, HOUR);
-  await page.getByLabel("Patient name (optional)").fill(name);
+  await booking.getByRole("button", { name: "Book" }).click();
+  await expect(booking.locator("p[role=alert]")).toHaveText("Please add the patient.");
+  await booking.getByRole("button", { name: "+ Add Patient" }).click();
+  await picker.getByLabel("Patient name").fill(name);
   await expect(box).toContainText("Same name");
-  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(page.locator("p[role=alert]")).toHaveText("Is this one of your patients? Please answer above.");
+  await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
+  await expect(picker.locator("p[role=alert]")).toHaveText("Please write the patient's name and phone.");
+  await picker.getByLabel("Phone").fill(randomPhone());
+  await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
+  await expect(picker.locator("p[role=alert]")).toHaveText("Is this one of your patients? Please answer above.");
   await box.getByRole("button", { name: "No, someone else" }).click();
   await expect(box).toBeHidden();
-  await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await booking.getByRole("button", { name: "Book" }).click();
   // A new code (the message from the last booking may still be showing until this one replaces it).
   await expect(page.locator("p[role=status]")).toHaveText(new RegExp(`^Booked (?!${code})${appConfig.patients.codePrefix}`));
 

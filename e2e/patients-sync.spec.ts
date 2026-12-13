@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
+import { addNewPatient } from "./booking";
 import { deriveLockKey, formatRecoveryKey, lastChars, parseRecoveryKey, unlockDetails } from "../src/lib/patients/sync-crypto";
 
 process.loadEnvFile(".env.local");
@@ -65,8 +66,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(page, HOUR, 2 * HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
-  await page.getByLabel("Patient name (optional)").fill(name);
-  await page.getByLabel("Phone (optional)").fill(phoneNo);
+  await addNewPatient(page, name, phoneNo);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   const status = page.locator("p[role=status]");
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);

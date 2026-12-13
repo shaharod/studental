@@ -11,20 +11,27 @@
  *
  * A new patient who looks like one I already have (same phone, same or similar name) gets an
  * "Already in My Patients?" question first, so nobody is added twice (user, 2026-12-13).
+ *
+ * Order (user, 2026-12-13): my role + "<partner> assists", procedure, date and times, then
+ * "Add Patient" (a window: one of my patients, or a new one with name AND phone, both required),
+ * then an optional "Add Course".
  */
 import { useEffect, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
-import { Button, Choice, Dialog, TimeFields } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/form";
+import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
+import { FormError } from "@/components/ui/form";
+import { Segmented } from "@/components/ui/segmented";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
-import { findLookAlikes, type LookAlikeReason } from "@/lib/patients/look-alike";
+import { findLookAlikes } from "@/lib/patients/look-alike";
 import type { CalendarSettings, PatientCode, Person, Role } from "@/lib/calendar/types";
 import { createAppointment, listPatientCodes, type NotFree } from "@/server/calendar/actions";
 import { CourseField, useCourseChoices } from "@/components/courses/course-field";
+import { NEW_PATIENT, PatientPicker } from "./patient-picker";
 import { TitleField } from "./title-field";
 
-const NEW_PATIENT = "new";
+/** No patient chosen yet. */
+const NO_PATIENT = "";
 
 export function BookingDialog({
   settings,
@@ -53,9 +60,12 @@ export function BookingDialog({
   const [title, setTitle] = useState("");
   const courses = useCourseChoices();
   const [courseId, setCourseId] = useState("");
+  const [showCourse, setShowCourse] = useState(false);
   const [role, setRole] = useState<Role>("main");
   const [withPartner, setWithPartner] = useState(withPartnerAtStart);
-  const [patientId, setPatientId] = useState(NEW_PATIENT);
+  /** NO_PATIENT, NEW_PATIENT, or one of the main member's patient ids. */
+  const [patientId, setPatientId] = useState(NO_PATIENT);
+  const [picking, setPicking] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [codes, setCodes] = useState<PatientCode[]>([]);
@@ -77,7 +87,8 @@ export function BookingDialog({
   const [notThem, setNotThem] = useState<Set<string>>(new Set());
   const addingNew = patientId === NEW_PATIENT && iOwnPatient;
   const mine = new Set(choosable.map((c) => c.id));
-  const lookAlikes = addingNew
+  // Checked while typing in "Add Patient", and again on Book.
+  const lookAlikes = iOwnPatient && (addingNew || picking)
     ? findLookAlikes({ name, phone }, local.patients.filter((p) => mine.has(p.patientId)), settings.lookAlike)
         .filter((l) => !notThem.has(l.patient.patientId))
     : [];
@@ -88,6 +99,9 @@ export function BookingDialog({
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
     if (!title.trim()) return setError("Please write the procedure.");
+    if (patientId === NO_PATIENT || (addingNew && (!name.trim() || !phone.trim()))) {
+      return setError("Please add the patient.");
+    }
     if (lookAlikes.length > 0) return setError("Is this one of your patients? Please answer above.");
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
     const names = [...local.names.values(), ...(iOwnPatient && patientId === NEW_PATIENT ? [name] : [])];
@@ -116,22 +130,72 @@ export function BookingDialog({
     }
     const patient = result.data.patient;
     // Only now, with the code known, is the name saved: on this device only.
-    if (patient && iOwnPatient && patientId === NEW_PATIENT && (name.trim() || phone.trim())) {
+    if (patient && addingNew) {
       await local.save({ patientId: patient.id, code: patient.code, name, phone });
     }
     setBusy(false);
     onDone(patient ? `Booked ${patient.code}.` : "Booked.");
   }
 
+  function changeRole(r: Role) {
+    setRole(r);
+    // The patient belongs to the main: as assistant, a new patient of my partner's by default.
+    setPatientId(r === "assistant" ? NEW_PATIENT : NO_PATIENT);
+    setNotFree(undefined);
+  }
+
+  const saved = local.byId.get(patientId);
+  const code = choosable.find((c) => c.id === patientId)?.code;
+  const chosen =
+    patientId === NO_PATIENT
+      ? null
+      : !iOwnPatient
+        ? { main: patientId === NEW_PATIENT ? `New patient of ${partner?.name}` : code, sub: "" }
+        : patientId === NEW_PATIENT
+          ? { main: name.trim(), sub: `${phone.trim()} · new patient` }
+          : { main: saved?.name || code, sub: [saved?.phone, saved?.name ? code : ""].filter(Boolean).join(" · ") };
+
   return (
-    <Dialog title="New Appointment" onClose={onClose}>
+    // While "Add Patient" is open, Escape or a tap outside closes only that window.
+    <Dialog title="New Appointment" onClose={picking ? () => {} : onClose}>
       <div className="flex flex-col gap-4">
-        <CourseField choices={courses} value={courseId} onChange={setCourseId} />
+        {partner && (
+          <div className="flex items-center gap-3">
+            <Segmented
+              label="My role"
+              value={role}
+              onChange={changeRole}
+              options={[
+                { value: "main", label: "Main" },
+                { value: "assistant", label: "Assistant" },
+              ]}
+              dark
+              className="w-48 shrink-0"
+            />
+            {role === "main" ? (
+              <label className="flex min-w-0 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={withPartner}
+                  onChange={(e) => {
+                    setWithPartner(e.target.checked);
+                    setNotFree(undefined);
+                  }}
+                />
+                <span className="truncate">{partner.name} assists</span>
+              </label>
+            ) : (
+              <span className="truncate text-sm text-zinc-600 dark:text-zinc-400">{partner.name} is the main</span>
+            )}
+          </div>
+        )}
+
         <TitleField
           value={title}
           maxLength={settings.titleMaxLength}
           onChange={setTitle}
           first={courses.find((c) => c.id === courseId)?.procedures}
+          labelInside
         />
 
         <TimeFields
@@ -145,79 +209,24 @@ export function BookingDialog({
           }}
         />
 
-        <Choice
-          label="My role"
-          value={role}
-          onChange={(r) => {
-            setRole(r);
-            setPatientId(NEW_PATIENT);
-            setNotFree(undefined);
-          }}
-          options={[
-            { value: "main", label: "Main" },
-            { value: "assistant", label: "Assistant", disabled: !partner },
-          ]}
-        />
-        {partner && role === "main" && (
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={withPartner}
-              onChange={(e) => {
-                setWithPartner(e.target.checked);
-                setNotFree(undefined);
-              }}
-            />
-            {partner.name} assists
-          </label>
-        )}
-        {role === "assistant" && partner && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            {partner.name} is the main. The patient belongs to them; they add the name on their own device.
-          </p>
-        )}
-
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Which patient</span>
-          <select
-            value={patientId}
-            onChange={(e) => setPatientId(e.target.value)}
-            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
-          >
-            <option value={NEW_PATIENT}>New patient</option>
-            {choosable.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code}
-                {iOwnPatient && local.names.get(c.id) ? ` · ${local.names.get(c.id)}` : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {patientId === NEW_PATIENT && iOwnPatient && (
-          <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
-            <Field label="Patient name (optional)" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-            <Field label="Phone (optional)" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-            {lookAlikes.length > 0 && (
-              <LookAlikeBox
-                lookAlikes={lookAlikes}
-                onUse={(id) => {
-                  setPatientId(id);
-                  setError(undefined);
-                }}
-                onNotThem={() => {
-                  setNotThem((prev) => new Set([...prev, ...lookAlikes.map((l) => l.patient.patientId)]));
-                  setError(undefined);
-                }}
-              />
-            )}
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              {local.syncOnHere
-                ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-                : "Saved only on this device. Never sent to the server."}
-            </p>
+        {chosen ? (
+          <div role="group" aria-label="Patient" className="flex items-center gap-3 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{chosen.main}</p>
+              {chosen.sub && <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{chosen.sub}</p>}
+            </div>
+            <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>Change</Button>
           </div>
+        ) : (
+          <Button onClick={() => setPicking(true)}>+ Add Patient</Button>
         )}
+
+        {courses.length > 0 &&
+          (showCourse || courseId ? (
+            <CourseField choices={courses} value={courseId} onChange={setCourseId} />
+          ) : (
+            <Button onClick={() => setShowCourse(true)}>+ Add Course</Button>
+          ))}
 
         <FormError message={error} />
         {notFree?.me && (
@@ -236,47 +245,27 @@ export function BookingDialog({
           <Button variant="primary" disabled={busy} onClick={() => book()}>Book</Button>
         )}
       </div>
+
+      {picking && (
+        <PatientPicker
+          iOwnPatient={iOwnPatient}
+          partnerName={partner?.name ?? ""}
+          choosable={choosable}
+          local={local}
+          name={name}
+          phone={phone}
+          onName={setName}
+          onPhone={setPhone}
+          lookAlikes={lookAlikes}
+          onNotThem={() => setNotThem((prev) => new Set([...prev, ...lookAlikes.map((l) => l.patient.patientId)]))}
+          onChoose={(id) => {
+            setPatientId(id);
+            setPicking(false);
+            setError(undefined);
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </Dialog>
-  );
-}
-
-const REASON_TEXT: Record<LookAlikeReason, string> = {
-  phone: "Same phone",
-  name: "Same name",
-  similarName: "Similar name",
-};
-
-/** "Already in My Patients?": pick one of the look-alikes, or say it's someone else. */
-function LookAlikeBox({
-  lookAlikes,
-  onUse,
-  onNotThem,
-}: {
-  lookAlikes: ReturnType<typeof findLookAlikes>;
-  onUse: (patientId: string) => void;
-  onNotThem: () => void;
-}) {
-  return (
-    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-lg border border-zinc-400 bg-white p-3 dark:border-zinc-500 dark:bg-zinc-900">
-      <p className="text-sm font-semibold">Already in My Patients?</p>
-      <ul className="flex flex-col gap-2">
-        {lookAlikes.map(({ patient, reason }) => (
-          <li key={patient.patientId} className="flex items-center gap-3">
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium">{patient.name || "No name yet"}</p>
-              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
-                {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-            <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => onUse(patient.patientId)}>
-              Use this patient
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <Button className="self-start px-3 py-1 text-sm" onClick={onNotThem}>
-        No, someone else
-      </Button>
-    </div>
   );
 }
