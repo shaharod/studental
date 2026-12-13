@@ -66,20 +66,22 @@ export function BookingDialog({
   /** NO_PATIENT, NEW_PATIENT, or one of the main member's patient ids. */
   const [patientId, setPatientId] = useState(NO_PATIENT);
   const [picking, setPicking] = useState(false);
+  const [pickerError, setPickerError] = useState<string>();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [codes, setCodes] = useState<PatientCode[]>([]);
+  /** null until the server answers. */
+  const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [error, setError] = useState<string>();
   const [notFree, setNotFree] = useState<NotFree>();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    listPatientCodes().then((r) => r.ok && setCodes(r.data));
+    listPatientCodes().then((r) => setCodes(r.ok ? r.data : []));
   }, []);
 
   // The patient belongs to the MAIN member: me, or my partner when I assist.
   const mainId = role === "main" ? me.id : partner?.id;
-  const choosable = codes.filter((c) => c.ownerUserId === mainId);
+  const choosable = (codes ?? []).filter((c) => c.ownerUserId === mainId);
   const iOwnPatient = role === "main";
 
   // "Already in My Patients?": my saved patients that look like the new one being typed.
@@ -102,7 +104,11 @@ export function BookingDialog({
     if (patientId === NO_PATIENT || (addingNew && (!name.trim() || !phone.trim()))) {
       return setError("Please add the patient.");
     }
-    if (lookAlikes.length > 0) return setError("Is this one of your patients? Please answer above.");
+    if (lookAlikes.length > 0) {
+      // (Only if my list arrived after the patient was added.) Ask in the "Add Patient" window.
+      setPickerError("Is this one of your patients? Please answer above.");
+      return setPicking(true);
+    }
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
     const names = [...local.names.values(), ...(iOwnPatient && patientId === NEW_PATIENT ? [name] : [])];
     if (patientNameIn(title, names, settings.nameCheckMinLetters)) {
@@ -218,7 +224,8 @@ export function BookingDialog({
             <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>Change</Button>
           </div>
         ) : (
-          <Button onClick={() => setPicking(true)}>+ Add Patient</Button>
+          // Waits for my patient codes and this device's list: the look-alike check and the search need both.
+          <Button disabled={codes === null || !(local.ready || local.unavailable)} onClick={() => setPicking(true)}>+ Add Patient</Button>
         )}
 
         {courses.length > 0 &&
@@ -261,9 +268,14 @@ export function BookingDialog({
           onChoose={(id) => {
             setPatientId(id);
             setPicking(false);
+            setPickerError(undefined);
             setError(undefined);
           }}
-          onClose={() => setPicking(false)}
+          error={pickerError}
+          onClose={() => {
+            setPicking(false);
+            setPickerError(undefined);
+          }}
         />
       )}
     </Dialog>

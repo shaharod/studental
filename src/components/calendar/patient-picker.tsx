@@ -30,6 +30,7 @@ export function PatientPicker({
   lookAlikes,
   onNotThem,
   onChoose,
+  error: errorAtStart,
   onClose,
 }: {
   /** I'm the main (the patient is mine), or I assist my partner. */
@@ -46,10 +47,12 @@ export function PatientPicker({
   onNotThem: () => void;
   /** A patient id, or NEW_PATIENT. */
   onChoose: (patientId: string) => void;
+  /** A message to show when the window opens (e.g. Book found a look-alike). */
+  error?: string;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState(errorAtStart);
 
   function addNew() {
     if (!name.trim() || !phone.trim()) return setError("Please write the patient's name and phone.");

@@ -33,7 +33,7 @@ async function fillTimes(page: Page, from: number, to: number) {
 }
 
 /** Book a NEW patient tomorrow; answers "No, someone else" if the look-alike box asks. */
-async function bookNew(page: Page, from: number, name: string, phone = "") {
+async function bookNew(page: Page, from: number, name: string, phone: string) {
   await page.goto("/calendar"); // opens fresh on this week (the last booking left it on tomorrow)
   await page.getByRole("button", { name: "Day", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
@@ -41,10 +41,22 @@ async function bookNew(page: Page, from: number, name: string, phone = "") {
   await page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(page, from, from + HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
-  await page.getByLabel("Patient name (optional)").fill(name);
-  if (phone) await page.getByLabel("Phone (optional)").fill(phone);
+  // "+ Add Patient": name and phone (both required); a look-alike is answered "No, someone else".
+  await page.getByRole("button", { name: "+ Add Patient" }).click();
+  const picker = page.getByRole("dialog", { name: "Add Patient" });
+  await picker.getByLabel("Patient name").fill(name);
+  await picker.getByLabel("Phone").fill(phone);
   const box = page.getByRole("group", { name: "Already in My Patients?" });
-  if (await box.isVisible()) await box.getByRole("button", { name: "No, someone else" }).click();
+  const add = picker.getByRole("button", { name: "Add Patient", exact: true });
+  await add.click();
+  // The box may show only once the device's list is in: then answer and add again.
+  await expect(async () => {
+    if (await box.isVisible()) {
+      await box.getByRole("button", { name: "No, someone else" }).click();
+      await add.click();
+    }
+    await expect(picker).toBeHidden({ timeout: 500 });
+  }).toPass();
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   const status = page.locator("p[role=status]");
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
@@ -68,7 +80,7 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   // Three patients: April, "April Kepnerr" (a typo of her), and Teddy, who shares April's phone.
   const phone = "050-5550001";
   await bookNew(page, 0, "April Kepner", phone);
-  await bookNew(page, HOUR, "April Kepnerr");
+  await bookNew(page, HOUR, "April Kepnerr", "050-5550002"); // a different phone
   await bookNew(page, 2 * HOUR, "Teddy Altman", phone);
 
   // Find Duplicates: two pairs, the same phone first.
