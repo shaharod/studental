@@ -30,7 +30,7 @@ export function SettingsRow({ href, label, status }: { href: string; label: stri
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 py-3 hover:bg-zinc-50 dark:hover:bg-zinc-900">
-        <span className="flex-1 font-medium">{label}</span>
+        <span className="flex-1 text-sm font-medium">{label}</span>
         {status && <span className="text-sm text-zinc-500 dark:text-zinc-400">{status}</span>}
         <span aria-hidden className="text-lg leading-none text-zinc-400">›</span>
       </Link>

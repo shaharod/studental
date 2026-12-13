@@ -10,16 +10,22 @@
 import { useEffect, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
+import { CheckIcon, CopyIcon, DownloadIcon, KeyIcon } from "@/components/ui/icons";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { buildRecoverySheet, recoverySheetFileName } from "@/lib/patients/recovery-sheet";
 import { getPatientSync } from "@/server/patients/sync-actions";
 import { AddDeviceDialog } from "./add-device-dialog";
-import { RecoveryKeyBox } from "./recovery-key-box";
 import { saveFile } from "./save-file";
 import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 
 const muted = "text-sm text-zinc-600 dark:text-zinc-400";
+/** The faded line between groups, the same as between patients on My Patients. */
+const groupLine =
+  "relative pb-4 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 dark:after:bg-zinc-700";
+/** A small square button that shows only an icon (its name is in aria-label). */
+const iconButton =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-300 text-zinc-700 hover:bg-zinc-100 aria-pressed:bg-zinc-200 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:aria-pressed:bg-zinc-700";
 
 export function SyncSection({
   settings,
@@ -107,27 +113,48 @@ export function SyncSection({
         <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
       ) : local.syncOnHere ? (
         <>
-          <p className="text-sm font-medium">✓ Synced on this device</p>
-          <p className={muted}>
-            Names and phones you save are sent, locked, to your other devices. Nobody else can read them.
-          </p>
-          {keyShown && local.recoveryKey ? (
-            <>
-              <RecoveryKeyBox recoveryKey={local.recoveryKey} />
-              <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                It unlocks your patient names on a new phone or computer. Don&apos;t share it.
-              </p>
-              <Button size="small" onClick={() => setKeyShown(false)}>Hide my recovery key</Button>
-            </>
-          ) : (
-            <Button size="small" onClick={() => setKeyShown(true)}>Show my recovery key</Button>
-          )}
-          <Button size="small" onClick={downloadRecoverySheet}>Download recovery sheet</Button>
+          <div className={`flex flex-col gap-1 ${groupLine}`}>
+            <h3 className="text-sm font-semibold">Syncing</h3>
+            <p className="text-sm">✓ Synced on this device</p>
+            <p className={muted}>
+              Names and phones you save are sent, locked, to your other devices. Nobody else can read them.
+            </p>
+          </div>
+          <div className={`flex flex-col gap-2 ${groupLine}`}>
+            <h3 className="text-sm font-semibold">Recovery Key</h3>
+            {/* Only the icons act (the words are labels). */}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm">Show my recovery key</span>
+              <button
+                type="button"
+                aria-label={keyShown ? "Hide my recovery key" : "Show my recovery key"}
+                title={keyShown ? "Hide my recovery key" : "Show my recovery key"}
+                aria-pressed={keyShown}
+                onClick={() => setKeyShown(!keyShown)}
+                className={iconButton}
+              >
+                <KeyIcon />
+              </button>
+            </div>
+            {keyShown && local.recoveryKey && <SmallKey recoveryKey={local.recoveryKey} />}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm">Download recovery sheet</span>
+              <button
+                type="button"
+                aria-label="Download recovery sheet"
+                title="Download recovery sheet"
+                onClick={downloadRecoverySheet}
+                className={iconButton}
+              >
+                <DownloadIcon />
+              </button>
+            </div>
+          </div>
           {/* Set apart at the bottom, as plain red text, so it isn't tapped by accident. */}
           <button
             type="button"
             onClick={() => setDialog("remove")}
-            className="mt-6 self-start text-sm font-medium text-red-700 hover:underline dark:text-red-300"
+            className="mt-2 self-start text-sm font-medium text-red-700 hover:underline dark:text-red-300"
           >
             Remove this device
           </button>
@@ -204,5 +231,46 @@ function RemoveDeviceDialog({
         <Button onClick={onClose}>Cancel</Button>
       </div>
     </Dialog>
+  );
+}
+
+/** My recovery key on one small line, with a copy icon next to it. */
+function SmallKey({ recoveryKey }: { recoveryKey: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(recoveryKey);
+      setFailed(false);
+      setCopied(true);
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-end gap-2" dir="ltr">
+        <span aria-label="Your recovery key" className="font-mono text-xs font-semibold break-all select-all">
+          {recoveryKey}
+        </span>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={copied ? "Copied" : "Copy key"}
+          title={copied ? "Copied" : "Copy key"}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        >
+          {copied ? <CheckIcon /> : <CopyIcon />}
+        </button>
+      </div>
+      {copied && <p role="status" className="text-right text-xs text-zinc-600 dark:text-zinc-400">Copied</p>}
+      {failed && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+          Couldn&apos;t copy here. Select the key and copy it by hand.
+        </p>
+      )}
+    </div>
   );
 }

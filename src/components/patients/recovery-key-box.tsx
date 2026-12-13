@@ -4,6 +4,7 @@
  * Used when sync is turned on, and on the Account page ("Show my recovery key").
  */
 import { useState } from "react";
+import { CheckIcon, CopyIcon } from "@/components/ui/icons";
 
 export function RecoveryKeyBox({ recoveryKey }: { recoveryKey: string }) {
   const [copied, setCopied] = useState(false);
@@ -45,23 +46,5 @@ export function RecoveryKeyBox({ recoveryKey }: { recoveryKey: string }) {
         </p>
       )}
     </div>
-  );
-}
-
-/** Two overlapping squares: the usual "copy" sign. */
-function CopyIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
   );
 }
