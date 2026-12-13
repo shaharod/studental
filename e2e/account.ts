@@ -8,9 +8,15 @@ export async function openAccountSettings(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Account Settings" })).toBeVisible();
 }
 
-/** Account menu → Log Out → "This Device" or "All Devices". */
-export async function logOut(page: Page, where: "This Device" | "All Devices"): Promise<void> {
+/** Account menu → Log Out → "this device", or "all devices" and its confirm. */
+export async function logOut(page: Page, where: "this device" | "all devices"): Promise<void> {
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Log Out" }).click();
-  await page.getByRole("dialog", { name: "Log Out" }).getByRole("button", { name: where }).click();
+  const window = page.getByRole("dialog", { name: "Log Out" });
+  if (where === "this device") {
+    await window.getByRole("button", { name: "Log out of this device" }).click();
+    return;
+  }
+  await window.getByRole("button", { name: "Log out of all devices" }).click();
+  await page.getByRole("dialog", { name: "Log out of all devices?" }).getByRole("button", { name: "Log out everywhere" }).click();
 }

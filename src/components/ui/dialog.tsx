@@ -2,10 +2,21 @@
 /**
  * A simple pop-up window (a "dialog"), sliding up from the bottom on phones.
  * Tapping the dark background or pressing Escape closes it.
+ * hideTitle: no title row (and no ×); the title still names the window for screen readers.
  */
 import { useEffect, useId, type ReactNode } from "react";
 
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog({
+  title,
+  onClose,
+  children,
+  hideTitle = false,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  hideTitle?: boolean;
+}) {
   const titleId = useId();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -18,21 +29,24 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hideTitle ? undefined : titleId}
+        aria-label={hideTitle ? title : undefined}
         onClick={(e) => e.stopPropagation()}
         className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 sd-safe-bottom shadow-xl sm:rounded-2xl dark:bg-zinc-900"
       >
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="-me-2 flex h-10 w-10 items-center justify-center rounded-full text-2xl leading-none text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-          >
-            ×
-          </button>
-        </div>
+        {!hideTitle && (
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="-me-2 flex h-10 w-10 items-center justify-center rounded-full text-2xl leading-none text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            >
+              ×
+            </button>
+          </div>
+        )}
         {children}
       </div>
     </div>

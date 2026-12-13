@@ -67,7 +67,7 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.goto("/mfa/verify");
   await expect(page).toHaveURL(/\/$/);
 
-  await logOut(page, "This Device");
+  await logOut(page, "this device");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -86,7 +86,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   const { secret, lastCode } = await signUpWith2fa(page, email);
 
   // Log out, then log in again: password alone is not enough.
-  await logOut(page, "This Device");
+  await logOut(page, "this device");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -108,7 +108,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 
   // Log out everywhere.
-  await logOut(page, "All Devices");
+  await logOut(page, "all devices");
   await expect(page).toHaveURL(/\/login\?reason=everywhere$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
