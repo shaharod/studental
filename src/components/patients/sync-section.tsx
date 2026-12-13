@@ -228,7 +228,7 @@ function RemoveDeviceDialog({
   }
 
   return (
-    <Dialog title="Remove This Device?" onClose={onClose}>
+    <Dialog title="Remove This Device?" onClose={onClose} narrow>
       <div className="flex flex-col gap-4">
         <p className="text-sm">
           This device will forget your recovery key and your patient names. Your other devices keep them.

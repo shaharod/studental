@@ -3,6 +3,7 @@
  * A simple pop-up window (a "dialog"), sliding up from the bottom on phones.
  * Tapping the dark background or pressing Escape closes it.
  * hideTitle: no title row (and no ×); the title still names the window for screen readers.
+ * narrow: a little narrower on wide screens (phones are full width either way).
  */
 import { useEffect, useId, type ReactNode } from "react";
 
@@ -11,11 +12,13 @@ export function Dialog({
   onClose,
   children,
   hideTitle = false,
+  narrow = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   hideTitle?: boolean;
+  narrow?: boolean;
 }) {
   const titleId = useId();
   useEffect(() => {
@@ -32,7 +35,7 @@ export function Dialog({
         aria-labelledby={hideTitle ? undefined : titleId}
         aria-label={hideTitle ? title : undefined}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 sd-safe-bottom shadow-xl sm:rounded-2xl dark:bg-zinc-900"
+        className={`max-h-[90dvh] w-full ${narrow ? "max-w-sm" : "max-w-md"} overflow-y-auto rounded-t-2xl bg-white p-5 sd-safe-bottom shadow-xl sm:rounded-2xl dark:bg-zinc-900`}
       >
         {!hideTitle && (
           <div className="mb-4 flex items-center justify-between gap-4">
