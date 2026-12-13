@@ -6,9 +6,8 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ShareIcon } from "@/components/partners/share-icon";
 import { Button } from "@/components/ui/dialog";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { CheckIcon, CopyIcon, ShareIcon } from "@/components/ui/icons";
 import { inviteLink, minutesLeft } from "@/lib/partners/invite";
 import { createInvite, getPartnerState } from "@/server/partners/actions";
 
