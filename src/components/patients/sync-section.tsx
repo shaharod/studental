@@ -20,6 +20,8 @@ import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 
 const muted = "text-sm text-zinc-600 dark:text-zinc-400";
+/** A very short description right under a row's name: faded grey, italic. */
+const hint = "text-xs italic text-zinc-500 dark:text-zinc-400";
 /** The faded line between groups, the same as between patients on My Patients. */
 const groupLine =
   "relative pb-4 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 dark:after:bg-zinc-700";
@@ -124,7 +126,10 @@ export function SyncSection({
             <h3 className="text-sm font-semibold">Recovery Key</h3>
             {/* Only the icons act (the words are labels). */}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm">Show my recovery key</span>
+              <span className="flex flex-col">
+                <span className="text-sm">Show my recovery key</span>
+                <span className={hint}>Unlocks your patient names on a new device.</span>
+              </span>
               <button
                 type="button"
                 aria-label={keyShown ? "Hide my recovery key" : "Show my recovery key"}
@@ -138,7 +143,10 @@ export function SyncSection({
             </div>
             {keyShown && local.recoveryKey && <SmallKey recoveryKey={local.recoveryKey} />}
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm">Download recovery sheet</span>
+              <span className="flex flex-col">
+                <span className="text-sm">Download recovery sheet</span>
+                <span className={hint}>A PDF with your key and the steps for a new device.</span>
+              </span>
               <button
                 type="button"
                 aria-label="Download recovery sheet"
