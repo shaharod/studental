@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { APP_ROUTES, accountSettingsRoute, patientRoute } from "@/lib/app-routes";
+import { APP_ROUTES, accountScreenRoute, patientRoute } from "@/lib/app-routes";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
@@ -119,7 +119,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           ) : accountSync ? (
             <>
               Names are hidden on this device.{" "}
-              <Link href={accountSettingsRoute(APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
+              <Link href={accountScreenRoute(APP_ROUTES.accountSync, APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
                 Add this device in Account Settings
               </Link>
               . Your partner sees only the code.
@@ -127,7 +127,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           ) : (
             <>
               Names and phones stay only on this device. To see them on your other devices,{" "}
-              <Link href={accountSettingsRoute(APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
+              <Link href={accountScreenRoute(APP_ROUTES.accountSync, APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
                 turn on sync in Account Settings
               </Link>
               . Your partner sees only the code.

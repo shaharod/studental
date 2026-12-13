@@ -10,7 +10,7 @@ import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { addNewPatient } from "./booking";
 import { deriveLockKey, formatRecoveryKey, lastChars, parseRecoveryKey, unlockDetails } from "../src/lib/patients/sync-crypto";
-import { logOut, openAccountSettings } from "./account";
+import { backFromSettingsScreen, logOut, openAccountSettings, openSettingsScreen } from "./account";
 import { closeWelcome, welcomeDialog } from "./welcome";
 
 process.loadEnvFile(".env.local");
@@ -106,7 +106,10 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await dialog.getByRole("button", { name: "Turn on sync" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Sync is on. 1 patient was saved, locked.", { timeout: 20_000 });
   await expect(page.getByText("✓ Synced on this device")).toBeVisible();
-  await page.getByRole("link", { name: "Back" }).click(); // back to My Patients, where it was opened
+  // "‹ Account Settings": its list shows sync is on; "‹ Back" goes to My Patients, where it was opened.
+  await page.getByRole("link", { name: "Account Settings" }).click();
+  await expect(page.getByRole("link", { name: "Sync Across My Devices" })).toContainText("✓ On");
+  await page.getByRole("link", { name: "Back" }).click();
   await expect(page.getByText("Names and phones are synced, locked, to your other devices.")).toBeVisible();
 
   // The server holds only locked text, which the key unlocks.
@@ -182,7 +185,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   expect(sheetText).toContain(`(${key})`);
   expect(sheetText).toContain(email);
   await expect(page2.locator("p[role=status]")).toHaveText(`Saved ${sheet.suggestedFilename()}. Keep it somewhere only you can open.`);
-  await page2.getByRole("link", { name: "Back" }).click(); // back to My Patients, where it was opened
+  await backFromSettingsScreen(page2); // back to My Patients, where it was opened
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
 
   // Logging in again on a device with the key: the welcome message reminds me to keep it safe and can show it.
@@ -211,7 +214,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
 
   // "Remove this device": asks first; then this device forgets the key and the names,
   // while the other device and the server's locked copy keep them.
-  await openAccountSettings(page2);
+  await openSettingsScreen(page2, "Sync Across My Devices");
   await page2.getByRole("button", { name: "Remove this device" }).click();
   const remove = page2.getByRole("dialog", { name: "Remove this device?" });
   await remove.getByRole("button", { name: "Cancel" }).click();
@@ -222,7 +225,9 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await expect(page2.getByRole("button", { name: "Add this device" })).toBeVisible();
   await page2.reload();
   await expect(page2.getByRole("button", { name: "Add this device" })).toBeVisible();
-  // "‹ Back" returns to the patient's page, where the Account menu was opened.
+  // "‹ Account Settings" (sync no longer on here), then "‹ Back" returns to the patient's page, where the Account menu was opened.
+  await page2.getByRole("link", { name: "Account Settings" }).click();
+  await expect(page2.getByRole("link", { name: "Sync Across My Devices" })).toContainText("Not on this device");
   await page2.getByRole("link", { name: "Back" }).click();
   await expect(page2).toHaveURL(new RegExp(`/patients/${code}$`));
   await page2.getByRole("link", { name: "My Patients", exact: true }).click();
@@ -242,6 +247,8 @@ test("Account rechecks sync: turned on from another device meanwhile → Add thi
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await openAccountSettings(page);
+  await expect(page.getByRole("link", { name: "Sync Across My Devices" })).toContainText("Off");
+  await page.getByRole("link", { name: "Sync Across My Devices" }).click();
   await expect(page.getByRole("button", { name: "Turn on sync" })).toBeVisible();
 
   // "Another device" turns sync on while this page is open (written straight into the database).

@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 import { iconList, PWA_PATHS } from "../src/lib/pwa/paths";
-import { openAccountSettings } from "./account";
+import { openSettingsScreen } from "./account";
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 function rand() {
@@ -59,7 +59,7 @@ test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
   await expect(banner).toBeHidden();
 
-  // Account Settings always has the steps.
-  await openAccountSettings(page);
-  await expect(page.getByRole("heading", { name: "This Device" })).toBeVisible();
+  // Account Settings → This Device always has the steps.
+  await openSettingsScreen(page, "This Device");
+  await expect(page.getByText("so it opens full screen from its own icon")).toBeVisible();
 });

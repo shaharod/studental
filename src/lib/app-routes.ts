@@ -12,6 +12,10 @@ export const APP_ROUTES = {
   patients: "/patients",
   courses: "/courses",
   account: "/account",
+  /** Account Settings → Sync Across My Devices (its own screen). */
+  accountSync: "/account/sync",
+  /** Account Settings → This Device (its own screen). */
+  accountDevice: "/account/device",
 } as const;
 
 /** One of my patients' page, by code. Opened from Home, its back link says "Home". */
@@ -54,7 +58,23 @@ export const SETTINGS_FROM = "from";
 
 /** Account Settings, remembering the page it was opened from (path + query, e.g. "/calendar?x=1"). */
 export function accountSettingsRoute(from?: string): string {
-  return from ? `${APP_ROUTES.account}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : APP_ROUTES.account;
+  return accountScreenRoute(APP_ROUTES.account, from);
+}
+
+/**
+ * One of Account Settings' own screens (Sync Across My Devices, This Device), passing on the page
+ * Account Settings was opened from, so its "‹ Back" still goes there after "‹ Account Settings".
+ */
+export function accountScreenRoute(
+  screen: (typeof APP_ROUTES)["account" | "accountSync" | "accountDevice"],
+  from?: string,
+): string {
+  return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;
+}
+
+/** The "from" a settings screen got, if it is a page of this app (else none). */
+export function settingsFrom(from: string | string[] | undefined): string | undefined {
+  return typeof from === "string" && settingsBackPath(from) === from ? from : undefined;
 }
 
 /**
@@ -64,5 +84,5 @@ export function accountSettingsRoute(from?: string): string {
 export function settingsBackPath(from: string | string[] | undefined): string {
   if (typeof from !== "string" || !from.startsWith("/") || from.startsWith("//") || from.startsWith("/\\")) return APP_ROUTES.home;
   const path = from.split(/[?#]/)[0];
-  return path === APP_ROUTES.account ? APP_ROUTES.home : from;
+  return path === APP_ROUTES.account || path.startsWith(`${APP_ROUTES.account}/`) ? APP_ROUTES.home : from;
 }

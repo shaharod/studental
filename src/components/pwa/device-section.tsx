@@ -1,6 +1,6 @@
 "use client";
 /**
- * Account page, "This phone": is the app installed, and is the on-device data protected?
+ * Account Settings → This Device: is the app installed, and is the on-device data protected?
  */
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/dialog";
@@ -25,7 +25,6 @@ export function DeviceSection({ appName, backupFileOn }: { appName: string; back
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">This Device</h3>
       {standalone ? (
         <p className="text-sm">✓ {appName} is installed.</p>
       ) : (
@@ -43,7 +42,7 @@ export function DeviceSection({ appName, backupFileOn }: { appName: string; back
           <p className="text-zinc-600 dark:text-zinc-400">
             Your device may clear the patient list when it runs low on space.{backupFileOn && " Save a backup file now and then."}
           </p>
-          <Button onClick={askKeep}>Ask the device to keep my data</Button>
+          <Button size="small" onClick={askKeep}>Ask the device to keep my data</Button>
         </div>
       )}
     </section>

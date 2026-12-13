@@ -11,7 +11,14 @@ export function LogOutEverywhere() {
   const [asking, setAsking] = useState(false);
   return (
     <section className="flex flex-col gap-3">
-      <Button variant="danger" onClick={() => setAsking(true)}>Log out of all devices</Button>
+      {/* Plain red text under the list, like the last row of a phone's Settings. */}
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className="self-start text-sm font-medium text-red-700 hover:underline dark:text-red-300"
+      >
+        Log out of all devices
+      </button>
       {asking && (
         <Dialog title="Log out of all devices?" onClose={() => setAsking(false)}>
           <div className="flex flex-col gap-4">

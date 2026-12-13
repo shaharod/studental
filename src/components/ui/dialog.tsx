@@ -53,9 +53,13 @@ export function Dialog({
   );
 }
 
-type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" };
+type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "secondary" | "danger";
+  /** "small": as wide as its text, smaller letters (e.g. Account Settings screens). */
+  size?: "normal" | "small";
+}
 
-export function Button({ variant = "secondary", className = "", ...props }: ButtonProps) {
+export function Button({ variant = "secondary", size = "normal", className = "", ...props }: ButtonProps) {
   const styles = {
     primary: "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900",
     secondary: "border border-zinc-300 dark:border-zinc-700",
@@ -65,7 +69,7 @@ export function Button({ variant = "secondary", className = "", ...props }: Butt
     <button
       type="button"
       {...props}
-      className={`rounded-lg px-4 py-2 font-medium disabled:opacity-50 ${styles} ${className}`}
+      className={`rounded-lg font-medium disabled:opacity-50 ${size === "small" ? "self-start px-3 py-1.5 text-sm" : "px-4 py-2"} ${styles} ${className}`}
     />
   );
 }

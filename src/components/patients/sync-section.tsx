@@ -101,7 +101,6 @@ export function SyncSection({
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="font-semibold">Sync Across My Devices</h3>
       {loading ? (
         <p className="text-sm">Loading…</p>
       ) : local.unavailable ? (
@@ -118,13 +117,20 @@ export function SyncSection({
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 It unlocks your patient names on a new phone or computer. Don&apos;t share it.
               </p>
-              <Button onClick={() => setKeyShown(false)}>Hide my recovery key</Button>
+              <Button size="small" onClick={() => setKeyShown(false)}>Hide my recovery key</Button>
             </>
           ) : (
-            <Button onClick={() => setKeyShown(true)}>Show my recovery key</Button>
+            <Button size="small" onClick={() => setKeyShown(true)}>Show my recovery key</Button>
           )}
-          <Button onClick={downloadRecoverySheet}>Download recovery sheet</Button>
-          <Button variant="danger" onClick={() => setDialog("remove")}>Remove this device</Button>
+          <Button size="small" onClick={downloadRecoverySheet}>Download recovery sheet</Button>
+          {/* Set apart at the bottom, as plain red text, so it isn't tapped by accident. */}
+          <button
+            type="button"
+            onClick={() => setDialog("remove")}
+            className="mt-6 self-start text-sm font-medium text-red-700 hover:underline dark:text-red-300"
+          >
+            Remove this device
+          </button>
         </>
       ) : accountSync ? (
         <>
@@ -132,7 +138,7 @@ export function SyncSection({
             Sync is on for your account, but this device doesn&apos;t have your recovery key yet. Add it to see your
             patients&apos; names here too.
           </p>
-          <Button variant="primary" onClick={() => setDialog("add")}>Add this device</Button>
+          <Button variant="primary" size="small" onClick={() => setDialog("add")}>Add this device</Button>
         </>
       ) : (
         <>
@@ -141,7 +147,7 @@ export function SyncSection({
             only you have before they leave this device. Nobody else can read them, including Studental and your
             partner.
           </p>
-          <Button variant="primary" onClick={startSetup}>Turn on sync</Button>
+          <Button variant="primary" size="small" onClick={startSetup}>Turn on sync</Button>
         </>
       )}
       {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
