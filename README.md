@@ -80,7 +80,7 @@ Studental is in active development and not yet used with real patients.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| M1 | The basics, in stages: A calendar and foundation, B patients (sync, My Patients, export, duplicates), C Home, D courses and review, E account (backup, QR) | A–D done and live; E next |
+| M1 | The basics, in stages: A calendar and foundation, B patients (sync, My Patients, export, duplicates), C Home, D courses and review, E account (welcome message, Account Settings screens, recovery sheet) | A–E done and live |
 | M2 | Partner invites, partner and patient visibility, computer view (codes only), booking links, weekly template | Planned |
 | M4 | Month and year views, Hebrew | Planned |
 | M5 | Security headers and review, documentation, pre-launch and legal checklist | Planned |
