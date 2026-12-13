@@ -27,7 +27,7 @@ const groupLine =
   "relative pb-4 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 dark:after:bg-zinc-700";
 /** A small square button that shows only an icon (its name is in aria-label). */
 const iconButton =
-  "flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-300 text-zinc-700 hover:bg-zinc-100 aria-pressed:bg-zinc-200 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:aria-pressed:bg-zinc-700";
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md [&>svg]:h-[18px] [&>svg]:w-[18px] border border-zinc-300 text-zinc-700 hover:bg-zinc-100 aria-pressed:bg-zinc-200 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 dark:aria-pressed:bg-zinc-700";
 
 export function SyncSection({
   settings,
