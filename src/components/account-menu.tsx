@@ -1,0 +1,105 @@
+"use client";
+/**
+ * The Account menu: a person in a circle, before the greeting. Tapping it opens a small menu
+ * under it with "Log Out" and "Account Settings". The icon is filled while the menu is open.
+ *  - Log Out opens a window: This Device / All Devices / Cancel.
+ *  - Account Settings opens its own screen, remembering this page for its "‹ Back".
+ */
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Button, Dialog } from "@/components/ui/dialog";
+import { accountSettingsRoute } from "@/lib/app-routes";
+import { signOut, signOutEverywhere } from "@/server/auth/actions";
+
+const ITEM = "block w-full px-4 py-2.5 text-start text-[15px] hover:bg-zinc-100 dark:hover:bg-zinc-800";
+
+export function AccountMenu() {
+  const [open, setOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const [here, setHere] = useState(""); // this page (path + query), read when the menu opens
+
+  // Close the menu on a tap outside it, or on Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-label="Account"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => {
+          setHere(window.location.pathname + window.location.search);
+          setOpen((o) => !o);
+        }}
+        className={`block rounded-full ${open ? "text-zinc-900 dark:text-zinc-100" : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400"}`}
+      >
+        <PersonIcon filled={open} />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          aria-label="Account"
+          className="absolute start-0 top-full z-40 mt-2 min-w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            className={ITEM}
+            onClick={() => {
+              setOpen(false);
+              setLoggingOut(true);
+            }}
+          >
+            Log Out
+          </button>
+          <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
+            Account Settings
+          </Link>
+        </div>
+      )}
+      {loggingOut && (
+        <Dialog title="Log Out" onClose={() => setLoggingOut(false)}>
+          <div className="flex flex-col gap-2">
+            <form action={signOut}>
+              <Button type="submit" className="w-full">This Device</Button>
+            </form>
+            <form action={signOutEverywhere}>
+              <Button type="submit" variant="danger" className="w-full">All Devices</Button>
+            </form>
+            <Button onClick={() => setLoggingOut(false)}>Cancel</Button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+/** A person in a circle (outline), or a solid circle with the person cut out in the background color (filled). */
+function PersonIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
+      <circle cx="12" cy="12" r="10" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.5} />
+      <g
+        fill="none"
+        strokeWidth={1.5}
+        strokeLinecap="round"
+        className={filled ? "stroke-white dark:stroke-zinc-900" : "stroke-current"}
+      >
+        <circle cx="12" cy="10" r="3.25" />
+        <path d="M5.6 18.7a7.5 7.5 0 0 1 12.8 0" />
+      </g>
+    </svg>
+  );
+}

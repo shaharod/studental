@@ -3,13 +3,13 @@
  * My patients: each code the server knows (mine only), with the name and phone
  * kept on THIS device. Export: a readable Excel copy of the list and the appointments (stage B4).
  * Plus the backup file (hidden for now): save it somewhere safe, load it on a new phone.
- * Sync itself (Revision 3) is set up on the Account page; here, a line says whether names sync.
+ * Sync itself (Revision 3) is set up on Account Settings; here, a line says whether names sync.
  */
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { patientRoute } from "@/lib/app-routes";
+import { APP_ROUTES, accountSettingsRoute, patientRoute } from "@/lib/app-routes";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
@@ -119,16 +119,16 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           ) : accountSync ? (
             <>
               Names are hidden on this device.{" "}
-              <Link href="/account" className="font-medium text-zinc-900 underline dark:text-zinc-100">
-                Add this device in Account
+              <Link href={accountSettingsRoute(APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
+                Add this device in Account Settings
               </Link>
               . Your partner sees only the code.
             </>
           ) : (
             <>
               Names and phones stay only on this device. To see them on your other devices,{" "}
-              <Link href="/account" className="font-medium text-zinc-900 underline dark:text-zinc-100">
-                turn on sync in Account
+              <Link href={accountSettingsRoute(APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
+                turn on sync in Account Settings
               </Link>
               . Your partner sees only the code.
             </>
@@ -277,7 +277,7 @@ function ExportDialog({
         </p>
         {namesHidden && (
           <p className="text-center text-zinc-600 dark:text-zinc-400">
-            Names are hidden on this device, so the file will have codes only. Add this device in Account first to
+            Names are hidden on this device, so the file will have codes only. Add this device in Account Settings first to
             include names.
           </p>
         )}

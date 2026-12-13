@@ -48,3 +48,21 @@ export function calendarFocusFromCourse(appointmentId: string, start: string, co
   });
   return `${APP_ROUTES.calendar}?${q}`;
 }
+
+/** Web-address name for "the page Account Settings was opened from" (its "‹ Back" goes there). */
+export const SETTINGS_FROM = "from";
+
+/** Account Settings, remembering the page it was opened from (path + query, e.g. "/calendar?x=1"). */
+export function accountSettingsRoute(from?: string): string {
+  return from ? `${APP_ROUTES.account}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : APP_ROUTES.account;
+}
+
+/**
+ * Where "‹ Back" on Account Settings goes: the page it came from, but only a page of this app
+ * (starts with one "/", not Account Settings itself). Anything else goes Home.
+ */
+export function settingsBackPath(from: string | string[] | undefined): string {
+  if (typeof from !== "string" || !from.startsWith("/") || from.startsWith("//") || from.startsWith("/\\")) return APP_ROUTES.home;
+  const path = from.split(/[?#]/)[0];
+  return path === APP_ROUTES.account ? APP_ROUTES.home : from;
+}

@@ -1,6 +1,6 @@
 "use client";
 /**
- * Account page, "Sync across my devices" (Revision 3): turn sync on, add this device,
+ * Account Settings, "Sync across my devices" (Revision 3): turn sync on, add this device,
  * show my recovery key, or remove this device.
  *
  * The key shown here is THIS device's copy (the server never has it).

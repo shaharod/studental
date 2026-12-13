@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { APP_ROUTES, BACK_FROM, CALENDAR_FOCUS, calendarFocusFromCourse, calendarFocusRoute, courseRoute, patientRoute } from "./app-routes";
+import {
+  APP_ROUTES,
+  BACK_FROM,
+  CALENDAR_FOCUS,
+  SETTINGS_FROM,
+  accountSettingsRoute,
+  calendarFocusFromCourse,
+  calendarFocusRoute,
+  courseRoute,
+  patientRoute,
+  settingsBackPath,
+} from "./app-routes";
 
 describe("app routes", () => {
   it("a patient's page sits under My Patients", () => {
@@ -28,5 +39,22 @@ describe("app routes", () => {
     expect(url.pathname).toBe(APP_ROUTES.calendar);
     expect(url.searchParams.get(CALENDAR_FOCUS.course)).toBe("course-1");
     expect(url.searchParams.get(CALENDAR_FOCUS.patient)).toBeNull();
+  });
+});
+
+describe("Account Settings back link", () => {
+  it("remembers the page it was opened from, with its query", () => {
+    const from = `${APP_ROUTES.calendar}?a=1`;
+    const url = new URL(accountSettingsRoute(from), "http://x");
+    expect(url.pathname).toBe(APP_ROUTES.account);
+    expect(url.searchParams.get(SETTINGS_FROM)).toBe(from);
+    expect(settingsBackPath(url.searchParams.get(SETTINGS_FROM) ?? undefined)).toBe(from);
+  });
+
+  it("goes Home when there is no page, another site, or Account Settings itself", () => {
+    expect(accountSettingsRoute()).toBe(APP_ROUTES.account);
+    for (const bad of [undefined, "", "https://evil.test", "//evil.test", "/\\evil.test", APP_ROUTES.account, `${APP_ROUTES.account}?from=/`, ["/a", "/b"]]) {
+      expect(settingsBackPath(bad)).toBe(APP_ROUTES.home);
+    }
   });
 });

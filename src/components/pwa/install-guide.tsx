@@ -51,7 +51,7 @@ export function InstallGuide({
           <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li>
         </ol>
       )}
-      {declined && <p className="text-zinc-500" role="status">Not installed. You can install it later from the Account page.</p>}
+      {declined && <p className="text-zinc-500" role="status">Not installed. You can install it later from Account Settings.</p>}
       <p className="text-zinc-600 dark:text-zinc-400">
         From now on, open {name} from its icon.
         {backupFileOn &&

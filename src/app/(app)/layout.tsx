@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { appConfig } from "@/config/app.config";
@@ -6,7 +7,7 @@ import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-// Frame around every page after login: a greeting (by the local hour) and the page links.
+// Frame around every page after login: the Account menu (person icon) and a greeting (by the local hour), and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   const supabase = await createSupabaseServerClient();
@@ -19,9 +20,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
       <header className="flex flex-col gap-4">
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
-        <h1 className="text-lg font-semibold">
-          {greeting}, {firstName(profile?.display_name)}!
-        </h1>
+        <div className="flex items-center gap-2">
+          <AccountMenu />
+          <h1 className="text-lg font-semibold">
+            {greeting}, {firstName(profile?.display_name)}!
+          </h1>
+        </div>
         <AppNav />
       </header>
       <main className="flex flex-1 flex-col">{children}</main>

@@ -4,6 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { generate } from "otplib";
 import { appConfig } from "../src/config/app.config";
+import { logOut } from "./account";
 
 /** A password that satisfies the configured rules. */
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -66,8 +67,7 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.goto("/mfa/verify");
   await expect(page).toHaveURL(/\/$/);
 
-  await page.getByRole("link", { name: "Account" }).click();
-  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await logOut(page, "This Device");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -86,8 +86,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   const { secret, lastCode } = await signUpWith2fa(page, email);
 
   // Log out, then log in again: password alone is not enough.
-  await page.getByRole("link", { name: "Account" }).click();
-  await page.getByRole("button", { name: "Log out", exact: true }).click();
+  await logOut(page, "This Device");
   await expect(page).toHaveURL(/\/login$/);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -109,8 +108,7 @@ test("sign-up forces 2FA setup, then login requires the code", async ({ page }) 
   await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 
   // Log out everywhere.
-  await page.getByRole("link", { name: "Account" }).click();
-  await page.getByRole("button", { name: "Log out on all devices" }).click();
+  await logOut(page, "All Devices");
   await expect(page).toHaveURL(/\/login\?reason=everywhere$/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
