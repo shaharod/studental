@@ -19,7 +19,7 @@ import { ProgressBar } from "./progress-bar";
 import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
 
-/** The small buttons next to the course name (icon only, or icon + a tiny word). */
+/** The small icon buttons next to the course name. */
 const iconBtnBase = "inline-flex items-center justify-center rounded-md p-2 disabled:opacity-50";
 const iconBtn = `${iconBtnBase} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800`;
 
@@ -98,14 +98,20 @@ export function CourseDetails({
               {course.name}
               {course.archived && <span className="ml-2 align-middle text-sm font-normal text-zinc-500 dark:text-zinc-400">Archived</span>}
             </h2>
-            {/* Rename, Archive (icon + a small word, so it is clear) and Delete, on the course name's line. */}
+            {/* Rename, Archive and Delete, on the course name's line. */}
             <div className="-mr-2 flex shrink-0 items-center">
               <button type="button" aria-label="Rename" title="Rename" onClick={() => setOpen({ kind: "rename" })} className={iconBtn}>
                 <PencilIcon />
               </button>
-              <button type="button" onClick={toggleArchived} disabled={archiving} className={`${iconBtn} flex-col gap-0.5 px-1.5 py-1`}>
+              <button
+                type="button"
+                aria-label={course.archived ? "Unarchive" : "Archive"}
+                title={course.archived ? "Unarchive" : "Archive"}
+                onClick={toggleArchived}
+                disabled={archiving}
+                className={iconBtn}
+              >
                 <ArchiveIcon />
-                <span className="text-[10px] leading-none">{course.archived ? "Unarchive" : "Archive"}</span>
               </button>
               <button
                 type="button"
