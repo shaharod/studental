@@ -2,15 +2,15 @@
 /**
  * The Account menu: a person in a circle, before the greeting. Tapping it opens a small menu
  * under it with "Account Settings" and "Log Out" (red).
- *  - Log Out opens a window: "Log out of this device" and Cancel on top; far below, "Log out of
- *    all devices", which asks once more before it acts.
+ *  - Log Out asks "Log out of this device?" (Log Out / Cancel). Logging out of all devices is rare
+ *    and deliberate, so it lives at the bottom of Account Settings instead.
  *  - Account Settings opens its own screen, remembering this page for its "‹ Back".
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { accountSettingsRoute } from "@/lib/app-routes";
-import { signOut, signOutEverywhere } from "@/server/auth/actions";
+import { signOut } from "@/server/auth/actions";
 
 const ITEM = "block w-full px-4 py-2.5 text-start text-[15px] hover:bg-zinc-100 dark:hover:bg-zinc-800";
 
@@ -93,45 +93,18 @@ export function AccountMenu() {
   );
 }
 
-/**
- * The Log Out window (no title). The everyday choice on top; "all devices" far below it, in red
- * text without a box, and it asks for a confirm first, so nobody logs out everywhere by accident.
- */
+/** The Log Out window: one question, Log Out or Cancel. (All devices: at the bottom of Account Settings.) */
 function LogOutWindow({ onClose }: { onClose: () => void }) {
-  const [confirmAll, setConfirmAll] = useState(false);
-  if (confirmAll) {
-    return (
-      <Dialog title="Log out of all devices?" onClose={onClose}>
-        <div className="flex flex-col gap-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            You&apos;ll be logged out on every phone and computer, this one too, and will need to log in again on each.
-          </p>
-          <div className="flex flex-col gap-2">
-            <form action={signOutEverywhere}>
-              <Button type="submit" variant="danger" className="w-full">Log out everywhere</Button>
-            </form>
-            <Button onClick={onClose}>Cancel</Button>
-          </div>
-        </div>
-      </Dialog>
-    );
-  }
   return (
-    <Dialog title="Log Out" hideTitle onClose={onClose}>
-      <div className="flex flex-col gap-2">
-        <form action={signOut}>
-          <Button type="submit" className="w-full">Log out of this device</Button>
-        </form>
-        <Button onClick={onClose}>Cancel</Button>
-        {/* Space set here (not a style class), so a phone with an old cached stylesheet keeps it. */}
-        <button
-          type="button"
-          onClick={() => setConfirmAll(true)}
-          style={{ marginTop: 40 }}
-          className="py-2 text-sm font-medium text-red-700 dark:text-red-300"
-        >
-          Log out of all devices
-        </button>
+    <Dialog title="Log out of this device?" hideTitle onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-lg font-semibold">Log out of this device?</p>
+        <div className="flex flex-col gap-2">
+          <form action={signOut}>
+            <Button type="submit" variant="primary" className="w-full">Log Out</Button>
+          </form>
+          <Button onClick={onClose}>Cancel</Button>
+        </div>
       </div>
     </Dialog>
   );
