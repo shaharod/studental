@@ -159,7 +159,7 @@ export function BookingDialog({
         ? { main: patientId === NEW_PATIENT ? `New patient of ${partner?.name}` : code, sub: "" }
         : patientId === NEW_PATIENT
           ? { main: name.trim(), sub: `${phone.trim()} · new patient` }
-          : { main: saved?.name || code, sub: [saved?.phone, saved?.name ? code : ""].filter(Boolean).join(" · ") };
+          : { main: saved?.name || code, sub: saved?.name ? saved.phone : "" };
 
   return (
     // While "Add Patient" is open, Escape or a tap outside closes only that window.

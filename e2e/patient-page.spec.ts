@@ -199,6 +199,10 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // A typo in the name: the box offers the patient I have; using it books them, no new patient.
   await newAppointment(2 * HOUR, 3 * HOUR);
   await booking.getByRole("button", { name: "+ Add Patient" }).click();
+  // My patients are listed by name and phone; codes are for the system only.
+  const myList = picker.getByRole("list", { name: "My patients" });
+  await expect(myList).toContainText(name);
+  await expect(myList).not.toContainText(code);
   await picker.getByLabel("Patient name").fill("owen twinn");
   await expect(box).toContainText(name);
   await expect(box).toContainText(`${code} · Similar name`);

@@ -1,11 +1,12 @@
 "use client";
 /**
  * The "Add Patient" window of New Appointment (opens over it).
- *   * As MAIN: pick one of my patients (search by name, phone or code), or add a new one.
+ *   * As MAIN: pick one of my patients (search by name or phone), or add a new one.
+ *     Codes are for the system only: the list shows names and phones, never codes (user, 2026-12-13).
  *     A new patient needs a name AND a phone (user, 2026-12-13); both stay on my devices.
  *     A new patient who looks like one I have gets "Already in My Patients?" first.
- *   * As ASSISTANT: the patient is my partner's. Pick one of their codes, or "New patient"
- *     (they add the name on their own device).
+ *   * As ASSISTANT: the patient is my partner's, and I have no names for them, so only
+ *     "New patient" (they add the name on their own device).
  */
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
@@ -60,37 +61,34 @@ export function PatientPicker({
     onChoose(NEW_PATIENT);
   }
 
-  // The main member's patients, filtered by the search (name, phone or code).
+  // My patients that have a name on this device, filtered by the search (name or phone).
   const q = query.trim().toLowerCase();
-  const rows = choosable
-    .map((c) => ({ ...c, name: iOwnPatient ? local.byId.get(c.id)?.name ?? "" : "", phone: iOwnPatient ? local.byId.get(c.id)?.phone ?? "" : "" }))
-    .filter((r) => !q || [r.name, r.phone, r.code].some((v) => v.toLowerCase().includes(q)));
+  const named = iOwnPatient
+    ? choosable
+        .map((c) => ({ id: c.id, name: local.byId.get(c.id)?.name ?? "", phone: local.byId.get(c.id)?.phone ?? "" }))
+        .filter((r) => r.name.trim())
+    : [];
+  const rows = named.filter((r) => !q || [r.name, r.phone].some((v) => v.toLowerCase().includes(q)));
 
-  const list = choosable.length > 0 && (
+  const list = named.length > 0 && (
     <div className="flex flex-col gap-2">
-      {iOwnPatient && (
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search name, phone or code"
-          aria-label="Search my patients"
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
-        />
-      )}
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search name or phone"
+        aria-label="Search my patients"
+        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
+      />
       {rows.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">No patient matches.</p>
       ) : (
-        <ul aria-label={iOwnPatient ? "My patients" : `${partnerName}'s patients`} className="flex max-h-48 flex-col overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+        <ul aria-label="My patients" className="flex max-h-48 flex-col overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
           {rows.map((r) => (
             <li key={r.id} className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-700">
               <button type="button" onClick={() => onChoose(r.id)} className="w-full px-3 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800">
-                <span className="block truncate text-sm font-medium">{r.name || r.code}</span>
-                {r.name && (
-                  <span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">
-                    {[r.phone, r.code].filter(Boolean).join(" · ")}
-                  </span>
-                )}
+                <span className="block truncate text-sm font-medium">{r.name}</span>
+                {r.phone && <span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">{r.phone}</span>}
               </button>
             </li>
           ))}
@@ -107,7 +105,6 @@ export function PatientPicker({
             {partnerName} is the main. The patient belongs to them; they add the name on their own device.
           </p>
           <Button variant="primary" onClick={() => onChoose(NEW_PATIENT)}>New patient</Button>
-          {list}
         </div>
       </Dialog>
     );
@@ -118,7 +115,7 @@ export function PatientPicker({
       <div className="flex flex-col gap-4">
         {list}
         <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
-          {choosable.length > 0 && <p className="text-sm font-semibold">New patient</p>}
+          {named.length > 0 && <p className="text-sm font-semibold">New patient</p>}
           <Field label="Patient name" value={name} onChange={(e) => onName(e.target.value)} autoComplete="off" required />
           <Field label="Phone" type="tel" value={phone} onChange={(e) => onPhone(e.target.value)} autoComplete="off" dir="ltr" required />
           {lookAlikes.length > 0 && (
