@@ -24,6 +24,8 @@ export type Appointment = {
 export type CalendarData = {
   me: Person;
   partner: Person | null;
+  /** Other people in my appointments shown: a former partner, on our past appointments. */
+  others?: Person[];
   availability: AvailabilityBlock[];
   /** Scheduled (not cancelled) appointments in the requested range. */
   appointments: Appointment[];

@@ -16,6 +16,10 @@ export const APP_ROUTES = {
   accountSync: "/account/sync",
   /** Account Settings → This Device (its own screen). */
   accountDevice: "/account/device",
+  /** Account Settings → Partner (its own screen), and its two screens: Add a Partner, Join a Partner. */
+  accountPartner: "/account/partner",
+  accountPartnerAdd: "/account/partner/add",
+  accountPartnerJoin: "/account/partner/join",
 } as const;
 
 /** One of my patients' page, by code. Opened from Home, its back link says "Home". */
@@ -66,7 +70,7 @@ export function accountSettingsRoute(from?: string): string {
  * Account Settings was opened from, so its "‹ Back" still goes there after "‹ Account Settings".
  */
 export function accountScreenRoute(
-  screen: (typeof APP_ROUTES)["account" | "accountSync" | "accountDevice"],
+  screen: (typeof APP_ROUTES)["account" | "accountSync" | "accountDevice" | "accountPartner" | "accountPartnerAdd" | "accountPartnerJoin"],
   from?: string,
 ): string {
   return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;

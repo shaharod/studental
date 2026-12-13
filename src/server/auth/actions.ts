@@ -9,12 +9,19 @@
  */
 import { redirect } from "next/navigation";
 import { ROUTES } from "@/lib/auth/routes";
+import { JOIN_PARAM, isInviteToken, joinRoute } from "@/lib/partners/invite";
 import { signInSchema, signUpSchema, totpCodeSchema } from "@/lib/auth/validation";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 /** What a form gets back: an error to show, or nothing. */
 export type FormState = { error?: string } | undefined;
+
+/** After login or sign-up: back to the invite link that sent me here, if any. */
+function joinTarget(form: FormData): string | null {
+  const token = form.get(JOIN_PARAM);
+  return isInviteToken(token) ? joinRoute(token) : null;
+}
 
 const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
 
@@ -42,7 +49,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
 
   // The proxy sends the user to 2FA setup if 2FA is required, otherwise to the app.
-  redirect(ROUTES.home);
+  redirect(joinTarget(form) ?? ROUTES.home);
 }
 
 // ---------------------------------------------------------------------------
@@ -62,7 +69,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   if (error) return { error: "Wrong email or password." };
 
   // The proxy sends the user on to 2FA (if required) or into the app, where Home shows the welcome message.
-  redirect(ROUTES.homeAfterLogin);
+  redirect(joinTarget(form) ?? ROUTES.homeAfterLogin);
 }
 
 // ---------------------------------------------------------------------------

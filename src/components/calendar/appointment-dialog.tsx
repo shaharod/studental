@@ -25,6 +25,7 @@ export function AppointmentDialog({
   appointment: a,
   me,
   partner,
+  others,
   local,
   back,
   onClose,
@@ -34,6 +35,8 @@ export function AppointmentDialog({
   appointment: Appointment;
   me: Person;
   partner: Person | null;
+  /** A former partner, on our past appointments. */
+  others?: Person[];
   local: LocalPatients;
   /** Opened from a patient's or a course's page: a link back there. */
   back?: { href: string; label: string };
@@ -46,7 +49,8 @@ export function AppointmentDialog({
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const [editing, setEditing] = useState(false);
 
-  const personName = (id: string) => (id === me.id ? `${me.name} (me)` : id === partner?.id ? partner.name : "—");
+  const personName = (id: string) =>
+    id === me.id ? `${me.name} (me)` : id === partner?.id ? partner.name : (others?.find((o) => o.id === id)?.name ?? "—");
   const ownerName = a.ownerUserId === partner?.id ? partner.name : "the main";
 
   return (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ROUTES } from "@/lib/auth/routes";
+import { JOIN_PARAM, isInviteToken, withJoinParam } from "@/lib/partners/invite";
 import { LoginForm } from "./login-form";
 
 const NOTICES: Record<string, string> = {
@@ -8,15 +9,23 @@ const NOTICES: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { reason } = await searchParams;
+  const params = await searchParams;
+  const reason = params.reason;
+  const joinParam = params[JOIN_PARAM];
+  const joinToken = isInviteToken(joinParam) ? joinParam : undefined;
   const notice = typeof reason === "string" ? NOTICES[reason] : undefined;
   return (
     <>
       {notice && <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">{notice}</p>}
-      <LoginForm />
+      {joinToken && (
+        <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
+          Log in to join your partner&apos;s calendar. No account yet? Sign up below.
+        </p>
+      )}
+      <LoginForm joinToken={joinToken} />
       <p className="text-center text-sm">
         No account yet?{" "}
-        <Link href={ROUTES.signup} className="underline">
+        <Link href={withJoinParam(ROUTES.signup, joinToken ?? null)} className="underline">
           Sign up
         </Link>
       </p>

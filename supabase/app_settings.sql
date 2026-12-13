@@ -8,7 +8,7 @@ insert into private.app_settings (key, value) values
   ('appointment.maxDurationMin', '480'::jsonb),
   ('appointment.noOverlapScope', '"participant"'::jsonb),
   ('appointment.titleMaxLength', '60'::jsonb),
-  ('invite.expiryHours', '48'::jsonb),
+  ('invite.expiryMin', '15'::jsonb),
   ('calendar.timeZone', '"Asia/Jerusalem"'::jsonb),
   ('patients.codePrefix', '"P-"'::jsonb),
   ('patients.codeLength', '4'::jsonb),

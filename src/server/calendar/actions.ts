@@ -67,7 +67,18 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
   const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
 
   const ids = members.data.map((m) => m.user_id as string);
-  const { data: profiles, error } = await supabase.from("profiles").select("user_id, display_name").in("user_id", ids);
+  // People in my appointments who aren't in my calendar now (a former partner, on past ones).
+  const otherIds = [
+    ...new Set(
+      (appointments.data as unknown as { appointment_participants: { user_id: string }[] }[])
+        .flatMap((a) => a.appointment_participants.map((p) => p.user_id))
+        .filter((id) => !ids.includes(id)),
+    ),
+  ];
+  const { data: profiles, error } = await supabase
+    .from("profiles")
+    .select("user_id, display_name")
+    .in("user_id", [...ids, ...otherIds]);
   if (error) return fail(error);
   const nameOf = (id: string) => profiles.find((p) => p.user_id === id)?.display_name ?? "";
   const partnerId = ids.find((id) => id !== user.id) ?? null;
@@ -89,6 +100,7 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
     data: {
       me: { id: user.id, name: nameOf(user.id) },
       partner: partnerId ? { id: partnerId, name: nameOf(partnerId) } : null,
+      others: otherIds.map((id) => ({ id, name: nameOf(id) })),
       availability: availability.data.flatMap((a) => {
         const r = parseTstzRange(String(a.during));
         return r ? [{ userId: a.user_id as string, ...r }] : [];
@@ -117,11 +129,21 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
 
 /** All patient codes in my workspace (mine and my partner's). Codes only. */
 export async function listPatientCodes(): Promise<ActionResult<PatientCode[]>> {
-  await requireUser();
+  const user = await requireUser();
   const supabase = await createSupabaseServerClient();
+  // Only my current calendar's patients: a former partner's codes stay readable on our past
+  // appointments (migration 14), but they are not offered for new bookings.
+  const { data: member, error: memberError } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", user.id)
+    .eq("status", "active")
+    .single();
+  if (memberError) return fail(memberError);
   const { data, error } = await supabase
     .from("patients")
     .select("id, code, owner_user_id")
+    .eq("workspace_id", member.workspace_id)
     .order("created_at", { ascending: false });
   if (error) return fail(error);
   return { ok: true, data: data.map((p) => ({ id: p.id, code: p.code, ownerUserId: p.owner_user_id })) };

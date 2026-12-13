@@ -14,6 +14,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { appConfig } from "@/config/app.config";
 import { idleCookieAction, isIdleExpired, redirectFor, ROUTES, sessionStateFrom, type SessionState } from "@/lib/auth/routes";
 import { publicEnv } from "@/lib/env-public";
+import { tokenFromJoinPath, withJoinParam } from "@/lib/partners/invite";
 
 const IDLE_COOKIE = "sd_last_activity";
 
@@ -70,7 +71,9 @@ export async function proxy(request: NextRequest) {
     state = sessionStateFrom(true, aal?.currentLevel ?? null, aal?.nextLevel ?? null, requireMfa);
   }
 
-  const target = redirectFor(path, state);
+  let target = redirectFor(path, state);
+  // An invite link opened while logged out: log in (or sign up), then come back to it.
+  if (target === ROUTES.login) target = withJoinParam(ROUTES.login, tokenFromJoinPath(path));
   if (target && target !== path) {
     return finish(redirectKeepingCookies(new URL(target, request.url), response), idle(loggedIn), now);
   }

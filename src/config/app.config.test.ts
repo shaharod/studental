@@ -52,6 +52,6 @@ describe("loadConfig", () => {
   });
 
   it("rejects non-numeric values", () => {
-    expect(() => loadConfig({ STUDENTAL_INVITE_EXPIRY_HOURS: "soon" })).toThrow();
+    expect(() => loadConfig({ STUDENTAL_INVITE_EXPIRY_MIN: "soon" })).toThrow();
   });
 });

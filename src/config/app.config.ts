@@ -85,7 +85,10 @@ export const defaults = {
     },
   },
   invite: {
-    expiryHours: 48,
+    /** An invite link to join my calendar works once, for this many minutes. */
+    expiryMin: 15,
+    /** While "Add a Partner" is open, it checks this often whether the partner has joined. */
+    joinCheckSec: 3,
   },
   retention: {
     /** Days after the visit before patient data of a LOGGED appointment is purged. */
@@ -208,7 +211,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_MEMBERS_MAX: ["members", "max"],
   STUDENTAL_DEFAULT_DURATION_MIN: ["appointment", "defaultDurationMin"],
   STUDENTAL_GRID_MIN: ["appointment", "gridMin"],
-  STUDENTAL_INVITE_EXPIRY_HOURS: ["invite", "expiryHours"],
+  STUDENTAL_INVITE_EXPIRY_MIN: ["invite", "expiryMin"],
   STUDENTAL_RETENTION_LOGGED_DAYS: ["retention", "loggedDays"],
   STUDENTAL_RETENTION_UNLOGGED_DAYS: ["retention", "unloggedDays"],
   STUDENTAL_RETENTION_CANCELLED_DAYS: ["retention", "cancelledDays"],
@@ -266,7 +269,7 @@ export const configSchema = z
         confirmChars: positiveInt,
       }),
     }),
-    invite: z.object({ expiryHours: positiveInt }),
+    invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({
       loggedDays: positiveInt,
       unloggedDays: positiveInt,

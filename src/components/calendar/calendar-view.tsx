@@ -608,6 +608,7 @@ export function CalendarView({
           appointment={appointment}
           me={data.me}
           partner={data.partner}
+          others={data.others}
           local={local}
           back={backTo ?? undefined}
           onClose={() => {

@@ -1,12 +1,14 @@
 "use client";
 import { useActionState } from "react";
 import { Field, FormError, SubmitButton } from "@/components/ui/form";
+import { JOIN_PARAM } from "@/lib/partners/invite";
 import { signUp } from "@/server/auth/actions";
 
-export function SignUpForm({ passwordMinLength }: { passwordMinLength: number }) {
+export function SignUpForm({ passwordMinLength, joinToken }: { passwordMinLength: number; joinToken?: string }) {
   const [state, action] = useActionState(signUp, undefined);
   return (
     <form suppressHydrationWarning action={action} className="flex flex-col gap-4">
+      {joinToken && <input type="hidden" name={JOIN_PARAM} value={joinToken} />}
       <Field label="Your name" name="displayName" autoComplete="name" required maxLength={80} />
       <Field label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
       <Field

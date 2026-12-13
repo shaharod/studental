@@ -167,7 +167,7 @@ export function buildEvents(
   show: ShowFree = SHOW_ALL,
 ): CalendarEvent[] {
   const meId = data.me.id;
-  const people = data.partner ? [data.me, data.partner] : [data.me];
+  const people = [data.me, ...(data.partner ? [data.partner] : []), ...(data.others ?? [])];
 
   // Only appointments I'm in are drawn. My partner's solo appointments are hidden completely:
   // that time simply isn't their free time (it's counted as busy).
