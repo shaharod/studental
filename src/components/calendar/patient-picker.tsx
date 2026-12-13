@@ -1,7 +1,8 @@
 "use client";
 /**
  * The "Add Patient" window of New Appointment (opens over it).
- *   * As MAIN: pick one of my patients (search by name or phone), or add a new one.
+ *   * As MAIN: type a new patient's name and phone; the magnifying glass next to either box
+ *     finds my patients by what's typed there (user, 2026-12-13: no separate search bar).
  *     Codes are for the system only: the list shows names and phones, never codes (user, 2026-12-13).
  *     A new patient needs a name AND a phone (user, 2026-12-13); both stay on my devices.
  *     A new patient who looks like one I have gets "Already in My Patients?" first.
@@ -11,7 +12,7 @@
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/form";
+import { FormError } from "@/components/ui/form";
 import type { findLookAlikes, LookAlikeReason } from "@/lib/patients/look-alike";
 import type { PatientCode } from "@/lib/calendar/types";
 
@@ -52,7 +53,8 @@ export function PatientPicker({
   error?: string;
   onClose: () => void;
 }) {
-  const [query, setQuery] = useState("");
+  /** Which field the magnifying glass is searching my patients by, if any. */
+  const [searchBy, setSearchBy] = useState<"name" | "phone" | null>(null);
   const [error, setError] = useState(errorAtStart);
 
   function addNew() {
@@ -61,27 +63,22 @@ export function PatientPicker({
     onChoose(NEW_PATIENT);
   }
 
-  // My patients that have a name on this device, filtered by the search (name or phone).
-  const q = query.trim().toLowerCase();
+  // My patients that have a name on this device (never codes: they're for the system only).
   const named = iOwnPatient
     ? choosable
         .map((c) => ({ id: c.id, name: local.byId.get(c.id)?.name ?? "", phone: local.byId.get(c.id)?.phone ?? "" }))
         .filter((r) => r.name.trim())
     : [];
-  const rows = named.filter((r) => !q || [r.name, r.phone].some((v) => v.toLowerCase().includes(q)));
+  const q = (searchBy === "phone" ? phone : name).trim().toLowerCase();
+  const rows = named.filter((r) => !q || (searchBy === "phone" ? r.phone : r.name).toLowerCase().includes(q));
 
-  const list = named.length > 0 && (
-    <div className="flex flex-col gap-2">
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search name or phone"
-        aria-label="Search my patients"
-        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
-      />
+  /** The patients found by the magnifying glass, under the field it belongs to. */
+  const results = (
+    <div className="flex flex-col gap-1">
       {rows.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">No patient matches.</p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          {named.length === 0 ? "No patients yet." : "No patient matches."}
+        </p>
       ) : (
         <ul aria-label="My patients" className="flex max-h-48 flex-col overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
           {rows.map((r) => (
@@ -112,32 +109,96 @@ export function PatientPicker({
 
   return (
     <Dialog title="Add Patient" onClose={onClose}>
-      <div className="flex flex-col gap-4">
-        {list}
-        <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
-          {named.length > 0 && <p className="text-sm font-semibold">New patient</p>}
-          <Field label="Patient name" value={name} onChange={(e) => onName(e.target.value)} autoComplete="off" required />
-          <Field label="Phone" type="tel" value={phone} onChange={(e) => onPhone(e.target.value)} autoComplete="off" dir="ltr" required />
-          {lookAlikes.length > 0 && (
-            <LookAlikeBox
-              lookAlikes={lookAlikes}
-              onUse={(id) => onChoose(id)}
-              onNotThem={() => {
-                onNotThem();
-                setError(undefined);
-              }}
-            />
-          )}
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            {local.syncOnHere
-              ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-              : "Saved only on this device. Never sent to the server."}
-          </p>
-          <FormError message={error} />
-          <Button variant="primary" onClick={addNew}>Add Patient</Button>
-        </div>
+      <div className="flex flex-col gap-3">
+        <SearchableField
+          label="Patient name"
+          searchLabel="Search my patients by name"
+          value={name}
+          onChange={onName}
+          searching={searchBy === "name"}
+          onSearch={() => setSearchBy(searchBy === "name" ? null : "name")}
+        />
+        {searchBy === "name" && results}
+        <SearchableField
+          label="Phone"
+          searchLabel="Search my patients by phone"
+          type="tel"
+          value={phone}
+          onChange={onPhone}
+          searching={searchBy === "phone"}
+          onSearch={() => setSearchBy(searchBy === "phone" ? null : "phone")}
+        />
+        {searchBy === "phone" && results}
+        {lookAlikes.length > 0 && (
+          <LookAlikeBox
+            lookAlikes={lookAlikes}
+            onUse={(id) => onChoose(id)}
+            onNotThem={() => {
+              onNotThem();
+              setError(undefined);
+            }}
+          />
+        )}
+        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          {local.syncOnHere
+            ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
+            : "Saved only on this device. Never sent to the server."}
+        </p>
+        <FormError message={error} />
+        <Button variant="primary" onClick={addNew}>Add Patient</Button>
       </div>
     </Dialog>
+  );
+}
+
+/** A text box with a magnifying-glass button at its end (searches my patients by this box). */
+function SearchableField({
+  label,
+  searchLabel,
+  type = "text",
+  value,
+  onChange,
+  searching,
+  onSearch,
+}: {
+  label: string;
+  searchLabel: string;
+  type?: string;
+  value: string;
+  onChange: (v: string) => void;
+  searching: boolean;
+  onSearch: () => void;
+}) {
+  return (
+    <div className="flex gap-2">
+      <input
+        type={type}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={label}
+        aria-label={label}
+        autoComplete="off"
+        required
+        dir={type === "tel" ? "ltr" : undefined}
+        className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-300"
+      />
+      <button
+        type="button"
+        onClick={onSearch}
+        aria-label={searchLabel}
+        aria-pressed={searching}
+        className={`flex w-11 shrink-0 items-center justify-center rounded-lg border ${
+          searching
+            ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+            : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+        }`}
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="M16 16l4.5 4.5" />
+        </svg>
+      </button>
+    </div>
   );
 }
 

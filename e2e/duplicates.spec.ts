@@ -44,8 +44,8 @@ async function bookNew(page: Page, from: number, name: string, phone: string) {
   // "+ Add Patient": name and phone (both required); a look-alike is answered "No, someone else".
   await page.getByRole("button", { name: "+ Add Patient" }).click();
   const picker = page.getByRole("dialog", { name: "Add Patient" });
-  await picker.getByLabel("Patient name").fill(name);
-  await picker.getByLabel("Phone").fill(phone);
+  await picker.getByLabel("Patient name", { exact: true }).fill(name);
+  await picker.getByLabel("Phone", { exact: true }).fill(phone);
   const box = page.getByRole("group", { name: "Already in My Patients?" });
   const add = picker.getByRole("button", { name: "Add Patient", exact: true });
   await add.click();

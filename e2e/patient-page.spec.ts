@@ -199,11 +199,17 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // A typo in the name: the box offers the patient I have; using it books them, no new patient.
   await newAppointment(2 * HOUR, 3 * HOUR);
   await booking.getByRole("button", { name: "+ Add Patient" }).click();
-  // My patients are listed by name and phone; codes are for the system only.
+  // The magnifying glass finds my patients by what's typed (nothing typed: all of them),
+  // by name and phone; codes are for the system only.
   const myList = picker.getByRole("list", { name: "My patients" });
+  await picker.getByRole("button", { name: "Search my patients by name" }).click();
   await expect(myList).toContainText(name);
   await expect(myList).not.toContainText(code);
-  await picker.getByLabel("Patient name").fill("owen twinn");
+  await picker.getByLabel("Patient name", { exact: true }).fill("zzz");
+  await expect(picker).toContainText("No patient matches.");
+  await picker.getByRole("button", { name: "Search my patients by name" }).click(); // closes the results
+  await expect(myList).toBeHidden();
+  await picker.getByLabel("Patient name", { exact: true }).fill("owen twinn");
   await expect(box).toContainText(name);
   await expect(box).toContainText(`${code} · Similar name`);
   await box.getByRole("button", { name: "Use this patient" }).click();
@@ -218,11 +224,11 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await booking.getByRole("button", { name: "Book" }).click();
   await expect(booking.locator("p[role=alert]")).toHaveText("Please add the patient.");
   await booking.getByRole("button", { name: "+ Add Patient" }).click();
-  await picker.getByLabel("Patient name").fill(name);
+  await picker.getByLabel("Patient name", { exact: true }).fill(name);
   await expect(box).toContainText("Same name");
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
   await expect(picker.locator("p[role=alert]")).toHaveText("Please write the patient's name and phone.");
-  await picker.getByLabel("Phone").fill(randomPhone());
+  await picker.getByLabel("Phone", { exact: true }).fill(randomPhone());
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
   await expect(picker.locator("p[role=alert]")).toHaveText("Is this one of your patients? Please answer above.");
   await box.getByRole("button", { name: "No, someone else" }).click();

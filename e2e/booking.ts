@@ -20,8 +20,8 @@ export function randomPhone() {
 export async function addNewPatient(page: Page, name = randomPatientName(), phone = randomPhone()) {
   await page.getByRole("dialog", { name: "New Appointment" }).getByRole("button", { name: "+ Add Patient" }).click();
   const picker = page.getByRole("dialog", { name: "Add Patient" });
-  await picker.getByLabel("Patient name").fill(name);
-  await picker.getByLabel("Phone").fill(phone);
+  await picker.getByLabel("Patient name", { exact: true }).fill(name);
+  await picker.getByLabel("Phone", { exact: true }).fill(phone);
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
   await expect(picker).toBeHidden();
 }
