@@ -1,7 +1,7 @@
 "use client";
 /**
  * The Account menu: a person in a circle, before the greeting. Tapping it opens a small menu
- * under it with "Account Settings" and "Log Out" (red). The icon is filled while the menu is open.
+ * under it with "Account Settings" and "Log Out" (red).
  *  - Log Out opens a window: This Device / All Devices / Cancel.
  *  - Account Settings opens its own screen, remembering this page for its "‹ Back".
  */
@@ -46,13 +46,14 @@ export function AccountMenu() {
         className="block rounded-full"
         style={{ color: "var(--foreground)" }} // black like the greeting
       >
-        <PersonIcon filled={open} />
+        <PersonIcon />
       </button>
       {open && (
         <div
           role="menu"
           aria-label="Account"
-          className="absolute start-0 top-full z-40 mt-2 min-w-48 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+          style={{ whiteSpace: "nowrap" }} // one line per item (set here: phones may hold an old cached stylesheet)
+          className="absolute start-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
         >
           <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
             Account Settings
@@ -87,13 +88,12 @@ export function AccountMenu() {
   );
 }
 
-/** A person in a circle (outline), or a solid circle with the person cut out in the background color (filled). */
-function PersonIcon({ filled }: { filled: boolean }) {
+/** A person in a circle, drawn with lines in the text color. */
+function PersonIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.1} />
-      {/* Colors set here, not with style classes, so a phone with an old cached stylesheet still draws the person. */}
-      <g fill="none" strokeWidth={1.1} strokeLinecap="round" style={{ stroke: filled ? "var(--background)" : "currentColor" }}>
+      <g fill="none" stroke="currentColor" strokeWidth={1.1} strokeLinecap="round">
+        <circle cx="12" cy="12" r="10" />
         <circle cx="12" cy="10" r="3.25" />
         <path d="M5.6 18.7a7.5 7.5 0 0 1 12.8 0" />
       </g>
