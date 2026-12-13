@@ -155,6 +155,13 @@ export const defaults = {
     /** Move the "now" line and grey out finished appointments this often (seconds). */
     clockTickSec: 60,
   },
+  nav: {
+    /** Switching tabs (Home, Calendar, My Patients, Courses): the page slides sideways for this long (ms).
+     *  The underline under the tabs glides to the new tab in the same time. */
+    tabSlideMs: 300,
+    /** How far (pixels) the pages move during that slide; the old page fades out, the new one fades in. */
+    tabSlidePx: 48,
+  },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
     defaultLocale: "en" as "he" | "en",
@@ -301,6 +308,7 @@ export const configSchema = z
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
+    nav: z.object({ tabSlideMs: positiveInt, tabSlidePx: positiveInt }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),

@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
+import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { appConfig } from "@/config/app.config";
 import { greetingFor } from "@/lib/greeting";
@@ -15,9 +16,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   const { timeZone, greetingHours } = appConfig.calendar;
   const greeting = greetingFor(DateTime.now().setZone(timeZone).hour, greetingHours);
+  const { tabSlideMs, tabSlidePx } = appConfig.nav;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
+      {/* Speed and distance of the tab slide, for globals.css. */}
+      <style>{`:root{--tab-slide-ms:${tabSlideMs}ms;--tab-slide-px:${tabSlidePx}px}`}</style>
       <header className="flex flex-col gap-4">
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
         <div className="flex items-center gap-2">
@@ -28,7 +32,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
         <AppNav />
       </header>
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main className="flex flex-1 flex-col">
+        <TabSlide>{children}</TabSlide>
+      </main>
     </div>
   );
 }

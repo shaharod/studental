@@ -144,3 +144,65 @@ body {
   .sd-datetime { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; }
   .sd-datetime::-webkit-date-and-time-value { text-align: left; min-width: 0; }
 }
+
+/*
+ * Switching tabs (AppNav + TabSlide): the old page slides out and fades, the new one slides in
+ * from the side of the tab that was tapped. Speed and distance come from app.config (nav.*),
+ * set as --tab-slide-ms / --tab-slide-px by the app layout.
+ */
+::view-transition {
+  pointer-events: none; /* taps during the slide reach the page */
+}
+::view-transition-old(.tab-forward) {
+  --tab-offset: calc(-1 * var(--tab-slide-px));
+  animation:
+    calc(var(--tab-slide-ms) / 2) ease-in both tab-fade reverse,
+    var(--tab-slide-ms) ease-in-out both tab-slide reverse;
+}
+::view-transition-new(.tab-forward) {
+  --tab-offset: var(--tab-slide-px);
+  animation:
+    calc(var(--tab-slide-ms) / 2) ease-out calc(var(--tab-slide-ms) / 2) both tab-fade,
+    var(--tab-slide-ms) ease-in-out both tab-slide;
+}
+::view-transition-old(.tab-back) {
+  --tab-offset: var(--tab-slide-px);
+  animation:
+    calc(var(--tab-slide-ms) / 2) ease-in both tab-fade reverse,
+    var(--tab-slide-ms) ease-in-out both tab-slide reverse;
+}
+::view-transition-new(.tab-back) {
+  --tab-offset: calc(-1 * var(--tab-slide-px));
+  animation:
+    calc(var(--tab-slide-ms) / 2) ease-out calc(var(--tab-slide-ms) / 2) both tab-fade,
+    var(--tab-slide-ms) ease-in-out both tab-slide;
+}
+/* The underline glides to the new tab. */
+::view-transition-group(.tab-underline) {
+  animation-duration: var(--tab-slide-ms);
+  animation-timing-function: ease-in-out;
+}
+@keyframes tab-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes tab-slide {
+  from {
+    translate: var(--tab-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
