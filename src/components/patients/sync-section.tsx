@@ -1,7 +1,7 @@
 "use client";
 /**
  * Account Settings, "Sync across my devices" (Revision 3): turn sync on, add this device,
- * show my recovery key, or remove this device.
+ * show my recovery key, download the recovery sheet (stage E2), or remove this device.
  *
  * The key shown here is THIS device's copy (the server never has it).
  * "Remove this device" makes this device forget the key and its copy of the names;
@@ -11,15 +11,27 @@ import { useEffect, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import { buildRecoverySheet, recoverySheetFileName } from "@/lib/patients/recovery-sheet";
 import { getPatientSync } from "@/server/patients/sync-actions";
 import { AddDeviceDialog } from "./add-device-dialog";
 import { RecoveryKeyBox } from "./recovery-key-box";
+import { saveFile } from "./save-file";
 import { SyncSetupDialog } from "./sync-setup-dialog";
 import { useLocalPatients } from "./use-local-patients";
 
 const muted = "text-sm text-zinc-600 dark:text-zinc-400";
 
-export function SyncSection({ settings, userId, email }: { settings: CalendarSettings; userId: string; email: string }) {
+export function SyncSection({
+  settings,
+  userId,
+  email,
+  appName,
+}: {
+  settings: CalendarSettings;
+  userId: string;
+  email: string;
+  appName: string;
+}) {
   const local = useLocalPatients(settings, userId);
   /** Sync on for my account (maybe set up on another device); null while loading. */
   const [accountSync, setAccountSync] = useState<boolean | null>(null);
@@ -61,6 +73,25 @@ export function SyncSection({ settings, userId, email }: { settings: CalendarSet
     setDialog("setup");
   }
 
+  /** Makes the recovery sheet (a PDF) here on the device and saves it: the key never goes to the server. */
+  async function downloadRecoverySheet() {
+    if (!local.recoveryKey) return;
+    setMessage(undefined);
+    const now = new Date();
+    const bytes = buildRecoverySheet({
+      appName,
+      email,
+      recoveryKey: local.recoveryKey,
+      appUrl: window.location.origin,
+      now,
+      timeZone: settings.timeZone,
+    });
+    const name = recoverySheetFileName(settings.recoverySheetFilePrefix, now, settings.timeZone);
+    const saved = await saveFile(new File([bytes as BlobPart], name, { type: "application/pdf" }));
+    if (saved === "shared") setMessage("Recovery sheet ready. Keep it somewhere only you can open.");
+    if (saved === "downloaded") setMessage(`Saved ${name}. Keep it somewhere only you can open.`);
+  }
+
   const loading = !(local.ready || local.unavailable) || accountSync === null;
   const done = (text: string) => {
     setDialog(null);
@@ -92,6 +123,7 @@ export function SyncSection({ settings, userId, email }: { settings: CalendarSet
           ) : (
             <Button onClick={() => setKeyShown(true)}>Show my recovery key</Button>
           )}
+          <Button onClick={downloadRecoverySheet}>Download recovery sheet</Button>
           <Button variant="danger" onClick={() => setDialog("remove")}>Remove this device</Button>
         </>
       ) : accountSync ? (

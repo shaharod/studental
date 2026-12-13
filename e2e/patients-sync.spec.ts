@@ -3,6 +3,7 @@
  * "type the last characters" check, and locked uploads. The patient's name and phone
  * still never reach the server readable: only locked text that the key unlocks.
  */
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
@@ -169,6 +170,18 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   expect(await page2.evaluate(() => navigator.clipboard.readText())).toBe(key);
   await page2.getByRole("button", { name: "Hide my recovery key" }).click();
   await expect(page2.getByLabel("Your recovery key")).toHaveCount(0);
+
+  // "Download recovery sheet": a PDF made on the device with my email and key (it never goes to the server).
+  const [sheet] = await Promise.all([
+    page2.waitForEvent("download"),
+    page2.getByRole("button", { name: "Download recovery sheet" }).click(),
+  ]);
+  expect(sheet.suggestedFilename()).toMatch(new RegExp(`^${appConfig.patients.recoverySheetFilePrefix} \\d{4}-\\d{2}-\\d{2}\\.pdf$`));
+  const sheetText = readFileSync(await sheet.path()).toString("latin1");
+  expect(sheetText.startsWith("%PDF-")).toBe(true);
+  expect(sheetText).toContain(`(${key})`);
+  expect(sheetText).toContain(email);
+  await expect(page2.locator("p[role=status]")).toHaveText(`Saved ${sheet.suggestedFilename()}. Keep it somewhere only you can open.`);
   await page2.getByRole("link", { name: "Back" }).click(); // back to My Patients, where it was opened
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText(`${name} K`);
 

@@ -46,6 +46,8 @@ export const defaults = {
     backupFilePrefix: "studental-patients-backup",
     /** Start of the Export file name (My Patients → Export); the date is appended. */
     exportFilePrefix: "Studental patients",
+    /** Start of the recovery sheet's file name (Account Settings → Download recovery sheet, stage E2); the date is appended. */
+    recoverySheetFilePrefix: "Studental recovery sheet",
     /** Show the backup file (save/load on My Patients, and the hints that mention it).
      *  Hidden for now (user, 2026-12-12); the code stays. */
     backupFileOn: false,
@@ -243,6 +245,7 @@ export const configSchema = z
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
+      recoverySheetFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
       backupFileOn: z.boolean(),
       nameCheckMinLetters: positiveInt,
       lookAlike: z.object({

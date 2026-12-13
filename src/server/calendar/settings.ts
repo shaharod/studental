@@ -28,6 +28,7 @@ export function calendarSettings(): CalendarSettings {
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,
     exportFilePrefix: patients.exportFilePrefix,
+    recoverySheetFilePrefix: patients.recoverySheetFilePrefix,
     backupFileOn: patients.backupFileOn,
     patientSync: patients.sync,
   };

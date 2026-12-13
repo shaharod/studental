@@ -24,7 +24,7 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         <h2 className="text-xl font-semibold">Account Settings</h2>
       </div>
       <p className="text-sm text-zinc-600 dark:text-zinc-400" dir="ltr">{user.email}</p>
-      <SyncSection settings={calendarSettings()} userId={user.id} email={user.email} />
+      <SyncSection settings={calendarSettings()} userId={user.id} email={user.email} appName={appConfig.pwa.name} />
       <DeviceSection appName={appConfig.pwa.shortName} backupFileOn={appConfig.patients.backupFileOn} />
       <LogOutEverywhere />
     </div>

@@ -69,6 +69,8 @@ export type CalendarSettings = {
   backupFilePrefix: string;
   /** Start of the Export file name (config patients.exportFilePrefix). */
   exportFilePrefix: string;
+  /** Start of the recovery sheet's file name (config patients.recoverySheetFilePrefix). */
+  recoverySheetFilePrefix: string;
   /** Show the backup file (config patients.backupFileOn). */
   backupFileOn: boolean;
   /** Recovery key for syncing names between my devices (config patients.sync). */
