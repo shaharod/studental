@@ -19,7 +19,8 @@ function newEmail(name: string) {
 
 /** Fills in and sends the sign-up form (already on the sign-up page). */
 async function fillSignUp(page: Page, name: string, email: string) {
-  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("First name").fill(name);
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -50,7 +51,7 @@ async function confirmJoin(page: Page, inviter: string) {
   await expect(page.getByRole("heading", { name: `Join ${inviter}'s Calendar?` })).toBeVisible();
   await page.getByRole("button", { name: "Join", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Partner" })).toBeVisible();
-  await expect(page.getByText(inviter, { exact: true })).toBeVisible();
+  await expect(page.getByText(`${inviter} Tester`, { exact: true })).toBeVisible(); // full name here
 }
 
 test("invite by link: the partner joins, both see each other, a used link fails, then remove", async ({ browser }) => {
@@ -114,6 +115,36 @@ test("Join a Partner: paste the link", async ({ browser }) => {
   await bob.page.getByLabel("Invite link").fill(`  ${link}  `);
   await bob.page.getByRole("button", { name: "Join" }).click();
   await confirmJoin(bob.page, "Alice");
+
+  await alice.context.close();
+  await bob.context.close();
+});
+
+test("my name: shown on Account Settings, edited with the pencil; my partner sees the new first name", async ({ browser }) => {
+  const alice = await signUp(browser, "Alice");
+  const bob = await signUp(browser, "Bob");
+  await bob.page.goto(await makeInviteLink(alice.page));
+  await confirmJoin(bob.page, "Alice");
+
+  await alice.page.goto("/account");
+  await expect(alice.page.getByText("Alice Tester", { exact: true })).toBeVisible();
+  await alice.page.getByRole("button", { name: "Edit name" }).click();
+  const dialog = alice.page.getByRole("dialog", { name: "Edit Name" });
+  await dialog.getByLabel("First name").fill("  ");
+  await dialog.getByLabel("Last name").fill("Grey");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(alice.page.locator("p[role=alert]")).toHaveText("Enter your first name.");
+  await dialog.getByLabel("First name").fill(" Meredith ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(alice.page.getByText("Meredith Grey", { exact: true })).toBeVisible();
+
+  // Bob: Account Settings says "Meredith" (first name); the Partner screen, the full name.
+  await bob.page.goto("/account");
+  await expect(bob.page.getByRole("link", { name: /Partner/ })).toContainText("Meredith");
+  await bob.page.goto("/account/partner");
+  await expect(bob.page.getByText("Meredith Grey", { exact: true })).toBeVisible();
+  await expect(bob.page.getByRole("button", { name: "Remove Meredith as Partner" })).toBeVisible();
 
   await alice.context.close();
   await bob.context.close();

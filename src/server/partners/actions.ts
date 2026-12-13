@@ -14,7 +14,8 @@ const BAD_LINK = "That isn't a valid invite link.";
 
 export type PartnerState = {
   /** My partner, or null. */
-  partner: { name: string; since: string } | null;
+  /** name = first name; fullName = first + last. */
+  partner: { name: string; fullName: string; since: string } | null;
   /** When my open invite link expires (ISO), or null if none is open. */
   inviteExpiresAt: string | null;
 };
@@ -31,8 +32,9 @@ export async function getPartnerState(): Promise<ActionResult<PartnerState>> {
   const other = members.data[0];
   let partner: PartnerState["partner"] = null;
   if (other) {
-    const { data } = await supabase.from("profiles").select("display_name").eq("user_id", other.user_id).single();
-    partner = { name: (data?.display_name as string | undefined) ?? "Your partner", since: other.joined_at as string };
+    const { data } = await supabase.from("profiles").select("first_name, last_name").eq("user_id", other.user_id).single();
+    const first = (data?.first_name as string | undefined) ?? "Your partner";
+    partner = { name: first, fullName: `${first} ${data?.last_name ?? ""}`.trim(), since: other.joined_at as string };
   }
   return { ok: true, data: { partner, inviteExpiresAt: (invite.data as string | null) ?? null } };
 }

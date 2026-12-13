@@ -44,7 +44,8 @@ const db = () =>
 /** A new account with one patient booked tomorrow ("Checkup"); ends on that patient's page. Returns the code. */
 async function patientWithAppointment(page: Page, name: string, phone = randomPhone()) {
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Pager");
+  await page.getByLabel("First name").fill("Pager");
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`page-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

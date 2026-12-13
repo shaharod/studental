@@ -22,12 +22,14 @@ export type PatientVisit = {
   /** My role in it (on my own patients' page: normally main). */
   myRole: Role;
   /** My partner's name when they are in it too, and their role. */
-  partner: { name: string; role: Role } | null;
+  /** (name = first name; fullName = first + last, for the Excel file.) */
+  partner: { name: string; fullName?: string; role: Role } | null;
   /** I own it (booked it as main), so I may change or cancel it. */
   mine: boolean;
   /** When it was booked, and by whom ("me" or my partner's name). */
   bookedAt: string;
   bookedBy: "me" | string;
+  bookedByFullName?: string;
 };
 
 export type PatientPage = { id: string; code: string; visits: PatientVisit[] };
@@ -110,9 +112,14 @@ async function visitsOf(
     ...new Set(rows.flatMap((r) => [r.created_by, ...r.appointment_participants.map((p) => p.user_id)])),
   ].filter((id) => id !== meId);
   const { data: profiles } = partnerIds.length
-    ? await supabase.from("profiles").select("user_id, display_name").in("user_id", partnerIds)
+    ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", partnerIds)
     : { data: [] };
-  const nameOf = (id: string) => (profiles ?? []).find((p) => p.user_id === id)?.display_name ?? "";
+  const profileOf = (id: string) => (profiles ?? []).find((p) => p.user_id === id);
+  const nameOf = (id: string) => (profileOf(id)?.first_name as string | undefined) ?? "";
+  const fullNameOf = (id: string) => {
+    const p = profileOf(id);
+    return p ? `${p.first_name} ${p.last_name}`.trim() : "";
+  };
 
   for (const r of rows) {
     const other = r.appointment_participants.find((p) => p.user_id !== meId);
@@ -124,11 +131,12 @@ async function visitsOf(
       title: titleOf.get(r.id) ?? null,
       myRole: mine?.workspace_roles?.key === "assistant" ? "assistant" : "main",
       partner: other
-        ? { name: nameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
+        ? { name: nameOf(other.user_id), fullName: fullNameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
         : null,
       mine: r.owner_user_id === meId,
       bookedAt: r.created_at,
       bookedBy: r.created_by === meId ? "me" : nameOf(r.created_by),
+      bookedByFullName: r.created_by === meId ? undefined : fullNameOf(r.created_by),
     };
     out.set(r.patient_id, [...(out.get(r.patient_id) ?? []), visit]);
   }

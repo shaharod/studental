@@ -53,7 +53,8 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   page.on("request", (r) => sent.push(r.postData() ?? ""));
 
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Syncer");
+  await page.getByLabel("First name").fill("Syncer");
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -242,7 +243,8 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
 test("Account rechecks sync: turned on from another device meanwhile → Add this device, never a second key", async ({ page }) => {
   const email = `recheck-${Date.now()}-${rand()}@test.local`;
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Rechecker");
+  await page.getByLabel("First name").fill("Rechecker");
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

@@ -4,7 +4,8 @@
  */
 
 export type Role = "main" | "assistant";
-export type Person = { id: string; name: string };
+/** name = the first name (how the app speaks of people); fullName = first + last (for initials). */
+export type Person = { id: string; name: string; fullName?: string };
 
 export type AvailabilityBlock = { userId: string; start: string; end: string }; // ISO times
 

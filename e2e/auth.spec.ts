@@ -33,7 +33,8 @@ async function freshCode(secret: string, notThis?: string): Promise<string> {
 
 async function signUpWith2fa(page: Page, email: string) {
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Test Student");
+  await page.getByLabel("First name").fill("Test");
+  await page.getByLabel("Last name").fill("Student");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -58,7 +59,8 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await expect(page).toHaveURL(/\/login$/);
 
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Test Student");
+  await page.getByLabel("First name").fill("Test");
+  await page.getByLabel("Last name").fill("Student");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

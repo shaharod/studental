@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { passwordSchema, signInSchema, signUpSchema, totpCodeSchema } from "./validation";
+import { nameSchema, passwordSchema, signInSchema, signUpSchema, totpCodeSchema } from "./validation";
 
 const minLen = appConfig.auth.passwordMinLength;
 /** A valid password of exactly n characters. */
@@ -36,8 +36,17 @@ describe("sign-up and sign-in", () => {
   it("rejects an invalid email", () => {
     expect(signInSchema.safeParse({ email: "not-an-email", password: "x" }).success).toBe(false);
   });
-  it("requires a display name", () => {
-    expect(signUpSchema.safeParse({ displayName: "  ", email: "a@b.co", password: validPassword(minLen) }).success).toBe(false);
+  it("requires a first and a last name", () => {
+    const ok = { firstName: "Meredith", lastName: "Grey", email: "a@b.co", password: validPassword(minLen) };
+    expect(signUpSchema.safeParse(ok).success).toBe(true);
+    expect(signUpSchema.safeParse({ ...ok, firstName: "  " }).success).toBe(false);
+    expect(signUpSchema.safeParse({ ...ok, lastName: "" }).success).toBe(false);
+  });
+  it("tidies spaces and limits the length of a name", () => {
+    expect(nameSchema.parse({ firstName: "  Meredith  ", lastName: "Grey   Sloan " })).toEqual({ firstName: "Meredith", lastName: "Grey Sloan" });
+    const max = appConfig.profile.nameMaxLength;
+    expect(nameSchema.safeParse({ firstName: "a".repeat(max), lastName: "b" }).success).toBe(true);
+    expect(nameSchema.safeParse({ firstName: "a".repeat(max + 1), lastName: "b" }).success).toBe(false);
   });
 });
 

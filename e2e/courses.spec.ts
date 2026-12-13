@@ -14,7 +14,8 @@ test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand
 
 async function signUp(page: Page, name: string) {
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("First name").fill(name);
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`courses-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

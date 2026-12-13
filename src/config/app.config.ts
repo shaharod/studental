@@ -84,6 +84,10 @@ export const defaults = {
       confirmChars: 4,
     },
   },
+  profile: {
+    /** Longest first name, and longest last name (characters). */
+    nameMaxLength: 40,
+  },
   invite: {
     /** An invite link to join my calendar works once, for this many minutes. */
     expiryMin: 15,
@@ -269,6 +273,7 @@ export const configSchema = z
         confirmChars: positiveInt,
       }),
     }),
+    profile: z.object({ nameMaxLength: positiveInt }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({
       loggedDays: positiveInt,

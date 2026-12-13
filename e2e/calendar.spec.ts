@@ -41,7 +41,8 @@ async function signUp(browser: Browser, name: string) {
   const page = await context.newPage();
   const email = `${name.toLowerCase()}-${Date.now()}-${rand()}@test.local`;
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("First name").fill(name);
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
@@ -211,7 +212,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   // Initials only in day view (week columns are narrow). Opened: Alice sees the name, Bob the code.
   const alicesView = alice.page.locator(".sd-appt", { hasText: shared });
   await expect(alicesView).toHaveClass(/sd-appt-main/);
-  await expect(alicesView).not.toContainText("A + B");
+  await expect(alicesView).not.toContainText("AT + BT");
   await expect(alicesView).not.toContainText(patientName);
   await alicesView.click();
   await expect(alice.page.getByRole("dialog")).toContainText(patientName); // summary: the name, for the owner
@@ -222,7 +223,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   const bobsView = bob.page.locator(".sd-appt", { hasText: shared });
   await expect(bobsView).toHaveClass(/sd-appt-assistant/);
   await bob.page.getByRole("button", { name: "Day", exact: true }).click();
-  await expect(bobsView).toContainText("A + B"); // day view: initials, main first
+  await expect(bobsView).toContainText("AT + BT"); // day view: initials, main first
   await bob.page.getByRole("button", { name: "Week", exact: true }).click();
   await expect(bob.page.getByText(patientName)).toHaveCount(0);
   await bobsView.click();
@@ -355,7 +356,8 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   const page = await context.newPage();
   const email = `drag-${Date.now()}-${rand()}@test.local`;
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Dragger");
+  await page.getByLabel("First name").fill("Dragger");
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

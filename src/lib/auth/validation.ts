@@ -19,8 +19,22 @@ export const passwordSchema = z
   .regex(/[A-Z]/, { error: "Include an uppercase letter." })
   .regex(/\d/, { error: "Include a digit." });
 
+const NAME_MAX = appConfig.profile.nameMaxLength;
+/** A name part: spaces trimmed, runs of spaces made one. */
+const namePart = z.string().transform((s) => s.trim().replace(/\s+/g, " "));
+export const firstNameSchema = namePart.pipe(
+  z.string().min(1, { error: "Enter your first name." }).max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` }),
+);
+export const lastNameSchema = namePart.pipe(
+  z.string().min(1, { error: "Enter your last name." }).max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` }),
+);
+
+/** My name, when I change it (Account Settings). */
+export const nameSchema = z.object({ firstName: firstNameSchema, lastName: lastNameSchema });
+
 export const signUpSchema = z.object({
-  displayName: z.string().trim().min(1, { error: "Enter your name." }).max(80),
+  firstName: firstNameSchema,
+  lastName: lastNameSchema,
   email,
   password: passwordSchema,
 });

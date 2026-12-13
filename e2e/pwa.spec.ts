@@ -41,7 +41,8 @@ test("pages link the install file and the iPhone icon", async ({ page }) => {
 test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   const name = "Ida";
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("First name").fill(name);
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`ida-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();

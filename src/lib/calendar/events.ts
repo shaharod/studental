@@ -128,7 +128,10 @@ export const NO_TITLE = "Appointment";
  */
 export function appointmentLabel(a: Appointment, people: Person[]) {
   const title = a.title ?? (a.kind === "personal" ? "Personal" : NO_TITLE);
-  const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "?";
+  const nameOf = (id: string) => {
+    const p = people.find((x) => x.id === id);
+    return p ? p.fullName || p.name : "?";
+  };
   const subtitle = [...a.participants]
     .sort((x, y) => (x.role === "main" ? -1 : y.role === "main" ? 1 : 0))
     .map((p) => initials(nameOf(p.userId)))

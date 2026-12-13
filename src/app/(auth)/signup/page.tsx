@@ -11,7 +11,11 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
   const joinToken = isInviteToken(joinParam) ? joinParam : undefined;
   return (
     <>
-      <SignUpForm passwordMinLength={appConfig.auth.passwordMinLength} joinToken={joinToken} />
+      <SignUpForm
+        passwordMinLength={appConfig.auth.passwordMinLength}
+        nameMaxLength={appConfig.profile.nameMaxLength}
+        joinToken={joinToken}
+      />
       <p className="text-center text-sm">
         Already have an account?{" "}
         <Link href={withJoinParam(ROUTES.login, joinToken ?? null)} className="underline">

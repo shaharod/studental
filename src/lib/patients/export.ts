@@ -21,9 +21,11 @@ export type ExportVisit = {
   end: string;
   title: string | null;
   myRole: "main" | "assistant";
-  partner: { name: string; role: "main" | "assistant" } | null;
+  /** name = first name; fullName (first + last) is what the file shows, if known. */
+  partner: { name: string; fullName?: string; role: "main" | "assistant" } | null;
   bookedAt: string;
   bookedBy: "me" | string;
+  bookedByFullName?: string;
 };
 export type ExportPatient = { id: string; code: string; visits: ExportVisit[] };
 
@@ -94,9 +96,9 @@ export function exportRows(
         v.title ?? "",
         Date.parse(v.end) > nowMs ? "Upcoming" : "Past",
         role(v.myRole),
-        v.partner ? `${v.partner.name} (${role(v.partner.role).toLowerCase()})` : "",
+        v.partner ? `${v.partner.fullName || v.partner.name} (${role(v.partner.role).toLowerCase()})` : "",
         local(v.bookedAt).toFormat("yyyy-MM-dd"),
-        v.bookedBy === "me" ? "You" : v.bookedBy,
+        v.bookedBy === "me" ? "You" : v.bookedByFullName || v.bookedBy,
       ]),
   );
 

@@ -77,10 +77,15 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
   ];
   const { data: profiles, error } = await supabase
     .from("profiles")
-    .select("user_id, display_name")
+    .select("user_id, first_name, last_name")
     .in("user_id", [...ids, ...otherIds]);
   if (error) return fail(error);
-  const nameOf = (id: string) => profiles.find((p) => p.user_id === id)?.display_name ?? "";
+  const profileOf = (id: string) => profiles.find((p) => p.user_id === id);
+  const nameOf = (id: string) => (profileOf(id)?.first_name as string | undefined) ?? "";
+  const person = (id: string) => {
+    const p = profileOf(id);
+    return { id, name: nameOf(id), fullName: p ? `${p.first_name} ${p.last_name}`.trim() : "" };
+  };
   const partnerId = ids.find((id) => id !== user.id) ?? null;
 
   type Row = {
@@ -98,9 +103,9 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
   return {
     ok: true,
     data: {
-      me: { id: user.id, name: nameOf(user.id) },
-      partner: partnerId ? { id: partnerId, name: nameOf(partnerId) } : null,
-      others: otherIds.map((id) => ({ id, name: nameOf(id) })),
+      me: person(user.id),
+      partner: partnerId ? person(partnerId) : null,
+      others: otherIds.map(person),
       availability: availability.data.flatMap((a) => {
         const r = parseTstzRange(String(a.during));
         return r ? [{ userId: a.user_id as string, ...r }] : [];

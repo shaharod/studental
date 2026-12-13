@@ -34,7 +34,8 @@ function firstIssue(error: { issues: { message: string }[] }): string {
 // ---------------------------------------------------------------------------
 export async function signUp(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = signUpSchema.safeParse({
-    displayName: form.get("displayName"),
+    firstName: form.get("firstName"),
+    lastName: form.get("lastName"),
     email: form.get("email"),
     password: form.get("password"),
   });
@@ -44,7 +45,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { display_name: parsed.data.displayName } },
+    options: { data: { first_name: parsed.data.firstName, last_name: parsed.data.lastName } },
   });
   if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
 

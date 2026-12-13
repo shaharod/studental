@@ -22,7 +22,7 @@ export default async function AccountPartnerPage({ searchParams }: PageProps<"/a
       {partner ? (
         <>
           <div className="flex flex-col gap-1">
-            <p className="text-lg font-semibold">{partner.name}</p>
+            <p className="text-lg font-semibold">{partner.fullName}</p>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
               Partners since {formatDay(partner.since, new Date().toISOString(), timeZone, locale)}. You share free time
               and appointments; your patients stay yours.

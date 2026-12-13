@@ -56,7 +56,8 @@ async function bookNew(page: Page, from: number, name: string, phone: string) {
 
 test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ page }) => {
   await page.goto("/signup");
-  await page.getByLabel("Your name").fill("Duper");
+  await page.getByLabel("First name").fill("Duper");
+  await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`dup-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
