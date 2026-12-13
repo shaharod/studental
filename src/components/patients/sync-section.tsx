@@ -87,7 +87,7 @@ export function SyncSection({
       timeZone: settings.timeZone,
     });
     const name = recoverySheetFileName(settings.recoverySheetFilePrefix, now, settings.timeZone);
-    const saved = await saveFile(new File([bytes as BlobPart], name, { type: "application/pdf" }));
+    const saved = await saveFile(new File([bytes as BlobPart], name, { type: "application/pdf" }), { downloadOnComputers: true });
     if (saved === "shared") setMessage("Recovery sheet ready. Keep it somewhere only you can open.");
     if (saved === "downloaded") setMessage(`Saved ${name}. Keep it somewhere only you can open.`);
   }
