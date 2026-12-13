@@ -91,12 +91,8 @@ function PersonIcon({ filled }: { filled: boolean }) {
   return (
     <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
       <circle cx="12" cy="12" r="10" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.5} />
-      <g
-        fill="none"
-        strokeWidth={1.5}
-        strokeLinecap="round"
-        className={filled ? "stroke-white dark:stroke-zinc-900" : "stroke-current"}
-      >
+      {/* Colors set here, not with style classes, so a phone with an old cached stylesheet still draws the person. */}
+      <g fill="none" strokeWidth={1.5} strokeLinecap="round" style={{ stroke: filled ? "var(--background)" : "currentColor" }}>
         <circle cx="12" cy="10" r="3.25" />
         <path d="M5.6 18.7a7.5 7.5 0 0 1 12.8 0" />
       </g>
