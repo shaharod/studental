@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import type { LocalPatient } from "./backup";
-import { findLookAlikes, findSamePhone, phoneDigits, typos } from "./look-alike";
+import { findDuplicatePairs, findLookAlikes, findSamePhone, findSimilar, pairKey, phoneDigits, typos } from "./look-alike";
 
 const s = appConfig.patients.lookAlike;
 
@@ -94,5 +94,34 @@ describe("findSamePhone", () => {
   it("ignores numbers shorter than the minimum", () => {
     const short = patient("Short", phoneOf(s.minPhoneDigits - 1));
     expect(findSamePhone(phoneOf(s.minPhoneDigits - 1), [short], me.patientId, s)).toEqual([]);
+  });
+});
+
+describe("findDuplicatePairs", () => {
+  const lexie = patient("Lexie Grey", "050-123 4567");
+  const lexie2 = patient("Lexie Gray");
+  const jackson = patient("Jackson Avery", "+972501234567"); // same phone as Lexie (e.g. family)
+  const noName = patient("", "");
+  const saved = [lexie, lexie2, jackson, noName];
+
+  it("finds every look-alike pair, the same phone first", () => {
+    const pairs = findDuplicatePairs(saved, new Set(), s);
+    expect(pairs.map((p) => [p.a.name, p.b.name, p.reason])).toEqual([
+      ["Lexie Grey", "Jackson Avery", "phone"],
+      ["Lexie Grey", "Lexie Gray", "similarName"],
+    ]);
+  });
+  it("leaves out pairs marked not the same, in either order", () => {
+    const pairs = findDuplicatePairs(saved, new Set([pairKey(jackson.patientId, lexie.patientId)]), s);
+    expect(pairs.map((p) => p.reason)).toEqual(["similarName"]);
+  });
+});
+
+describe("findSimilar", () => {
+  it("finds my other look-alike patients, not myself", () => {
+    const lexie = patient("Lexie Grey");
+    const lexie2 = patient("lexie grey");
+    const other = patient("Preston Burke");
+    expect(findSimilar(lexie, [lexie, lexie2, other], s)).toEqual([{ patient: lexie2, reason: "name" }]);
   });
 });

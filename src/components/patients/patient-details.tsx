@@ -6,14 +6,15 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { APP_ROUTES, calendarFocusRoute } from "@/lib/app-routes";
+import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
 import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
-import { cancelAppointment } from "@/server/calendar/actions";
+import { cancelAppointment, listPatientCodes } from "@/server/calendar/actions";
 import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/patients/patient-actions";
+import { FindSimilarDialog } from "./duplicates";
 import { EditPatientDialog } from "./edit-patient-dialog";
 import { useLocalPatients } from "./use-local-patients";
 
@@ -39,6 +40,13 @@ export function PatientDetails({
   const saved = local.byId.get(patient.id);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [findingSimilar, setFindingSimilar] = useState(false);
+  /** Ids of all my patients (for Find Similar), loaded once. */
+  const [myIdList, setMyIdList] = useState<string[] | null>(null);
+  useEffect(() => {
+    listPatientCodes().then((r) => r.ok && setMyIdList(r.data.filter((c) => c.ownerUserId === userId).map((c) => c.id)));
+  }, [userId]);
+  const myIds = useMemo(() => new Set(myIdList ?? []), [myIdList]);
   const [message, setMessage] = useState<string>();
   /** The appointment whose details are open, and whether it's still upcoming. */
   const [visit, setVisit] = useState<{ v: PatientVisit; upcoming: boolean } | null>(null);
@@ -83,8 +91,9 @@ export function PatientDetails({
             )}
           </dd>
         </dl>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button onClick={() => setEditing(true)} disabled={!local.ready}>Edit name and phone</Button>
+          <Button onClick={() => setFindingSimilar(true)} disabled={!local.ready || !myIdList}>Find Similar</Button>
         </div>
         {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
       </section>
@@ -128,6 +137,22 @@ export function PatientDetails({
           onSaved={(text) => {
             setEditing(false);
             setMessage(text);
+          }}
+        />
+      )}
+      {findingSimilar && (
+        <FindSimilarDialog
+          self={saved ?? { patientId: patient.id, code: patient.code, name: "", phone: "", updatedAt: 0 }}
+          settings={settings}
+          local={local}
+          myIds={myIds}
+          onClose={() => setFindingSimilar(false)}
+          onMerged={(kept) => {
+            setFindingSimilar(false);
+            setMessage(`Merged into ${kept.code}.`);
+            // This patient may be the one that was merged away: go to the one that remains.
+            if (kept.patientId === patient.id) router.refresh();
+            else router.replace(patientRoute(kept.code));
           }}
         />
       )}

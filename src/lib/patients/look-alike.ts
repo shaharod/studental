@@ -116,3 +116,49 @@ export function findSamePhone(phone: string, saved: LocalPatient[], self: string
   if (digits.length < s.minPhoneDigits) return [];
   return saved.filter((p) => p.patientId !== self && phoneDigits(p.phone) === digits).slice(0, s.maxShown);
 }
+
+/** Why two saved patients look alike (same rules as when booking), or null. */
+export function lookAlikeReason(a: LocalPatient, b: LocalPatient, s: LookAlikeSettings): LookAlikeReason | null {
+  const phone = phoneDigits(a.phone);
+  if (phone.length >= s.minPhoneDigits && phoneDigits(b.phone) === phone) return "phone";
+  return compareNames(nameWords(a.name), nameWords(b.name), s);
+}
+
+/** The same key for a pair of patient ids, whatever their order. */
+export function pairKey(one: string, two: string): string {
+  return one < two ? `${one}|${two}` : `${two}|${one}`;
+}
+
+export type LookAlikePair = { a: LocalPatient; b: LocalPatient; reason: LookAlikeReason };
+
+/**
+ * "Find Duplicates": every pair of my patients that look alike, strongest first, without the
+ * pairs I said are not the same person (`notSame`, keys from pairKey).
+ */
+export function findDuplicatePairs(saved: LocalPatient[], notSame: Set<string>, s: LookAlikeSettings): LookAlikePair[] {
+  const pairs: LookAlikePair[] = [];
+  for (let i = 0; i < saved.length; i++) {
+    for (let j = i + 1; j < saved.length; j++) {
+      const [a, b] = [saved[i], saved[j]];
+      if (notSame.has(pairKey(a.patientId, b.patientId))) continue;
+      const reason = lookAlikeReason(a, b, s);
+      if (reason) pairs.push({ a, b, reason });
+    }
+  }
+  return pairs.sort((x, y) => STRENGTH[x.reason] - STRENGTH[y.reason]);
+}
+
+/**
+ * "Find Similar" on a patient's page: my other patients that look like `self`, strongest first.
+ * Pairs marked "not the same person" are included too (the page shows the mark), so a wrong
+ * tap can be undone.
+ */
+export function findSimilar(self: LocalPatient, saved: LocalPatient[], s: LookAlikeSettings): LookAlike[] {
+  const found: LookAlike[] = [];
+  for (const patient of saved) {
+    if (patient.patientId === self.patientId) continue;
+    const reason = lookAlikeReason(self, patient, s);
+    if (reason) found.push({ patient, reason });
+  }
+  return found.sort((x, y) => STRENGTH[x.reason] - STRENGTH[y.reason]);
+}
