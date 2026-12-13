@@ -16,12 +16,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   const { timeZone, greetingHours } = appConfig.calendar;
   const greeting = greetingFor(DateTime.now().setZone(timeZone).hour, greetingHours);
-  const { tabSlideMs, tabSlidePx } = appConfig.nav;
+  const { tabSlideMs } = appConfig.nav;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
-      {/* Speed and distance of the tab slide, for globals.css. */}
-      <style>{`:root{--tab-slide-ms:${tabSlideMs}ms;--tab-slide-px:${tabSlidePx}px}`}</style>
+      {/* Speed of the tab slide, for globals.css. */}
+      <style>{`:root{--tab-slide-ms:${tabSlideMs}ms}`}</style>
       <header className="flex flex-col gap-4">
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
         <div className="flex items-center gap-2">

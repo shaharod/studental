@@ -156,11 +156,9 @@ export const defaults = {
     clockTickSec: 60,
   },
   nav: {
-    /** Switching tabs (Home, Calendar, My Patients, Courses): the page slides sideways for this long (ms).
-     *  The underline under the tabs glides to the new tab in the same time. */
-    tabSlideMs: 300,
-    /** How far (pixels) the pages move during that slide; the old page fades out, the new one fades in. */
-    tabSlidePx: 48,
+    /** Switching tabs (Home, Calendar, My Patients, Courses): the old page slides out and the new one
+     *  slides in next to it, taking this long (ms). The underline under the tabs glides along. */
+    tabSlideMs: 350,
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
@@ -308,7 +306,7 @@ export const configSchema = z
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
-    nav: z.object({ tabSlideMs: positiveInt, tabSlidePx: positiveInt }),
+    nav: z.object({ tabSlideMs: positiveInt }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),

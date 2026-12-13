@@ -146,57 +146,51 @@ body {
 }
 
 /*
- * Switching tabs (AppNav + TabSlide): the old page slides out and fades, the new one slides in
- * from the side of the tab that was tapped. Speed and distance come from app.config (nav.*),
- * set as --tab-slide-ms / --tab-slide-px by the app layout.
+ * Switching tabs (AppNav + TabSlide): the pages move together, like a carousel. The old page slides
+ * out one full screen width to the side while the new one slides in from the other side, right next to it
+ * (no fading, nothing on top of each other). Speed comes from app.config (nav.tabSlideMs), set as
+ * --tab-slide-ms by the app layout.
  */
 ::view-transition {
   pointer-events: none; /* taps during the slide reach the page */
 }
 ::view-transition-old(.tab-forward) {
-  --tab-offset: calc(-1 * var(--tab-slide-px));
-  animation:
-    calc(var(--tab-slide-ms) / 2) ease-in both tab-fade reverse,
-    var(--tab-slide-ms) ease-in-out both tab-slide reverse;
+  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-out-left;
 }
 ::view-transition-new(.tab-forward) {
-  --tab-offset: var(--tab-slide-px);
-  animation:
-    calc(var(--tab-slide-ms) / 2) ease-out calc(var(--tab-slide-ms) / 2) both tab-fade,
-    var(--tab-slide-ms) ease-in-out both tab-slide;
+  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-in-from-right;
 }
 ::view-transition-old(.tab-back) {
-  --tab-offset: var(--tab-slide-px);
-  animation:
-    calc(var(--tab-slide-ms) / 2) ease-in both tab-fade reverse,
-    var(--tab-slide-ms) ease-in-out both tab-slide reverse;
+  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-out-right;
 }
 ::view-transition-new(.tab-back) {
-  --tab-offset: calc(-1 * var(--tab-slide-px));
-  animation:
-    calc(var(--tab-slide-ms) / 2) ease-out calc(var(--tab-slide-ms) / 2) both tab-fade,
-    var(--tab-slide-ms) ease-in-out both tab-slide;
+  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-in-from-left;
+}
+/* The rest of the screen (greeting, tabs) stays exactly as it is. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
 }
 /* The underline glides to the new tab. */
 ::view-transition-group(.tab-underline) {
   animation-duration: var(--tab-slide-ms);
-  animation-timing-function: ease-in-out;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
-@keyframes tab-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+@keyframes tab-out-left {
+  from { translate: 0; }
+  to { translate: -100vw; }
 }
-@keyframes tab-slide {
-  from {
-    translate: var(--tab-offset);
-  }
-  to {
-    translate: 0;
-  }
+@keyframes tab-in-from-right {
+  from { translate: 100vw; }
+  to { translate: 0; }
+}
+@keyframes tab-out-right {
+  from { translate: 0; }
+  to { translate: 100vw; }
+}
+@keyframes tab-in-from-left {
+  from { translate: -100vw; }
+  to { translate: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*),
