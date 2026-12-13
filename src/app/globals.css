@@ -145,58 +145,7 @@ body {
   .sd-datetime::-webkit-date-and-time-value { text-align: left; min-width: 0; }
 }
 
-/*
- * Switching tabs (AppNav + TabSlide): the pages move together, like a carousel. The old page slides
- * out one full screen width to the side while the new one slides in from the other side, right next to it
- * (no fading, nothing on top of each other). Speed comes from app.config (nav.tabSlideMs), set as
- * --tab-slide-ms by the app layout.
- */
-::view-transition {
-  pointer-events: none; /* taps during the slide reach the page */
-}
-::view-transition-old(.tab-forward) {
-  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-out-left;
-}
-::view-transition-new(.tab-forward) {
-  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-in-from-right;
-}
-::view-transition-old(.tab-back) {
-  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-out-right;
-}
-::view-transition-new(.tab-back) {
-  animation: var(--tab-slide-ms) cubic-bezier(0.4, 0, 0.2, 1) both tab-in-from-left;
-}
-/* The rest of the screen (greeting, tabs) stays exactly as it is. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-/* The underline glides to the new tab. */
-::view-transition-group(.tab-underline) {
-  animation-duration: var(--tab-slide-ms);
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-@keyframes tab-out-left {
-  from { translate: 0; }
-  to { translate: -100vw; }
-}
-@keyframes tab-in-from-right {
-  from { translate: 100vw; }
-  to { translate: 0; }
-}
-@keyframes tab-out-right {
-  from { translate: 0; }
-  to { translate: 100vw; }
-}
-@keyframes tab-in-from-left {
-  from { translate: -100vw; }
-  to { translate: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(*),
-  ::view-transition-new(*),
-  ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
-  }
+/* While the pages slide (TabSlide), floating buttons such as the calendar's + wait out of sight. */
+[data-tab-sliding] .fixed {
+  visibility: hidden;
 }
