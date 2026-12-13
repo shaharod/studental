@@ -32,7 +32,7 @@ async function fillTimes(page: Page, from: number, to: number) {
   await dialog.getByLabel("To").fill(slot(to).time);
 }
 
-/** Book a NEW patient tomorrow; answers "No, someone else" if the look-alike box asks. */
+/** Book a NEW patient tomorrow (a look-alike suggestion is simply not used). */
 async function bookNew(page: Page, from: number, name: string, phone: string) {
   await page.goto("/calendar"); // opens fresh on this week (the last booking left it on tomorrow)
   await page.getByRole("button", { name: "Day", exact: true }).click();
@@ -41,22 +41,13 @@ async function bookNew(page: Page, from: number, name: string, phone: string) {
   await page.getByRole("button", { name: "New appointment" }).click();
   await fillTimes(page, from, from + HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
-  // "+ Add Patient": name and phone (both required); a look-alike is answered "No, someone else".
+  // "+ Add Patient": name and phone (both required); not using a look-alike = someone else.
   await page.getByRole("button", { name: "+ Add Patient" }).click();
   const picker = page.getByRole("dialog", { name: "Add Patient" });
   await picker.getByLabel("Patient name", { exact: true }).fill(name);
   await picker.getByLabel("Phone", { exact: true }).fill(phone);
-  const box = page.getByRole("group", { name: "Already in My Patients?" });
-  const add = picker.getByRole("button", { name: "Add Patient", exact: true });
-  await add.click();
-  // The box may show only once the device's list is in: then answer and add again.
-  await expect(async () => {
-    if (await box.isVisible()) {
-      await box.getByRole("button", { name: "No, someone else" }).click();
-      await add.click();
-    }
-    await expect(picker).toBeHidden({ timeout: 500 });
-  }).toPass();
+  await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
+  await expect(picker).toBeHidden();
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   const status = page.locator("p[role=status]");
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);

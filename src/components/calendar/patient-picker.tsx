@@ -30,9 +30,7 @@ export function PatientPicker({
   onName,
   onPhone,
   lookAlikes,
-  onNotThem,
   onChoose,
-  error: errorAtStart,
   onClose,
 }: {
   /** I'm the main (the patient is mine), or I assist my partner. */
@@ -46,20 +44,16 @@ export function PatientPicker({
   onName: (v: string) => void;
   onPhone: (v: string) => void;
   lookAlikes: LookAlikes;
-  onNotThem: () => void;
   /** A patient id, or NEW_PATIENT. */
   onChoose: (patientId: string) => void;
-  /** A message to show when the window opens (e.g. Book found a look-alike). */
-  error?: string;
   onClose: () => void;
 }) {
   /** Which field the magnifying glass is searching my patients by, if any. */
   const [searchBy, setSearchBy] = useState<"name" | "phone" | null>(null);
-  const [error, setError] = useState(errorAtStart);
+  const [error, setError] = useState<string>();
 
   function addNew() {
     if (!name.trim() || !phone.trim()) return setError("Please write the patient's name and phone.");
-    if (lookAlikes.length > 0) return setError("Is this one of your patients? Please answer above.");
     onChoose(NEW_PATIENT);
   }
 
@@ -130,14 +124,7 @@ export function PatientPicker({
         />
         {searchBy === "phone" && results}
         {lookAlikes.length > 0 && (
-          <LookAlikeBox
-            lookAlikes={lookAlikes}
-            onUse={(id) => onChoose(id)}
-            onNotThem={() => {
-              onNotThem();
-              setError(undefined);
-            }}
-          />
+          <LookAlikeBox lookAlikes={lookAlikes} onUse={(id) => onChoose(id)} />
         )}
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           {local.syncOnHere
@@ -208,15 +195,13 @@ const REASON_TEXT: Record<LookAlikeReason, string> = {
   similarName: "Similar name",
 };
 
-/** "Already in My Patients?": pick one of the look-alikes, or say it's someone else. */
+/** "Already in My Patients?": pick one of the look-alikes. Not picking one = someone else. */
 function LookAlikeBox({
   lookAlikes,
   onUse,
-  onNotThem,
 }: {
   lookAlikes: LookAlikes;
   onUse: (patientId: string) => void;
-  onNotThem: () => void;
 }) {
   return (
     <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-lg border border-zinc-400 bg-white p-3 dark:border-zinc-500 dark:bg-zinc-900">
@@ -236,9 +221,6 @@ function LookAlikeBox({
           </li>
         ))}
       </ul>
-      <Button className="self-start px-3 py-1 text-sm" onClick={onNotThem}>
-        No, someone else
-      </Button>
     </div>
   );
 }

@@ -218,7 +218,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await booking.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`Booked ${code}.`); // the same patient
 
-  // Someone else with the same name: Book waits for an answer; "No, someone else" adds a new patient.
+  // Someone else with the same name: the box suggests the one I have; not using it = a new patient.
   // Name and phone are both required.
   await newAppointment(0, HOUR);
   await booking.getByRole("button", { name: "Book" }).click();
@@ -229,10 +229,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
   await expect(picker.locator("p[role=alert]")).toHaveText("Please write the patient's name and phone.");
   await picker.getByLabel("Phone", { exact: true }).fill(randomPhone());
-  await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
-  await expect(picker.locator("p[role=alert]")).toHaveText("Is this one of your patients? Please answer above.");
-  await box.getByRole("button", { name: "No, someone else" }).click();
-  await expect(box).toBeHidden();
+  await expect(box.getByRole("button", { name: "No, someone else" })).toHaveCount(0);
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
   await expect(picker).toBeHidden();
   await booking.getByRole("button", { name: "Book" }).click();

@@ -10,7 +10,8 @@
  * No private bookings for now (2026-12-12, user's decision): every booking is in an open slot.
  *
  * A new patient who looks like one I already have (same phone, same or similar name) gets an
- * "Already in My Patients?" question first, so nobody is added twice (user, 2026-12-13).
+ * "Already in My Patients?" suggestion: "Use this patient", or just go on (= someone else;
+ * user, 2026-12-13: no "No, someone else" button, nothing waits for an answer).
  *
  * Order (user, 2026-12-13): my role + "<partner> assists", procedure, date and times, then
  * "Add Patient" (a window: one of my patients, or a new one with name AND phone, both required),
@@ -66,7 +67,6 @@ export function BookingDialog({
   /** NO_PATIENT, NEW_PATIENT, or one of the main member's patient ids. */
   const [patientId, setPatientId] = useState(NO_PATIENT);
   const [picking, setPicking] = useState(false);
-  const [pickerError, setPickerError] = useState<string>();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   /** null until the server answers. */
@@ -85,14 +85,10 @@ export function BookingDialog({
   const iOwnPatient = role === "main";
 
   // "Already in My Patients?": my saved patients that look like the new one being typed.
-  // Answering "No, someone else" hides those; a different look-alike shows the question again.
-  const [notThem, setNotThem] = useState<Set<string>>(new Set());
   const addingNew = patientId === NEW_PATIENT && iOwnPatient;
   const mine = new Set(choosable.map((c) => c.id));
-  // Checked while typing in "Add Patient", and again on Book.
-  const lookAlikes = iOwnPatient && (addingNew || picking)
+  const lookAlikes = iOwnPatient && picking
     ? findLookAlikes({ name, phone }, local.patients.filter((p) => mine.has(p.patientId)), settings.lookAlike)
-        .filter((l) => !notThem.has(l.patient.patientId))
     : [];
 
   /** withoutPartner: only me, in my own open slot. */
@@ -103,11 +99,6 @@ export function BookingDialog({
     if (!title.trim()) return setError("Please write the procedure.");
     if (patientId === NO_PATIENT || (addingNew && (!name.trim() || !phone.trim()))) {
       return setError("Please add the patient.");
-    }
-    if (lookAlikes.length > 0) {
-      // (Only if my list arrived after the patient was added.) Ask in the "Add Patient" window.
-      setPickerError("Is this one of your patients? Please answer above.");
-      return setPicking(true);
     }
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
     const names = [...local.names.values(), ...(iOwnPatient && patientId === NEW_PATIENT ? [name] : [])];
@@ -264,18 +255,12 @@ export function BookingDialog({
           onName={setName}
           onPhone={setPhone}
           lookAlikes={lookAlikes}
-          onNotThem={() => setNotThem((prev) => new Set([...prev, ...lookAlikes.map((l) => l.patient.patientId)]))}
           onChoose={(id) => {
             setPatientId(id);
             setPicking(false);
-            setPickerError(undefined);
             setError(undefined);
           }}
-          error={pickerError}
-          onClose={() => {
-            setPicking(false);
-            setPickerError(undefined);
-          }}
+          onClose={() => setPicking(false)}
         />
       )}
     </Dialog>
