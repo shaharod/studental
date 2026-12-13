@@ -3,11 +3,13 @@
  * What I did for one requirement: every procedure counted for it, newest first.
  * Counted from an appointment: date, time and patient (name from this device, or the code),
  * and a tap opens that appointment on the calendar. Logged by hand: the date only.
+ * Each row has a red trash can to delete it (a wrong log); it asks first.
  */
 import Link from "next/link";
 import { DateTime } from "luxon";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { TrashIcon } from "@/components/ui/icons";
 import { calendarFocusFromCourse } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
@@ -19,6 +21,7 @@ export function DoneDialog({
   settings,
   calendarSettings,
   userId,
+  onDelete,
   onClose,
 }: {
   requirement: Requirement;
@@ -27,6 +30,8 @@ export function DoneDialog({
   settings: CoursesSettings;
   calendarSettings: CalendarSettings;
   userId: string;
+  /** The trash can on a row: delete that log (the parent asks first). */
+  onDelete: (entry: LogEntry) => void;
   onClose: () => void;
 }) {
   const local = useLocalPatients(calendarSettings, userId);
@@ -46,6 +51,17 @@ export function DoneDialog({
             const rowClass =
               "relative flex items-center gap-3 py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700";
             const role = <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{l.role === "main" ? "Main" : "Assistant"}</span>;
+            const trash = (
+              <button
+                type="button"
+                aria-label={`Delete logged ${requirement.procedure}`}
+                title="Delete"
+                onClick={() => onDelete(l)}
+                className="-me-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
+              >
+                <TrashIcon />
+              </button>
+            );
             if (!a) {
               return (
                 <li key={l.id} className={rowClass}>
@@ -54,6 +70,7 @@ export function DoneDialog({
                     <span className="text-zinc-600 dark:text-zinc-400">Logged by hand</span>
                   </span>
                   {role}
+                  {trash}
                 </li>
               );
             }
@@ -77,6 +94,7 @@ export function DoneDialog({
                   {role}
                   <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
                 </Link>
+                {trash}
               </li>
             );
           })}

@@ -65,7 +65,6 @@ export type CoursesSettings = {
   procedureMaxLength: number;
   maxRequiredCount: number;
   doneAtPercent: number;
-  recentLogCount: number;
   /** "YYYY-MM-DD" today in the calendar's time zone (the latest date a procedure can be logged on). */
   today: string;
   formatLocale: string;

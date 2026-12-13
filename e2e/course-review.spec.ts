@@ -157,11 +157,15 @@ test("past appointments wait for review under a course: count, skip, other proce
   await expect(page.getByText("2 of 3 done · 1 left")).toBeVisible();
   await expect(page.getByRole("button", { name: /Other procedures/ })).toHaveCount(0);
 
-  // Deleting a counted log sends its appointment back to review.
-  await page.getByRole("button", { name: "Delete logged Composite filling" }).first().click();
+  // Deleting a counted log (from the "done" list) sends its appointment back to review.
+  await page.getByRole("button", { name: "Show done Composite filling" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete logged Composite filling" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("goes back to review");
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Logged procedure deleted.");
+  // Back on the "done" list (one entry left there).
+  await expect(page.getByRole("dialog", { name: "Composite filling" }).getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
   await expect(page.getByText(/1 to review ›|Other procedures/).first()).toBeVisible();
 
   // The skipped checkup is gone from Perio too.

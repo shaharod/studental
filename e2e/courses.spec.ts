@@ -69,8 +69,9 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await expect(page.getByRole("dialog").locator("p[role=alert]")).toContainText("other role");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
-  // Delete one logged procedure.
-  await page.getByRole("button", { name: "Delete logged Extraction" }).click();
+  // Delete one logged procedure: from the requirement's "done" list.
+  await page.getByRole("button", { name: "Show done Extraction" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete logged Extraction" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Logged procedure deleted.");
   await expect(page.getByText("2 of 5 done · 3 left")).toBeVisible();

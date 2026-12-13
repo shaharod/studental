@@ -28,7 +28,8 @@ type Open =
   | { kind: "delete" }
   | { kind: "requirement"; requirement?: Requirement }
   | { kind: "log"; requirement: Requirement }
-  | { kind: "unlog"; entry: LogEntry; procedure: string }
+  /** Deleting a log, opened from a requirement's "done" list (back there after). */
+  | { kind: "unlog"; entry: LogEntry; procedure: string; from: Requirement }
   | { kind: "review"; target: ReviewTarget }
   | { kind: "done"; requirement: Requirement };
 
@@ -54,14 +55,11 @@ export function CourseDetails({
   const router = useRouter();
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState<string>();
-  const [showAllLogs, setShowAllLogs] = useState(false);
   const [archiving, setArchiving] = useState(false);
 
   const progress = courseProgress(course, data.requirements, data.logs, settings.doneAtPercent);
   const requirementIds = new Set(progress.requirements.map((r) => r.requirement.id));
-  const procedureOf = new Map(progress.requirements.map((r) => [r.requirement.id, r.requirement.procedure]));
   const logs = data.logs.filter((l) => requirementIds.has(l.requirementId)); // newest first (server order)
-  const shownLogs = showAllLogs ? logs : logs.slice(0, settings.recentLogCount);
   const knownProcedures = [...new Set(data.requirements.map((r) => r.procedure))];
   const review = courseReview(course, data);
   const planned = plannedThisWeek(course, data);
@@ -204,46 +202,6 @@ export function CourseDetails({
         </section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h3 className="font-semibold">
-          Logged
-          {logs.length > 0 && <span className="ml-2 text-sm font-normal text-zinc-500 dark:text-zinc-400">{logs.length}</span>}
-        </h3>
-        {logs.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">Nothing logged yet. Tap &quot;+ Log&quot; after you do a procedure.</p>
-        ) : (
-          <>
-            <ul className="flex flex-col">
-              {shownLogs.map((l) => (
-                <li
-                  key={l.id}
-                  className="relative flex items-center gap-3 py-2 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-                >
-                  <span className="w-24 shrink-0 text-zinc-600 tabular-nums dark:text-zinc-400">
-                    {formatLogDate(l.performedOn, settings.today, settings.formatLocale)}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{procedureOf.get(l.requirementId)}</span>
-                  <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{l.role === "main" ? "Main" : "Assistant"}</span>
-                  <button
-                    type="button"
-                    aria-label={`Delete logged ${procedureOf.get(l.requirementId)}`}
-                    onClick={() => setOpen({ kind: "unlog", entry: l, procedure: procedureOf.get(l.requirementId) ?? "" })}
-                    className="-me-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl leading-none text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
-                  >
-                    ×
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {logs.length > shownLogs.length && (
-              <button type="button" onClick={() => setShowAllLogs(true)} className="self-start text-sm font-medium underline">
-                Show all {logs.length}
-              </button>
-            )}
-          </>
-        )}
-      </section>
-
       {open?.kind === "rename" && (
         <CourseNameDialog
           title="Rename Course"
@@ -304,6 +262,7 @@ export function CourseDetails({
           settings={settings}
           calendarSettings={calendarSettings}
           userId={userId}
+          onDelete={(entry) => setOpen({ kind: "unlog", entry, procedure: open.requirement.procedure, from: open.requirement })}
           onClose={() => setOpen(null)}
         />
       )}
@@ -314,9 +273,15 @@ export function CourseDetails({
         <ConfirmDialog
           title="Delete Logged Procedure?"
           confirmLabel="Delete"
-          onClose={() => setOpen(null)}
+          // Cancel: back to the list it came from.
+          onClose={() => setOpen({ kind: "done", requirement: open.from })}
           action={() => deleteLogEntry(open.entry.id)}
-          onDone={() => done("Logged procedure deleted.")}
+          onDone={() => {
+            // Back to the "done" list while it still has entries.
+            const left = logs.filter((l) => l.requirementId === open.from.id && l.id !== open.entry.id).length;
+            done("Logged procedure deleted.");
+            if (left > 0) setOpen({ kind: "done", requirement: open.from });
+          }}
         >
           <p>
             <strong>{open.procedure}</strong> on {formatLogDate(open.entry.performedOn, settings.today, settings.formatLocale)},{" "}

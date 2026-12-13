@@ -11,7 +11,6 @@ export function coursesSettings(): CoursesSettings {
     procedureMaxLength: appointment.titleMaxLength,
     maxRequiredCount: courses.maxRequiredCount,
     doneAtPercent: courses.doneAtPercent,
-    recentLogCount: courses.recentLogCount,
     today: DateTime.now().setZone(calendar.timeZone).toISODate()!,
     formatLocale: i18n.formatLocale[i18n.defaultLocale],
     timeZone: calendar.timeZone,

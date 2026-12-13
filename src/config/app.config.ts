@@ -197,8 +197,6 @@ export const defaults = {
     maxRequiredCount: 500,
     /** A requirement's bar turns green at this share done (100 = only when complete). */
     doneAtPercent: 100,
-    /** How many logged procedures a course page lists before "Show all". */
-    recentLogCount: 10,
   },
 };
 
@@ -329,7 +327,6 @@ export const configSchema = z
       nameMaxLength: positiveInt,
       maxRequiredCount: positiveInt,
       doneAtPercent: z.coerce.number().int().min(1).max(100),
-      recentLogCount: positiveInt,
     }),
   })
   // Rules that involve more than one value:
