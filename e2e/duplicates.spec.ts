@@ -100,6 +100,7 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   await pair.getByRole("button", { name: "Merge…" }).click();
   const merge = dialog.getByRole("group", { name: "Merge patients" });
   await merge.getByRole("radio", { name: "April Kepner", exact: true }).check();
+  await merge.getByRole("radio", { name: phone, exact: true }).check(); // keep 050-5550001, so April still shares Teddy's phone
   await expect(merge).toContainText("1 appointment moves");
   await expect(merge).toContainText("This can't be undone.");
   await merge.getByRole("button", { name: "Merge patients" }).click();
