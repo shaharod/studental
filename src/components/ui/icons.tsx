@@ -55,3 +55,37 @@ export function DownloadIcon() {
     </svg>
   );
 }
+
+/** A pencil: rename / edit. */
+export function PencilIcon() {
+  return (
+    <svg {...common}>
+      <path d="M21.2 6.8a2.6 2.6 0 0 0-3.7-3.7L4 16.6 3 21l4.4-1Z" />
+      <path d="m15 5 4 4" />
+    </svg>
+  );
+}
+
+/** A box with a lid: archive. */
+export function ArchiveIcon() {
+  return (
+    <svg {...common}>
+      <rect x="2" y="3" width="20" height="5" rx="1" />
+      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+      <path d="M10 12h4" />
+    </svg>
+  );
+}
+
+/** A trash can: delete. */
+export function TrashIcon() {
+  return (
+    <svg {...common}>
+      <path d="M3 6h18" />
+      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+    </svg>
+  );
+}

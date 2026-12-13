@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DateTime } from "luxon";
-import { Button } from "@/components/ui/dialog";
+import { ArchiveIcon, PencilIcon, TrashIcon } from "@/components/ui/icons";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { countsAsLabel, courseProgress, type RequirementProgress } from "@/lib/courses/progress";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -18,6 +18,10 @@ import { ConfirmDialog, CourseNameDialog, LogDialog, RequirementDialog } from ".
 import { ProgressBar } from "./progress-bar";
 import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
+
+/** The small buttons next to the course name (icon only, or icon + a tiny word). */
+const iconBtnBase = "inline-flex items-center justify-center rounded-md p-2 disabled:opacity-50";
+const iconBtn = `${iconBtnBase} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800`;
 
 type Open =
   | { kind: "rename" }
@@ -89,10 +93,31 @@ export function CourseDetails({
           <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
         </Link>
         <div className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">
-            {course.name}
-            {course.archived && <span className="ml-2 align-middle text-sm font-normal text-zinc-500 dark:text-zinc-400">Archived</span>}
-          </h2>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="min-w-0 text-xl font-semibold break-words">
+              {course.name}
+              {course.archived && <span className="ml-2 align-middle text-sm font-normal text-zinc-500 dark:text-zinc-400">Archived</span>}
+            </h2>
+            {/* Rename, Archive (icon + a small word, so it is clear) and Delete, on the course name's line. */}
+            <div className="-mr-2 flex shrink-0 items-center">
+              <button type="button" aria-label="Rename" title="Rename" onClick={() => setOpen({ kind: "rename" })} className={iconBtn}>
+                <PencilIcon />
+              </button>
+              <button type="button" onClick={toggleArchived} disabled={archiving} className={`${iconBtn} flex-col gap-0.5 px-1.5 py-1`}>
+                <ArchiveIcon />
+                <span className="text-[10px] leading-none">{course.archived ? "Unarchive" : "Archive"}</span>
+              </button>
+              <button
+                type="button"
+                aria-label="Delete course"
+                title="Delete course"
+                onClick={() => setOpen({ kind: "delete" })}
+                className={`${iconBtnBase} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950`}
+              >
+                <TrashIcon />
+              </button>
+            </div>
+          </div>
           {progress.required > 0 && (
             <div className="flex flex-col gap-1.5">
               <span className="text-sm text-zinc-600 tabular-nums dark:text-zinc-400">
@@ -211,12 +236,6 @@ export function CourseDetails({
             )}
           </>
         )}
-      </section>
-
-      <section className="flex flex-wrap gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <Button onClick={() => setOpen({ kind: "rename" })}>Rename</Button>
-        <Button onClick={toggleArchived} disabled={archiving}>{course.archived ? "Unarchive" : "Archive"}</Button>
-        <Button variant="danger" onClick={() => setOpen({ kind: "delete" })}>Delete course</Button>
       </section>
 
       {open?.kind === "rename" && (
