@@ -18,6 +18,7 @@ export function AccountMenu() {
   const [loggingOut, setLoggingOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(""); // this page (path + query), read when the menu opens
+  const [pressed, setPressed] = useState(false); // finger (or mouse button) is down on the icon
 
   // Close the menu on a tap outside it, or on Escape.
   useEffect(() => {
@@ -43,8 +44,23 @@ export function AccountMenu() {
           setHere(window.location.pathname + window.location.search);
           setOpen((o) => !o);
         }}
+        onPointerDown={() => setPressed(true)}
+        onPointerUp={() => setPressed(false)}
+        onPointerLeave={() => setPressed(false)}
+        onPointerCancel={() => setPressed(false)}
         className="block rounded-full"
-        style={{ color: "var(--foreground)" }} // black like the greeting
+        // Looks pressed, without a frame: a soft shade behind the icon while the menu is open,
+        // and a small shrink while the finger is down. Set here, not with style classes, so a phone
+        // with an old cached stylesheet still shows it.
+        style={{
+          color: "var(--foreground)", // black like the greeting
+          padding: 4,
+          margin: -4,
+          background: open || pressed ? "color-mix(in srgb, var(--foreground) 10%, transparent)" : "transparent",
+          transform: pressed ? "scale(0.92)" : "none",
+          transition: "transform 80ms, background-color 120ms",
+          WebkitTapHighlightColor: "transparent",
+        }}
       >
         <PersonIcon />
       </button>
