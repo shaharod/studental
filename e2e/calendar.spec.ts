@@ -178,11 +178,20 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("button", { name: "Book as private" })).toHaveCount(0);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
-  // Tapping a time where only Bob is free (hour 8): the warning offers "Book with Bob".
+  // Tapping a time where only Bob is free (hour 8): it never says who is open; the link adds an open slot there.
   await tapHour(alice.page, 8 * HOUR);
   const warning = alice.page.getByRole("dialog", { name: "No open slot" });
-  await expect(warning.locator("p[role=alert]")).toHaveText("You have no open slot at this time. Bob does.");
-  await warning.getByRole("button", { name: "Book with Bob" }).click();
+  await expect(warning.locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
+  await expect(warning).not.toContainText("Bob");
+  await warning.getByRole("button", { name: "add an open slot first" }).click();
+  const addSlot = alice.page.getByRole("dialog", { name: "Add Open Slot" });
+  // At the tapped time (the tap lands mid-hour, so anywhere in that hour).
+  await expect(addSlot.getByLabel("From", { exact: true })).toHaveValue(new RegExp(`^${slot(8 * HOUR).time.slice(0, 3)}`));
+  await addSlot.getByRole("button", { name: "Add open slot" }).click();
+  await expect(alice.page.locator("p[role=status]")).toHaveText("Open slot added.");
+  await freeScreen(alice.page, false);
+  // Now it's green with Bob: book there.
+  await tapHour(alice.page, 8 * HOUR);
   await expect(alice.page.getByRole("dialog", { name: "New appointment" })).toBeVisible();
   await expectWith(alice.page, "Bob", ["No partner", "Bob"]);
   await procedure(alice.page, "Scaling");
@@ -191,10 +200,9 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
 
-  // Tapping a time where neither is free (last hour shown): nothing to book, only OK.
+  // Tapping a time where neither is open (last hour shown): the same message, only OK.
   await tapHour(alice.page, 12 * HOUR);
-  await expect(warning.locator("p[role=alert]")).toHaveText("Neither of you has an open slot at this time.");
-  await expect(warning.getByRole("button", { name: "Book with Bob" })).toHaveCount(0);
+  await expect(warning.locator("p[role=alert]")).toHaveText("You have no open slot at this time.");
   await expect(warning.getByRole("button", { name: "Book as private" })).toHaveCount(0);
   await warning.getByRole("button", { name: "OK" }).click();
 

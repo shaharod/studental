@@ -1,30 +1,28 @@
 "use client";
 /**
  * Shown when I tap a time that isn't green (no partner and I are both open then):
- *  - "onlyMe":      I'm open, no partner is -> book without a partner, or cancel.
- *  - "onlyPartner": a partner is open, I'm not -> book with them (that time is marked open for me first), or cancel.
- *  - "neither":     add an open slot first; only OK.
+ *  - "onlyMe": I'm open, no partner is -> book without a partner, or cancel.
+ *  - "noSlot": I'm not open -> add an open slot first (the link opens New Open Slot at that time); OK.
+ *    It never says who else is open there (user, 2026-12-14): I book only in my own open slots.
  * No private bookings for now (2026-12-12, user's decision): every booking is in an open slot.
  */
 import { Button, Dialog } from "@/components/ui/dialog";
-import { joinNames } from "@/lib/calendar/events";
 
-export type NotFreeSituation = "onlyMe" | "onlyPartner" | "neither";
+export type NotFreeSituation = "onlyMe" | "noSlot";
 
 export function NotFreeDialog({
   partnerNames,
   situation,
-  busy,
-  onBookWithPartner,
   onBookWithoutPartner,
+  onAddSlot,
   onClose,
 }: {
-  /** "onlyPartner": the partners open then (the first is booked). Otherwise: all my partners. */
+  /** "onlyMe": all my partners (none is open then). */
   partnerNames: string[];
   situation: NotFreeSituation;
-  busy: boolean;
-  onBookWithPartner: () => void;
   onBookWithoutPartner: () => void;
+  /** "noSlot": open New Open Slot at the tapped time. */
+  onAddSlot: () => void;
   onClose: () => void;
 }) {
   const one = partnerNames.length === 1 ? partnerNames[0] : null;
@@ -36,7 +34,7 @@ export function NotFreeDialog({
             {one ? `${one} has no open slot at this time.` : "None of your partners has an open slot at this time."}
           </p>
           <div className="flex flex-col gap-2">
-            <Button variant="primary" disabled={busy} onClick={onBookWithoutPartner}>
+            <Button variant="primary" onClick={onBookWithoutPartner}>
               {one ? `Book without ${one}` : "Book without a partner"}
             </Button>
             <Button onClick={onClose}>Cancel</Button>
@@ -45,27 +43,18 @@ export function NotFreeDialog({
       </Dialog>
     );
   }
-  const canJoin = partnerNames.length > 0 && situation === "onlyPartner";
-  const message = canJoin
-    ? `You have no open slot at this time. ${joinNames(partnerNames)} ${partnerNames.length > 1 ? "do" : "does"}.`
-    : one
-      ? "Neither of you has an open slot at this time."
-      : partnerNames.length > 1
-        ? "You and your partners have no open slot at this time."
-        : "You have no open slot at this time.";
   return (
     <Dialog title="No Open Slot" onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <p role="alert" className="text-sm">{message}</p>
-        {!canJoin && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">To book here, add an open slot first (the Open slots button).</p>
-        )}
-        <div className="flex flex-col gap-2">
-          {canJoin && (
-            <Button variant="primary" disabled={busy} onClick={onBookWithPartner}>Book with {partnerNames[0]}</Button>
-          )}
-          <Button onClick={onClose}>{canJoin ? "Cancel" : "OK"}</Button>
-        </div>
+        <p role="alert" className="text-sm">You have no open slot at this time.</p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          To book here,{" "}
+          <button type="button" onClick={onAddSlot} className="underline underline-offset-2">
+            add an open slot first
+          </button>
+          .
+        </p>
+        <Button onClick={onClose}>OK</Button>
       </div>
     </Dialog>
   );

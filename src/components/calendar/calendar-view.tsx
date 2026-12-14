@@ -62,7 +62,7 @@ import type { Booked, FreeBlock } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings, Person, ShowChoice } from "@/lib/calendar/types";
 import type { VisibleTo } from "@/lib/calendar/visibility";
-import { addAvailability, fetchCalendar, moveAppointment, saveCalendarShow } from "@/server/calendar/actions";
+import { fetchCalendar, moveAppointment, saveCalendarShow } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { CopyWeekDialog } from "./copy-week-dialog";
@@ -234,19 +234,6 @@ export function CalendarView({
     setOpen({ type: "copyWeek", plan: copyPlan(lastWeek, myFree, Date.now(), settings.timeZone), hadAny: lastWeek.length > 0 });
   }
 
-  /** "Book with <partner>" from the warning: mark that time open for me (quietly), then book with them. */
-  async function bookWithPartner(start: string, end: string, partnerId: string | undefined) {
-    setWorking(true);
-    const r = await addAvailability(start, end);
-    setWorking(false);
-    if (!r.ok) {
-      setOpen(null);
-      return setToast({ kind: "error", text: r.error });
-    }
-    await reload();
-    setOpen({ type: "book", start, end, partnerId });
-  }
-
   /** A sensible start for a new item: now (on the grid) if it's in view, else the first shown day. */
   function defaultStart(): string {
     const now = nextGridTime(new Date(), settings.timeZone, settings.gridMin);
@@ -273,10 +260,8 @@ export function CalendarView({
     if (partnerIds.length > 0 && seg?.kind === "mine") {
       return setOpen({ type: "notFree", situation: "onlyMe", start, end: until(seg.end), partnerIds });
     }
-    if (seg?.kind === "partner") {
-      return setOpen({ type: "notFree", situation: "onlyPartner", start, end: until(seg.end), partnerIds: seg.partners });
-    }
-    setOpen({ type: "notFree", situation: "neither", start, end, partnerIds });
+    // I'm not open here: never say who is (I book only in my own open slots).
+    setOpen({ type: "notFree", situation: "noSlot", start, end, partnerIds });
   }
 
   /**
@@ -626,8 +611,10 @@ export function CalendarView({
         <NotFreeDialog
           partnerNames={open.partnerIds.map(nameOf)}
           situation={open.situation}
-          busy={working}
-          onBookWithPartner={() => bookWithPartner(open.start, open.end, open.partnerIds[0])}
+          onAddSlot={() => {
+            setScreen("free");
+            setOpen({ type: "free", mode: "add", start: open.start, end: open.end });
+          }}
           onBookWithoutPartner={() => setOpen({ type: "book", start: open.start, end: open.end, withPartner: false })}
           onClose={() => setOpen(null)}
         />
