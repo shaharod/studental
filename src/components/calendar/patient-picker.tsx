@@ -12,7 +12,7 @@
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { FormError, RequiredMarkInside } from "@/components/ui/form";
+import { FormError, REQUIRED_MISSING, RequiredMarkInside } from "@/components/ui/form";
 import type { findLookAlikes, LookAlikeReason } from "@/lib/patients/look-alike";
 import type { PatientCode } from "@/lib/calendar/types";
 
@@ -53,7 +53,7 @@ export function PatientPicker({
   const [error, setError] = useState<string>();
 
   function addNew() {
-    if (!name.trim() || !phone.trim()) return setError("Please write the patient's name and phone.");
+    if (!name.trim() || !phone.trim()) return setError(REQUIRED_MISSING);
     onChoose(NEW_PATIENT);
   }
 

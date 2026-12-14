@@ -21,7 +21,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { FormError, RequiredMark } from "@/components/ui/form";
+import { FormError, RequiredMark, REQUIRED_MISSING } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/segmented";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -150,16 +150,16 @@ export function BookingDialog({
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
-    if (!title.trim()) return setError("Please write the procedure.");
+    if (!title.trim()) return setError(REQUIRED_MISSING);
     if (patientId === NO_PATIENT || (addingNew && (!name.trim() || !phone.trim()))) {
-      return setError("Please add the patient.");
+      return setError(REQUIRED_MISSING);
     }
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
     const names = [...local.names.values(), ...(iOwnPatient && patientId === NEW_PATIENT ? [name] : [])];
     if (patientNameIn(title, names, settings.nameCheckMinLetters)) {
       return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
     }
-    if (role === "assistant" && !partner) return setError("Please choose the partner you assist.");
+    if (role === "assistant" && !partner) return setError(REQUIRED_MISSING);
     if (opts.withoutPartner) setWithId(NO_PARTNER);
     const partnerToo = partner !== null && !opts.withoutPartner;
     setBusy(true);

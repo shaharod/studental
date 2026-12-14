@@ -223,12 +223,12 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // Name and phone are both required.
   await newAppointment(0, HOUR);
   await booking.getByRole("button", { name: "Book" }).click();
-  await expect(booking.locator("p[role=alert]")).toHaveText("Please add the patient.");
+  await expect(booking.locator("p[role=alert]")).toHaveText("Please fill in all required fields.");
   await booking.getByRole("button", { name: "+ Add Patient" }).click();
   await picker.getByLabel("Patient name", { exact: true }).fill(name);
   await expect(box).toContainText("Same name");
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
-  await expect(picker.locator("p[role=alert]")).toHaveText("Please write the patient's name and phone.");
+  await expect(picker.locator("p[role=alert]")).toHaveText("Please fill in all required fields.");
   await picker.getByLabel("Phone", { exact: true }).fill(randomPhone());
   await expect(box.getByRole("button", { name: "No, someone else" })).toHaveCount(0);
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();

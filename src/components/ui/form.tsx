@@ -10,6 +10,9 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 // (__gcruniqueid) to them before the app starts, which React would report as a mismatch.
 // It only ignores attribute differences on that one element, not its contents.
 
+/** Shown when a save is blocked because a mandatory field (red "*", now framed red) is empty. */
+export const REQUIRED_MISSING = "Please fill in all required fields.";
+
 /**
  * The red "*" after a mandatory field's label (hidden from screen readers: the field itself says
  * it is required). A required field left empty gets a red frame once the user tries to save
