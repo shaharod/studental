@@ -211,14 +211,14 @@ export const NO_TITLE = "Appointment";
 
 /**
  * What to write on an appointment block (my point of view): the procedure (title), and below it
- * who is with me: "with Lexie" (I'm the main), "Assisting Lexie" (Lexie is the main), nothing when
- * I'm alone. Never the patient.
+ * who is with me: "with Lexie" (I'm the main), "Assisting Lexie" (Lexie is the main), "No partner"
+ * when I'm alone (user, 2026-12-14). Never the patient.
  */
 export function appointmentLabel(a: Appointment, people: Person[], meId?: string) {
   const title = a.title ?? (a.kind === "personal" ? "Personal" : NO_TITLE);
   const nameOf = (id: string) => people.find((x) => x.id === id)?.name ?? "?";
   const other = meId ? a.participants.find((p) => p.userId !== meId) : undefined;
-  const subtitle = !other ? undefined : other.role === "main" ? `Assisting ${nameOf(other.userId)}` : `with ${nameOf(other.userId)}`;
+  const subtitle = !meId ? undefined : !other ? "No partner" : other.role === "main" ? `Assisting ${nameOf(other.userId)}` : `with ${nameOf(other.userId)}`;
   return { title, subtitle };
 }
 

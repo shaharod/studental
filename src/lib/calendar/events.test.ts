@@ -35,7 +35,7 @@ describe("buildEvents", () => {
     const assisting = { ...data, appointments: [{ ...data.appointments[0], participants: [{ userId: PARTNER, role: "main" as const }, { userId: ME, role: "assistant" as const }] }] };
     expect(buildEvents(assisting).find((e) => e.id === "a1")?.extendedProps?.subtitle).toBe("Assisting Partner");
     const alone = { ...data, appointments: [{ ...data.appointments[0], participants: [{ userId: ME, role: "main" as const }] }] };
-    expect(buildEvents(alone).find((e) => e.id === "a1")?.extendedProps?.subtitle).toBeUndefined();
+    expect(buildEvents(alone).find((e) => e.id === "a1")?.extendedProps?.subtitle).toBe("No partner");
   });
 
   it("lets only the owner drag an appointment", () => {
