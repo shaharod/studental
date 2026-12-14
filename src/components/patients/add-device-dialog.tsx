@@ -44,6 +44,7 @@ export function AddDeviceDialog({
         <Field
           label="Recovery key"
           value={typed}
+          required
           onChange={(e) => setTyped(e.target.value)}
           autoComplete="off"
           autoCapitalize="characters"

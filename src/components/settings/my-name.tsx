@@ -4,6 +4,7 @@
  * last name). My partner sees my first name around the app.
  */
 import { useRouter } from "next/navigation";
+import { RequiredMark } from "@/components/ui/form";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { PencilIcon } from "@/components/ui/icons";
@@ -54,11 +55,17 @@ export function MyName({ name, maxLength }: { name: Name; maxLength: number }) {
         <Dialog title="Edit Name" onClose={() => !busy && setOpen(false)} narrow>
           <form onSubmit={save} className="flex flex-col gap-3 text-sm">
             <label className="flex flex-col gap-1">
-              <span className="font-medium">First name</span>
+              <span className="font-medium">
+                First name
+                <RequiredMark />
+              </span>
               <input value={first} onChange={(e) => setFirst(e.target.value)} required maxLength={maxLength} autoComplete="given-name" className={input} />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="font-medium">Last name</span>
+              <span className="font-medium">
+                Last name
+                <RequiredMark />
+              </span>
               <input value={last} onChange={(e) => setLast(e.target.value)} required maxLength={maxLength} autoComplete="family-name" className={input} />
             </label>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">Your partner sees your first name.</p>

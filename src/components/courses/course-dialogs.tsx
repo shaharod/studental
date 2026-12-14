@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Choice, Dialog } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/form";
+import { Field, FormError, RequiredMark } from "@/components/ui/form";
 import type { ActionResult, Role } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
 import type { CoursesSettings, Requirement } from "@/lib/courses/types";
@@ -198,7 +198,10 @@ function ProcedureField({
   const suggestions = [...new Set([...known, ...booked])];
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">Procedure</span>
+      <span className="font-medium">
+        Procedure
+        <RequiredMark />
+      </span>
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -248,7 +251,10 @@ export function LogDialog({
           <span className="text-zinc-600 dark:text-zinc-400"> · {countsAsLabel(requirement.countsAs)}</span>
         </p>
         <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Date</span>
+          <span className="font-medium">
+            Date
+            <RequiredMark />
+          </span>
           <input
             type="date"
             value={date}

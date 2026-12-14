@@ -5,6 +5,7 @@
  * browser instead (on an iPhone, Safari, where you may not be logged in).
  */
 import { useRouter } from "next/navigation";
+import { RequiredMark } from "@/components/ui/form";
 import { useState } from "react";
 import { Button } from "@/components/ui/dialog";
 import { joinRoute, tokenFromText } from "@/lib/partners/invite";
@@ -27,9 +28,13 @@ export function PasteInvite() {
         Paste the invite link your partner sent you. It works once, for a few minutes.
       </p>
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">Invite link</span>
+        <span className="font-medium">
+          Invite link
+          <RequiredMark />
+        </span>
         <input
           value={text}
+          required
           onChange={(e) => {
             setText(e.target.value);
             setError(null);
