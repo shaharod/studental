@@ -38,6 +38,7 @@ import type {
   DatesSetArg,
   DayHeaderContentArg,
   EventClickArg,
+  NowIndicatorContentArg,
   EventContentArg,
   EventDropArg,
 } from "@fullcalendar/core";
@@ -444,7 +445,7 @@ export function CalendarView({
                     </span>
                     <span
                       className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${
-                        arg.isToday ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900" : ""
+                        arg.isToday ? "bg-[var(--sd-now)] text-white" : "" /* red, like the "now" line */
                       }`}
                     >
                       {newMonth ? fmt(arg.date, { month: "short", day: "numeric" }) : fmt(arg.date, { day: "numeric" })}
@@ -465,6 +466,15 @@ export function CalendarView({
               snapDuration={{ minutes: settings.gridMin }}
               allDaySlot={false}
               nowIndicator
+              // Like Apple Calendar: the time now in a red pill in the hours column (it hides an hour
+              // label close to it), a faded line across the week and a red line on today (globals.css).
+              nowIndicatorContent={(arg: NowIndicatorContentArg) =>
+                arg.isAxis ? (
+                  <span className="sd-now-pill">
+                    {arg.view.calendar.formatDate(arg.date, { hour: "2-digit", minute: "2-digit", hour12: false })}
+                  </span>
+                ) : null
+              }
               height="auto"
               selectable
               selectMirror
