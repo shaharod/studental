@@ -217,10 +217,11 @@ body {
 /*
  * Mandatory fields: a red "*" by the label (RequiredMark). A required field still empty gets a red
  * frame after a save was tried: inside a Dialog once its main button was tapped (`.sd-tried`), on a
- * page form when the browser blocked the form (:user-invalid). [data-required-missing] marks a
+ * page form once a save was blocked (`form[data-tried]`, useFormCheck in ui/form.tsx). [data-required-missing] marks a
  * required choice that isn't a text box (e.g. "+ Add Patient").
  */
 .sd-tried :is(input, select, textarea):invalid,
+form[data-tried] :is(input, select, textarea):invalid,
 .sd-tried [data-required-missing],
 :is(input, select, textarea):user-invalid {
   border-color: #dc2626 !important;

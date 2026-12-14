@@ -5,7 +5,7 @@
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Choice, Dialog } from "@/components/ui/dialog";
-import { Field, FormError, RequiredMark } from "@/components/ui/form";
+import { Field, FormError, RequiredMark, useFormCheck } from "@/components/ui/form";
 import type { ActionResult, Role } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
 import type { CoursesSettings, Requirement } from "@/lib/courses/types";
@@ -61,6 +61,7 @@ export function CourseNameDialog({
 }) {
   const [name, setName] = useState(initialName);
   const { busy, error, run } = useAction();
+  const check = useFormCheck();
   function submit(e: FormEvent) {
     e.preventDefault();
     if (courseId) run(() => renameCourse(courseId, name), () => onSaved(courseId));
@@ -68,7 +69,7 @@ export function CourseNameDialog({
   }
   return (
     <Dialog title={title} onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <Field
           label="Course name"
           value={name}
@@ -79,7 +80,7 @@ export function CourseNameDialog({
           autoComplete="off"
           placeholder="e.g. Operative Dentistry 4"
         />
-        <FormError message={error} />
+        <FormError message={check.message ?? error} />
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : courseId ? "Save" : "Add Course"}</Button>
       </form>
     </Dialog>
@@ -115,6 +116,7 @@ export function RequirementDialog({
   const [countsAs, setCountsAs] = useState<Requirement["countsAs"]>(requirement?.countsAs ?? "either");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
+  const check = useFormCheck();
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -145,7 +147,7 @@ export function RequirementDialog({
 
   return (
     <Dialog title={requirement ? "Edit Requirement" : "Add Requirement"} onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <ProcedureField value={procedure} onChange={setProcedure} known={knownProcedures} maxLength={settings.procedureMaxLength} />
         <Field
           label="How many"
@@ -168,7 +170,7 @@ export function RequirementDialog({
             { value: "either", label: "Either" },
           ]}
         />
-        <FormError message={error} />
+        <FormError message={check.message ?? error} />
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : requirement ? "Save" : "Add Requirement"}</Button>
         {requirement && (
           <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete requirement</Button>
@@ -239,13 +241,14 @@ export function LogDialog({
   const [date, setDate] = useState(settings.today);
   const [role, setRole] = useState<Role>(requirement.countsAs === "assistant" ? "assistant" : "main");
   const { busy, error, run } = useAction();
+  const check = useFormCheck();
   function submit(e: FormEvent) {
     e.preventDefault();
     run(() => logProcedure(requirement.id, date, role), () => onSaved(`Logged: ${requirement.procedure}.`));
   }
   return (
     <Dialog title="Log Procedure" onClose={onClose}>
-      <form onSubmit={submit} className="flex flex-col gap-4">
+      <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-sm">
           <span className="font-medium">{requirement.procedure}</span>
           <span className="text-zinc-600 dark:text-zinc-400"> · {countsAsLabel(requirement.countsAs)}</span>
@@ -275,7 +278,7 @@ export function LogDialog({
             ]}
           />
         )}
-        <FormError message={error} />
+        <FormError message={check.message ?? error} />
         <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : "Log"}</Button>
       </form>
     </Dialog>

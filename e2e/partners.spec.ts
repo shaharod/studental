@@ -4,6 +4,7 @@
  * each other on Account Settings → Partners. A person can have several partners; removing one
  * cuts only that link; a used link never works again.
  */
+import { REQUIRED_MISSING } from "../src/lib/form-messages";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 
@@ -138,10 +139,14 @@ test("my name: shown on Account Settings, edited with the pencil; my partner see
   await expect(alice.page.getByText("Alice Tester", { exact: true })).toBeVisible();
   await alice.page.getByRole("button", { name: "Edit name" }).click();
   const dialog = alice.page.getByRole("dialog", { name: "Edit Name" });
-  await dialog.getByLabel("First name").fill("  ");
+  // Empty (the form's own check, no browser bubble) or only spaces (the server's): the same one sentence.
+  await dialog.getByLabel("First name").fill("");
   await dialog.getByLabel("Last name").fill("Grey");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(alice.page.locator("p[role=alert]")).toHaveText("Enter your first name.");
+  await expect(alice.page.locator("p[role=alert]")).toHaveText(REQUIRED_MISSING);
+  await dialog.getByLabel("First name").fill("  ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(alice.page.locator("p[role=alert]")).toHaveText(REQUIRED_MISSING);
   await dialog.getByLabel("First name").fill(" Meredith ");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);

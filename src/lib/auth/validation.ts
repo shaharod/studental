@@ -2,6 +2,7 @@
  * Form input rules, shared by the server actions and the tests.
  * The server always re-checks; browser checks are only for convenience.
  */
+import { REQUIRED_MISSING } from "@/lib/form-messages";
 import { z } from "zod";
 import { appConfig } from "@/config/app.config";
 
@@ -23,10 +24,10 @@ const NAME_MAX = appConfig.profile.nameMaxLength;
 /** A name part: spaces trimmed, runs of spaces made one. */
 const namePart = z.string().transform((s) => s.trim().replace(/\s+/g, " "));
 export const firstNameSchema = namePart.pipe(
-  z.string().min(1, { error: "Enter your first name." }).max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` }),
+  z.string().min(1, { error: REQUIRED_MISSING }).max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` }),
 );
 export const lastNameSchema = namePart.pipe(
-  z.string().min(1, { error: "Enter your last name." }).max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` }),
+  z.string().min(1, { error: REQUIRED_MISSING }).max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` }),
 );
 
 /** My name, when I change it (Account Settings). */

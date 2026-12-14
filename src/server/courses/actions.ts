@@ -6,6 +6,7 @@
  * Here we check the input's shape and turn database errors into plain sentences.
  */
 import { DateTime } from "luxon";
+import { REQUIRED_MISSING } from "@/lib/form-messages";
 import { z } from "zod";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
@@ -24,9 +25,9 @@ function fail(error: DbError | null | undefined): { ok: false; error: string } {
   const { nameMaxLength, maxRequiredCount } = appConfig.courses;
   const { titleMaxLength } = appConfig.appointment;
   if (error?.code === "22023") {
-    if (msg.includes("course name is required")) return { ok: false, error: "Please enter the course name." };
+    if (msg.includes("course name is required")) return { ok: false, error: REQUIRED_MISSING };
     if (msg.includes("course name is too long")) return { ok: false, error: `The course name can be at most ${nameMaxLength} characters.` };
-    if (msg.includes("procedure is required")) return { ok: false, error: "Please enter the procedure." };
+    if (msg.includes("procedure is required")) return { ok: false, error: REQUIRED_MISSING };
     if (msg.includes("procedure is too long")) return { ok: false, error: `The procedure can be at most ${titleMaxLength} characters.` };
     if (msg.includes("count can be at most")) return { ok: false, error: `The number can be at most ${maxRequiredCount}.` };
     if (msg.includes("future")) return { ok: false, error: "The date can't be in the future." };
