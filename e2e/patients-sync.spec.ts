@@ -16,7 +16,7 @@ import { closeWelcome, welcomeDialog } from "./welcome";
 process.loadEnvFile(".env.local");
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
-const { timeZone, dayStart } = appConfig.calendar;
+const { timeZone, openAt } = appConfig.calendar;
 const { gridMin } = appConfig.appointment;
 const sync = appConfig.patients.sync;
 const HOUR = Math.max(1, Math.round(60 / gridMin));
@@ -26,9 +26,9 @@ function rand() {
 }
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
 
-/** Today, `steps` grid steps after the start of the visible day. */
+/** Today, `steps` grid steps after the time the calendar opens at. */
 function slot(steps: number) {
-  const [h, m] = dayStart.split(":").map(Number);
+  const [h, m] = openAt.split(":").map(Number);
   const dt = DateTime.now().setZone(timeZone).startOf("day").plus({ hours: h, minutes: m + steps * gridMin });
   return { date: dt.toFormat("yyyy-MM-dd"), time: dt.toFormat("HH:mm") };
 }

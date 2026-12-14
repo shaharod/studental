@@ -12,6 +12,7 @@ export function calendarSettings(): CalendarSettings {
     weekStart: calendar.weekStart,
     dayStart: calendar.dayStart,
     dayEnd: calendar.dayEnd,
+    openAt: calendar.openAt,
     gridMin: appointment.gridMin,
     newItemDurationMin: appointment.newItemDurationMin,
     minDurationMin: appointment.minDurationMin,

@@ -125,6 +125,21 @@ export function CalendarView({
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
+  // The calendar shows the whole day: open it scrolled so settings.openAt (or the hour of the
+  // appointment it was opened for) is at the top of the screen.
+  useEffect(() => {
+    if (!mounted) return;
+    const hour = focus ? toLocalParts(focus.at, settings.timeZone).time.slice(0, 2) + ":00" : settings.openAt;
+    const f = requestAnimationFrame(() => {
+      const grid = gridRef.current;
+      const row = grid?.querySelector(`td.fc-timegrid-slot-lane[data-time="${hour}:00"]`);
+      if (grid && row) scrollParent(grid).scrollBy({ top: row.getBoundingClientRect().top });
+    });
+    return () => cancelAnimationFrame(f);
+    // Only when the calendar first appears, not on every change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mounted]);
+
   // Opened from a patient's page: once the appointment's dates are loaded, open its box. The web
   // address goes back to the plain calendar, so reloading the page doesn't open it again.
   const openFocus = useCallback(
@@ -239,7 +254,7 @@ export function CalendarView({
     const now = nextGridTime(new Date(), settings.timeZone, settings.gridMin);
     const r = range.current;
     if (!r || (Date.parse(now) >= Date.parse(r.start) && Date.parse(now) < Date.parse(r.end))) return now;
-    return fromLocalParts(toLocalParts(r.start, settings.timeZone).date, settings.dayStart, settings.timeZone) ?? now;
+    return fromLocalParts(toLocalParts(r.start, settings.timeZone).date, settings.openAt, settings.timeZone) ?? now;
   }
 
   /**
@@ -668,6 +683,14 @@ export function CalendarView({
 }
 
 const noSubscribe = () => () => {};
+
+/** The box that scrolls the calendar up and down: the nearest scrolling parent, or the page. */
+function scrollParent(el: HTMLElement): HTMLElement | Window {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
+  }
+  return window;
+}
 const toolBtn =
   "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
 
