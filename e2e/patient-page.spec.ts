@@ -52,7 +52,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 
   // An open slot tomorrow, then a patient in it.
-  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();

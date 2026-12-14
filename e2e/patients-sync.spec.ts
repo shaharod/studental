@@ -61,7 +61,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 
   // An open slot, then a patient with a name and phone.
-  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();

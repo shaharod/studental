@@ -366,7 +366,7 @@ export function CalendarView({
       )}
 
       {/* Two columns. Top: moving between dates | Week / Day (the month and year are in the calendar's top corner).
-          Everyday calendar, below: "Show ▾" | "Open slots", the same width as Week / Day, edges lined up. */}
+          Everyday calendar, below: "Show ▾" | "Open Slots", the same width as Week / Day, edges lined up. */}
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3">
         <div className="flex items-center gap-1">
           <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => slide(-1)}>‹</button>
@@ -388,7 +388,7 @@ export function CalendarView({
             {/* What to show: each partner's green, Just Mine, and appointments by partner. */}
             <ShowPanel partners={partners} show={show} onChange={changeShow} className={toolBtn} />
             <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")}>
-              Open slots
+              Open Slots
             </button>
           </>
         )}

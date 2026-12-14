@@ -77,7 +77,7 @@ test("past appointments wait for review under a course: count, skip, other proce
 
   // Tomorrow: an open slot and four appointments.
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();

@@ -62,7 +62,7 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 4 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
