@@ -348,7 +348,7 @@ export function CalendarView({
               {partners.length > 0 && (
                 <span className="flex items-center gap-1">
                   <span style={{ ...SWATCH, border: "1.5px dashed var(--sd-match-line)" }} />{" "}
-                  {partners.length === 1 ? partners[0].name : "Partners"} (tap to match)
+                  {partners.length === 1 ? `${partners[0].name}'s slot` : "Partner's slot"} (tap to match)
                 </span>
               )}
             </p>
@@ -683,7 +683,7 @@ const SWATCH: CSSProperties = {
   borderRadius: 3,
 };
 
-/** The colors of open slots, as a small key on the free-time screen: green = both open (or just "Open" with no partner), pale grey = only me. */
+/** The colors of open slots, as a small key on the free-time screen: green = shared with a partner (or just "Open" with no partner), pale grey = only me. */
 function FreeKey({ withPartner }: { withPartner: boolean }) {
   const item = (swatch: string, label: string) => (
     <span className="flex items-center gap-1">
@@ -692,7 +692,7 @@ function FreeKey({ withPartner }: { withPartner: boolean }) {
   );
   return (
     <>
-      {item("var(--sd-bookable)", withPartner ? "Both open" : "Open")}
+      {item("var(--sd-bookable)", withPartner ? "Shared" : "Open")}
       {withPartner && item("var(--sd-only-me)", "Only you")}
     </>
   );
