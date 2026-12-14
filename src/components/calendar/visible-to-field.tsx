@@ -1,10 +1,12 @@
 "use client";
 /**
- * "Visible to" for one of my open slots (M2-B2). All Partners is the default (also partners added
- * later). With one partner the other choice is Only Me; with several it is Choose, which shows a
- * box to tick for each partner (none ticked = only me). Hidden when I have no partners.
+ * "Visible To" for one of my open slots (M2-B2, user's design 2026-12-14):
+ *   ( ) All Partners   the default; also partners added later
+ *   ( ) From List      right below it, a list (scrolls when long) with a box per partner: tick to
+ *                      add, untick to remove. Under the list, in small letters, who sees the slot,
+ *                      in full ("Visible to: Lexie Hunt, Owen Hunt").
+ * Nobody ticked = only me. Hidden when I have no partners.
  */
-import { Choice } from "@/components/ui/dialog";
 import { visibilityChoice, type VisibleTo } from "@/lib/calendar/visibility";
 import type { Person } from "@/lib/calendar/types";
 
@@ -14,40 +16,66 @@ export function VisibleToField({ partners, value, onChange }: {
   onChange: (v: VisibleTo) => void;
 }) {
   if (partners.length === 0) return null;
-  const several = partners.length > 1;
   const ticked = value ?? [];
+  const chosen = partners.filter((p) => ticked.includes(p.id)).map((p) => p.fullName || p.name);
+  const radio = "h-4 w-4 accent-zinc-900 dark:accent-zinc-100";
 
   return (
-    <div className="flex flex-col gap-2">
-      <Choice
-        label="Visible to"
-        value={value === null ? "all" : "some"}
-        options={[
-          { value: "all", label: "All Partners" },
-          { value: "some", label: several ? "Choose" : "Only Me" },
-        ]}
-        onChange={(v) => onChange(v === "all" ? null : [])}
-      />
-      {several && value !== null && (
-        <fieldset className="flex flex-col gap-1 text-sm">
-          <legend className="sr-only">Partners who see it</legend>
-          {partners.map((p) => (
-            <label key={p.id} className="flex items-center gap-2 py-1">
-              <input
-                type="checkbox"
-                checked={ticked.includes(p.id)}
-                onChange={(e) =>
-                  onChange(visibilityChoice(false, e.target.checked ? [...ticked, p.id] : ticked.filter((id) => id !== p.id)))
-                }
-              />
-              {p.fullName || p.name}
-            </label>
-          ))}
-        </fieldset>
+    <fieldset className="flex flex-col gap-2 text-sm">
+      <legend className="mb-1 font-medium">Visible To</legend>
+      <label className="flex items-center gap-2">
+        <input
+          type="radio"
+          className={radio}
+          checked={value === null}
+          onChange={() => {
+            onChange(null);
+          }}
+        />
+        All Partners
+      </label>
+      <label className="flex items-center gap-2">
+        <input
+          type="radio"
+          className={radio}
+          checked={value !== null}
+          onChange={() => {
+            onChange([]);
+          }}
+        />
+        From List
+      </label>
+      {value !== null && (
+        <div className="flex flex-col gap-1 ps-6">
+          <ul
+            aria-label="Partners who see it"
+            className="max-h-44 overflow-y-auto rounded-lg border border-zinc-300 bg-white py-1 dark:border-zinc-700 dark:bg-zinc-900"
+          >
+            {partners.map((p) => (
+              <li key={p.id}>
+                <label className="flex items-center gap-2 px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800">
+                  <input
+                    type="checkbox"
+                    className={radio}
+                    checked={ticked.includes(p.id)}
+                    onChange={(e) =>
+                      onChange(
+                        visibilityChoice(false, e.target.checked ? [...ticked, p.id] : ticked.filter((id) => id !== p.id)),
+                      )
+                    }
+                  />
+                  <span className="truncate">{p.fullName || p.name}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+          <p aria-live="polite" className="text-xs text-zinc-600 dark:text-zinc-400">
+            {chosen.length === 0
+              ? "Only you see this slot. No partner can book it with you."
+              : `Visible to: ${chosen.join(", ")}`}
+          </p>
+        </div>
       )}
-      {value !== null && ticked.length === 0 && (
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">Only you see this slot. No partner can book it with you.</p>
-      )}
-    </div>
+    </fieldset>
   );
 }

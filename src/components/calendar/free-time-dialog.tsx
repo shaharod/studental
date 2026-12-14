@@ -101,7 +101,7 @@ export function FreeTimeDialog({
             {partnerName} has an open slot then. Open it for you too? You can shorten the times first.
           </p>
         )}
-        <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={(t) => {
+        <TimeFields icons date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={(t) => {
             setTimes(t);
             setRefused(false);
             setError(undefined);
@@ -116,11 +116,6 @@ export function FreeTimeDialog({
             setError(undefined);
           }}
         />
-        {mode === "edit" && !refused && (
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Change the times and save, or remove it. To remove only part, change the times first, then remove.
-          </p>
-        )}
         <FormError message={error} />
         {refused ? (
           <Button variant="primary" onClick={onClose}>OK</Button>

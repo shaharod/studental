@@ -36,8 +36,8 @@ function slot(steps: number) {
 async function fillTimes(page: Page, from: number, to: number) {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Date").fill(slot(from).date);
-  await dialog.getByLabel("From").fill(slot(from).time);
-  await dialog.getByLabel("To").fill(slot(to).time);
+  await dialog.getByLabel("From", { exact: true }).fill(slot(from).time);
+  await dialog.getByLabel("To", { exact: true }).fill(slot(to).time);
 }
 
 const db = () =>

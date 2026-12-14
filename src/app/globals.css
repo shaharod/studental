@@ -145,6 +145,14 @@ body {
   .sd-datetime::-webkit-date-and-time-value { text-align: left; min-width: 0; }
 }
 
+/* Date / time boxes with our own small icon (TimeFields icons): the browser's own sign is
+   stretched over the whole box, see-through (a tap anywhere opens the picker on a computer)
+   and takes no room; ours is drawn at the right. */
+.sd-own-icon { position: relative; }
+.sd-own-icon::-webkit-calendar-picker-indicator {
+  position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer;
+}
+
 /* While the pages slide (TabSlide), floating buttons such as the calendar's + wait out of sight. */
 [data-tab-sliding] .fixed {
   visibility: hidden;
