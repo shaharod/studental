@@ -2,22 +2,22 @@
  * Turns calendar data from the server into what FullCalendar draws. Two screens:
  *
  *  "schedule" (the everyday calendar): only what I can act on.
- *     - Green background where my partner and I are both really free: a patient can come with both of us.
- *       (With no partner: green where I'm free.)
- *     - Pale grey where only I am free (my partner isn't): no patient can come, but I can see my own time.
- *     Each of the two can be hidden on this screen (`show`; the checkboxes in the key).
- *     - My appointments on top: filled = my patient (I'm the main), outlined = I'm assisting.
- *  "free" (editing my free time):
- *     - The same colors underneath (green = both free, pale grey = only me).
- *     - My free time as see-through blocks on top that can be tapped, dragged and resized. My appointments
+ *     - Green background where a partner and I are both really open, named in small letters
+ *       ("Lexie · Owen"): a patient can come with us. (With no partner: green where I'm open.)
+ *     - Pale grey ("Just Mine", off by default) where only I am open: no partner shares it.
+ *     - My appointments on top: filled = my patient ("with Lexie"), outlined = I'm assisting ("Assisting Lexie").
+ *     The Show panel (`show`) hides a partner's green, Just Mine, and appointments by partner.
+ *  "free" (editing my open slots):
+ *     - The same colors underneath (green = both open, pale grey = only me), always all of them.
+ *     - My open slots as see-through blocks on top that can be tapped, dragged and resized. My appointments
  *       inside a block show there as small labels.
- *     - My partner's free time as dashed outlines, where I'm not free yet: tap one to match it.
+ *     - Partners' open time as dashed outlines, where I'm not open yet: tap one to match it.
  *     - My appointments faded in the background, for reference.
  *
- * A block never shows the patient (name or code): only the procedure, and in day view who's in it.
+ * A block never shows the patient (name or code): only the procedure and who's with me.
  */
 import { freeSegments, subtractBusy, type FreeSegment, type Span } from "./free-time";
-import type { Appointment, CalendarData, Person, Role } from "./types";
+import type { Appointment, CalendarData, Person, Role, ShowChoice } from "./types";
 import { visibilityLabel, visibleToPartner, type VisibleTo } from "./visibility";
 
 export type Screen = "schedule" | "free";
@@ -71,95 +71,154 @@ function hiddenFrom(partnerId: string, data: CalendarData): Span[] {
     .map((b) => ({ start: ms(b.start), end: ms(b.end) }));
 }
 
-/**
- * Who is really free when (marked free and not booked): "mine", "partner" or "both".
- * A slot of mine hidden from my partner is never "both": there it counts as only mine.
- */
-export function segmentsOf(data: CalendarData): FreeSegment[] {
-  return freeSegments(
-    { free: freeOf(data.me.id, data), busy: busyOf(data.me.id, data.appointments) },
-    data.partner
-      ? {
-          free: freeOf(data.partner.id, data),
-          busy: [...busyOf(data.partner.id, data.appointments), ...hiddenFrom(data.partner.id, data)],
-        }
-      : null,
-  );
+/** When one person is really free (marked open and not booked). */
+function reallyFree(userId: string, data: CalendarData): Span[] {
+  return subtractBusy(freeOf(userId, data), busyOf(userId, data.appointments));
 }
 
-/** Which free-time colors the everyday screen shows (the key's checkboxes). */
-export type ShowFree = { both: boolean; onlyMe: boolean };
-const SHOW_ALL: ShowFree = { both: true, onlyMe: true };
-
 /**
- * The colors under the calendar, the same on both screens: green where a patient can come
- * (both of us free, or me free with no partner), pale grey where only I'm free.
+ * A piece of time and who is open then:
+ *   "both"    = I and these partners are open together (each slot visible to the other): a patient can come;
+ *   "mine"    = only I am open (no partner shares it);
+ *   "partner" = these partners are open, I'm not.
+ * With no partners at all, my open time is "mine" and that is where a patient can come.
  */
-function freeColors(data: CalendarData, show: ShowFree = SHOW_ALL): CalendarEvent[] {
-  const bookable = bookableKind(data);
-  return segmentsOf(data)
-    .filter((s) => (s.kind === bookable ? show.both : show.onlyMe && data.partner && s.kind === "mine"))
-    .map((s) => ({
-      start: iso(s.start),
-      end: iso(s.end),
-      display: "background" as const,
-      classNames: [s.kind === bookable ? "sd-bookable" : "sd-only-me"],
-    }));
+export type Segment = FreeSegment & { partners: string[] };
+
+const inside = (list: Span[], t: number) => list.some((s) => s.start <= t && t < s.end);
+
+/** Who is open when, cut into pieces (neighbours with the same people are joined). */
+export function segmentsOf(data: CalendarData): Segment[] {
+  const mine = reallyFree(data.me.id, data);
+  const others = data.partners.map((p) => ({ id: p.id, free: reallyFree(p.id, data), hidden: hiddenFrom(p.id, data) }));
+  if (others.length === 0) return freeSegments({ free: mine, busy: [] }, null).map((s) => ({ ...s, partners: [] }));
+
+  const edges = [mine, ...others.flatMap((o) => [o.free, o.hidden])].flat().flatMap((s) => [s.start, s.end]);
+  const cuts = [...new Set(edges)].sort((a, b) => a - b);
+  const out: Segment[] = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const [start, end] = [cuts[i], cuts[i + 1]];
+    const meOpen = inside(mine, start);
+    const open = others.filter((o) => inside(o.free, start));
+    const shared = meOpen ? open.filter((o) => !inside(o.hidden, start)) : [];
+    const piece: Omit<Segment, "start" | "end"> | null =
+      shared.length > 0
+        ? { kind: "both", partners: shared.map((o) => o.id) }
+        : meOpen
+          ? { kind: "mine", partners: [] }
+          : open.length > 0
+            ? { kind: "partner", partners: open.map((o) => o.id) }
+            : null;
+    if (!piece) continue;
+    const last = out[out.length - 1];
+    if (last && last.end === start && last.kind === piece.kind && last.partners.join() === piece.partners.join()) last.end = end;
+    else out.push({ start, end, ...piece });
+  }
+  return out;
 }
 
-/** Where a patient can come: both of us free, or (with no partner) me free. */
+/** Where a patient can come: open with a partner, or (with no partners) my own open time. */
 export function bookableKind(data: CalendarData): FreeSegment["kind"] {
-  return data.partner ? "both" : "mine";
+  return data.partners.length > 0 ? "both" : "mine";
 }
 
-/** When my partner is really free (marked free and not booked). Empty with no partner. */
-export function partnerFreeOf(data: CalendarData): Span[] {
-  return data.partner ? subtractBusy(freeOf(data.partner.id, data), busyOf(data.partner.id, data.appointments)) : [];
+/** First names, joined: "Lexie", "Lexie and Owen", "Lexie, Owen and Arizona". */
+export function joinNames(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/** Where my partner is open together with me, in my slots they may see (green on the free screen). */
-export function sharedWithPartnerOf(data: CalendarData): Span[] {
-  return data.partner ? subtractBusy(partnerFreeOf(data), hiddenFrom(data.partner.id, data)) : [];
+const nameIn = (data: CalendarData, id: string) => data.partners.find((p) => p.id === id)?.name ?? "";
+
+/** The everyday screen's Show choice when nothing is set: everything but "Just Mine". */
+export const DEFAULT_SHOW: ShowChoice = { hiddenShared: [], showJustMine: false, hiddenWith: [], hideSolo: false };
+const SHOW_ALL: ShowChoice = { ...DEFAULT_SHOW, showJustMine: true };
+
+/**
+ * The colors under the calendar: green where a patient can come, pale grey where only I'm open.
+ * The everyday screen follows the Show choice and names who is open in green ("Lexie · Owen");
+ * the free-time screen always shows both colors, without names.
+ */
+function freeColors(data: CalendarData, show: ShowChoice, named: boolean): CalendarEvent[] {
+  const bookable = bookableKind(data);
+  type Piece = { start: number; end: number; green: boolean; who: string[] };
+  const pieces = segmentsOf(data).flatMap((s): Piece[] => {
+    if (s.kind === bookable) {
+      const who = s.partners.filter((id) => !show.hiddenShared.includes(id));
+      if (s.partners.length > 0 && who.length === 0) return [];
+      return [{ start: s.start, end: s.end, green: true, who }];
+    }
+    if (s.kind === "mine" && show.showJustMine && data.partners.length > 0) return [{ start: s.start, end: s.end, green: false, who: [] }];
+    return [];
+  });
+  // One green block where several partners share the time (and where a hidden partner's part dropped out),
+  // naming everyone open in it.
+  const joined: Piece[] = [];
+  for (const p of pieces) {
+    const last = joined[joined.length - 1];
+    if (last && last.end === p.start && last.green === p.green) {
+      last.end = p.end;
+      last.who = [...new Set([...last.who, ...p.who])];
+    } else joined.push({ ...p });
+  }
+  const order = data.partners.map((p) => p.id);
+  return joined.map((p) => {
+    const names = [...p.who].sort((x, y) => order.indexOf(x) - order.indexOf(y)).map((id) => nameIn(data, id));
+    return {
+      start: iso(p.start),
+      end: iso(p.end),
+      display: "background" as const,
+      ...(named && p.green && names.length > 0 ? { title: names.join(" · ") } : {}),
+      classNames: [p.green ? "sd-bookable" : "sd-only-me"],
+    };
+  });
 }
 
 /**
- * My partner's free time that I could match: they're really free, and I haven't marked it yet.
- * Empty with no partner.
+ * When partners are really free (marked open, not booked), for the green while marking a time on
+ * the free-time screen. visibleTo: only partners who would see the slot count. Empty with no partner.
  */
-export function matchableOf(data: CalendarData): Span[] {
-  return subtractBusy(partnerFreeOf(data), freeOf(data.me.id, data));
+export function partnerFreeOf(data: CalendarData, visibleTo: VisibleTo = null): Span[] {
+  return data.partners
+    .filter((p) => visibleToPartner(visibleTo, p.id))
+    .flatMap((p) => reallyFree(p.id, data))
+    .sort((a, b) => a.start - b.start);
+}
+
+/** Partners' open time that I could match (they're open, I'm not yet), with who it is. */
+export function matchableOf(data: CalendarData): Segment[] {
+  return segmentsOf(data).filter((s) => s.kind === "partner");
+}
+
+/** "Lexie is open", "Lexie and Owen are open". */
+export function openLabel(data: CalendarData, ids: string[]): string {
+  return `${joinNames(ids.map((id) => nameIn(data, id)))} ${ids.length > 1 ? "are" : "is"} open`;
+}
+
+/** Does the Show choice keep this appointment of mine on the everyday screen? */
+export function appointmentShown(a: Appointment, meId: string, partnerIds: string[], show: ShowChoice): boolean {
+  const others = a.participants.filter((p) => p.userId !== meId).map((p) => p.userId);
+  if (others.length === 0) return !show.hideSolo;
+  // A former partner's (past) appointments have no box: they always show.
+  return !others.some((id) => partnerIds.includes(id) && show.hiddenWith.includes(id));
 }
 
 export function myRole(a: Appointment, meId: string): Role | null {
   return a.participants.find((p) => p.userId === meId)?.role ?? null;
 }
 
-/** "Addison Forbes Montgomery" -> "AFM". */
-export function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-}
-
 /** Shown for appointments booked before titles existed. */
 export const NO_TITLE = "Appointment";
 
 /**
- * What to write on an appointment block: the procedure (title), and who takes part,
- * as initials, main first: "AFM + AB". Never the patient.
+ * What to write on an appointment block (my point of view): the procedure (title), and below it
+ * who is with me: "with Lexie" (I'm the main), "Assisting Lexie" (Lexie is the main), nothing when
+ * I'm alone. Never the patient.
  */
-export function appointmentLabel(a: Appointment, people: Person[]) {
+export function appointmentLabel(a: Appointment, people: Person[], meId?: string) {
   const title = a.title ?? (a.kind === "personal" ? "Personal" : NO_TITLE);
-  const nameOf = (id: string) => {
-    const p = people.find((x) => x.id === id);
-    return p ? p.fullName || p.name : "?";
-  };
-  const subtitle = [...a.participants]
-    .sort((x, y) => (x.role === "main" ? -1 : y.role === "main" ? 1 : 0))
-    .map((p) => initials(nameOf(p.userId)))
-    .join(" + ");
+  const nameOf = (id: string) => people.find((x) => x.id === id)?.name ?? "?";
+  const other = meId ? a.participants.find((p) => p.userId !== meId) : undefined;
+  const subtitle = !other ? undefined : other.role === "main" ? `Assisting ${nameOf(other.userId)}` : `with ${nameOf(other.userId)}`;
   return { title, subtitle };
 }
 
@@ -190,15 +249,14 @@ function bookedInside(block: { start: string; end: string }, appointments: Appoi
 export function buildEvents(
   data: CalendarData,
   screen: Screen = "schedule",
-  /** Everyday screen: which free-time colors to show (the free-time screen always shows both). */
-  show: ShowFree = SHOW_ALL,
+  /** Everyday screen: the Show panel's choice (the free-time screen always shows everything). */
+  show: ShowChoice = DEFAULT_SHOW,
 ): CalendarEvent[] {
   const meId = data.me.id;
-  const people = [data.me, ...(data.partner ? [data.partner] : []), ...(data.others ?? [])];
+  const people = [data.me, ...data.partners, ...(data.others ?? [])];
 
-  // Only appointments I'm in are drawn. My partner's solo appointments are hidden completely:
-  // that time simply isn't their free time (it's counted as busy).
-  // OPEN QUESTION (ask the user, who checks with the friend who requested the app): hide them, or show "<partner> is busy"?
+  // Only appointments I'm in are drawn. A partner's own appointments are never shown (user, 2026-12-13):
+  // that time simply isn't their open time (it's counted as busy).
   const mine = data.appointments.filter((a) => myRole(a, meId) !== null);
 
   if (screen === "free") {
@@ -221,7 +279,7 @@ export function buildEvents(
       start: iso(s.start),
       end: iso(s.end),
       display: "background",
-      title: `${data.partner!.name} is open`,
+      title: openLabel(data, s.partners),
       classNames: ["sd-free-match"],
       extendedProps: { match: true },
     }));
@@ -232,12 +290,13 @@ export function buildEvents(
       title: appointmentLabel(a, people).title,
       classNames: ["sd-appt-faded"],
     }));
-    return [...faded, ...freeColors(data), ...toMatch, ...myBlocks];
+    return [...faded, ...freeColors(data, SHOW_ALL, false), ...toMatch, ...myBlocks];
   }
 
-
-  const appointments: CalendarEvent[] = mine.map((a) => {
-    const { title, subtitle } = appointmentLabel(a, people);
+  const partnerIds = data.partners.map((p) => p.id);
+  const shown = mine.filter((a) => appointmentShown(a, meId, partnerIds, show));
+  const appointments: CalendarEvent[] = shown.map((a) => {
+    const { title, subtitle } = appointmentLabel(a, people, meId);
     const style = a.kind === "personal" ? "personal" : myRole(a, meId)!;
     return {
       id: a.id,
@@ -250,5 +309,5 @@ export function buildEvents(
     };
   });
 
-  return [...freeColors(data, show), ...appointments];
+  return [...freeColors(data, show, true), ...appointments];
 }

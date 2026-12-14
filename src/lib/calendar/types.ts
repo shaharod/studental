@@ -30,8 +30,6 @@ export type CalendarData = {
   me: Person;
   /** My partners (none, one or several), oldest link first. */
   partners: Person[];
-  /** The first of them (the calendar shows one partner until M2-B3). */
-  partner: Person | null;
   /** Other people in my appointments shown: a former partner, on our past appointments. */
   others?: Person[];
   availability: AvailabilityBlock[];
@@ -39,6 +37,21 @@ export type CalendarData = {
   shared?: AvailabilityBlock[];
   /** Scheduled (not cancelled) appointments in the requested range. */
   appointments: Appointment[];
+};
+
+/**
+ * The calendar's "Show" panel (M2-B3), saved to my account (table calendar_show). The lists hold
+ * what is UNticked, so a new partner shows up ticked.
+ */
+export type ShowChoice = {
+  /** Partners whose "Both open" (green) is hidden. */
+  hiddenShared: string[];
+  /** "Just Mine": my open slots no partner shares (pale grey). Off by default. */
+  showJustMine: boolean;
+  /** Partners whose appointments with me are hidden. */
+  hiddenWith: string[];
+  /** "Without a Partner" hidden. */
+  hideSolo: boolean;
 };
 
 /** A patient code known to the server, in my calendar. */

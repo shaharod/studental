@@ -35,6 +35,8 @@ body {
 .sd-safe-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
 .sd-fab-bottom { bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
 .sd-toast-bottom { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+/* The Show panel as a bottom sheet on a phone: clear of the home bar. */
+@media (width < 40rem) { .sd-sheet-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); } }
 
 body {
   background: var(--background);

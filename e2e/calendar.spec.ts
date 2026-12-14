@@ -208,10 +208,10 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
 
   // Both see the same block: the procedure, no patient (filled for Alice's patient, outlined for Bob who assists).
-  // Initials only in day view (week columns are narrow). Opened: Alice sees the name, Bob the code.
+  // Under the procedure, who's with me: "with Bob" for Alice, "Assisting Alice" for Bob. Opened: Alice sees the name, Bob the code.
   const alicesView = alice.page.locator(".sd-appt", { hasText: shared });
   await expect(alicesView).toHaveClass(/sd-appt-main/);
-  await expect(alicesView).not.toContainText("AT + BT");
+  await expect(alicesView).toContainText("with Bob");
   await expect(alicesView).not.toContainText(patientName);
   await alicesView.click();
   await expect(alice.page.getByRole("dialog")).toContainText(patientName); // summary: the name, for the owner
@@ -221,9 +221,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await bob.page.reload();
   const bobsView = bob.page.locator(".sd-appt", { hasText: shared });
   await expect(bobsView).toHaveClass(/sd-appt-assistant/);
-  await bob.page.getByRole("button", { name: "Day", exact: true }).click();
-  await expect(bobsView).toContainText("AT + BT"); // day view: initials, main first
-  await bob.page.getByRole("button", { name: "Week", exact: true }).click();
+  await expect(bobsView).toContainText("Assisting Alice");
   await expect(bob.page.getByText(patientName)).toHaveCount(0);
   await bobsView.click();
   await expect(bob.page.getByRole("dialog")).toContainText(code); // the partner sees the code
@@ -525,6 +523,59 @@ test("open slots: visible to one partner only; the other doesn't see it, and it'
   await carol.page.reload();
   await freeScreen(carol.page, true);
   await expect(carol.page.getByText("Alice is open").first()).toBeVisible();
+
+  for (const p of [alice, bob, carol]) await p.context.close();
+});
+
+test("Show panel: each partner's green, Just Mine and appointments; saved to the account", async ({ browser }) => {
+  const alice = await signUp(browser, "Alice");
+  const bob = await signUp(browser, "Bob");
+  const carol = await signUp(browser, "Carol");
+  await pair(alice.email, bob.email);
+  await pair(alice.email, carol.email);
+
+  // Alice hours 1–6; Bob 1–3; Carol 2–5. Green: one block 1–5 named "Bob · Carol"; only Alice 5–6.
+  await alice.page.reload();
+  await addFreeTime(alice.page, 1 * HOUR, 6 * HOUR);
+  await bob.page.reload();
+  await addFreeTime(bob.page, 1 * HOUR, 3 * HOUR);
+  await carol.page.reload();
+  await addFreeTime(carol.page, 2 * HOUR, 5 * HOUR);
+  await alice.page.reload();
+  const green = alice.page.locator(".fc-bg-event.sd-bookable");
+  await expect(green.filter({ hasText: "Bob · Carol" })).toHaveCount(1);
+  // Just Mine is off by default; nothing hidden, so no dot.
+  await expect(alice.page.locator(".fc-bg-event.sd-only-me")).toHaveCount(0);
+  await expect(alice.page.getByRole("img", { name: "Some things are hidden" })).toHaveCount(0);
+
+  // Untick Bob's green: only Carol's stays, and the button gets its dot.
+  await alice.page.getByRole("button", { name: "Show" }).click();
+  const panel = alice.page.getByRole("group", { name: "Show" });
+  await panel.getByRole("checkbox", { name: "Both open: Bob" }).click();
+  await expect(panel.getByRole("checkbox", { name: "Both open: Bob" })).toHaveAttribute("aria-checked", "false");
+  await expect(green.filter({ hasText: "Bob" })).toHaveCount(0);
+  await expect(green.filter({ hasText: "Carol" }).first()).toBeVisible();
+  await expect(alice.page.getByRole("img", { name: "Some things are hidden" })).toBeVisible();
+
+  // Saved to the account: still hidden after a reload (any device).
+  await alice.page.waitForTimeout(500); // the save runs in the background
+  await alice.page.reload();
+  await expect(green.filter({ hasText: "Carol" }).first()).toBeVisible();
+  await expect(green.filter({ hasText: "Bob" })).toHaveCount(0);
+  await expect(alice.page.getByRole("img", { name: "Some things are hidden" })).toBeVisible();
+
+  // Select All (open slots): Bob's green is back, and Just Mine shows pale grey.
+  await alice.page.getByRole("button", { name: "Show" }).click();
+  await panel.getByRole("button", { name: "Select All" }).first().click();
+  await expect(green.filter({ hasText: "Bob · Carol" })).toHaveCount(1);
+  await expect(alice.page.locator(".fc-bg-event.sd-only-me").first()).toBeVisible();
+  await expect(alice.page.getByRole("img", { name: "Some things are hidden" })).toHaveCount(0);
+  // Appointments: a box per partner and Without a Partner.
+  for (const name of ["With Bob", "With Carol", "Without a Partner"]) {
+    await expect(panel.getByRole("checkbox", { name })).toHaveAttribute("aria-checked", "true");
+  }
+  await alice.page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 
   for (const p of [alice, bob, carol]) await p.context.close();
 });

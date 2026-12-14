@@ -14,7 +14,7 @@ import { z } from "zod";
 import { appConfig } from "@/config/app.config";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import { parseTstzRange } from "@/lib/calendar/range";
-import type { ActionResult, Appointment, AvailabilityBlock, CalendarData, PatientCode, Role } from "@/lib/calendar/types";
+import type { ActionResult, Appointment, AvailabilityBlock, CalendarData, PatientCode, Role, ShowChoice } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
@@ -111,8 +111,6 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
     data: {
       me: person(user.id),
       partners: partnerIds.map(person),
-      // Until the calendar knows several partners (M2-B3): the first one.
-      partner: partnerIds.length > 0 ? person(partnerIds[0]) : null,
       others: otherIds.map(person),
       availability: [
         ...(availability.data ?? []).flatMap((a) => {
@@ -174,6 +172,49 @@ export async function listPatientCodes(): Promise<ActionResult<PatientCode[]>> {
     .order("created_at", { ascending: false });
   if (error) return fail(error);
   return { ok: true, data: data.map((p) => ({ id: p.id, code: p.code, ownerUserId: p.owner_user_id })) };
+}
+
+// ---------------------------------------------------------------------------
+// The "Show" panel (M2-B3): saved to my account, the same on every device
+// ---------------------------------------------------------------------------
+
+/** My Show choice. Nothing saved yet: the default (everything but "Just Mine"). */
+export async function loadCalendarShow(): Promise<ShowChoice> {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("calendar_show")
+    .select("hidden_shared, show_just_mine, hidden_with, hide_solo")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  return {
+    hiddenShared: (data?.hidden_shared as string[] | undefined) ?? [],
+    showJustMine: (data?.show_just_mine as boolean | undefined) ?? false,
+    hiddenWith: (data?.hidden_with as string[] | undefined) ?? [],
+    hideSolo: (data?.hide_solo as boolean | undefined) ?? false,
+  };
+}
+
+const showInput = z.object({
+  hiddenShared: z.array(z.uuid()).max(appConfig.partners.max),
+  showJustMine: z.boolean(),
+  hiddenWith: z.array(z.uuid()).max(appConfig.partners.max),
+  hideSolo: z.boolean(),
+});
+
+/** Saves my Show choice (the database keeps only current partners in the lists). */
+export async function saveCalendarShow(choice: ShowChoice): Promise<ActionResult> {
+  const parsed = showInput.safeParse(choice);
+  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_calendar_show", {
+    p_hidden_shared: parsed.data.hiddenShared,
+    p_show_just_mine: parsed.data.showJustMine,
+    p_hidden_with: parsed.data.hiddenWith,
+    p_hide_solo: parsed.data.hideSolo,
+  });
+  return error ? fail(error) : { ok: true, data: null };
 }
 
 // ---------------------------------------------------------------------------

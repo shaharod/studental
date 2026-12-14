@@ -116,6 +116,7 @@ export function BookingDialog({
       end: to,
       myRole: role,
       withPartner: partnerToo,
+      partnerId: partnerToo ? (partner?.id ?? null) : null,
       patientId: patientId === NEW_PATIENT ? null : patientId,
       title: title.trim(),
       courseId: courseId || null,
