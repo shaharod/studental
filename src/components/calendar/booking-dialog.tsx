@@ -21,7 +21,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { FormError } from "@/components/ui/form";
+import { FormError, RequiredMark } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/segmented";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -237,10 +237,14 @@ export function BookingDialog({
             />
             <div className="flex flex-col gap-1">
               <label className="flex items-center gap-3 text-sm">
-                <span className="w-10 shrink-0 font-medium">With</span>
+                <span className="w-10 shrink-0 font-medium">
+                  With
+                  {role === "assistant" && <RequiredMark />}
+                </span>
                 <select
                   aria-label="With"
                   value={withId}
+                  required={role === "assistant"}
                   onChange={(e) => changeWith(e.target.value)}
                   disabled={role === "assistant" && listed.length === 0}
                   className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900"
@@ -298,7 +302,14 @@ export function BookingDialog({
           </div>
         ) : (
           // Waits for my patient codes and this device's list: the look-alike check and the search need both.
-          <Button disabled={codes === null || !(local.ready || local.unavailable)} onClick={() => setPicking(true)}>+ Add Patient</Button>
+          <Button
+            disabled={codes === null || !(local.ready || local.unavailable)}
+            onClick={() => setPicking(true)}
+            data-required-missing
+          >
+            + Add Patient
+            <RequiredMark />
+          </Button>
         )}
 
         {courses.length > 0 &&

@@ -4,9 +4,12 @@
  * Tapping the dark background or pressing Escape closes it.
  * hideTitle: no title row (and no ×); the title still names the window for screen readers.
  * narrow: a little narrower on wide screens (phones are full width either way).
+ * Once the user taps the main button (Save, Book…) or the browser blocks a form as incomplete,
+ * the window is marked "tried": every required field still empty then gets a red frame (globals.css).
  */
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { CalendarIcon, ClockIcon } from "./icons";
+import { RequiredMark } from "./form";
 
 export function Dialog({
   title,
@@ -22,6 +25,7 @@ export function Dialog({
   narrow?: boolean;
 }) {
   const titleId = useId();
+  const [tried, setTried] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -36,7 +40,12 @@ export function Dialog({
         aria-labelledby={hideTitle ? undefined : titleId}
         aria-label={hideTitle ? title : undefined}
         onClick={(e) => e.stopPropagation()}
-        className={`max-h-[90dvh] w-full ${narrow ? "max-w-sm" : "max-w-md"} overflow-y-auto rounded-t-2xl bg-white p-5 sd-safe-bottom shadow-xl sm:rounded-2xl dark:bg-zinc-900`}
+        onClickCapture={(e) => {
+          const b = (e.target as HTMLElement).closest("button");
+          if (b && (b.dataset.variant === "primary" || b.type === "submit")) setTried(true);
+        }}
+        onInvalidCapture={() => setTried(true)}
+        className={`${tried ? "sd-tried " : ""}max-h-[90dvh] w-full ${narrow ? "max-w-sm" : "max-w-md"} overflow-y-auto rounded-t-2xl bg-white p-5 sd-safe-bottom shadow-xl sm:rounded-2xl dark:bg-zinc-900`}
       >
         {!hideTitle && (
           <div className="mb-4 flex items-center justify-between gap-4">
@@ -72,6 +81,7 @@ export function Button({ variant = "secondary", size = "normal", className = "",
   return (
     <button
       type="button"
+      data-variant={variant}
       {...props}
       className={`rounded-lg font-medium disabled:opacity-50 ${size === "small" ? "self-start px-3 py-1.5 text-sm" : "px-4 py-2"} ${styles} ${className}`}
     />
@@ -151,21 +161,21 @@ export function TimeFields({
   return (
     <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm" dir="ltr">
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium">Date</span>
+        <span className="font-medium">Date<RequiredMark /></span>
         <span className="relative">
           <input type="date" className={input} value={date} onChange={(e) => onChange({ date: e.target.value, from, to })} required />
           {icon(<CalendarIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium">From</span>
+        <span className="font-medium">From<RequiredMark /></span>
         <span className="relative">
           <input type="time" step={stepMin * 60} className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium">To</span>
+        <span className="font-medium">To<RequiredMark /></span>
         <span className="relative">
           <input type="time" step={stepMin * 60} className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
           {icon(<ClockIcon size={14} />)}

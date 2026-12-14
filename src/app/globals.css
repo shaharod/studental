@@ -211,3 +211,23 @@ body {
   border-radius: 9999px;
   background: var(--sd-now);
 }
+
+/*
+ * Mandatory fields: a red "*" by the label (RequiredMark). A required field still empty gets a red
+ * frame after a save was tried: inside a Dialog once its main button was tapped (`.sd-tried`), on a
+ * page form when the browser blocked the form (:user-invalid). [data-required-missing] marks a
+ * required choice that isn't a text box (e.g. "+ Add Patient").
+ */
+.sd-tried :is(input, select, textarea):invalid,
+.sd-tried [data-required-missing],
+:is(input, select, textarea):user-invalid {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px #dc2626;
+}
+/* The red "*" (RequiredMark). The second line gives it no text for screen readers and field
+   names; browsers that don't know that form keep the first line. */
+.sd-required::after {
+  content: "*";
+  content: "*" / "";
+}
+

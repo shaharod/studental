@@ -98,6 +98,7 @@ export function SyncSetupDialog({
           <Field
             label={`Last ${format.confirmChars} characters`}
             value={typed}
+            required
             onChange={(e) => setTyped(e.target.value)}
             autoComplete="off"
             autoCapitalize="characters"

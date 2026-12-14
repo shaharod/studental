@@ -10,10 +10,33 @@ import type { InputHTMLAttributes, ReactNode } from "react";
 // (__gcruniqueid) to them before the app starts, which React would report as a mismatch.
 // It only ignores attribute differences on that one element, not its contents.
 
+/**
+ * The red "*" after a mandatory field's label (hidden from screen readers: the field itself says
+ * it is required). A required field left empty gets a red frame once the user tries to save
+ * (globals.css: `.sd-tried`, set by Dialog, or the browser's own check on a form).
+ */
+export function RequiredMark() {
+  // The "*" is drawn by CSS (.sd-required), so it isn't part of the field's name ("From", not "From *").
+  return <span aria-hidden className="sd-required ms-0.5 text-red-600 dark:text-red-400" />;
+}
+
+/** The red "*" at the right end inside a box whose label is the faded text inside it. */
+export function RequiredMarkInside() {
+  return (
+    <span
+      aria-hidden
+      className="sd-required pointer-events-none absolute inset-y-0 end-3 flex items-center text-red-600 dark:text-red-400"
+    />
+  );
+}
+
 export function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
   return (
     <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">{label}</span>
+      <span className="font-medium">
+        {label}
+        {input.required && <RequiredMark />}
+      </span>
       <input
         {...input}
         suppressHydrationWarning
