@@ -95,7 +95,8 @@ export function FreeTimeDialog({
 
   return (
     <Dialog title={{ add: "Add Open Slot", match: `Match ${partnerName}'s Open Slot`, edit: "My Open Slot" }[mode]} onClose={onClose}>
-      <div className="flex flex-col gap-4">
+      {/* Sections: times, Visible To, buttons, with more room between them than inside them. */}
+      <div className="flex flex-col gap-7">
         {mode === "match" && (
           <p className="text-sm">
             {partnerName} has an open slot then. Open it for you too? You can shorten the times first.
@@ -116,19 +117,21 @@ export function FreeTimeDialog({
             setError(undefined);
           }}
         />
-        <FormError message={error} />
-        {refused ? (
-          <Button variant="primary" onClick={onClose}>OK</Button>
-        ) : mode !== "edit" ? (
-          <Button variant="primary" disabled={busy === "add"} onClick={() => run("add")}>
-            {mode === "match" ? "I'm open then too" : "Add open slot"}
-          </Button>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <Button variant="primary" disabled={busy === "save"} onClick={() => run("save")}>Save changes</Button>
-            <Button variant="danger" disabled={busy === "remove"} onClick={() => run("remove")}>Remove open slot</Button>
-          </div>
-        )}
+        <div className="flex flex-col gap-2">
+          <FormError message={error} />
+          {refused ? (
+            <Button variant="primary" onClick={onClose}>OK</Button>
+          ) : mode !== "edit" ? (
+            <Button variant="primary" disabled={busy === "add"} onClick={() => run("add")}>
+              {mode === "match" ? "I'm Open Then Too" : "Add Open Slot"}
+            </Button>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Button variant="primary" disabled={busy === "save"} onClick={() => run("save")}>Save Changes</Button>
+              <Button variant="danger" disabled={busy === "remove"} onClick={() => run("remove")}>Remove</Button>
+            </div>
+          )}
+        </div>
       </div>
     </Dialog>
   );

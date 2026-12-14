@@ -2,9 +2,9 @@
 /**
  * "Visible To" for one of my open slots (M2-B2, user's design 2026-12-14):
  *   ( ) All Partners   the default; also partners added later
- *   ( ) From List      right below it, a list (scrolls when long) with a box per partner: tick to
- *                      add, untick to remove. Under the list, in small letters, who sees the slot,
- *                      in full ("Visible to: Lexie Hunt, Owen Hunt").
+ *   ( ) From List ›    chosen: the › turns down and a plain list opens right below (no frame;
+ *                      scrolls when long), a box per partner: tick to add, untick to remove.
+ *                      Under it, in small letters, who sees the slot ("Visible to: Lexie Hunt, Owen Hunt").
  * Nobody ticked = only me. Hidden when I have no partners.
  */
 import { visibilityChoice, type VisibleTo } from "@/lib/calendar/visibility";
@@ -44,16 +44,19 @@ export function VisibleToField({ partners, value, onChange }: {
           }}
         />
         From List
+        <span
+          aria-hidden
+          className={`text-lg leading-none text-zinc-500 transition-transform dark:text-zinc-400 ${value !== null ? "rotate-90" : ""}`}
+        >
+          ›
+        </span>
       </label>
       {value !== null && (
         <div className="flex flex-col gap-1 ps-6">
-          <ul
-            aria-label="Partners who see it"
-            className="max-h-44 overflow-y-auto rounded-lg border border-zinc-300 bg-white py-1 dark:border-zinc-700 dark:bg-zinc-900"
-          >
+          <ul aria-label="Partners who see it" className="max-h-44 overflow-y-auto">
             {partners.map((p) => (
               <li key={p.id}>
-                <label className="flex items-center gap-2 px-3 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800">
+                <label className="flex items-center gap-2 py-1.5">
                   <input
                     type="checkbox"
                     className={radio}
@@ -69,7 +72,7 @@ export function VisibleToField({ partners, value, onChange }: {
               </li>
             ))}
           </ul>
-          <p aria-live="polite" className="text-xs text-zinc-600 dark:text-zinc-400">
+          <p aria-live="polite" className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
             {chosen.length === 0
               ? "Only you see this slot. No partner can book it with you."
               : `Visible to: ${chosen.join(", ")}`}

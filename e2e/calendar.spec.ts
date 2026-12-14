@@ -257,11 +257,11 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("dialog", { name: "My open slot" })).toBeVisible();
   await expect(alice.page.getByRole("dialog").getByLabel("From", { exact: true })).toHaveValue(slot(1 * HOUR).time);
   await expect(alice.page.getByRole("dialog").getByLabel("To", { exact: true })).toHaveValue(slot(5 * HOUR).time);
-  await alice.page.getByRole("button", { name: "Remove open slot" }).click();
+  await alice.page.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Move or cancel it");
   // Nothing changed, so nothing to save or remove: only OK.
   await expect(alice.page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
-  await expect(alice.page.getByRole("button", { name: "Remove open slot" })).toHaveCount(0);
+  await expect(alice.page.getByRole("button", { name: "Remove", exact: true })).toHaveCount(0);
   await alice.page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
   await expect(alice.page.getByRole("dialog")).toHaveCount(0);
 
