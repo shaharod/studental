@@ -35,7 +35,7 @@ export type CalendarEvent = {
     subtitle?: string;
     /** On my free-time blocks (free screen): the block's own times and who sees it, to change or remove it. */
     freeBlock?: FreeBlock;
-    /** On my free-time blocks not visible to all my partners: "Only Lexie", "Only me". */
+    /** On my open slots: "Visible to: Everyone", "Visible to: Lexie", "Visible to: Only me" (none without partners). */
     visibility?: string;
     /** On my free-time blocks: my appointments inside, placed as parts of the block's height (0–1). */
     booked?: Booked[];

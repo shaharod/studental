@@ -19,13 +19,14 @@ describe("visibility", () => {
     expect(visibleToPartner([], "d")).toBe(false);
   });
 
-  it("labels only slots not visible to all partners", () => {
-    expect(visibilityLabel(null, [lexie, owen])).toBeNull();
+  it("labels who sees each slot (nothing without partners)", () => {
+    expect(visibilityLabel(null, [lexie, owen])).toBe("Visible to: Everyone");
+    expect(visibilityLabel(null, [])).toBeNull();
     expect(visibilityLabel([], [])).toBeNull();
-    expect(visibilityLabel([], [lexie])).toBe("Only me");
-    expect(visibilityLabel(["d"], [lexie, owen])).toBe("Only Lexie");
-    expect(visibilityLabel(["n", "d"], [lexie, owen])).toBe("Only Lexie, Owen");
-    expect(visibilityLabel(["gone"], [lexie])).toBe("Only me");
+    expect(visibilityLabel([], [lexie])).toBe("Visible to: Only me");
+    expect(visibilityLabel(["d"], [lexie, owen])).toBe("Visible to: Lexie");
+    expect(visibilityLabel(["n", "d"], [lexie, owen])).toBe("Visible to: Lexie, Owen");
+    expect(visibilityLabel(["gone"], [lexie])).toBe("Visible to: Only me");
   });
 
   it("saves all as null, else the ticked partners sorted", () => {

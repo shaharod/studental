@@ -23,14 +23,15 @@ export function visibleToPartner(visibleTo: VisibleTo | undefined, partnerId: st
 }
 
 /**
- * A short label for a slot that isn't visible to all my partners: "Only me", "Only Lexie",
- * "Only Lexie, Owen". Null for the default (all partners) and when I have no partners.
- * Former partners in the list are left out.
+ * Who sees one of my open slots, under "Open" (user, 2026-12-14): "Visible to: Everyone" (all my
+ * partners, the default), "Visible to: Lexie, Owen", or "Visible to: Only me". Null when I have no
+ * partners. Former partners in the list are left out.
  */
 export function visibilityLabel(visibleTo: VisibleTo | undefined, partners: Person[]): string | null {
-  if (visibleTo == null || partners.length === 0) return null;
+  if (partners.length === 0) return null;
+  if (visibleTo == null) return "Visible to: Everyone";
   const names = partners.filter((p) => visibleTo.includes(p.id)).map((p) => p.name);
-  return names.length === 0 ? "Only me" : `Only ${names.join(", ")}`;
+  return `Visible to: ${names.length === 0 ? "Only me" : names.join(", ")}`;
 }
 
 /** What to save: "all" → null; otherwise only the ticked partners (sorted, no repeats). */

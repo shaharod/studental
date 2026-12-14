@@ -89,21 +89,21 @@ describe("buildEvents", () => {
     expect(bg.some((e) => e.start >= t(10))).toBe(false); // partner alone 10–11
   });
 
-  it("a slot of mine hidden from my partner is only mine, never green; the free screen labels it", () => {
+  it("a slot of mine hidden from my partner is only mine, never green; the free screen labels who sees each slot", () => {
     const hidden = {
       ...data,
       availability: [{ userId: ME, start: t(6), end: t(10), visibleTo: [] }, { userId: PARTNER, start: t(8), end: t(12) }],
     };
     expect(buildEvents(hidden).some((e) => e.classNames.includes("sd-bookable"))).toBe(false);
     const block = buildEvents(hidden, "free").find((e) => e.extendedProps?.freeBlock);
-    expect(block?.extendedProps?.visibility).toBe("Only me");
+    expect(block?.extendedProps?.visibility).toBe("Visible to: Only me");
     expect(block?.extendedProps?.freeBlock?.visibleTo).toEqual([]);
     // Visible to my partner by name: green as usual, labelled with their name.
     const named = { ...hidden, availability: [{ ...hidden.availability[0], visibleTo: [PARTNER] }, hidden.availability[1]] };
     expect(buildEvents(named).filter((e) => e.classNames.includes("sd-bookable"))).toHaveLength(1);
-    expect(buildEvents(named, "free").find((e) => e.extendedProps?.freeBlock)?.extendedProps?.visibility).toBe("Only Partner");
-    // The default (all partners): no label.
-    expect(buildEvents(data, "free").find((e) => e.extendedProps?.freeBlock)?.extendedProps?.visibility).toBeUndefined();
+    expect(buildEvents(named, "free").find((e) => e.extendedProps?.freeBlock)?.extendedProps?.visibility).toBe("Visible to: Partner");
+    // The default (all partners): "Visible to: Everyone".
+    expect(buildEvents(data, "free").find((e) => e.extendedProps?.freeBlock)?.extendedProps?.visibility).toBe("Visible to: Everyone");
   });
 
   it("with no partner, green is my own free time", () => {

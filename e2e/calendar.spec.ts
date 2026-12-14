@@ -509,7 +509,7 @@ test("open slots: visible to one partner only; the other doesn't see it, and it'
   await expect(dialog.getByText("Visible to: Bob Tester")).toBeVisible();
   await dialog.getByRole("button", { name: "Add open slot" }).click();
   await expect(alice.page.locator("p[role=status]")).toHaveText("Open slot added.");
-  await expect(alice.page.locator(".sd-free-block").getByText("Only Bob")).toBeVisible();
+  await expect(alice.page.locator(".sd-free-block").getByText("Visible to: Bob")).toBeVisible();
 
   // Bob sees it (to match); Carol doesn't.
   await bob.page.reload();
@@ -521,7 +521,7 @@ test("open slots: visible to one partner only; the other doesn't see it, and it'
   await expect(carol.page.getByText("Alice is open")).toHaveCount(0);
 
   // Alice opens the slot again: From List is kept, naming Bob; the list has Bob ticked, Carol not.
-  // Back to All Partners: the label goes, Carol sees it.
+  // Back to All Partners: "Visible to: Everyone", Carol sees it.
   await alice.page.locator(".sd-free-block").first().click();
   const edit = alice.page.getByRole("dialog", { name: "My Open Slot" });
   await expect(edit.getByLabel("From List")).toBeChecked();
@@ -537,7 +537,7 @@ test("open slots: visible to one partner only; the other doesn't see it, and it'
   await edit.getByLabel("All Partners").check();
   await edit.getByRole("button", { name: "Save changes" }).click();
   await expect(alice.page.locator("p[role=status]")).toHaveText("Open slot changed.");
-  await expect(alice.page.locator(".sd-free-block").getByText("Only Bob")).toHaveCount(0);
+  await expect(alice.page.locator(".sd-free-block").getByText("Visible to: Everyone")).toBeVisible();
   await carol.page.reload();
   await freeScreen(carol.page, true);
   await expect(carol.page.getByText("Alice is open").first()).toBeVisible();
