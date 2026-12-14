@@ -18,6 +18,7 @@
  */
 import { freeSegments, subtractBusy, type FreeSegment, type Span } from "./free-time";
 import type { Appointment, CalendarData, Person, Role } from "./types";
+import { visibilityLabel, visibleToPartner, type VisibleTo } from "./visibility";
 
 export type Screen = "schedule" | "free";
 
@@ -32,14 +33,19 @@ export type CalendarEvent = {
   extendedProps?: {
     appointmentId?: string;
     subtitle?: string;
-    /** On my free-time blocks (free screen): the block's own times, to change or remove it. */
-    freeBlock?: { start: string; end: string };
+    /** On my free-time blocks (free screen): the block's own times and who sees it, to change or remove it. */
+    freeBlock?: FreeBlock;
+    /** On my free-time blocks not visible to all my partners: "Only Lexie", "Only me". */
+    visibility?: string;
     /** On my free-time blocks: my appointments inside, placed as parts of the block's height (0–1). */
     booked?: Booked[];
     /** On my partner's free time (free screen): tap to match it. */
     match?: true;
   };
 };
+
+/** One of my open slots as the free screen knows it: its times and who sees it. */
+export type FreeBlock = { start: string; end: string; visibleTo: VisibleTo };
 
 /** An appointment drawn inside a free-time block: its procedure, where it starts and how tall it is (0–1). */
 export type Booked = { title: string; top: number; height: number };
@@ -58,12 +64,25 @@ function freeOf(userId: string, data: CalendarData): Span[] {
   return data.availability.filter((b) => b.userId === userId).map((b) => ({ start: ms(b.start), end: ms(b.end) }));
 }
 
-/** Who is really free when (marked free and not booked): "mine", "partner" or "both". */
+/** My open slots that this partner may NOT see ("visible to" leaves them out). */
+function hiddenFrom(partnerId: string, data: CalendarData): Span[] {
+  return data.availability
+    .filter((b) => b.userId === data.me.id && !visibleToPartner(b.visibleTo, partnerId))
+    .map((b) => ({ start: ms(b.start), end: ms(b.end) }));
+}
+
+/**
+ * Who is really free when (marked free and not booked): "mine", "partner" or "both".
+ * A slot of mine hidden from my partner is never "both": there it counts as only mine.
+ */
 export function segmentsOf(data: CalendarData): FreeSegment[] {
   return freeSegments(
     { free: freeOf(data.me.id, data), busy: busyOf(data.me.id, data.appointments) },
     data.partner
-      ? { free: freeOf(data.partner.id, data), busy: busyOf(data.partner.id, data.appointments) }
+      ? {
+          free: freeOf(data.partner.id, data),
+          busy: [...busyOf(data.partner.id, data.appointments), ...hiddenFrom(data.partner.id, data)],
+        }
       : null,
   );
 }
@@ -96,6 +115,11 @@ export function bookableKind(data: CalendarData): FreeSegment["kind"] {
 /** When my partner is really free (marked free and not booked). Empty with no partner. */
 export function partnerFreeOf(data: CalendarData): Span[] {
   return data.partner ? subtractBusy(freeOf(data.partner.id, data), busyOf(data.partner.id, data.appointments)) : [];
+}
+
+/** Where my partner is open together with me, in my slots they may see (green on the free screen). */
+export function sharedWithPartnerOf(data: CalendarData): Span[] {
+  return data.partner ? subtractBusy(partnerFreeOf(data), hiddenFrom(data.partner.id, data)) : [];
 }
 
 /**
@@ -187,7 +211,11 @@ export function buildEvents(
         title: "Open",
         classNames: ["sd-free-block"],
         editable: true,
-        extendedProps: { freeBlock: { start: b.start, end: b.end }, booked: bookedInside(b, mine, people) },
+        extendedProps: {
+          freeBlock: { start: b.start, end: b.end, visibleTo: b.visibleTo ?? null },
+          visibility: visibilityLabel(b.visibleTo, data.partners) ?? undefined,
+          booked: bookedInside(b, mine, people),
+        },
       }));
     const toMatch: CalendarEvent[] = matchableOf(data).map((s) => ({
       start: iso(s.start),

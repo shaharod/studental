@@ -2,7 +2,7 @@
 /**
  * My free time.
  *  - "add":  a new block (from the + button or a tap on an empty time). If I'm already free for
- *            all of it, nothing is sent: a pop-up says so. If it overlaps or touches my free time,
+ *            all of it, with the same "Visible to", nothing is sent: a pop-up says so. If it overlaps or touches my free time,
  *            the two are joined ("Open slot extended.").
  *  - "match": my partner's free time I tapped: the same as "add", with their times filled in
  *            (I can shorten them first). After it, we're both free then.
@@ -10,15 +10,18 @@
  *            or change the times and save: the block then covers exactly the new times.
  *            If removing is refused (e.g. a patient appointment is in that time), only an OK button is left:
  *            nothing was changed. Changing the times brings the normal buttons back.
+ * Each has "Visible to" (M2-B2): All Partners (default) or only some, when I have partners.
  */
 import { useState } from "react";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { freeTimeChange, type Span } from "@/lib/calendar/free-time";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
-import type { CalendarSettings } from "@/lib/calendar/types";
+import type { AvailabilityBlock, CalendarSettings, Person } from "@/lib/calendar/types";
+import { sameVisibility, type VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability, removeAvailability } from "@/server/calendar/actions";
 import { changeFreeTime } from "./free-time-change";
+import { VisibleToField } from "./visible-to-field";
 
 export function FreeTimeDialog({
   settings,
@@ -27,6 +30,9 @@ export function FreeTimeDialog({
   start,
   end,
   myFree,
+  myBlocks,
+  partners,
+  visibleTo: initialVisibleTo = null,
   onAlreadyFree,
   onClose,
   onDone,
@@ -39,12 +45,19 @@ export function FreeTimeDialog({
   end: string;
   /** My free-time blocks in the dates loaded (ms). */
   myFree: Span[];
+  /** The same blocks with who sees each (to tell "already open" from "changing who sees it"). */
+  myBlocks: AvailabilityBlock[];
+  /** My partners (for "Visible to"). */
+  partners: Person[];
+  /** "edit": who sees the block now. */
+  visibleTo?: VisibleTo;
   onAlreadyFree: () => void;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
+  const [visibleTo, setVisibleTo] = useState<VisibleTo>(initialVisibleTo);
   const [error, setError] = useState<string>();
   /** The button being worked on: only that one fades; the others ignore taps meanwhile. */
   const [busy, setBusy] = useState<"add" | "remove" | "save" | null>(null);
@@ -57,19 +70,25 @@ export function FreeTimeDialog({
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError("Please check the date and times.");
     const change = action === "add" ? freeTimeChange(myFree, { start: Date.parse(from), end: Date.parse(to) }) : null;
-    if (change === "inside") return onAlreadyFree();
+    // Already open then: nothing to do, unless who sees it changes.
+    const overlapping = myBlocks.filter((b) => Date.parse(b.start) < Date.parse(to) && Date.parse(from) < Date.parse(b.end));
+    const seenChanges = overlapping.some((b) => !sameVisibility(b.visibleTo, visibleTo));
+    if (change === "inside" && !seenChanges) return onAlreadyFree();
     setBusy(action);
     setError(undefined);
     const result =
       action === "save"
-        ? await changeFreeTime({ start, end }, { start: from, end: to })
-        : await (action === "remove" ? removeAvailability : addAvailability)(from, to);
+        ? await changeFreeTime({ start, end }, { start: from, end: to }, visibleTo)
+        : action === "remove"
+          ? await removeAvailability(from, to)
+          : await addAvailability(from, to, visibleTo);
     setBusy(null);
     if (!result.ok) {
       if (action === "remove") setRefused(true);
       return setError(result.error);
     }
     if (mode === "match") return onDone(`You're both open then now.`);
+    if (change === "inside") return onDone("Open slot changed.");
     if (change === "extends") return onDone("Open slot extended.");
     onDone({ add: "Open slot added.", remove: "Open slot removed.", save: "Open slot changed." }[action]);
   }
@@ -84,6 +103,15 @@ export function FreeTimeDialog({
         )}
         <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={(t) => {
             setTimes(t);
+            setRefused(false);
+            setError(undefined);
+          }}
+        />
+        <VisibleToField
+          partners={partners}
+          value={visibleTo}
+          onChange={(v) => {
+            setVisibleTo(v);
             setRefused(false);
             setError(undefined);
           }}

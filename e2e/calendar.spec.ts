@@ -472,3 +472,49 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   await expect(page.getByRole("dialog", { name: "Nothing to copy" })).toContainText("already here");
   await page.getByRole("button", { name: "OK" }).click();
 });
+
+test("open slots: visible to one partner only; the other doesn't see it, and it's labelled", async ({ browser }) => {
+  const alice = await signUp(browser, "Alice");
+  const bob = await signUp(browser, "Bob");
+  const carol = await signUp(browser, "Carol");
+  await pair(alice.email, bob.email);
+  await pair(alice.email, carol.email);
+
+  // Alice: a new open slot, Visible to → Choose → Bob only.
+  await alice.page.reload();
+  await freeScreen(alice.page, true);
+  await alice.page.getByRole("button", { name: "New open slot" }).click();
+  await fillTimes(alice.page, slot(1 * HOUR), slot(3 * HOUR));
+  const dialog = alice.page.getByRole("dialog");
+  await expect(dialog.getByText("All Partners")).toBeVisible();
+  await dialog.getByText("Choose", { exact: true }).click();
+  await expect(dialog.getByText("Only you see this slot.", { exact: false })).toBeVisible();
+  await dialog.getByLabel("Bob Tester").check();
+  await dialog.getByRole("button", { name: "Add open slot" }).click();
+  await expect(alice.page.locator("p[role=status]")).toHaveText("Open slot added.");
+  await expect(alice.page.locator(".sd-free-block").getByText("Only Bob")).toBeVisible();
+
+  // Bob sees it (to match); Carol doesn't.
+  await bob.page.reload();
+  await freeScreen(bob.page, true);
+  await expect(bob.page.getByText("Alice is open").first()).toBeVisible();
+  await carol.page.reload();
+  await freeScreen(carol.page, true);
+  await expect(carol.page.locator(".fc-timegrid-slot-lane").first()).toBeVisible();
+  await expect(carol.page.getByText("Alice is open")).toHaveCount(0);
+
+  // Alice opens the slot again: Choose is kept, Bob ticked. Back to All Partners: the label goes, Carol sees it.
+  await alice.page.locator(".sd-free-block").first().click();
+  const edit = alice.page.getByRole("dialog", { name: "My Open Slot" });
+  await expect(edit.getByLabel("Bob Tester")).toBeChecked();
+  await expect(edit.getByLabel("Carol Tester")).not.toBeChecked();
+  await edit.getByText("All Partners").click();
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(alice.page.locator("p[role=status]")).toHaveText("Open slot changed.");
+  await expect(alice.page.locator(".sd-free-block").getByText("Only Bob")).toHaveCount(0);
+  await carol.page.reload();
+  await freeScreen(carol.page, true);
+  await expect(carol.page.getByText("Alice is open").first()).toBeVisible();
+
+  for (const p of [alice, bob, carol]) await p.context.close();
+});

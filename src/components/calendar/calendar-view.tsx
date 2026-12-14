@@ -45,9 +45,10 @@ import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
 import { bookableKind, buildEvents, matchableOf, partnerFreeOf, partsInside, segmentsOf, type Screen } from "@/lib/calendar/events";
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
-import type { Booked } from "@/lib/calendar/events";
+import type { Booked, FreeBlock } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings } from "@/lib/calendar/types";
+import { visibleToPartner, type VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability, fetchCalendar, moveAppointment } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
@@ -60,11 +61,11 @@ import { NotFreeDialog, type NotFreeSituation } from "./not-free-dialog";
 
 type Open =
   | { type: "book"; start: string; end: string; withPartner?: boolean }
-  | { type: "free"; mode: "add" | "match" | "edit"; start: string; end: string }
+  | { type: "free"; mode: "add" | "match" | "edit"; start: string; end: string; visibleTo?: VisibleTo }
   | { type: "notFree"; situation: NotFreeSituation; start: string; end: string }
   | { type: "info"; title: string; message: string }
   | { type: "appointment"; id: string }
-  | { type: "copyWeek"; plan: IsoRange[]; hadAny: boolean }
+  | { type: "copyWeek"; plan: (IsoRange & { visibleTo?: VisibleTo })[]; hadAny: boolean }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
 type ViewType = "timeGridDay" | "timeGridWeek";
@@ -281,8 +282,8 @@ export function CalendarView({
   }
 
   /** A free-time block was dragged or resized: save its new times. */
-  async function onFreeMoved(info: EventDropArg | EventResizeDoneArg, old: { start: string; end: string }) {
-    const r = await changeFreeTime(old, { start: info.event.startStr, end: info.event.endStr });
+  async function onFreeMoved(info: EventDropArg | EventResizeDoneArg, old: FreeBlock) {
+    const r = await changeFreeTime(old, { start: info.event.startStr, end: info.event.endStr }, old.visibleTo);
     cache.current.clear();
     if (!r.ok) {
       info.revert();
@@ -293,7 +294,7 @@ export function CalendarView({
   }
 
   async function onMoved(info: EventDropArg | EventResizeDoneArg) {
-    const block = info.event.extendedProps.freeBlock as { start: string; end: string } | undefined;
+    const block = info.event.extendedProps.freeBlock as FreeBlock | undefined;
     if (block) return onFreeMoved(info, block);
     const id = info.event.id;
     const r = await moveAppointment(id, info.event.startStr, info.event.endStr);
@@ -471,8 +472,8 @@ export function CalendarView({
               eventClick={(info: EventClickArg) => {
                 const props = info.event.extendedProps;
                 if (screen === "free" && props.freeBlock) {
-                  const b = props.freeBlock as { start: string; end: string };
-                  return setOpen({ type: "free", mode: "edit", start: b.start, end: b.end });
+                  const b = props.freeBlock as FreeBlock;
+                  return setOpen({ type: "free", mode: "edit", start: b.start, end: b.end, visibleTo: b.visibleTo });
                 }
                 if (screen === "schedule" && props.appointmentId) setOpen({ type: "appointment", id: props.appointmentId as string });
               }}
@@ -482,10 +483,14 @@ export function CalendarView({
               // near-black for an appointment; on the free-time screen pale grey, green where my partner is free too.
               eventClassNames={(arg: EventContentArg) => (arg.isMirror ? [`sd-mirror-${screen}`] : [])}
               eventContent={(arg: EventContentArg) => {
+                // A dragged block hidden from my partner never turns green.
+                const dragged = arg.event.extendedProps.freeBlock as FreeBlock | undefined;
                 const green =
                   arg.isMirror && screen === "free" && arg.event.start && arg.event.end
                     ? data?.partner
-                      ? partsInside(arg.event.start.getTime(), arg.event.end.getTime(), partnerFree)
+                      ? dragged && !visibleToPartner(dragged.visibleTo, data.partner.id)
+                        ? []
+                        : partsInside(arg.event.start.getTime(), arg.event.end.getTime(), partnerFree)
                       : [{ top: 0, height: 1 }] // with no partner, my free time is green
                     : [];
                 const greenLayer = green.map((p, i) => (
@@ -512,6 +517,11 @@ export function CalendarView({
                     <div className="relative h-full overflow-hidden text-xs leading-tight">
                       {greenLayer}
                       <div className="relative px-1 py-0.5 font-medium">{arg.event.title}</div>
+                      {typeof arg.event.extendedProps.visibility === "string" && (
+                        <div className="relative truncate px-1 text-[10px] text-zinc-600 dark:text-zinc-300">
+                          {arg.event.extendedProps.visibility}
+                        </div>
+                      )}
                       {booked.map((b, i) => (
                         <div
                           key={i}
@@ -594,6 +604,9 @@ export function CalendarView({
           start={open.start}
           end={open.end}
           myFree={myFree}
+          myBlocks={data?.availability.filter((b) => b.userId === data.me.id) ?? []}
+          partners={data?.partners ?? []}
+          visibleTo={open.visibleTo}
           onAlreadyFree={() => setOpen({ type: "info", title: "Already Open", message: "You already have an open slot at this time." })}
           onClose={() => setOpen(null)}
           onDone={done}

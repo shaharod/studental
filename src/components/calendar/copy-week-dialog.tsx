@@ -1,12 +1,14 @@
 "use client";
 /**
  * "Copy last week" (free-time screen): asks before copying my free time from the week before
- * into the week shown. Nothing is removed; copied blocks join any free time already there.
+ * into the week shown, each seen by the same partners. Nothing is removed; copied blocks join
+ * any free time already there.
  */
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import type { IsoRange } from "@/lib/calendar/free-time";
+import type { VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability } from "@/server/calendar/actions";
 
 export function CopyWeekDialog({
@@ -15,8 +17,8 @@ export function CopyWeekDialog({
   onClose,
   onDone,
 }: {
-  /** What will be added (already moved one week ahead). */
-  plan: IsoRange[];
+  /** What will be added (already moved one week ahead), each with who sees it. */
+  plan: (IsoRange & { visibleTo?: VisibleTo })[];
   /** Did I have any free time last week at all? (Only changes the message when there's nothing to copy.) */
   hadAny: boolean;
   onClose: () => void;
@@ -29,7 +31,7 @@ export function CopyWeekDialog({
     setBusy(true);
     setError(undefined);
     for (const b of plan) {
-      const r = await addAvailability(b.start, b.end);
+      const r = await addAvailability(b.start, b.end, b.visibleTo ?? null);
       if (!r.ok) {
         setBusy(false);
         return setError(r.error);
