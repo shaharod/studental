@@ -1,12 +1,13 @@
 "use client";
 /**
- * "Remove" (red text, next to a partner on the Partners list) → a window that says what happens, then removes.
+ * Remove (a red trash can, next to a partner on the Partners list) → a window that says what happens, then removes.
  * Nothing done together disappears: past appointments stay in both histories; each upcoming
  * appointment together stays with its main, without the other person.
  */
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { TrashIcon } from "@/components/ui/icons";
 import { removePartner, upcomingWithPartner } from "@/server/partners/actions";
 
 export function RemovePartner({ partnerId, partnerName }: { partnerId: string; partnerName: string }) {
@@ -42,9 +43,10 @@ export function RemovePartner({ partnerId, partnerName }: { partnerId: string; p
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Remove ${partnerName} as Partner`}
-        className="shrink-0 text-sm font-medium text-red-700 hover:underline dark:text-red-300"
+        title={`Remove ${partnerName} as Partner`}
+        className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
       >
-        Remove
+        <TrashIcon />
       </button>
       {open && (
         <Dialog title={title} onClose={() => !busy && setOpen(false)} narrow>
@@ -54,8 +56,8 @@ export function RemovePartner({ partnerId, partnerName }: { partnerId: string; p
               <li>Past appointments stay in both your histories.</li>
               {upcoming !== null && upcoming > 0 && (
                 <li>
-                  {upcoming === 1 ? "1 upcoming appointment" : `${upcoming} upcoming appointments`} together: each stays
-                  with its main, without the other person.
+                  {upcoming === 1 ? "1 upcoming appointment" : `${upcoming} upcoming appointments`} together: the
+                  main keeps each one; the other person is taken off it.
                 </li>
               )}
               <li>You both keep your own open slots and patients.</li>
