@@ -117,7 +117,9 @@ body {
 .sd-calendar { --fc-border-color: #ececef; --fc-today-bg-color: transparent; }
 .sd-calendar .fc th { font-weight: 400; }
 .sd-calendar .fc .fc-col-header-cell-cushion { padding: 0; }
-.sd-calendar .fc .fc-scrollgrid { border-radius: 0.5rem; overflow: hidden; }
+/* Only the inside lines of the grid, no frame around it (user, 2026-12-14). */
+.sd-calendar .fc-theme-standard .fc-scrollgrid { border: none; }
+.sd-calendar .fc .fc-scrollgrid-section > * { border-right-width: 0; border-bottom-width: 0; }
 /* One square per hour. Like Apple Calendar: the hour label sits on the hour's line,
    and the hours column has no grid lines of its own. */
 .sd-calendar .fc .fc-timegrid-slot { height: 3.5rem; }
