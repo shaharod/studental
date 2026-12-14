@@ -20,8 +20,6 @@ export type PartnerInfo = { id: string; name: string; fullName: string; since: s
 export type PartnerState = {
   /** My partners, oldest link first (none, one or several). */
   partners: PartnerInfo[];
-  /** The first of them, or null (the Partner screen shows one until M2-B1's list). */
-  partner: PartnerInfo | null;
   /** When my open invite link expires (ISO), or null if none is open. */
   inviteExpiresAt: string | null;
 };
@@ -42,7 +40,7 @@ export async function getPartnerState(): Promise<ActionResult<PartnerState>> {
   );
   return {
     ok: true,
-    data: { partners, partner: partners[0] ?? null, inviteExpiresAt: (invite.data as string | null) ?? null },
+    data: { partners, inviteExpiresAt: (invite.data as string | null) ?? null },
   };
 }
 
@@ -91,33 +89,28 @@ export async function joinPartner(token: string): Promise<ActionResult> {
   return { ok: false, error: FAILED };
 }
 
-/** Which partner: the one given, or (until the Partners list, M2-B1) my first. */
-async function partnerOrFirst(
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  partnerId?: string,
-): Promise<string | null> {
-  if (partnerId) return z.uuid().safeParse(partnerId).success ? partnerId : null;
-  const { data } = await supabase.rpc("my_partners");
-  return (data as { user_id: string }[] | null)?.[0]?.user_id ?? null;
+/** A partner's id, if it looks like one. */
+function partnerId(id: string): string | null {
+  return z.uuid().safeParse(id).success ? id : null;
 }
 
 /** How many upcoming appointments this partner and I share (for the warning before removing). */
-export async function upcomingWithPartner(partnerId?: string): Promise<ActionResult<number>> {
+export async function upcomingWithPartner(partner: string): Promise<ActionResult<number>> {
   await requireUser();
-  const supabase = await createSupabaseServerClient();
-  const id = await partnerOrFirst(supabase, partnerId);
+  const id = partnerId(partner);
   if (!id) return { ok: true, data: 0 };
+  const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("upcoming_with_partner", { p_partner: id });
   if (error) return { ok: false, error: FAILED };
   return { ok: true, data: z.number().int().catch(0).parse(data) };
 }
 
 /** Stop being partners with this person (see migration 16 for what happens). */
-export async function removePartner(partnerId?: string): Promise<ActionResult> {
+export async function removePartner(partner: string): Promise<ActionResult> {
   await requireUser();
-  const supabase = await createSupabaseServerClient();
-  const id = await partnerOrFirst(supabase, partnerId);
+  const id = partnerId(partner);
   if (!id) return { ok: false, error: FAILED };
+  const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("remove_partner", { p_partner: id });
   return error ? { ok: false, error: FAILED } : { ok: true, data: null };
 }

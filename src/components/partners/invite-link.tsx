@@ -2,7 +2,8 @@
 /**
  * Add a Partner: makes a one-time invite link as soon as the screen opens, with Copy and Share.
  * The link works once and expires after a few minutes (config invite.expiryMin). While the
- * screen is open it checks every few seconds whether the partner has joined, and says so.
+ * screen is open it checks every few seconds whether someone new has joined (a partner not in
+ * knownPartnerIds, my partners when the screen opened), and says so.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -13,7 +14,11 @@ import { createInvite, getPartnerState } from "@/server/partners/actions";
 
 type Invite = { link: string; expiresAtMs: number };
 
-export function InviteLink({ joinCheckSec, partnerHref }: { joinCheckSec: number; partnerHref: string }) {
+export function InviteLink({ joinCheckSec, partnersHref, knownPartnerIds }: {
+  joinCheckSec: number;
+  partnersHref: string;
+  knownPartnerIds: string[];
+}) {
   const [invite, setInvite] = useState<Invite | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [joined, setJoined] = useState<string | null>(null);
@@ -26,6 +31,8 @@ export function InviteLink({ joinCheckSec, partnerHref }: { joinCheckSec: number
     () => false,
   );
   const started = useRef(false);
+  // My partners when the screen opened (kept in a ref: the page may pass a new list on refresh).
+  const known = useRef(new Set(knownPartnerIds));
 
   const makeInvite = useCallback(async () => {
     setError(null);
@@ -49,7 +56,8 @@ export function InviteLink({ joinCheckSec, partnerHref }: { joinCheckSec: number
     const timer = window.setInterval(async () => {
       setNow(Date.now());
       const r = await getPartnerState();
-      if (r.ok && r.data.partner) setJoined(r.data.partner.name);
+      const added = r.ok ? r.data.partners.find((p) => !known.current.has(p.id)) : undefined;
+      if (added) setJoined(added.name);
     }, joinCheckSec * 1000);
     return () => window.clearInterval(timer);
   }, [invite, joined, joinCheckSec]);
@@ -79,8 +87,8 @@ export function InviteLink({ joinCheckSec, partnerHref }: { joinCheckSec: number
         <p role="status" className="flex items-center gap-2 text-lg font-semibold">
           {joined} joined <CheckIcon />
         </p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">You now share free time and appointments.</p>
-        <Link href={partnerHref} className="self-start text-sm underline">Done</Link>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">You&apos;re now partners: you can see the open slots you share and book together.</p>
+        <Link href={partnersHref} className="self-start text-sm underline">Done</Link>
       </div>
     );
   }
@@ -89,7 +97,7 @@ export function InviteLink({ joinCheckSec, partnerHref }: { joinCheckSec: number
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Send this link to your partner. They open it, log in or sign up, and join your calendar.
+        Send this link to your partner. They open it, log in or sign up, and become your partner.
       </p>
       {invite && left !== null && (
         <>

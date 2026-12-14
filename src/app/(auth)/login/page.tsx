@@ -19,7 +19,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {notice && <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">{notice}</p>}
       {joinToken && (
         <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
-          Log in to join your partner&apos;s calendar. No account yet? Sign up below.
+          Log in to add your partner. No account yet? Sign up below.
         </p>
       )}
       <LoginForm joinToken={joinToken} />

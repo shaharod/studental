@@ -1,7 +1,7 @@
 "use client";
 /**
  * Join a Partner: paste the link my partner sent, then "Join" opens the join page (which asks
- * "Join <name>'s calendar?"). Useful in the installed app: tapping the link itself opens the
+ * "Add <name> as a Partner?"). Useful in the installed app: tapping the link itself opens the
  * browser instead (on an iPhone, Safari, where you may not be logged in).
  */
 import { useRouter } from "next/navigation";

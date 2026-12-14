@@ -87,7 +87,7 @@ export const defaults = {
     nameMaxLength: 40,
   },
   invite: {
-    /** An invite link to join my calendar works once, for this many minutes. */
+    /** An invite link (to become my partner) works once, for this many minutes. */
     expiryMin: 15,
     /** While "Add a Partner" is open, it checks this often whether the partner has joined. */
     joinCheckSec: 3,
