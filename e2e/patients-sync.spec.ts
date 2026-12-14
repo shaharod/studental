@@ -148,7 +148,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page2.getByRole("link", { name: "My Patients" }).click();
   await expect(page2.getByText("Names are hidden on this device.")).toBeVisible();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
-  await page2.getByRole("link", { name: "Add this device in Account Settings" }).click();
+  await page2.getByRole("link", { name: "Add this device in Account" }).click();
   await expect(page2.getByText("this device doesn't have your recovery key yet")).toBeVisible();
   await expect(page2.getByRole("button", { name: "Turn on sync" })).toHaveCount(0);
   await expect(page2.getByRole("button", { name: "Show my recovery key" })).toHaveCount(0);

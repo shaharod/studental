@@ -510,6 +510,12 @@ test("open slots: visible to one partner only; the other doesn't see it, and it'
   const edit = alice.page.getByRole("dialog", { name: "My Open Slot" });
   await expect(edit.getByLabel("From List")).toBeChecked();
   await expect(edit.getByText("Visible to: Bob Tester")).toBeVisible();
+  // The list starts closed; the arrow opens it and closes it again.
+  await expect(edit.getByLabel("Bob Tester")).toHaveCount(0);
+  await edit.getByRole("button", { name: "Open the list" }).click();
+  await edit.getByRole("button", { name: "Close the list" }).click();
+  await expect(edit.getByLabel("Bob Tester")).toHaveCount(0);
+  await edit.getByRole("button", { name: "Open the list" }).click();
   await expect(edit.getByLabel("Bob Tester")).toBeChecked();
   await expect(edit.getByLabel("Carol Tester")).not.toBeChecked();
   await edit.getByLabel("All Partners").check();
