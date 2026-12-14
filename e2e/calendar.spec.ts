@@ -18,7 +18,7 @@ import { readXlsx } from "../src/lib/patients/xlsx";
 process.loadEnvFile(".env.local");
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
-const { timeZone, dayStart } = appConfig.calendar;
+const { timeZone, openAt } = appConfig.calendar;
 const { gridMin, minDurationMin, newItemDurationMin } = appConfig.appointment;
 
 function rand() {
@@ -26,9 +26,9 @@ function rand() {
 }
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
 
-/** Today, `steps` grid steps after the start of the visible day: { date, time } in the calendar zone. */
+/** Today, `steps` grid steps after the time the calendar opens at: { date, time } in the calendar zone. */
 function slot(steps: number) {
-  const [h, m] = dayStart.split(":").map(Number);
+  const [h, m] = openAt.split(":").map(Number);
   const dt = DateTime.now().setZone(timeZone).startOf("day").plus({ hours: h, minutes: m + steps * gridMin });
   return { date: dt.toFormat("yyyy-MM-dd"), time: dt.toFormat("HH:mm") };
 }
@@ -377,6 +377,9 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
+  // The whole day is shown; the calendar opens scrolled so openAt is at the top of the screen.
+  const openRow = page.locator(`td.fc-timegrid-slot-lane[data-time="${openAt}:00"]`);
+  await expect(async () => expect(Math.abs((await openRow.boundingBox())!.y)).toBeLessThan(2)).toPass();
   await page.getByRole("button", { name: "Day", exact: true }).click(); // day view: wide columns
 
   // No open slots yet: "+ Appointment" warns first (no private booking: only OK).
@@ -417,6 +420,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await addNewPatient(page);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  await expect(page.locator("p[role=status]")).toHaveCount(0); // the message would cover the block
 
   const block = page.locator(".sd-appt").first();
   const before = await block.boundingBox();

@@ -135,9 +135,11 @@ export const defaults = {
     /** 0 = Sunday … 6 = Saturday */
     weekStart: 0,
     workingDays: [0, 1, 2, 3, 4],
-    /** Visible hours in day/week views, "HH:MM". */
-    dayStart: "07:00",
-    dayEnd: "20:00",
+    /** Visible hours in day/week views, "HH:MM" ("24:00" = midnight at the end): the whole day. */
+    dayStart: "00:00",
+    dayEnd: "24:00",
+    /** The calendar opens scrolled to this time, "HH:MM" (also the start of a new item in another week). */
+    openAt: "07:00",
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
     /** Swiping sideways (finger or touchpad) at least this far (pixels) moves to the next / previous
@@ -232,6 +234,8 @@ const positiveInt = z.coerce.number().int().positive();
 const booleanFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]);
 const weekday = z.coerce.number().int().min(0).max(6);
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM");
+/** An end time: like clockTime, or "24:00" (midnight at the end of the day). */
+const endClockTime = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "must be HH:MM or 24:00");
 const hour = z.coerce.number().int().min(0).max(23);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be #RRGGBB");
 
@@ -299,7 +303,8 @@ export const configSchema = z
       weekStart: weekday,
       workingDays: z.array(weekday).min(1),
       dayStart: clockTime,
-      dayEnd: clockTime,
+      dayEnd: endClockTime,
+      openAt: clockTime,
       longPressMs: z.coerce.number().int().min(0),
       swipeMinPx: positiveInt,
       swipeAnimMs: positiveInt,
@@ -362,7 +367,11 @@ export const configSchema = z
     "appointment durations must satisfy min <= default <= max",
   )
   .refine((c) => c.i18n.locales.includes(c.i18n.defaultLocale), "defaultLocale must be in locales")
-  .refine((c) => c.calendar.dayStart < c.calendar.dayEnd, "calendar.dayStart must be before dayEnd");
+  .refine((c) => c.calendar.dayStart < c.calendar.dayEnd, "calendar.dayStart must be before dayEnd")
+  .refine(
+    (c) => c.calendar.dayStart <= c.calendar.openAt && c.calendar.openAt < c.calendar.dayEnd,
+    "calendar.openAt must be between dayStart and dayEnd",
+  );
 
 export type AppConfig = z.infer<typeof configSchema>;
 
