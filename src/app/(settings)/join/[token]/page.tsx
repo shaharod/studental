@@ -17,8 +17,9 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
     used: "This invite link was already used. Ask your partner for a new one.",
     expired: "This invite link has expired. Ask your partner for a new one.",
     own: "This is your own invite link. Send it to your partner.",
-    has_partner: "You already have a partner. To join someone else, remove your partner first (Account Settings → Partner).",
-    full: `${name} already has a partner.`,
+    already: `You and ${name} are already partners.`,
+    has_partner: "You have the most partners allowed. To add someone new, remove a partner first (Account Settings → Partner).",
+    full: `${name} has the most partners allowed.`,
   };
 
   return (

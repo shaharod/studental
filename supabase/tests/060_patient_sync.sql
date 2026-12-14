@@ -9,8 +9,7 @@ select tests.create_user('alice@test.local') as alice \gset
 select tests.create_user('bob@test.local') as bob \gset
 select tests.create_user('carol@test.local') as carol \gset
 select workspace_id as ws from public.workspace_members where user_id = :'alice' \gset
-delete from public.workspace_members where user_id = :'bob';
-insert into public.workspace_members (workspace_id, user_id, status) values (:'ws', :'bob', 'active');
+select tests.pair(:'alice', :'bob');
 
 -- 1. Still no readable place for names or phones: only locked text.
 select is(

@@ -30,10 +30,8 @@ describe("loadConfig", () => {
     }
   });
 
-  it("rejects members.min greater than members.max", () => {
-    expect(() =>
-      loadConfig({ STUDENTAL_MEMBERS_MIN: String(defaults.members.max + 1) }),
-    ).toThrow(/members.min/);
+  it("rejects a partner limit below 1", () => {
+    expect(() => loadConfig({ STUDENTAL_PARTNERS_MAX: "0" })).toThrow(/partners/);
   });
 
   it("rejects a default duration that is off the grid", () => {

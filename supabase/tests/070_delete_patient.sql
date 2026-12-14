@@ -15,15 +15,14 @@ select tests.create_user('alice@test.local') as alice \gset
 select tests.create_user('bob@test.local') as bob \gset
 select tests.create_user('carol@test.local') as carol \gset
 select workspace_id as ws from public.workspace_members where user_id = :'alice' \gset
-delete from public.workspace_members where user_id = :'bob';
-insert into public.workspace_members (workspace_id, user_id, status) values (:'ws', :'bob', 'active');
+select tests.pair(:'alice', :'bob');
 
 -- Both are free; Alice books a patient with Bob assisting.
 select tests.act_as(:'bob');
 select public.add_availability(tests.slot(0), tests.slot(40));
 select tests.act_as(:'alice');
 select public.add_availability(tests.slot(0), tests.slot(40));
-select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, true, 'Filling') as upcoming \gset
+select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, :'bob', 'Filling') as upcoming \gset
 select patient_id as p from public.appointments where id = :'upcoming' \gset
 select public.start_patient_sync('check-alice');
 select public.save_patient_details(:'p', 'locked-1');
@@ -45,7 +44,7 @@ select tests.reset_role();
 
 -- A past appointment (moved into the past directly, as the app can't book there).
 select tests.act_as(:'alice');
-select public.create_appointment('patient', tests.slot(20), tests.slot(20 + :d), 'main', :'p', true, 'Check-up') as past \gset
+select public.create_appointment('patient', tests.slot(20), tests.slot(20 + :d), 'main', :'p', :'bob', 'Check-up') as past \gset
 select tests.reset_role();
 update public.appointments set starts_at = starts_at - interval '10 years', ends_at = ends_at - interval '10 years'
 where id = :'past';

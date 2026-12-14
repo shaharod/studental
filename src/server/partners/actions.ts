@@ -1,7 +1,9 @@
 "use server";
 /**
- * Server actions for partners (M2-A, migration 14): invite, join, remove.
- * The rules live in the database functions; these only check the input and pass it on.
+ * Server actions for partners (M2-A, migrations 14 + 16): invite, join, remove.
+ * Since migration 16 a partner is a LINK between two people (none, one or several); each keeps
+ * their own calendar. The rules live in the database functions; these only check the input
+ * and pass it on.
  */
 import { z } from "zod";
 import type { ActionResult } from "@/lib/calendar/types";
@@ -12,31 +14,36 @@ import { createSupabaseServerClient } from "@/server/supabase/server-client";
 const FAILED = "Couldn't reach the server. Please try again.";
 const BAD_LINK = "That isn't a valid invite link.";
 
+/** name = first name; fullName = first + last. */
+export type PartnerInfo = { id: string; name: string; fullName: string; since: string };
+
 export type PartnerState = {
-  /** My partner, or null. */
-  /** name = first name; fullName = first + last. */
-  partner: { name: string; fullName: string; since: string } | null;
+  /** My partners, oldest link first (none, one or several). */
+  partners: PartnerInfo[];
+  /** The first of them, or null (the Partner screen shows one until M2-B1's list). */
+  partner: PartnerInfo | null;
   /** When my open invite link expires (ISO), or null if none is open. */
   inviteExpiresAt: string | null;
 };
 
-/** My partner (if any) and my open invite. */
+/** My partners and my open invite. */
 export async function getPartnerState(): Promise<ActionResult<PartnerState>> {
-  const user = await requireUser();
+  await requireUser();
   const supabase = await createSupabaseServerClient();
-  const [members, invite] = await Promise.all([
-    supabase.from("workspace_members").select("user_id, joined_at").eq("status", "active").neq("user_id", user.id),
-    supabase.rpc("my_open_invite_expires_at"),
-  ]);
-  if (members.error || invite.error) return { ok: false, error: FAILED };
-  const other = members.data[0];
-  let partner: PartnerState["partner"] = null;
-  if (other) {
-    const { data } = await supabase.from("profiles").select("first_name, last_name").eq("user_id", other.user_id).single();
-    const first = (data?.first_name as string | undefined) ?? "Your partner";
-    partner = { name: first, fullName: `${first} ${data?.last_name ?? ""}`.trim(), since: other.joined_at as string };
-  }
-  return { ok: true, data: { partner, inviteExpiresAt: (invite.data as string | null) ?? null } };
+  const [list, invite] = await Promise.all([supabase.rpc("my_partners"), supabase.rpc("my_open_invite_expires_at")]);
+  if (list.error || invite.error) return { ok: false, error: FAILED };
+  const partners = (list.data as { user_id: string; first_name: string; last_name: string; since: string }[]).map(
+    (p): PartnerInfo => ({
+      id: p.user_id,
+      name: p.first_name,
+      fullName: `${p.first_name} ${p.last_name ?? ""}`.trim(),
+      since: p.since,
+    }),
+  );
+  return {
+    ok: true,
+    data: { partners, partner: partners[0] ?? null, inviteExpiresAt: (invite.data as string | null) ?? null },
+  };
 }
 
 /** A new one-time invite: its token (the page builds the link) and when it expires. */
@@ -45,14 +52,15 @@ export async function createInvite(): Promise<ActionResult<{ token: string; expi
   const supabase = await createSupabaseServerClient();
   const { data: token, error } = await supabase.rpc("create_partner_invite");
   if (error) {
-    return { ok: false, error: error.code === "23514" ? "You already have a partner." : FAILED };
+    return { ok: false, error: error.code === "23514" ? "You have the most partners allowed." : FAILED };
   }
   const { data: expiresAt, error: e2 } = await supabase.rpc("my_open_invite_expires_at");
   if (e2 || !expiresAt) return { ok: false, error: FAILED };
   return { ok: true, data: { token: token as string, expiresAt: expiresAt as string } };
 }
 
-export type InviteStatus = "ok" | "invalid" | "used" | "expired" | "own" | "has_partner" | "full";
+/** has_partner = I have the most partners allowed; full = the inviter has; already = we're partners. */
+export type InviteStatus = "ok" | "invalid" | "used" | "expired" | "own" | "already" | "has_partner" | "full";
 
 /** Where an invite link leads, before joining. */
 export async function getInviteInfo(token: string): Promise<ActionResult<{ status: InviteStatus; inviterName: string | null }>> {
@@ -65,7 +73,7 @@ export async function getInviteInfo(token: string): Promise<ActionResult<{ statu
   return { ok: true, data: { status: row?.status ?? "invalid", inviterName: row?.inviter_name ?? null } };
 }
 
-/** Join the calendar of the person who sent the link. */
+/** Become partners with the person who sent the link (nothing moves; each keeps their calendar). */
 export async function joinPartner(token: string): Promise<ActionResult> {
   if (!isInviteToken(token)) return { ok: false, error: BAD_LINK };
   await requireUser();
@@ -76,26 +84,40 @@ export async function joinPartner(token: string): Promise<ActionResult> {
   if (m.includes("already used")) return { ok: false, error: "This link was already used. Ask your partner for a new one." };
   if (m.includes("expired")) return { ok: false, error: "This link has expired. Ask your partner for a new one." };
   if (m.includes("own invite")) return { ok: false, error: "This is your own invite link. Send it to your partner." };
-  if (m.includes("leave your current partner")) return { ok: false, error: "You already have a partner. Remove them first." };
-  if (m.includes("upcoming appointments")) return { ok: false, error: "Cancel your upcoming appointments before joining." };
-  if (m.includes("member limit")) return { ok: false, error: "This person already has a partner." };
+  if (m.includes("already partners")) return { ok: false, error: "You're already partners." };
+  if (m.includes("partner limit")) return { ok: false, error: "This person has the most partners allowed." };
+  if (m.includes("most partners")) return { ok: false, error: "You have the most partners allowed." };
   if (m.includes("not valid")) return { ok: false, error: BAD_LINK };
   return { ok: false, error: FAILED };
 }
 
-/** How many upcoming appointments my partner and I share (for the warning before removing). */
-export async function upcomingWithPartner(): Promise<ActionResult<number>> {
+/** Which partner: the one given, or (until the Partners list, M2-B1) my first. */
+async function partnerOrFirst(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  partnerId?: string,
+): Promise<string | null> {
+  if (partnerId) return z.uuid().safeParse(partnerId).success ? partnerId : null;
+  const { data } = await supabase.rpc("my_partners");
+  return (data as { user_id: string }[] | null)?.[0]?.user_id ?? null;
+}
+
+/** How many upcoming appointments this partner and I share (for the warning before removing). */
+export async function upcomingWithPartner(partnerId?: string): Promise<ActionResult<number>> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("upcoming_with_partner");
+  const id = await partnerOrFirst(supabase, partnerId);
+  if (!id) return { ok: true, data: 0 };
+  const { data, error } = await supabase.rpc("upcoming_with_partner", { p_partner: id });
   if (error) return { ok: false, error: FAILED };
   return { ok: true, data: z.number().int().catch(0).parse(data) };
 }
 
-/** End the partnership (the partner is taken out; see migration 14 for what happens). */
-export async function removePartner(): Promise<ActionResult> {
+/** Stop being partners with this person (see migration 16 for what happens). */
+export async function removePartner(partnerId?: string): Promise<ActionResult> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("remove_partner");
+  const id = await partnerOrFirst(supabase, partnerId);
+  if (!id) return { ok: false, error: FAILED };
+  const { error } = await supabase.rpc("remove_partner", { p_partner: id });
   return error ? { ok: false, error: FAILED } : { ok: true, data: null };
 }

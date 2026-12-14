@@ -19,8 +19,7 @@ select tests.create_user('alice@test.local') as alice \gset
 select tests.create_user('bob@test.local') as bob \gset
 select tests.create_user('carol@test.local') as carol \gset
 select workspace_id as ws from public.workspace_members where user_id = :'alice' \gset
-delete from public.workspace_members where user_id = :'bob';
-insert into public.workspace_members (workspace_id, user_id, status) values (:'ws', :'bob', 'active');
+select tests.pair(:'alice', :'bob');
 
 -- 0. The server has no place for patient names or phones.
 select is(
@@ -44,9 +43,9 @@ select tests.reset_role();
 
 -- Patient appointment, Alice main + Bob assistant, inside both availabilities.
 select tests.act_as(:'alice');
-select public.create_appointment('patient', tests.slot(0), tests.slot(:d)) as appt \gset
+select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, :'bob') as appt \gset
 select is((select count(*) from public.appointment_participants where appointment_id = :'appt'), 2::bigint,
-          'partner is added as assistant automatically');
+          'the partner I picked is added as assistant');
 select ok((select p.code like :'prefix' || '%'
            from public.appointments a join public.patients p on p.id = a.patient_id where a.id = :'appt'),
           'a new patient gets a code with the configured prefix');
@@ -58,11 +57,11 @@ select throws_ok(
 
 -- Bob isn't available at slot 15: a patient appointment with him there is rejected...
 select throws_ok(
-  format('select public.create_appointment(''patient'', %L, %L)', tests.slot(15), tests.slot(15 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, %L)', tests.slot(15), tests.slot(15 + :d), :'bob'),
   '23514', null, 'patient appointment outside the partner''s availability is rejected');
 -- ...but without the partner it's fine.
 select lives_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, false)', tests.slot(15), tests.slot(15 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, null)', tests.slot(15), tests.slot(15 + :d)),
   'patient appointment without partner needs only my availability');
 
 -- A personal event needs no availability at all.

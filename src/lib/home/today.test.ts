@@ -24,6 +24,7 @@ function appt(id: string, dayOffset: number, hour: number, extra: Partial<Appoin
 }
 const data = (appointments: Appointment[]): CalendarData => ({
   me: { id: ME, name: "Me" },
+  partners: [{ id: PARTNER, name: "Partner" }],
   partner: { id: PARTNER, name: "Partner" },
   availability: [],
   appointments,

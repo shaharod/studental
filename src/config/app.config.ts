@@ -12,11 +12,9 @@ import { z } from "zod";
 // 1. Default values: the only place these numbers are written down.
 // ---------------------------------------------------------------------------
 export const defaults = {
-  members: {
-    /** A workspace is "ready" for partner features at this many members. */
-    min: 1,
-    /** Hard limit, also enforced by the database. Set min = max = 2 to require pairs. */
-    max: 2,
+  partners: {
+    /** Most partners one person can have at a time (a safety limit; also enforced by the database). */
+    max: 10,
   },
   appointment: {
     /** Length of a patient booking made through a booking link. */
@@ -211,8 +209,7 @@ export const defaults = {
 // 2. Environment overrides: env variable name -> path in the config.
 // ---------------------------------------------------------------------------
 export const ENV_OVERRIDES: Record<string, string[]> = {
-  STUDENTAL_MEMBERS_MIN: ["members", "min"],
-  STUDENTAL_MEMBERS_MAX: ["members", "max"],
+  STUDENTAL_PARTNERS_MAX: ["partners", "max"],
   STUDENTAL_DEFAULT_DURATION_MIN: ["appointment", "defaultDurationMin"],
   STUDENTAL_GRID_MIN: ["appointment", "gridMin"],
   STUDENTAL_INVITE_EXPIRY_MIN: ["invite", "expiryMin"],
@@ -238,7 +235,7 @@ const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be #RRGGBB");
 
 export const configSchema = z
   .object({
-    members: z.object({ min: positiveInt, max: positiveInt }),
+    partners: z.object({ max: positiveInt }),
     appointment: z.object({
       defaultDurationMin: positiveInt,
       newItemDurationMin: positiveInt,
@@ -342,7 +339,6 @@ export const configSchema = z
     (c) => c.auth.lockout.maxAttempts <= c.auth.lockout.maxAttemptsPerIp,
     "auth.lockout.maxAttempts must be <= maxAttemptsPerIp",
   )
-  .refine((c) => c.members.min <= c.members.max, "members.min must be <= members.max")
   .refine(
     (c) =>
       [

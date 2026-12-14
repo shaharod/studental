@@ -14,8 +14,7 @@ select repeat('x', private.setting_int('appointment.titleMaxLength') + 1) as too
 select tests.create_user('alice@test.local') as alice \gset
 select tests.create_user('bob@test.local') as bob \gset
 select workspace_id as ws from public.workspace_members where user_id = :'alice' \gset
-delete from public.workspace_members where user_id = :'bob';
-insert into public.workspace_members (workspace_id, user_id, status) values (:'ws', :'bob', 'active');
+select tests.pair(:'alice', :'bob');
 
 -- Alice is free at slots 0..10, Bob at slots 0..20.
 select tests.act_as(:'alice');
@@ -28,12 +27,12 @@ select tests.reset_role();
 select tests.act_as(:'alice');
 
 -- Titles.
-select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, true, '  Root canal  ') as shared \gset
+select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, :'bob', '  Root canal  ') as shared \gset
 select throws_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, false, ''   '')', tests.slot(5), tests.slot(5 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, null, ''   '')', tests.slot(5), tests.slot(5 + :d)),
   '22023', null, 'a blank title is rejected');
 select throws_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, false, %L)', tests.slot(5), tests.slot(5 + :d), :'too_long'),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, null, %L)', tests.slot(5), tests.slot(5 + :d), :'too_long'),
   '22023', null, 'a too-long title is rejected');
 select throws_ok('select title from public.appointments', '42501', null,
                  'clients cannot read titles from the table directly');
@@ -42,19 +41,19 @@ select is((select title from public.my_appointment_titles(tests.slot(0), tests.s
 
 -- Private booking: outside my free time, only me, free time unchanged.
 select lives_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, false, ''Filling'', true)', tests.slot(30), tests.slot(30 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, null, ''Filling'', true)', tests.slot(30), tests.slot(30 + :d)),
   'a private booking works outside my free time');
 select is((select count(*) from public.availability where user_id = :'alice'), 1::bigint,
           'a private booking does not change my free time');
 select id as priv from public.appointments where starts_at = tests.slot(30) \gset
 select throws_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, true, ''Filling'', true)', tests.slot(40), tests.slot(40 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, %L, ''Filling'', true)', tests.slot(40), tests.slot(40 + :d), :'bob'),
   '22023', null, 'a private booking cannot include the partner');
 select throws_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''assistant'', null, false, ''Filling'', true)', tests.slot(40), tests.slot(40 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''assistant'', null, null, ''Filling'', true)', tests.slot(40), tests.slot(40 + :d)),
   '22023', null, 'a private booking cannot be as assistant');
 select throws_ok(
-  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, false, ''Filling'')', tests.slot(40), tests.slot(40 + :d)),
+  format('select public.create_appointment(''patient'', %L, %L, ''main'', null, null, ''Filling'')', tests.slot(40), tests.slot(40 + :d)),
   '23514', null, 'without "private", booking outside my free time is still refused');
 
 -- Moving: alone = anywhere; with my partner = both must be free.

@@ -14,7 +14,7 @@ import { z } from "zod";
 import { appConfig } from "@/config/app.config";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import { parseTstzRange } from "@/lib/calendar/range";
-import type { ActionResult, Appointment, CalendarData, PatientCode, Role } from "@/lib/calendar/types";
+import type { ActionResult, Appointment, AvailabilityBlock, CalendarData, PatientCode, Role } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
@@ -38,16 +38,23 @@ async function myDisplayName(supabase: Awaited<ReturnType<typeof createSupabaseS
 // Reading
 // ---------------------------------------------------------------------------
 
-/** Everything the calendar shows between two times: people, free time, appointments. */
+/**
+ * Everything the calendar shows between two times: people, open slots, appointments.
+ * Since migration 16 each person has their own calendar and partners are links: I read my own
+ * open slots, the times I'm open TOGETHER with each partner (shared_open_slots), and the
+ * slots each partner chose to show me (partner_open_slots, for the Open Slots screen).
+ */
 export async function fetchCalendar(from: string, to: string): Promise<ActionResult<CalendarData>> {
   const parsed = timeRange.safeParse({ start: from, end: to });
   if (!parsed.success) return { ok: false, error: BAD_INPUT };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
-  const [members, availability, appointments, titles] = await Promise.all([
-    supabase.from("workspace_members").select("user_id, joined_at").eq("status", "active").order("joined_at"),
-    supabase.from("availability").select("user_id, during").overlaps("during", `[${from},${to})`),
+  const [partners, availability, shared, partnerSlots, appointments, titles] = await Promise.all([
+    supabase.rpc("my_partners"),
+    supabase.from("availability").select("user_id, during, visible_to").overlaps("during", `[${from},${to})`),
+    supabase.rpc("shared_open_slots", { p_from: from, p_to: to }),
+    supabase.rpc("partner_open_slots", { p_from: from, p_to: to }),
     supabase
       .from("appointments")
       .select(
@@ -61,13 +68,13 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
     // Titles only of the appointments I'm in (the database won't give out others).
     supabase.rpc("my_appointment_titles", { p_from: from, p_to: to }),
   ]);
-  if (members.error || availability.error || appointments.error || titles.error) {
-    return fail(members.error ?? availability.error ?? appointments.error ?? titles.error);
-  }
+  const failed = [partners, availability, shared, partnerSlots, appointments, titles].find((r) => r.error);
+  if (failed) return fail(failed.error);
   const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
 
-  const ids = members.data.map((m) => m.user_id as string);
-  // People in my appointments who aren't in my calendar now (a former partner, on past ones).
+  const partnerIds = (partners.data as { user_id: string }[]).map((p) => p.user_id);
+  const ids = [user.id, ...partnerIds];
+  // People in my appointments who aren't my partners now (a former partner, on past ones).
   const otherIds = [
     ...new Set(
       (appointments.data as unknown as { appointment_participants: { user_id: string }[] }[])
@@ -86,7 +93,6 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
     const p = profileOf(id);
     return { id, name: nameOf(id), fullName: p ? `${p.first_name} ${p.last_name}`.trim() : "" };
   };
-  const partnerId = ids.find((id) => id !== user.id) ?? null;
 
   type Row = {
     id: string;
@@ -104,12 +110,19 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
     ok: true,
     data: {
       me: person(user.id),
-      partner: partnerId ? person(partnerId) : null,
+      partners: partnerIds.map(person),
+      // Until the calendar knows several partners (M2-B3): the first one.
+      partner: partnerIds.length > 0 ? person(partnerIds[0]) : null,
       others: otherIds.map(person),
-      availability: availability.data.flatMap((a) => {
-        const r = parseTstzRange(String(a.during));
-        return r ? [{ userId: a.user_id as string, ...r }] : [];
-      }),
+      availability: [
+        ...(availability.data ?? []).flatMap((a) => {
+          const r = parseTstzRange(String(a.during));
+          return r ? [{ userId: a.user_id as string, ...r, visibleTo: (a.visible_to as string[] | null) ?? null }] : [];
+        }),
+        // A partner's slots they show me, minus their appointments.
+        ...asBlocks(partnerSlots.data),
+      ],
+      shared: asBlocks(shared.data),
       appointments: rows.map((r): Appointment => {
         // An appointment I'm not in (my partner's own): I only need to know the time is taken.
         const mine = r.appointment_participants.some((p) => p.user_id === user.id);
@@ -132,12 +145,21 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
   };
 }
 
-/** All patient codes in my workspace (mine and my partner's). Codes only. */
+/** Rows of shared_open_slots / partner_open_slots as blocks (userId = the partner). */
+function asBlocks(rows: unknown): AvailabilityBlock[] {
+  return ((rows ?? []) as { partner_id: string; starts_at: string; ends_at: string }[]).map((b) => ({
+    userId: b.partner_id,
+    start: b.starts_at,
+    end: b.ends_at,
+  }));
+}
+
+/** My patient codes (each person's patients live in their own calendar). Codes only. */
 export async function listPatientCodes(): Promise<ActionResult<PatientCode[]>> {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
-  // Only my current calendar's patients: a former partner's codes stay readable on our past
-  // appointments (migration 14), but they are not offered for new bookings.
+  // Only my own calendar's patients: a partner's codes stay readable on the appointments we
+  // share, but they are not offered for new bookings.
   const { data: member, error: memberError } = await supabase
     .from("workspace_members")
     .select("workspace_id")
@@ -158,19 +180,26 @@ export async function listPatientCodes(): Promise<ActionResult<PatientCode[]>> {
 // Free time
 // ---------------------------------------------------------------------------
 
-export async function addAvailability(start: string, end: string): Promise<ActionResult> {
-  return rangeRpc("add_availability", start, end);
+/** Add an open slot (or change who sees that time). visibleTo: null = all my partners; a list = only them. */
+export async function addAvailability(start: string, end: string, visibleTo: string[] | null = null): Promise<ActionResult> {
+  if (visibleTo !== null && !z.array(z.uuid()).safeParse(visibleTo).success) return { ok: false, error: BAD_INPUT };
+  return rangeRpc("add_availability", start, end, visibleTo === null ? {} : { p_visible_to: visibleTo });
 }
 
 export async function removeAvailability(start: string, end: string): Promise<ActionResult> {
   return rangeRpc("remove_availability", start, end);
 }
 
-async function rangeRpc(fn: "add_availability" | "remove_availability", start: string, end: string): Promise<ActionResult> {
+async function rangeRpc(
+  fn: "add_availability" | "remove_availability",
+  start: string,
+  end: string,
+  extra: Record<string, unknown> = {},
+): Promise<ActionResult> {
   if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: BAD_INPUT };
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc(fn, { p_start: start, p_end: end });
+  const { error } = await supabase.rpc(fn, { p_start: start, p_end: end, ...extra });
   return error ? fail(error) : { ok: true, data: null };
 }
 
@@ -187,6 +216,8 @@ const createInput = z.discriminatedUnion("kind", [
     end: isoTime,
     myRole: z.enum(["main", "assistant"]),
     withPartner: z.boolean(),
+    /** Which partner (M2-B4). Missing: my first partner, when withPartner or as assistant. */
+    partnerId: z.uuid().nullable().optional(),
     /** null = make a new patient code */
     patientId: z.uuid().nullable(),
     /** The procedure, e.g. "Composite filling". Never a patient's name. */
@@ -218,7 +249,11 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
-  const notFree = await whoIsNotFree(supabase, user.id, v);
+  const partnerId = await pickPartner(supabase, v);
+  if (v.myRole === "assistant" && !partnerId) {
+    return { ok: false, error: "You need a partner to book yourself as the assistant." };
+  }
+  const notFree = await whoIsNotFree(supabase, { ...v, partnerId });
   if (notFree.me) return { ok: false, notFree, error: "You have no open slot at this time." };
   if (notFree.partner) {
     return {
@@ -234,7 +269,7 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
     p_end: v.end,
     p_my_role: v.myRole,
     p_patient_id: v.patientId,
-    p_with_partner: v.withPartner,
+    p_partner: partnerId,
     p_title: v.title,
     p_private: false,
   });
@@ -277,31 +312,39 @@ export async function renameAppointment(id: string, newTitle: string): Promise<A
   return error ? fail(error) : { ok: true, data: null };
 }
 
-/** Checks whether I and (if booked too) my partner have marked the whole time as free. */
-async function whoIsNotFree(
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
-  meId: string,
-  v: { start: string; end: string; myRole: Role; withPartner: boolean },
-): Promise<NotFree> {
-  const { data: members } = await supabase.from("workspace_members").select("user_id").eq("status", "active");
-  const partnerId = (members ?? []).map((m) => m.user_id as string).find((id) => id !== meId) ?? null;
-  const partnerIncluded = partnerId !== null && (v.myRole === "assistant" || v.withPartner);
-  const ids = partnerIncluded ? [meId, partnerId] : [meId];
+type Db = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
-  // Free-time blocks that cover the whole booking.
-  const { data: covering } = await supabase
-    .from("availability")
-    .select("user_id")
-    .in("user_id", ids)
-    .contains("during", `[${v.start},${v.end})`);
-  const free = new Set((covering ?? []).map((a) => a.user_id as string));
+/** The partner in this booking: the one picked, or (until M2-B4 picks) my first partner. Null = none. */
+async function pickPartner(
+  supabase: Db,
+  v: { myRole: Role; withPartner: boolean; partnerId?: string | null },
+): Promise<string | null> {
+  if (v.partnerId) return v.partnerId;
+  if (v.myRole === "main" && !v.withPartner) return null;
+  const { data } = await supabase.rpc("my_partners");
+  return (data as { user_id: string }[] | null)?.[0]?.user_id ?? null;
+}
+
+/**
+ * Checks whether I and (if booked too) my partner are open for the whole time, each in slots
+ * the other may see (the database checks the same when booking).
+ */
+async function whoIsNotFree(
+  supabase: Db,
+  v: { start: string; end: string; partnerId: string | null },
+): Promise<NotFree> {
+  const range = { p_start: v.start, p_end: v.end };
+  const [me, partner] = await Promise.all([
+    supabase.rpc("me_open_for", { p_partner: v.partnerId, ...range }),
+    v.partnerId ? supabase.rpc("partner_is_open", { p_partner: v.partnerId, ...range }) : Promise.resolve({ data: true }),
+  ]);
 
   let partnerName: string | null = null;
-  if (partnerIncluded && !free.has(partnerId)) {
-    const { data } = await supabase.from("profiles").select("display_name").eq("user_id", partnerId).single();
+  if (v.partnerId && partner.data !== true) {
+    const { data } = await supabase.from("profiles").select("display_name").eq("user_id", v.partnerId).single();
     partnerName = (data?.display_name as string | undefined) ?? "Your partner";
   }
-  return { me: !free.has(meId), partner: partnerName };
+  return { me: me.data !== true, partner: partnerName };
 }
 
 /** Move or resize (drag on the calendar, or new times in the form). */

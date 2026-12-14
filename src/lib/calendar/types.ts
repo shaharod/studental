@@ -7,7 +7,11 @@ export type Role = "main" | "assistant";
 /** name = the first name (how the app speaks of people); fullName = first + last (for initials). */
 export type Person = { id: string; name: string; fullName?: string };
 
-export type AvailabilityBlock = { userId: string; start: string; end: string }; // ISO times
+/**
+ * An open slot (ISO times). My own come with visibleTo (null = all my partners, a list = only
+ * them). A partner's are only the slots they show me, minus their appointments (migration 16).
+ */
+export type AvailabilityBlock = { userId: string; start: string; end: string; visibleTo?: string[] | null };
 
 export type Appointment = {
   id: string;
@@ -24,15 +28,20 @@ export type Appointment = {
 
 export type CalendarData = {
   me: Person;
+  /** My partners (none, one or several), oldest link first. */
+  partners: Person[];
+  /** The first of them (the calendar shows one partner until M2-B3). */
   partner: Person | null;
   /** Other people in my appointments shown: a former partner, on our past appointments. */
   others?: Person[];
   availability: AvailabilityBlock[];
+  /** Times I'm open together with each partner (userId = the partner), minus their appointments. */
+  shared?: AvailabilityBlock[];
   /** Scheduled (not cancelled) appointments in the requested range. */
   appointments: Appointment[];
 };
 
-/** A patient code known to the server, in my workspace. */
+/** A patient code known to the server, in my calendar. */
 export type PatientCode = { id: string; code: string; ownerUserId: string };
 
 /** How alike two patients must be to ask "Already in My Patients?" (config patients.lookAlike). */

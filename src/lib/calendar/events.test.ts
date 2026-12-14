@@ -9,6 +9,7 @@ const t = (h: number) => new Date(Date.UTC(2030, 0, 6, h)).toISOString();
 
 const data: CalendarData = {
   me: { id: ME, name: "Me" },
+  partners: [{ id: PARTNER, name: "Partner" }],
   partner: { id: PARTNER, name: "Partner" },
   availability: [
     { userId: ME, start: t(6), end: t(10) },

@@ -8,8 +8,7 @@ import type { AppConfig } from "./app.config";
 export function dbSettings(c: AppConfig): Record<string, number | string | boolean> {
   return {
     "auth.requireMfa": c.auth.requireMfa,
-    "members.min": c.members.min,
-    "members.max": c.members.max,
+    "partners.max": c.partners.max,
     "appointment.gridMin": c.appointment.gridMin,
     "appointment.minDurationMin": c.appointment.minDurationMin,
     "appointment.maxDurationMin": c.appointment.maxDurationMin,

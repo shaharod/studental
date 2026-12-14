@@ -55,14 +55,13 @@ async function signUp(browser: Browser, name: string) {
 const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
-/** Test setup only (the invite flow comes in M2): put Bob in Alice's workspace. */
+/** Test setup only: make Alice and Bob partners (a link; each keeps their own calendar, migration 16). */
 async function pair(emailA: string, emailB: string) {
   const admin = db();
   const { data } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const id = (e: string) => data!.users.find((u) => u.email === e)!.id;
-  const { data: ws } = await admin.from("workspace_members").select("workspace_id").eq("user_id", id(emailA)).single();
-  await admin.from("workspace_members").delete().eq("user_id", id(emailB));
-  const { error } = await admin.from("workspace_members").insert({ workspace_id: ws!.workspace_id, user_id: id(emailB), status: "active" });
+  const [a, b] = [id(emailA), id(emailB)].sort();
+  const { error } = await admin.from("partner_links").insert({ user_a: a, user_b: b });
   expect(error).toBeNull();
 }
 
