@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
+import { PencilIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
 import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
 import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -20,6 +21,10 @@ import { useLocalPatients } from "./use-local-patients";
 
 /** Where the top back link goes: My Patients, unless the page was opened from Home. */
 const MY_PATIENTS = { href: APP_ROUTES.patients, label: "My Patients" };
+
+/** The icon buttons in the card's corner, all the same size (44 × 44). */
+const iconBtnBase = "inline-flex h-11 min-w-11 items-center justify-center rounded-md disabled:opacity-50";
+const iconBtn = `${iconBtnBase} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800`;
 
 export function PatientDetails({
   patient,
@@ -66,19 +71,54 @@ export function PatientDetails({
         >
           <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
         </Link>
-        <div className="flex flex-col gap-0.5">
-          {loading ? (
-            <h2 className="text-xl font-semibold">&nbsp;</h2>
-          ) : saved?.name ? (
-            <h2 className="text-xl font-semibold">{saved.name}</h2>
-          ) : (
-            <h2 className="text-xl font-semibold text-zinc-400 italic dark:text-zinc-500">No name yet</h2>
-          )}
-          <span className="font-mono text-sm text-zinc-600 dark:text-zinc-400" dir="ltr">{patient.code}</span>
-        </div>
       </div>
 
-      <section className="flex flex-col gap-3">
+      {/* The patient's card: name, code and phone, with Edit, Find Similar and Delete in its corner. */}
+      <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            {loading ? (
+              <h2 className="text-xl font-semibold">&nbsp;</h2>
+            ) : saved?.name ? (
+              <h2 className="text-xl font-semibold break-words">{saved.name}</h2>
+            ) : (
+              <h2 className="text-xl font-semibold text-zinc-400 italic dark:text-zinc-500">No name yet</h2>
+            )}
+            {/* The code is for the app (matching across devices), not for the user: small and faded. */}
+            <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500" dir="ltr">{patient.code}</span>
+          </div>
+          <div className="-me-2 -mt-1 flex shrink-0 items-center">
+            <button
+              type="button"
+              aria-label="Edit name and phone"
+              title="Edit name and phone"
+              onClick={() => setEditing(true)}
+              disabled={!local.ready}
+              className={iconBtn}
+            >
+              <PencilIcon />
+            </button>
+            {/* Icon + word, both small, in the same height as the plain icons next to it. */}
+            <button
+              type="button"
+              onClick={() => setFindingSimilar(true)}
+              disabled={!local.ready || !myIdList}
+              className={`${iconBtn} flex-col gap-0.5 px-1`}
+            >
+              <TwinsIcon size={16} />
+              <span className="text-[9px] leading-none whitespace-nowrap">Find Similar</span>
+            </button>
+            <button
+              type="button"
+              aria-label="Delete patient"
+              title="Delete patient"
+              onClick={() => setDeleting(true)}
+              className={`${iconBtnBase} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950`}
+            >
+              <TrashIcon />
+            </button>
+          </div>
+        </div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
           <dt className="text-zinc-500 dark:text-zinc-400">Phone</dt>
           <dd>
@@ -91,12 +131,8 @@ export function PatientDetails({
             )}
           </dd>
         </dl>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => setEditing(true)} disabled={!local.ready}>Edit name and phone</Button>
-          <Button onClick={() => setFindingSimilar(true)} disabled={!local.ready || !myIdList}>Find Similar</Button>
-        </div>
-        {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
       </section>
+      {message && <p role="status" className="-mt-3 text-sm text-green-800 dark:text-green-300">{message}</p>}
 
       <VisitList
         title="Upcoming"
@@ -114,17 +150,6 @@ export function PatientDetails({
         empty="No past appointments."
         onOpen={(v) => setVisit({ v, upcoming: false })}
       />
-
-      <section className="flex flex-col gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <div>
-          <Button
-            variant="danger"
-            onClick={() => setDeleting(true)}
-          >
-            Delete patient
-          </Button>
-        </div>
-      </section>
 
       {editing && (
         <EditPatientDialog
