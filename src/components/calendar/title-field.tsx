@@ -13,6 +13,7 @@ export function TitleField({
   onChange,
   first = [],
   labelInside = false,
+  note = true,
 }: {
   value: string;
   maxLength: number;
@@ -21,6 +22,8 @@ export function TitleField({
   first?: string[];
   /** "Procedure" as faded text inside the box (gone once typing) instead of a label above. */
   labelInside?: boolean;
+  /** The "Your partner sees this…" line under the box (New Appointment leaves it out). */
+  note?: boolean;
 }) {
   const listId = useId();
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -47,9 +50,11 @@ export function TitleField({
           <option key={s} value={s} />
         ))}
       </datalist>
-      <span className="text-xs text-zinc-600 dark:text-zinc-400">
-        Your partner sees this. The procedure only, never the patient&apos;s name.
-      </span>
+      {note && (
+        <span className="text-xs text-zinc-600 dark:text-zinc-400">
+          Your partner sees this. The procedure only, never the patient&apos;s name.
+        </span>
+      )}
     </label>
   );
 }

@@ -72,6 +72,15 @@ async function fillTimes(page: Page, from: { date: string; time: string }, to: {
   await dialog.getByLabel("To", { exact: true }).fill(to.time);
 }
 
+/** New Appointment's "With" box: the partner chosen, and the choices (only partners open with me then). */
+function withBox(page: Page) {
+  return page.getByRole("dialog").getByLabel("With", { exact: true });
+}
+async function expectWith(page: Page, chosen: string, choices: string[]) {
+  await expect(withBox(page).locator("option:checked")).toHaveText(chosen);
+  await expect(withBox(page).locator("option")).toHaveText(choices);
+}
+
 /** Fills the procedure (the appointment's title) in the open window. */
 async function procedure(page: Page, text: string) {
   await page.getByRole("dialog").getByLabel("Procedure").fill(text);
@@ -139,14 +148,15 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("button", { name: "Close", exact: true }).click();
   await freeScreen(alice.page, false);
 
-  // Booking where Bob isn't free: a friendly error that names him.
+  // New Appointment from "+": with Bob (both open). Moved to a time Bob isn't open: he leaves "With", and a note says so.
   await alice.page.getByRole("button", { name: "New appointment" }).click();
+  await expectWith(alice.page, "Bob", ["No partner", "Bob"]);
   await procedure(alice.page, "Filling");
   await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
+  await expect(alice.page.getByRole("dialog")).toContainText("Bob has no open slot at this time.");
+  await expectWith(alice.page, "No partner", ["No partner"]);
   await addNewPatient(alice.page);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(alice.page.getByRole("dialog").locator("p[role=alert]")).toContainText("Bob has no open slot");
-  await alice.page.getByRole("button", { name: "Book without Bob" }).click();
   const soloStatus = alice.page.locator("p[role=status]");
   await expect(soloStatus).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   const soloCode = (await soloStatus.innerText()).replace(/^Booked |\.$/g, "");
@@ -174,7 +184,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(warning.locator("p[role=alert]")).toHaveText("You have no open slot at this time. Bob does.");
   await warning.getByRole("button", { name: "Book with Bob" }).click();
   await expect(alice.page.getByRole("dialog", { name: "New appointment" })).toBeVisible();
-  await expect(alice.page.getByLabel("Bob assists")).toBeChecked();
+  await expectWith(alice.page, "Bob", ["No partner", "Bob"]);
   await procedure(alice.page, "Scaling");
   await addNewPatient(alice.page);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
@@ -578,4 +588,50 @@ test("Show panel: each partner's green, Just Mine and appointments; saved to the
   await expect(panel).toHaveCount(0);
 
   for (const p of [alice, bob, carol]) await p.context.close();
+});
+
+test("New Appointment: With lists the partners open then; book with one, and as assistant", async ({ browser }) => {
+  const alice = await signUp(browser, "Alice");
+  const bob = await signUp(browser, "Bob");
+  const carol = await signUp(browser, "Carol");
+  await pair(alice.email, bob.email);
+  await pair(alice.email, carol.email);
+
+  // Alice open hours 1–5; Bob 1–3; Carol 2–5. Hour 2: all three open.
+  for (const [who, from, to] of [[alice, 1, 5], [bob, 1, 3], [carol, 2, 5]] as const) {
+    await who.page.reload();
+    await addFreeTime(who.page, from * HOUR, to * HOUR);
+  }
+  await alice.page.reload();
+  await expect(alice.page.locator(".fc-bg-event.sd-bookable").first()).toBeVisible();
+
+  // As main at hour 2: both partners are listed; Alice picks Carol.
+  await alice.page.getByRole("button", { name: "New appointment" }).click();
+  await fillTimes(alice.page, slot(2 * HOUR), slot(2 * HOUR + SHORT));
+  await expect(withBox(alice.page).locator("option")).toHaveText(["No partner", "Bob", "Carol"]);
+  await withBox(alice.page).selectOption({ label: "Carol" });
+  await procedure(alice.page, "Sealant");
+  await addNewPatient(alice.page);
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(alice.page.locator("p[role=status]")).toContainText("Booked");
+  await expect(alice.page.locator(".sd-appt", { hasText: "Sealant" })).toContainText("with Carol");
+  await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
+
+  // As assistant at hour 1: only Bob is open, so he is chosen (no "No partner"); the patient is a new one of his.
+  await alice.page.getByRole("button", { name: "New appointment" }).click();
+  await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
+  await alice.page.getByRole("group", { name: "My role" }).getByRole("button", { name: "Assistant" }).click();
+  await expectWith(alice.page, "Bob", ["Bob"]);
+  await expect(alice.page.getByRole("group", { name: "Patient" })).toContainText("New patient of Bob");
+  // At hour 4 Bob isn't open: Carol takes his place.
+  await fillTimes(alice.page, slot(4 * HOUR), slot(4 * HOUR + SHORT));
+  await expectWith(alice.page, "Carol", ["Carol"]);
+  await fillTimes(alice.page, slot(1 * HOUR), slot(1 * HOUR + SHORT));
+  await expectWith(alice.page, "Bob", ["Bob"]);
+  await procedure(alice.page, "Polish");
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
+  await expect(alice.page.locator("p[role=status]")).toContainText("Booked");
+  await expect(alice.page.locator(".sd-appt", { hasText: "Polish" })).toContainText("Assisting Bob");
+  await bob.page.reload();
+  await expect(bob.page.locator(".sd-appt", { hasText: "Polish" })).toContainText("with Alice");
 });

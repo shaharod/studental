@@ -13,11 +13,12 @@
  * "Already in My Patients?" suggestion: "Use this patient", or just go on (= someone else;
  * user, 2026-12-13: no "No, someone else" button, nothing waits for an answer).
  *
- * Order (user, 2026-12-13): my role + "<partner> assists", procedure, date and times, then
- * "Add Patient" (a window: one of my patients, or a new one with name AND phone, both required),
- * then an optional "Add Course".
+ * Order (M2-B4, user's design 2026-12-14): Main | Assistant, then "With: <partner>" (optional as
+ * main, required as assistant; only partners open with me at that time are listed), procedure,
+ * date and times, then "Add Patient" (a window: one of my patients, or a new one with name AND
+ * phone, both required), then an optional "Add Course".
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
@@ -26,18 +27,21 @@ import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
 import { findLookAlikes } from "@/lib/patients/look-alike";
 import type { CalendarSettings, PatientCode, Person, Role } from "@/lib/calendar/types";
-import { createAppointment, listPatientCodes, type NotFree } from "@/server/calendar/actions";
+import { createAppointment, listPatientCodes, openPartnersAt, type NotFree } from "@/server/calendar/actions";
 import { CourseField, useCourseChoices } from "@/components/courses/course-field";
 import { NEW_PATIENT, PatientPicker } from "./patient-picker";
 import { TitleField } from "./title-field";
 
 /** No patient chosen yet. */
 const NO_PATIENT = "";
+/** "With": no partner. */
+const NO_PARTNER = "";
 
 export function BookingDialog({
   settings,
   me,
-  partner,
+  partners,
+  partnerId: partnerAtStart,
   start,
   end,
   withPartner: withPartnerAtStart = true,
@@ -47,10 +51,13 @@ export function BookingDialog({
 }: {
   settings: CalendarSettings;
   me: Person;
-  partner: Person | null;
+  /** All my partners (the "With" list shows those open with me at the chosen time). */
+  partners: Person[];
+  /** The partner chosen at the start (e.g. the first one shown in the green slot tapped). */
+  partnerId?: string;
   start: string;
   end: string;
-  /** Start with "<partner> assists" ticked (default) or not (my partner isn't free then). */
+  /** false: start with no partner (none is open with me then). */
   withPartner?: boolean;
   local: LocalPatients;
   onClose: () => void;
@@ -63,7 +70,17 @@ export function BookingDialog({
   const [courseId, setCourseId] = useState("");
   const [showCourse, setShowCourse] = useState(false);
   const [role, setRole] = useState<Role>("main");
-  const [withPartner, setWithPartner] = useState(withPartnerAtStart);
+  /** "With": a partner's id, or NO_PARTNER. */
+  const [withId, setWithId] = useState(withPartnerAtStart ? (partnerAtStart ?? NO_PARTNER) : NO_PARTNER);
+  /** The last answer to "who is open with me", for the times in `key`. */
+  const [checked, setChecked] = useState<{ key: string; ids: string[] }>();
+  /** The partner taken out of "With" because they aren't open at the new time (a short note says so). */
+  const [dropped, setDropped] = useState<string>();
+  // Read by the check below without re-running it (the calendar passes a new list on every reload).
+  const latest = useRef({ role, withId, partners });
+  useEffect(() => {
+    latest.current = { role, withId, partners };
+  });
   /** NO_PATIENT, NEW_PATIENT, or one of the main member's patient ids. */
   const [patientId, setPatientId] = useState(NO_PATIENT);
   const [picking, setPicking] = useState(false);
@@ -78,6 +95,43 @@ export function BookingDialog({
   useEffect(() => {
     listPatientCodes().then((r) => setCodes(r.ok ? r.data : []));
   }, []);
+
+  // Who is open with me at the chosen time (asked again, after a short pause, when the times change).
+  const hasPartners = partners.length > 0;
+  const partnerKey = partners.map((p) => p.id).join(",");
+  const timesKey = `${times.date} ${times.from} ${times.to}`;
+  /** Partners open with me for the whole chosen time; null while checking. */
+  const openIds = checked?.key === timesKey ? checked.ids : null;
+  useEffect(() => {
+    if (!hasPartners) return;
+    const from = fromLocalParts(times.date, times.from, settings.timeZone);
+    const to = fromLocalParts(times.date, times.to, settings.timeZone);
+    let live = true;
+    const timer = setTimeout(async () => {
+      const r = from && to && Date.parse(from) < Date.parse(to) ? await openPartnersAt(from, to) : null;
+      if (!live) return;
+      const open = r?.ok ? r.data : [];
+      setChecked({ key: timesKey, ids: open });
+      // The chosen partner isn't open now: as main, go on without them (and say so); as assistant, the first open one.
+      const now = latest.current;
+      if (now.withId === NO_PARTNER || open.includes(now.withId)) return;
+      if (now.role === "assistant") {
+        setWithId(open[0] ?? NO_PARTNER);
+        setPatientId(NEW_PATIENT);
+      } else {
+        setWithId(NO_PARTNER);
+        setDropped(now.partners.find((p) => p.id === now.withId)?.name);
+      }
+    }, settings.partnerCheckDelayMs);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [hasPartners, partnerKey, timesKey, times.date, times.from, times.to, settings.timeZone, settings.partnerCheckDelayMs]);
+
+  const partner = partners.find((p) => p.id === withId) ?? null;
+  // While checking, the chosen partner stays listed (so the box doesn't flicker).
+  const listed = partners.filter((p) => (openIds ? openIds.includes(p.id) : p.id === withId));
 
   // The patient belongs to the MAIN member: me, or my partner when I assist.
   const mainId = role === "main" ? me.id : partner?.id;
@@ -105,8 +159,9 @@ export function BookingDialog({
     if (patientNameIn(title, names, settings.nameCheckMinLetters)) {
       return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
     }
-    if (opts.withoutPartner) setWithPartner(false);
-    const partnerToo = (role === "assistant" || (withPartner && partner !== null && !opts.withoutPartner));
+    if (role === "assistant" && !partner) return setError("Please choose the partner you assist.");
+    if (opts.withoutPartner) setWithId(NO_PARTNER);
+    const partnerToo = partner !== null && !opts.withoutPartner;
     setBusy(true);
     setError(undefined);
     setNotFree(undefined);
@@ -116,7 +171,7 @@ export function BookingDialog({
       end: to,
       myRole: role,
       withPartner: partnerToo,
-      partnerId: partnerToo ? (partner?.id ?? null) : null,
+      partnerId: partnerToo ? partner.id : null,
       patientId: patientId === NEW_PATIENT ? null : patientId,
       title: title.trim(),
       courseId: courseId || null,
@@ -139,7 +194,17 @@ export function BookingDialog({
     setRole(r);
     // The patient belongs to the main: as assistant, a new patient of my partner's by default.
     setPatientId(r === "assistant" ? NEW_PATIENT : NO_PATIENT);
+    // As assistant a partner is required: the first open one when none is chosen.
+    if (r === "assistant" && withId === NO_PARTNER && openIds?.[0]) setWithId(openIds[0]);
     setNotFree(undefined);
+  }
+
+  function changeWith(id: string) {
+    setWithId(id);
+    setDropped(undefined);
+    setNotFree(undefined);
+    // As assistant, the patient is the partner's: another partner means another patient.
+    if (role === "assistant") setPatientId(NEW_PATIENT);
   }
 
   const saved = local.byId.get(patientId);
@@ -157,8 +222,8 @@ export function BookingDialog({
     // While "Add Patient" is open, Escape or a tap outside closes only that window.
     <Dialog title="New Appointment" onClose={picking ? () => {} : onClose}>
       <div className="flex flex-col gap-4">
-        {partner && (
-          <div className="flex items-center gap-3">
+        {hasPartners && (
+          <>
             <Segmented
               label="My role"
               value={role}
@@ -168,24 +233,38 @@ export function BookingDialog({
                 { value: "assistant", label: "Assistant" },
               ]}
               dark
-              className="w-48 shrink-0"
+              className="w-48"
             />
-            {role === "main" ? (
-              <label className="flex min-w-0 items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={withPartner}
-                  onChange={(e) => {
-                    setWithPartner(e.target.checked);
-                    setNotFree(undefined);
-                  }}
-                />
-                <span className="truncate">{partner.name} assists</span>
+            <div className="flex flex-col gap-1">
+              <label className="flex items-center gap-3 text-sm">
+                <span className="w-10 shrink-0 font-medium">With</span>
+                <select
+                  aria-label="With"
+                  value={withId}
+                  onChange={(e) => changeWith(e.target.value)}
+                  disabled={role === "assistant" && listed.length === 0}
+                  className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900"
+                >
+                  {role === "main" ? (
+                    <option value={NO_PARTNER}>No partner</option>
+                  ) : (
+                    listed.length === 0 && (
+                      <option value={NO_PARTNER}>{openIds ? "No partner is open" : "Checking…"}</option>
+                    )
+                  )}
+                  {listed.map((p) => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
               </label>
-            ) : (
-              <span className="truncate text-sm text-zinc-600 dark:text-zinc-400">{partner.name} is the main</span>
-            )}
-          </div>
+              {dropped && (
+                <p className="ps-13 text-xs text-zinc-600 dark:text-zinc-400">{dropped} has no open slot at this time.</p>
+              )}
+              {role === "assistant" && openIds && listed.length === 0 && (
+                <p className="ps-13 text-xs text-zinc-600 dark:text-zinc-400">No partner is open with you at this time.</p>
+              )}
+            </div>
+          </>
         )}
 
         <TitleField
@@ -194,6 +273,7 @@ export function BookingDialog({
           onChange={setTitle}
           first={courses.find((c) => c.id === courseId)?.procedures}
           labelInside
+          note={false}
         />
 
         <TimeFields
@@ -203,6 +283,7 @@ export function BookingDialog({
           stepMin={settings.gridMin}
           onChange={(t) => {
             setTimes(t);
+            setDropped(undefined);
             setNotFree(undefined);
           }}
         />

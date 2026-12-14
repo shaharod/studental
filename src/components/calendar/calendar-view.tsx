@@ -264,7 +264,7 @@ export function CalendarView({
     const seg = segments.find((s) => s.start <= t && t < s.end);
     const until = (segEnd: number) => (isTap ? iso(Math.min(Date.parse(end), segEnd)) : end);
     if (seg?.kind === bookableKind(data)) {
-      // With the first partner shown in green there (the booking window can't change it until M2-B4).
+      // With the first partner shown in green there; the booking window's "With" lists the others.
       const partnerId = seg.partners.find((id) => !show.hiddenShared.includes(id)) ?? seg.partners[0];
       return setOpen({ type: "book", start, end: until(seg.end), partnerId });
     }
@@ -602,7 +602,8 @@ export function CalendarView({
         <BookingDialog
           settings={settings}
           me={data.me}
-          partner={partners.find((p) => p.id === open.partnerId) ?? partners[0] ?? null}
+          partners={partners}
+          partnerId={open.partnerId}
           start={open.start}
           end={open.end}
           withPartner={open.withPartner}

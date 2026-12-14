@@ -257,7 +257,7 @@ const createInput = z.discriminatedUnion("kind", [
     end: isoTime,
     myRole: z.enum(["main", "assistant"]),
     withPartner: z.boolean(),
-    /** Which partner (M2-B4). Missing: my first partner, when withPartner or as assistant. */
+    /** Which partner ("With"). Missing: my first partner, when withPartner or as assistant. */
     partnerId: z.uuid().nullable().optional(),
     /** null = make a new patient code */
     patientId: z.uuid().nullable(),
@@ -355,7 +355,7 @@ export async function renameAppointment(id: string, newTitle: string): Promise<A
 
 type Db = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 
-/** The partner in this booking: the one picked, or (until M2-B4 picks) my first partner. Null = none. */
+/** The partner in this booking: the one picked ("With" in New Appointment), else my first partner. Null = none. */
 async function pickPartner(
   supabase: Db,
   v: { myRole: Role; withPartner: boolean; partnerId?: string | null },
@@ -386,6 +386,26 @@ async function whoIsNotFree(
     partnerName = (data?.display_name as string | undefined) ?? "Your partner";
   }
   return { me: me.data !== true, partner: partnerName };
+}
+
+/**
+ * New Appointment's "With" list: my partners who are open with me for this whole time
+ * (each of us in slots the other may see; the same check as booking).
+ */
+export async function openPartnersAt(start: string, end: string): Promise<ActionResult<string[]>> {
+  if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: BAD_INPUT };
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("my_partners");
+  if (error) return fail(error);
+  const ids = (data as { user_id: string }[]).map((p) => p.user_id);
+  const open = await Promise.all(
+    ids.map(async (id) => {
+      const notFree = await whoIsNotFree(supabase, { start, end, partnerId: id });
+      return !notFree.me && !notFree.partner;
+    }),
+  );
+  return { ok: true, data: ids.filter((_, i) => open[i]) };
 }
 
 /** Move or resize (drag on the calendar, or new times in the form). */

@@ -147,6 +147,8 @@ export const defaults = {
     swipeAnimMs: 220,
     /** Touchpad: a swipe has ended when no scroll events came for this long (ms). */
     wheelQuietMs: 160,
+    /** New Appointment: after the times change, wait this long (ms) before asking which partners are open. */
+    partnerCheckDelayMs: 250,
     /** Reload the calendar this often (seconds) to pick up the partner's changes. */
     refreshSec: 60,
     /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
@@ -302,6 +304,7 @@ export const configSchema = z
       swipeMinPx: positiveInt,
       swipeAnimMs: positiveInt,
       wheelQuietMs: positiveInt,
+      partnerCheckDelayMs: z.coerce.number().int().min(0),
       refreshSec: positiveInt,
       rowMin: positiveInt,
       greetingHours: z

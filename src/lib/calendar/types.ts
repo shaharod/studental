@@ -88,6 +88,7 @@ export type CalendarSettings = {
   swipeMinPx: number;
   swipeAnimMs: number;
   wheelQuietMs: number;
+  partnerCheckDelayMs: number;
   refreshSec: number;
   rowMin: number;
   localDbName: string;
