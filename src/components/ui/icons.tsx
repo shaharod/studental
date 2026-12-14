@@ -122,3 +122,28 @@ export function ClockIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+/** Two people side by side: patients that look alike (Find Similar). Smaller sizes fit a word under it. */
+export function TwinsIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size}>
+      <circle cx="8" cy="8" r="3.5" />
+      <path d="M2 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1" />
+      <circle cx="16.5" cy="8" r="3.5" />
+      <path d="M16 14h1a5 5 0 0 1 5 5v1" />
+    </svg>
+  );
+}
+
+/** A sheet with a small table: export to Excel. */
+export function SpreadsheetIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6" />
+      <path d="M8 12h8v6H8Z" />
+      <path d="M8 15h8" />
+      <path d="M12 12v6" />
+    </svg>
+  );
+}
