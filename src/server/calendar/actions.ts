@@ -49,8 +49,40 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
   if (!parsed.success) return { ok: false, error: BAD_INPUT };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
+  return loadRange(supabase, user.id, from, to);
+}
 
-  const [partners, availability, shared, partnerSlots, appointments, titles] = await Promise.all([
+/**
+ * The dates before and after the ones shown, in ONE request (the browser sends server actions one
+ * at a time, so two requests would make a week switch wait behind both).
+ */
+export async function fetchCalendarAround(
+  before: { start: string; end: string },
+  after: { start: string; end: string },
+): Promise<ActionResult<{ before: CalendarData; after: CalendarData }>> {
+  if (!timeRange.safeParse(before).success || !timeRange.safeParse(after).success) return { ok: false, error: BAD_INPUT };
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const [b, a] = await Promise.all([
+    loadRange(supabase, user.id, before.start, before.end),
+    loadRange(supabase, user.id, after.start, after.end),
+  ]);
+  if (!b.ok) return b;
+  if (!a.ok) return a;
+  return { ok: true, data: { before: b.data, after: a.data } };
+}
+
+/** fetchCalendar's work, for a range already checked. Not exported: not a server action. */
+async function loadRange(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  userId: string,
+  from: string,
+  to: string,
+): Promise<ActionResult<CalendarData>> {
+  const user = { id: userId };
+  // All at once: one round trip to the database (my partners come with their names).
+  const [me, partners, availability, shared, partnerSlots, appointments, titles] = await Promise.all([
+    supabase.from("profiles").select("user_id, first_name, last_name").eq("user_id", userId).single(),
     supabase.rpc("my_partners"),
     supabase.from("availability").select("user_id, during, visible_to").overlaps("during", `[${from},${to})`),
     supabase.rpc("shared_open_slots", { p_from: from, p_to: to }),
@@ -68,11 +100,13 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
     // Titles only of the appointments I'm in (the database won't give out others).
     supabase.rpc("my_appointment_titles", { p_from: from, p_to: to }),
   ]);
-  const failed = [partners, availability, shared, partnerSlots, appointments, titles].find((r) => r.error);
+  const failed = [me, partners, availability, shared, partnerSlots, appointments, titles].find((r) => r.error);
   if (failed) return fail(failed.error);
   const titleOf = new Map((titles.data as { appointment_id: string; title: string }[]).map((t) => [t.appointment_id, t.title]));
 
-  const partnerIds = (partners.data as { user_id: string }[]).map((p) => p.user_id);
+  type Profile = { user_id: string; first_name: string; last_name: string };
+  const partnerRows = partners.data as Profile[];
+  const partnerIds = partnerRows.map((p) => p.user_id);
   const ids = [user.id, ...partnerIds];
   // People in my appointments who aren't my partners now (a former partner, on past ones).
   const otherIds = [
@@ -82,11 +116,14 @@ export async function fetchCalendar(from: string, to: string): Promise<ActionRes
         .filter((id) => !ids.includes(id)),
     ),
   ];
-  const { data: profiles, error } = await supabase
-    .from("profiles")
-    .select("user_id, first_name, last_name")
-    .in("user_id", [...ids, ...otherIds]);
-  if (error) return fail(error);
+  // Only for a former partner on an old appointment (rare): a second, small question.
+  let others: Profile[] = [];
+  if (otherIds.length > 0) {
+    const { data, error } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", otherIds);
+    if (error) return fail(error);
+    others = data as Profile[];
+  }
+  const profiles = [me.data as Profile, ...partnerRows, ...others];
   const profileOf = (id: string) => profiles.find((p) => p.user_id === id);
   const nameOf = (id: string) => (profileOf(id)?.first_name as string | undefined) ?? "";
   const person = (id: string) => {

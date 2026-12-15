@@ -94,6 +94,8 @@ export type CalendarSettings = {
   wheelQuietMs: number;
   partnerCheckDelayMs: number;
   refreshSec: number;
+  /** Dates loaded less than this long ago (seconds) aren't asked for again. */
+  freshSec: number;
   rowMin: number;
   localDbName: string;
   backupFilePrefix: string;

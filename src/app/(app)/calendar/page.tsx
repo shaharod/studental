@@ -1,7 +1,9 @@
 import { CalendarView, type CalendarFocus } from "@/components/calendar/calendar-view";
 import { CALENDAR_FOCUS } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
-import { loadCalendarShow } from "@/server/calendar/actions";
+import { appConfig } from "@/config/app.config";
+import { weekOf } from "@/lib/calendar/copy-week";
+import { fetchCalendar, loadCalendarShow } from "@/server/calendar/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { z } from "zod";
 
@@ -24,6 +26,26 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
     courseId: one(q[CALENDAR_FOCUS.course]),
   });
   const focus: CalendarFocus | null = parsed.success ? parsed.data : null;
-  const show = await loadCalendarShow();
-  return <CalendarView settings={calendarSettings()} userId={user.id} focus={focus} initialShow={show} />;
+  const [show, first] = await Promise.all([loadCalendarShow(), loadFirstWeek(focus?.at)]);
+  return (
+    <CalendarView
+      settings={calendarSettings()}
+      userId={user.id}
+      focus={focus}
+      initialShow={show}
+      initialData={first}
+    />
+  );
+}
+
+/**
+ * The week the calendar opens on (today's, or the focused appointment's), loaded with the page so
+ * its appointments show at once instead of after a second trip. Null if it fails: the calendar
+ * then loads it itself.
+ */
+async function loadFirstWeek(focusAt: string | undefined) {
+  const { timeZone, weekStart } = appConfig.calendar;
+  const week = weekOf(focusAt ?? new Date().toISOString(), timeZone, weekStart);
+  const r = await fetchCalendar(week.start, week.end);
+  return r.ok ? { ...week, data: r.data, loadedAt: Date.now() } : null;
 }

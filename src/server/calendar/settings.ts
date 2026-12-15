@@ -28,6 +28,7 @@ export function calendarSettings(): CalendarSettings {
     wheelQuietMs: calendar.wheelQuietMs,
     partnerCheckDelayMs: calendar.partnerCheckDelayMs,
     refreshSec: calendar.refreshSec,
+    freshSec: calendar.freshSec,
     rowMin: calendar.rowMin,
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,

@@ -157,6 +157,9 @@ export const defaults = {
     partnerCheckDelayMs: 250,
     /** Reload the calendar this often (seconds) to pick up the partner's changes. */
     refreshSec: 60,
+    /** Dates loaded less than this long ago (seconds: ahead of a swipe, or with the page) show without
+     *  asking the server again. Older ones show at once and are refreshed. */
+    freshSec: 30,
     /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
     rowMin: 60,
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
@@ -317,6 +320,7 @@ export const configSchema = z
       wheelQuietMs: positiveInt,
       partnerCheckDelayMs: z.coerce.number().int().min(0),
       refreshSec: positiveInt,
+      freshSec: positiveInt,
       rowMin: positiveInt,
       greetingHours: z
         .object({ morning: hour, afternoon: hour, evening: hour, night: hour })

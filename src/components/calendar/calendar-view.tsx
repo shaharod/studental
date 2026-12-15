@@ -62,7 +62,7 @@ import type { Booked, FreeBlock } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings, Person, ShowChoice } from "@/lib/calendar/types";
 import type { VisibleTo } from "@/lib/calendar/visibility";
-import { fetchCalendar, moveAppointment, saveCalendarShow } from "@/server/calendar/actions";
+import { fetchCalendar, fetchCalendarAround, moveAppointment, saveCalendarShow } from "@/server/calendar/actions";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { CopyWeekDialog } from "./copy-week-dialog";
@@ -85,6 +85,14 @@ type Toast = { kind: "ok" | "error"; text: string } | null;
 type ViewType = "timeGridDay" | "timeGridWeek";
 
 const iso = (t: number) => new Date(t).toISOString();
+/** A cache key for some dates: the same dates written with or without milliseconds give the same key. */
+const keyOf = (r: { start: string; end: string }) => `${Date.parse(r.start)}|${Date.parse(r.end)}`;
+type Loaded = Map<string, { data: CalendarData; at: number }>;
+/** These dates were loaded less than freshSec ago: no need to ask the server again. */
+const isFresh = (cache: Loaded, r: { start: string; end: string }, freshSec: number) => {
+  const c = cache.get(keyOf(r));
+  return !!c && Date.now() - c.at < freshSec * 1000;
+};
 
 /** An appointment to open right away (from a patient's page). */
 /** Open one appointment; its box gets a way back to where it came from (a patient's or a course's page). */
@@ -95,12 +103,15 @@ export function CalendarView({
   userId,
   focus,
   initialShow,
+  initialData,
 }: {
   settings: CalendarSettings;
   userId: string;
   focus: CalendarFocus | null;
   /** The Show panel's choice, saved to my account. */
   initialShow: ShowChoice;
+  /** The dates the calendar opens on, loaded with the page (null if that failed: then it loads them itself). */
+  initialData: { start: string; end: string; data: CalendarData; loadedAt: number } | null;
 }) {
   const local = useLocalPatients(settings, userId);
   const router = useRouter();
@@ -117,8 +128,13 @@ export function CalendarView({
   const calendarRef = useRef<FullCalendar>(null);
   const api = () => calendarRef.current?.getApi();
   const gridRef = useRef<HTMLDivElement>(null);
-  /** Calendar data already loaded, by dates ("start|end"): the current dates and the ones before and after. */
-  const cache = useRef(new Map<string, CalendarData>());
+  /** Calendar data already loaded, by dates (keyOf), with when it was loaded: the current dates and
+   *  the ones before and after. Starts with the dates that came with the page. */
+  const cache = useRef<Loaded>(null!);
+  if (cache.current === null) {
+    cache.current = new Map(initialData ? [[keyOf(initialData), { data: initialData.data, at: initialData.loadedAt }]] : []);
+  }
+
   // Week or day view, for our own Week | Day switch. (The month and year are in the calendar's corner.)
   const [viewType, setViewType] = useState<ViewType>("timeGridWeek");
 
@@ -203,27 +219,42 @@ export function CalendarView({
     [focus, router],
   );
 
-  /** Loads the dates shown (and, quietly, the dates before and after, for swiping). */
-  const reload = useCallback(async () => {
-    const shown = range.current;
-    if (!shown) return;
-    const r = await fetchCalendar(shown.start, shown.end);
-    if (!r.ok) return setToast({ kind: "error", text: r.error });
-    cache.current.set(`${shown.start}|${shown.end}`, r.data);
-    if (range.current === shown) setData(r.data); // not if the dates changed meanwhile
-    openFocus(r.data, shown);
-    const days = Math.round((Date.parse(shown.end) - Date.parse(shown.start)) / 86_400_000); // 7 or 1
-    for (const step of [days, -days]) {
-      const next = { start: shiftDays(shown.start, settings.timeZone, step), end: shiftDays(shown.end, settings.timeZone, step) };
-      const key = `${next.start}|${next.end}`;
-      if (cache.current.has(key)) continue;
-      fetchCalendar(next.start, next.end).then((n) => n.ok && cache.current.set(key, n.data));
-    }
-  }, [settings.timeZone, openFocus]);
+  /**
+   * Loads the dates shown, then (quietly, in one request, for swiping) the dates before and after
+   * unless they're fresh. `shownIsFresh`: the dates shown were just loaded, so only look ahead.
+   */
+  const reload = useCallback(
+    async (shownIsFresh?: boolean) => {
+      const shown = range.current;
+      if (!shown) return;
+      if (shownIsFresh !== true) {
+        const r = await fetchCalendar(shown.start, shown.end);
+        if (!r.ok) return setToast({ kind: "error", text: r.error });
+        cache.current.set(keyOf(shown), { data: r.data, at: Date.now() });
+        if (range.current === shown) setData(r.data); // not if the dates changed meanwhile
+        openFocus(r.data, shown);
+      }
+      // Only after the dates shown are in: so a week switch never waits behind this.
+      const days = Math.round((Date.parse(shown.end) - Date.parse(shown.start)) / 86_400_000); // 7 or 1
+      const around = (step: number) => ({
+        start: shiftDays(shown.start, settings.timeZone, step),
+        end: shiftDays(shown.end, settings.timeZone, step),
+      });
+      const before = around(-days);
+      const after = around(days);
+      if (isFresh(cache.current, before, settings.freshSec) && isFresh(cache.current, after, settings.freshSec)) return;
+      const n = await fetchCalendarAround(before, after);
+      if (!n.ok) return; // only a look ahead: the dates load normally when shown
+      const at = Date.now();
+      cache.current.set(keyOf(before), { data: n.data.before, at });
+      cache.current.set(keyOf(after), { data: n.data.after, at });
+    },
+    [settings.timeZone, settings.freshSec, openFocus],
+  );
 
   // Pick up the partner's changes: every refreshSec, and when the app comes back to the front.
   useEffect(() => {
-    const timer = setInterval(reload, settings.refreshSec * 1000);
+    const timer = setInterval(() => reload(), settings.refreshSec * 1000);
     const onVisible = () => document.visibilityState === "visible" && reload();
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -536,10 +567,14 @@ export function CalendarView({
                 const r = range.current;
                 if (r && r.start === want.start && r.end === want.end) return;
                 range.current = want;
-                // Already loaded ahead (swiping): show it at once, then refresh it.
-                const ahead = cache.current.get(`${want.start}|${want.end}`);
-                if (ahead) setData(ahead);
-                reload();
+                // Already loaded (with the page, or ahead for swiping): show it at once. Refresh it only
+                // if it was loaded a while ago; then look ahead again.
+                const ahead = cache.current.get(keyOf(want));
+                if (ahead) setData(ahead.data);
+                if (ahead && isFresh(cache.current, want, settings.freshSec)) {
+                  openFocus(ahead.data, want);
+                  reload(true);
+                } else reload();
               }}
               dateClick={(info: DateClickArg) => {
                 if (!data || swiped()) return; // a swipe, not a tap
