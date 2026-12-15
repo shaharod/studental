@@ -1,0 +1,182 @@
+/**
+ * Booking links (M2-F, F3): the patient's public page /b/<code>.
+ * A new student signs up in the app; her open slot, two patients and two links offering the same
+ * windows are made with her own login straight through the database functions (the Send Booking
+ * Link screens are tested in booking-owner.spec.ts). Then a stranger (no login) requests a time,
+ * sees Waiting, the other link no longer offers that time, and after Approve the page shows
+ * Confirmed with Add to My Calendar.
+ */
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { DateTime } from "luxon";
+import { createClient } from "@supabase/supabase-js";
+import { appConfig } from "../src/config/app.config";
+import { bookingRoute } from "../src/lib/app-routes";
+
+process.loadEnvFile(".env.local");
+const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
+const { timeZone } = appConfig.calendar;
+const { minNoticeHours } = appConfig.booking;
+const DURATION = appConfig.appointment.defaultDurationMin;
+const WINDOWS = 2;
+
+function rand() {
+  return Math.floor(Math.random() * 250) + 1;
+}
+/** Each visitor its own made-up address, so the limits on repeated tries don't mix tests up. */
+const randomIp = () => `10.${rand()}.${rand()}.${rand()}`;
+test.use({ extraHTTPHeaders: { "x-forwarded-for": randomIp() } });
+
+/** The first day far enough ahead for the shortest notice, plus one, at the calendar's opening hour. */
+function slotStart() {
+  const [h, m] = appConfig.calendar.openAt.split(":").map(Number);
+  const days = Math.ceil(minNoticeHours / 24) + 1;
+  return DateTime.now().setZone(timeZone).startOf("day").plus({ days, hours: h, minutes: m });
+}
+
+async function signUp(page: Page) {
+  const first = `Booker${Date.now()}${rand()}`;
+  const email = `booking-${Date.now()}-${rand()}@test.local`;
+  await page.goto("/signup");
+  await page.getByLabel("First name").fill(first);
+  await page.getByLabel("Last name").fill("Tester");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/signup"));
+  return { first, fullName: `${first} Tester`, email };
+}
+
+/** The student's own database login (what her server actions use). */
+async function studentDb(email: string) {
+  const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    auth: { persistSession: false },
+  });
+  const { error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  expect(error).toBeNull();
+  return client;
+}
+
+/** A stranger's phone: no login, its own address. */
+async function stranger(browser: Browser) {
+  const ctx = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": randomIp() }, acceptDownloads: true });
+  return ctx.newPage();
+}
+
+test("a patient requests a time, waits, and sees it confirmed; the other link loses that time", async ({ page, browser }) => {
+  const me = await signUp(page);
+  const db = await studentDb(me.email);
+
+  // An open slot with room for exactly WINDOWS back-to-back windows.
+  const start = slotStart();
+  const starts = Array.from({ length: WINDOWS }, (_, i) => start.plus({ minutes: i * DURATION }));
+  const { error: slotError } = await db.rpc("add_availability", {
+    p_start: start.toISO(),
+    p_end: start.plus({ minutes: WINDOWS * DURATION }).toISO(),
+  });
+  expect(slotError).toBeNull();
+
+  // Two patients, one link each, both offering the same windows.
+  const date = start.toISODate();
+  const makeLink = async (address: string | null, note: string | null) => {
+    const { data: patientId, error: pError } = await db.rpc("create_patient");
+    expect(pError).toBeNull();
+    const { data, error } = await db.rpc("create_booking_link", {
+      p_patient_id: patientId,
+      p_title: "Root canal", // the procedure: the patient must never see it
+      p_duration_min: DURATION,
+      p_partner: null,
+      p_course_id: null,
+      p_date_from: date,
+      p_date_to: date,
+      p_address: address,
+      p_note: note,
+      p_starts: starts.map((s) => s.toISO()),
+    });
+    expect(error).toBeNull();
+    return (data as { id: string; token: string }[])[0].token;
+  };
+  const address = "Hadassah Ein Kerem, floor 2";
+  const note = "Please bring your X-rays.";
+  const first = await makeLink(address, note);
+  const second = await makeLink(null, null);
+
+  const dayLabel = start.setLocale(appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale]).toFormat("ccc d LLL");
+  const hours = (s: DateTime) => `${s.toFormat("HH:mm")}–${s.plus({ minutes: DURATION }).toFormat("HH:mm")}`;
+
+  // The second link is open in another tab before the first is used.
+  const other = await stranger(browser);
+  await other.goto(bookingRoute(second));
+  await expect(other.getByRole("button", { name: hours(starts[0]) })).toBeVisible();
+
+  // The patient opens the first link, logged out.
+  const patient = await stranger(browser);
+  await patient.goto(bookingRoute(first));
+  await expect(patient.getByRole("heading", { level: 1 })).toHaveText(`Your Appointment with ${me.fullName}`);
+  await expect(patient.getByText(address)).toBeVisible();
+  await expect(patient.getByText(note)).toBeVisible();
+  await expect(patient.getByText("Root canal")).toHaveCount(0);
+  await expect(patient.getByRole("link")).toHaveCount(0); // no app tabs or menus
+  // One day only: its times show at once.
+  await expect(patient.getByRole("heading", { name: new RegExp(`Choose a time.*${dayLabel}`) })).toBeVisible();
+  await expect(patient.getByRole("button", { name: /^\d\d:\d\d–\d\d:\d\d$/ })).toHaveCount(WINDOWS);
+
+  await patient.getByRole("button", { name: hours(starts[0]) }).click();
+  await expect(patient.getByText(`${dayLabel}, ${hours(starts[0])}. Request this time?`)).toBeVisible();
+  const sent = patient.waitForResponse((r) => r.request().method() === "POST");
+  await patient.getByRole("button", { name: "Request" }).click();
+  await sent;
+  await expect(patient.locator("p[role=status]")).toHaveText(`Request sent. ${me.first} will confirm on WhatsApp.`);
+  await expect(patient.getByText("Waiting", { exact: true })).toBeVisible();
+  await expect(patient.getByText(`To cancel or change, contact ${me.first}.`)).toBeVisible();
+  await expect(patient.getByRole("button", { name: /cancel|change/i })).toHaveCount(0);
+
+  // The other tab still shows the taken time: requesting it says so and shows the times again.
+  await other.getByRole("button", { name: hours(starts[0]) }).click();
+  const tried = other.waitForResponse((r) => r.request().method() === "POST");
+  await other.getByRole("button", { name: "Request" }).click();
+  await tried;
+  await expect(other.locator("p[role=alert]").filter({ hasText: "someone just took that time" })).toBeVisible();
+  await expect(other.getByRole("button", { name: hours(starts[0]) })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: hours(starts[1]) })).toBeVisible();
+  // A fresh load of the second link offers only the time still free.
+  await other.reload();
+  await expect(other.getByRole("button", { name: /^\d\d:\d\d–\d\d:\d\d$/ })).toHaveCount(WINDOWS - 1);
+
+  // A logged-in visitor (the student herself) sees the same public page, without the app around it.
+  await page.goto(bookingRoute(first));
+  await expect(page.locator("p[role=status]")).toHaveText(`Request sent. ${me.first} will confirm on WhatsApp.`);
+  await expect(page.getByRole("link")).toHaveCount(0);
+
+  // She approves: the patient's page shows Confirmed, and the calendar file holds the time.
+  const { data: requests, error: listError } = await db.rpc("my_booking_requests");
+  expect(listError).toBeNull();
+  const [request] = requests as { appointment_id: string }[];
+  const { error: approveError } = await db.rpc("approve_booking_request", { p_appointment_id: request.appointment_id });
+  expect(approveError).toBeNull();
+
+  await patient.reload();
+  await expect(patient.getByText("Confirmed", { exact: true })).toBeVisible();
+  await expect(patient.locator("p[role=status]")).toHaveText("Your appointment is confirmed.");
+  const download = patient.waitForEvent("download");
+  await patient.getByRole("button", { name: "Add to My Calendar" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`appointment-${date}.ics`);
+  const ics = await readFile((await file.path())!, "utf8");
+  expect(ics).toContain(`DTSTART:${starts[0].toUTC().toFormat("yyyyMMdd'T'HHmmss'Z'")}`);
+  expect(ics).toContain(`SUMMARY:Appointment with ${me.fullName}`);
+  expect(ics).not.toContain("Root canal");
+
+  await other.context().close();
+  await patient.context().close();
+});
+
+test("a wrong or made-up code shows that the link is no longer active", async ({ browser }) => {
+  const patient = await stranger(browser);
+  for (const code of ["thisIsNotARealBookingCode_123", "bad!code"]) {
+    await patient.goto(bookingRoute(code));
+    await expect(patient.getByRole("heading", { level: 1 })).toHaveText("Your Appointment");
+    await expect(patient.getByText("This link is no longer active. Please contact the person who sent it.")).toBeVisible();
+  }
+  await patient.context().close();
+});
