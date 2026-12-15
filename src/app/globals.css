@@ -247,7 +247,8 @@ form[data-tried] :is(input, select, textarea):invalid,
 
 /* The hours' scroll bar: invisible at rest (its room stays, so nothing shifts), shown only while
    the hours move (`.sd-scrolling`, set by calendar-view.tsx). */
-.sd-strip {
+.sd-strip,
+.sd-strip-v {
   scrollbar-color: transparent transparent;
 }
 .sd-calendar.sd-scrolling .sd-strip {
@@ -265,22 +266,64 @@ form[data-tried] :is(input, select, textarea):invalid,
  * and always stops at the start of a week (`.sd-snap`). --sd-axis = the hours column's width.
  */
 .sd-strip {
+  position: relative;
   overflow: auto;
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain; /* no browser "back" swipe over the calendar */
 }
+.sd-strip-v {
+  width: calc(300% - 2 * var(--sd-axis)); /* the hours column + three weeks of the screen's width */
+}
 .sd-strip-inner {
   position: relative;
-  width: calc(300% - 2 * var(--sd-axis)); /* the hours column + three weeks of the screen's width */
 }
 .sd-snap {
   position: absolute;
   top: 0;
   bottom: 0; /* the whole height: browsers skip a stop that is scrolled out of view up/down */
-  left: calc(var(--sd-page) * (100% - var(--sd-axis)) / 3);
   width: 1px;
   scroll-snap-align: start;
   scroll-snap-stop: always; /* one week per slide, even a fast one */
+}
+.sd-snap-inner { left: calc(var(--sd-page) * (100% - var(--sd-axis)) / 3); }
+.sd-snap-outer { left: calc(var(--sd-page) * (100% - var(--sd-axis))); display: none; }
+
+/* Phones: one box per direction, so a finger moves the calendar either up/down or sideways, never
+   both (in one box that scrolls both ways, an iPhone does both at once). The outer box slides
+   between the weeks; the inner one scrolls the hours, the row of dates stays on top of it. The
+   hours column and the month corner then follow the sideways slide by themselves (they can't stay
+   put with `sticky` inside the inner box): `sd-follow`, driven by the outer box's position. */
+@media (pointer: coarse) {
+  .sd-strip {
+    overflow-x: auto;
+    overflow-y: hidden;
+    container-type: inline-size; /* 100cqw = the box's width, for sd-follow */
+    scroll-timeline: --sd-strip x;
+  }
+  .sd-strip-v {
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .sd-snap-inner { display: none; }
+  .sd-snap-outer { display: block; }
+  .sd-strip .sd-hours,
+  .sd-strip .sd-corner {
+    animation: sd-follow linear both;
+    animation-timeline: --sd-strip;
+    /* Mid-slide it may sit a fraction of a pixel right of the edge: cover the dates peeking there. */
+    box-shadow: -2px 0 0 var(--fc-page-bg-color, #fff);
+  }
+  /* Browsers without scroll-driven animations: calendar-view.tsx sets --sd-x while it slides. */
+  @supports not (animation-timeline: scroll()) {
+    .sd-strip .sd-hours,
+    .sd-strip .sd-corner { transform: translateX(var(--sd-x, 0px)); }
+  }
+}
+@keyframes sd-follow {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(2 * (100cqw - var(--sd-axis)))); } /* the outer box's furthest slide */
 }
 /* FullCalendar keeps an empty hours column of this width (each of its tables' first column); the
    overlay draws the hours on top. FullCalendar would measure it as 0: its labels are hidden. */

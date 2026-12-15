@@ -164,6 +164,8 @@ export function CalendarView({
   /** The box that scrolls (up/down for the hours, sideways between weeks), and what it holds. */
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
+  /** On phones the hours scroll in a box of their own (globals.css `.sd-strip-v`). */
+  const vRef = useRef<HTMLDivElement>(null);
   /** Where the dates start: the period before the shown one (now, or the focused appointment). */
   const [initialDate] = useState(() => shiftDays(focus?.at ?? new Date().toISOString(), settings.timeZone, -7));
 
@@ -368,11 +370,24 @@ export function CalendarView({
     });
   }
 
+  // Phones whose browser can't drive the hours column by the sideways slide itself (globals.css
+  // `sd-follow`): it follows here, from each scroll event.
+  useEffect(() => {
+    const box = scrollerRef.current;
+    if (!box || gridHeight === undefined || CSS.supports("animation-timeline: scroll()")) return;
+    const follow = () => box.style.setProperty("--sd-x", `${box.scrollLeft}px`);
+    follow();
+    box.addEventListener("scroll", follow, { passive: true });
+    return () => box.removeEventListener("scroll", follow);
+  }, [gridHeight]);
+
   // The calendar opens at the opening hour (or the focused appointment's): FullCalendar draws the
   // whole day, the box scrolls. Once, when first drawn.
   const openedAt = useRef(false);
   useEffect(() => {
-    const box = scrollerRef.current;
+    // The box that scrolls up/down: the inner one on phones, else the whole calendar box.
+    const v = vRef.current;
+    const box = v && getComputedStyle(v).overflowY === "auto" ? v : scrollerRef.current;
     if (openedAt.current || !box || gridHeight === undefined) return;
     const lane = box.querySelector<HTMLElement>(`td.fc-timegrid-slot-lane[data-time="${openHour}:00"]`);
     const body = box.querySelector<HTMLElement>(".fc-timegrid-body");
@@ -568,6 +583,9 @@ export function CalendarView({
       {mounted && (
         // The box scrolls: up/down for the hours (the row of dates stays on top), sideways between
         // the three weeks drawn (it stops on a week). It fills the screen below the toolbar.
+        // On phones these are two boxes, one inside the other (`.sd-strip-v` in globals.css): the
+        // outer one only slides sideways, the inner one only scrolls the hours, so a finger never
+        // moves both ways at once.
         <div ref={gridRef} className="sd-calendar">
           {gridHeight !== undefined && (
           <div
@@ -575,10 +593,15 @@ export function CalendarView({
             className="sd-strip"
             style={{ height: gridHeight, "--sd-axis": `${settings.axisPx}px` } as CSSProperties}
           >
-            <div ref={stripRef} className="sd-strip-inner">
-            {/* Where sliding may stop: the start of each of the three weeks. */}
+            {/* Where sliding may stop: the start of each of the three weeks (phones). */}
             {[0, 1, 2].map((k) => (
-              <div key={k} className="sd-snap" style={{ "--sd-page": k } as CSSProperties} />
+              <div key={k} className="sd-snap sd-snap-outer" style={{ "--sd-page": k } as CSSProperties} />
+            ))}
+            <div ref={vRef} className="sd-strip-v">
+            <div ref={stripRef} className="sd-strip-inner">
+            {/* The same, on computers (one box scrolls both ways there). */}
+            {[0, 1, 2].map((k) => (
+              <div key={k} className="sd-snap sd-snap-inner" style={{ "--sd-page": k } as CSSProperties} />
             ))}
             <FullCalendar
               ref={calendarRef}
@@ -762,6 +785,7 @@ export function CalendarView({
               rowMin={settings.rowMin}
               clockTickSec={settings.clockTickSec}
             />
+            </div>
             </div>
           </div>
           )}

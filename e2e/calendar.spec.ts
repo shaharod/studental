@@ -95,7 +95,9 @@ async function tapHour(page: Page, step: number) {
   // Middle of the screen: clear of the floating buttons at the bottom. Only up/down: sideways the
   // calendar box holds three weeks (the one shown in the middle).
   await lane.evaluate((el) => {
-    const box = el.closest<HTMLElement>(".sd-strip")!;
+    // Phones: the hours scroll in an inner box; computers: in the calendar box.
+    const v = el.closest<HTMLElement>(".sd-strip-v")!;
+    const box = getComputedStyle(v).overflowY === "auto" ? v : el.closest<HTMLElement>(".sd-strip")!;
     box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
   });
   const row = (await lane.boundingBox())!;
