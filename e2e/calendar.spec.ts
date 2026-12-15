@@ -377,9 +377,21 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
-  // The whole day is shown; the calendar opens scrolled so openAt is at the top of the screen.
+  // The whole day is shown, but only the hours scroll: the page doesn't, so the greeting, the
+  // toolbar and the row of dates stay put. It opens with openAt right under the dates.
   const openRow = page.locator(`td.fc-timegrid-slot-lane[data-time="${openAt}:00"]`);
-  await expect(async () => expect(Math.abs((await openRow.boundingBox())!.y)).toBeLessThan(2)).toPass();
+  const dates = page.locator(".fc-col-header");
+  await expect(async () => {
+    const row = (await openRow.boundingBox())!;
+    const head = (await dates.boundingBox())!;
+    expect(Math.abs(row.y - (head.y + head.height))).toBeLessThan(2);
+  }).toPass();
+  await page.mouse.move(640, 700);
+  await page.mouse.wheel(0, 600);
+  await expect(async () => expect((await openRow.boundingBox())!.y).toBeLessThan((await dates.boundingBox())!.y)).toPass();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole("heading", { name: /Dragger!/ })).toBeInViewport();
+  await expect(dates).toBeInViewport();
   await page.getByRole("button", { name: "Day", exact: true }).click(); // day view: wide columns
 
   // No open slots yet: "+ Appointment" warns first (no private booking: only OK).

@@ -125,20 +125,36 @@ export function CalendarView({
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
 
-  // The calendar shows the whole day: open it scrolled so settings.openAt (or the hour of the
-  // appointment it was opened for) is at the top of the screen.
+  // The calendar shows the whole day. Only its hours scroll: the page above it (greeting, links,
+  // toolbar) and the row of dates stay put. So the calendar gets exactly the height left on the
+  // screen (again when the screen or anything above it changes size), and opens scrolled so
+  // settings.openAt (or the hour of the appointment it was opened for) is at the top.
+  const [gridHeight, setGridHeight] = useState<number>();
+  const [openHour] = useState(() =>
+    focus ? toLocalParts(focus.at, settings.timeZone).time.slice(0, 2) + ":00" : settings.openAt,
+  );
   useEffect(() => {
     if (!mounted) return;
-    const hour = focus ? toLocalParts(focus.at, settings.timeZone).time.slice(0, 2) + ":00" : settings.openAt;
-    const f = requestAnimationFrame(() => {
+    const fit = () => {
       const grid = gridRef.current;
-      const row = grid?.querySelector(`td.fc-timegrid-slot-lane[data-time="${hour}:00"]`);
-      if (grid && row) scrollParent(grid).scrollBy({ top: row.getBoundingClientRect().top });
-    });
-    return () => cancelAnimationFrame(f);
-    // Only when the calendar first appears, not on every change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mounted]);
+      if (!grid) return;
+      const top = grid.getBoundingClientRect().top + window.scrollY;
+      // Leave the page frame's bottom margin (app layout: the box around <main>).
+      const frame = grid.closest("main")?.parentElement;
+      const below = frame ? parseFloat(getComputedStyle(frame).paddingBottom) : 0;
+      const h = Math.max(settings.minGridHeightPx, Math.floor(window.innerHeight - top - below));
+      setGridHeight((old) => (old === h ? old : h));
+    };
+    const f = requestAnimationFrame(fit);
+    const watch = new ResizeObserver(fit);
+    watch.observe(document.body);
+    window.addEventListener("resize", fit);
+    return () => {
+      cancelAnimationFrame(f);
+      watch.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [mounted, settings.minGridHeightPx]);
 
   // Opened from a patient's page: once the appointment's dates are loaded, open its box. The web
   // address goes back to the plain calendar, so reloading the page doesn't open it again.
@@ -352,7 +368,7 @@ export function CalendarView({
   const partnerIn = (ids: string[]): Person | null => partners.find((p) => ids.includes(p.id)) ?? null;
 
   return (
-    <div className="flex flex-col gap-3 pb-20">
+    <div className="flex flex-col gap-3">
       {/* Free-time screen: what it shows, and the way back. */}
       {screen === "free" && (
         <div className="flex items-center gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-800">
@@ -413,6 +429,8 @@ export function CalendarView({
         // The outer box clips the calendar while it slides, so the page never scrolls sideways.
         <div className="overflow-x-clip">
           <div ref={gridRef} className="sd-calendar">
+            {/* Drawn once its height is known, so it opens at the right hour. */}
+            {gridHeight !== undefined && (
             <FullCalendar
               ref={calendarRef}
               plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
@@ -475,7 +493,9 @@ export function CalendarView({
                   </span>
                 ) : null
               }
-              height="auto"
+              height={gridHeight}
+              scrollTime={openHour}
+              scrollTimeReset={false /* other dates keep the same hours in view */}
               selectable
               selectMirror
               selectMinDistance={5}
@@ -583,6 +603,7 @@ export function CalendarView({
                 );
               }}
             />
+            )}
           </div>
         </div>
       )}
@@ -684,13 +705,6 @@ export function CalendarView({
 
 const noSubscribe = () => () => {};
 
-/** The box that scrolls the calendar up and down: the nearest scrolling parent, or the page. */
-function scrollParent(el: HTMLElement): HTMLElement | Window {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
-  }
-  return window;
-}
 const toolBtn =
   "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
 

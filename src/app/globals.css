@@ -234,3 +234,9 @@ form[data-tried] :is(input, select, textarea):invalid,
   content: "*" / "";
 }
 
+
+/* The row of dates keeps an empty strip at its right end, as wide as the hours' scroll bar below
+   (so the columns line up). Make it invisible (same width), so only the hours show a scroll bar. */
+.sd-calendar .fc-scrollgrid-section-header .fc-scroller {
+  scrollbar-color: transparent transparent;
+}

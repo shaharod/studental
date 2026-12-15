@@ -140,6 +140,8 @@ export const defaults = {
     dayEnd: "24:00",
     /** The calendar opens scrolled to this time, "HH:MM" (also the start of a new item in another week). */
     openAt: "07:00",
+    /** The calendar fills the screen below its toolbar (only the hours scroll), but is never shorter than this (px). */
+    minGridHeightPx: 320,
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
     /** Swiping sideways (finger or touchpad) at least this far (pixels) moves to the next / previous
@@ -305,6 +307,7 @@ export const configSchema = z
       dayStart: clockTime,
       dayEnd: endClockTime,
       openAt: clockTime,
+      minGridHeightPx: positiveInt,
       longPressMs: z.coerce.number().int().min(0),
       swipeMinPx: positiveInt,
       swipeAnimMs: positiveInt,

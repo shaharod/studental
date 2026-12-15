@@ -77,6 +77,7 @@ export type CalendarSettings = {
   dayEnd: string;
   /** The calendar opens scrolled to this time. */
   openAt: string;
+  minGridHeightPx: number;
   gridMin: number;
   /** Length of new free time / a new appointment made on the calendar. */
   newItemDurationMin: number;
