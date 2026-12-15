@@ -26,6 +26,15 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "retention.cancelledDays": c.retention.cancelledDays,
     "courses.nameMaxLength": c.courses.nameMaxLength,
     "courses.maxRequiredCount": c.courses.maxRequiredCount,
+    "booking.maxRangeDays": c.booking.maxRangeDays,
+    "booking.minNoticeHours": c.booking.minNoticeHours,
+    "booking.tokenBytes": c.booking.tokenBytes,
+    "booking.maxWindows": c.booking.maxWindows,
+    "booking.addressMaxLength": c.booking.addressMaxLength,
+    "booking.noteMaxLength": c.booking.noteMaxLength,
+    "booking.savedAddressesMax": c.booking.savedAddressesMax,
+    "rateLimit.booking.maxRequests": c.rateLimit.booking.maxRequests,
+    "rateLimit.booking.windowMin": c.rateLimit.booking.windowMin,
   };
 }
 

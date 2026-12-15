@@ -123,6 +123,26 @@ export const defaults = {
       durationMin: 15,
     },
   },
+  /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
+  booking: {
+    /** Longest date range one link may cover (From–To, in days). */
+    maxRangeDays: 60,
+    /** A window must start at least this many hours from now to be offered or requested. */
+    minNoticeHours: 24,
+    /** Random bytes in a link's code (more = harder to guess). */
+    tokenBytes: 24,
+    /** Most windows one link may offer. */
+    maxWindows: 100,
+    addressMaxLength: 200,
+    noteMaxLength: 300,
+    /** How many past addresses are suggested in the Send Booking Link window. */
+    savedAddressesMax: 10,
+  },
+  security: {
+    /** The invisible "are you a human" check (Cloudflare Turnstile) on the public booking page.
+     *  Off until the user has a Turnstile account and its keys are set. */
+    turnstileOn: false,
+  },
   rateLimit: {
     booking: {
       /** Max booking requests per IP address within windowMin. */
@@ -300,6 +320,16 @@ export const configSchema = z
         durationMin: positiveInt,
       }),
     }),
+    booking: z.object({
+      maxRangeDays: positiveInt,
+      minNoticeHours: z.coerce.number().int().min(0),
+      tokenBytes: z.coerce.number().int().min(16),
+      maxWindows: positiveInt,
+      addressMaxLength: positiveInt,
+      noteMaxLength: positiveInt,
+      savedAddressesMax: positiveInt,
+    }),
+    security: z.object({ turnstileOn: booleanFlag }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),
     }),

@@ -1,6 +1,7 @@
 /**
  * Which pages need what. Pure functions, so they're easy to test.
  */
+import { BOOKING_PATH_PREFIX } from "@/lib/app-routes";
 
 export const ROUTES = {
   home: "/",
@@ -27,8 +28,14 @@ export type SessionState =
   | "needs_verify" // logged in, authenticator exists, code not entered this session
   | "complete"; // logged in and passed 2FA (aal2)
 
+/** Public pages anyone may open, logged in or not (the patient's booking page, M2-F). */
+export function isPublicPath(path: string): boolean {
+  return path.startsWith(BOOKING_PATH_PREFIX) && path.length > BOOKING_PATH_PREFIX.length;
+}
+
 /** Where to send a visitor, or null to let them through. */
 export function redirectFor(path: string, state: SessionState): string | null {
+  if (isPublicPath(path)) return null;
   switch (state) {
     case "anonymous":
       return GUEST_ONLY.has(path) ? null : ROUTES.login;

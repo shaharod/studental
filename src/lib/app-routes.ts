@@ -22,6 +22,12 @@ export const APP_ROUTES = {
   accountPartnersJoin: "/account/partners/join",
 } as const;
 
+/** The PUBLIC booking page a patient opens (M2-F). No login; the code in it is the only key. */
+export const BOOKING_PATH_PREFIX = "/b/";
+export function bookingRoute(token: string): string {
+  return `${BOOKING_PATH_PREFIX}${encodeURIComponent(token)}`;
+}
+
 /** One of my patients' page, by code. Opened from Home, its back link says "Home". */
 export function patientRoute(code: string, from?: typeof BACK_FROM.home): string {
   return withFrom(`${APP_ROUTES.patients}/${encodeURIComponent(code)}`, from);

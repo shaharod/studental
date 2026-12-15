@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { idleCookieAction, isIdleExpired, redirectFor, ROUTES, sessionStateFrom } from "./routes";
+import { BOOKING_PATH_PREFIX, bookingRoute } from "@/lib/app-routes";
+import { idleCookieAction, isIdleExpired, isPublicPath, redirectFor, ROUTES, sessionStateFrom } from "./routes";
+
+describe("public booking page", () => {
+  it("lets everyone through, in every session state", () => {
+    const page = bookingRoute("abc123");
+    for (const state of ["anonymous", "needs_enroll", "needs_verify", "complete"] as const) {
+      expect(redirectFor(page, state)).toBeNull();
+    }
+    expect(isPublicPath(BOOKING_PATH_PREFIX)).toBe(false);
+  });
+});
 
 describe("redirectFor", () => {
   it("sends logged-out visitors to login, except on login/sign-up", () => {
