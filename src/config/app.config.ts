@@ -142,6 +142,14 @@ export const defaults = {
     /** The invisible "are you a human" check (Cloudflare Turnstile) on the public booking page.
      *  Off until the user has a Turnstile account and its keys are set. */
     turnstileOn: false,
+    /** HSTS (browsers use https only for this site), in seconds; production only. */
+    hstsMaxAgeSec: 63072000,
+    turnstile: {
+      scriptUrl: "https://challenges.cloudflare.com/turnstile/v0/api.js",
+      verifyUrl: "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      /** Give up on Cloudflare's answer after this long (ms). */
+      verifyTimeoutMs: 5000,
+    },
   },
   rateLimit: {
     booking: {
@@ -329,7 +337,11 @@ export const configSchema = z
       noteMaxLength: positiveInt,
       savedAddressesMax: positiveInt,
     }),
-    security: z.object({ turnstileOn: booleanFlag }),
+    security: z.object({
+      turnstileOn: booleanFlag,
+      hstsMaxAgeSec: positiveInt,
+      turnstile: z.object({ scriptUrl: z.url(), verifyUrl: z.url(), verifyTimeoutMs: positiveInt }),
+    }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),
     }),
