@@ -30,6 +30,9 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
       return `${includesMe ? `You and ${names} have` : `${names} ${others.length > 1 ? "have" : "has"}`} ` +
         "no open slot at this time. Pick another time, or ask them to open one.";
     }
+    if (msg.includes("booking window is not free")) {
+      return "One of the times is no longer free. Load the times again and pick from the list.";
+    }
     if (msg.includes("you have an appointment in that time")) {
       return "You have a patient appointment in that time. Move or cancel it before removing your open slot.";
     }
@@ -37,6 +40,15 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
 
   // 22023: bad input.
   if (code === "22023") {
+    // Booking links (migration 17). The limit is the number in the database's message.
+    const limit = msg.match(/\d+/)?.[0] ?? "";
+    if (msg.includes("booking dates span more than")) return `A booking link can cover at most ${limit} days.`;
+    if (msg.includes("booking dates are in the past")) return "Those dates have already passed. Pick dates from today on.";
+    if (msg.includes("booking dates")) return "Please check the dates: To must be on or after From.";
+    if (msg.includes("at least one booking window")) return "Tick at least one time to offer.";
+    if (msg.includes("too many booking windows")) return `You can offer at most ${limit} times on one link.`;
+    if (msg.includes("address is too long")) return `The address can be at most ${limit} characters.`;
+    if (msg.includes("note is too long")) return `The note can be at most ${limit} characters.`;
     if (msg.includes("grid")) return `Times must be on the ${limits.gridMin}-minute grid (for example :00, :${pad(limits.gridMin)}).`;
     if (msg.includes("length")) {
       return `An appointment must be between ${limits.minDurationMin} and ${limits.maxDurationMin} minutes long.`;
@@ -51,8 +63,16 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
     if (msg.includes("private booking")) return "A private booking is only you, as main.";
   }
 
+  // 55000: a booking request whose time has passed.
+  if (code === "55000" && msg.includes("lapsed")) return "This request's time has already passed.";
+
+  // 23503: a course that isn't mine (booking links).
+  if (code === "23503" && msg.includes("not my course")) return "That course isn't one of yours. Pick another course.";
+
   // 42501: not allowed.
   if (code === "42501") {
+    if (msg.includes("not your booking link")) return "This booking link isn't yours, or it was removed.";
+    if (msg.includes("not a booking request")) return "This request was already handled.";
     if (msg.includes("only the owner")) return "Only the main (whose patient it is) can change this appointment.";
     if (msg.includes("not your appointment")) return "Only the people in this appointment can change it.";
     if (msg.includes("not your partner")) return "That person isn't your partner any more.";
