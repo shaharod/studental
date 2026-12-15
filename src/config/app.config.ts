@@ -8,6 +8,9 @@
  */
 import { z } from "zod";
 
+// No `new Function` inside zod (its speed trick), so the strict security policy (CSP) has nothing to report.
+z.config({ jitless: true });
+
 // ---------------------------------------------------------------------------
 // 1. Default values: the only place these numbers are written down.
 // ---------------------------------------------------------------------------
