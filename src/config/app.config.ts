@@ -146,12 +146,8 @@ export const defaults = {
     scrollbarHideMs: 900,
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
-    /** Swiping sideways (finger or touchpad) at least this far (pixels) moves to the next / previous
-     *  week or day. On a phone the swipe must start quickly (before longPressMs; a longer touch is a drag). */
-    swipeMinPx: 60,
-    /** Length of the slide animation when the dates change (ms). */
-    swipeAnimMs: 220,
-    /** Touchpad: a swipe has ended when no scroll events came for this long (ms). */
+    /** Sliding between weeks has come to rest when no scroll events came for this long (ms; for
+     *  browsers that don't say so themselves). */
     wheelQuietMs: 160,
     /** New Appointment: after the times change, wait this long (ms) before asking which partners are open. */
     partnerCheckDelayMs: 250,
@@ -160,6 +156,8 @@ export const defaults = {
     /** Dates loaded less than this long ago (seconds: ahead of a swipe, or with the page) show without
      *  asking the server again. Older ones show at once and are refreshed. */
     freshSec: 30,
+    /** Width of the hours column at the left (px). It stays put while the days slide. */
+    axisPx: 48,
     /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
     rowMin: 60,
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
@@ -315,13 +313,12 @@ export const configSchema = z
       minGridHeightPx: positiveInt,
       scrollbarHideMs: positiveInt,
       longPressMs: z.coerce.number().int().min(0),
-      swipeMinPx: positiveInt,
-      swipeAnimMs: positiveInt,
       wheelQuietMs: positiveInt,
       partnerCheckDelayMs: z.coerce.number().int().min(0),
       refreshSec: positiveInt,
       freshSec: positiveInt,
       rowMin: positiveInt,
+      axisPx: positiveInt,
       greetingHours: z
         .object({ morning: hour, afternoon: hour, evening: hour, night: hour })
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),

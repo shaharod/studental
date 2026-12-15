@@ -186,6 +186,8 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   /** Open "New appointment" tomorrow from `from` to `to` grid steps, with the procedure filled in. */
   async function newAppointment(from: number, to: number) {
     await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    // From today (the calendar may still show tomorrow from the booking before).
+    await page.getByRole("button", { name: "Today", exact: true }).click();
     await page.getByRole("button", { name: "Day", exact: true }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible();

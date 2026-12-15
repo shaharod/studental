@@ -18,8 +18,10 @@
  *    - Tap anywhere else (or +) to add free time. "Copy last week" copies last week's free time into this week.
  *    - My appointments inside my free time show as small labels in the block.
  *
- * Swipe sideways (finger or touchpad) for the next / previous week or day (use-swipe-nav.ts).
- * The dates before and after are loaded ahead, so they appear with their appointments at once.
+ * Slide sideways (finger or touchpad) for the next / previous week or day, like Apple Calendar:
+ * three weeks are drawn side by side and the box scrolls between them (use-strip-paging.ts), so
+ * the next week is already there while it slides. The hours column, the month in the corner and
+ * the "now" line stay put (strip-overlay.tsx); "now" shows on every week.
  * Opened from a patient's page ("Show in Calendar"): starts on that appointment's week with its box
  * open, and the box has "‹ Back to patient".
  * On a phone: hold, then drag an appointment. The data is reloaded every refreshSec to show the partner's changes.
@@ -34,11 +36,9 @@ import enGbLocale from "@fullcalendar/core/locales/en-gb";
 import heLocale from "@fullcalendar/core/locales/he";
 import type {
   DateSelectArg,
-  WeekNumberContentArg,
   DatesSetArg,
   DayHeaderContentArg,
   EventClickArg,
-  NowIndicatorContentArg,
   EventContentArg,
   EventDropArg,
 } from "@fullcalendar/core";
@@ -58,6 +58,7 @@ import {
 } from "@/lib/calendar/events";
 import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
 import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
+import { mergeCalendarData, sliceCalendarData } from "@/lib/calendar/merge";
 import type { Booked, FreeBlock } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarData, CalendarSettings, Person, ShowChoice } from "@/lib/calendar/types";
@@ -66,7 +67,8 @@ import { fetchCalendar, fetchCalendarAround, moveAppointment, saveCalendarShow }
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { CopyWeekDialog } from "./copy-week-dialog";
-import { useSwipeNav } from "./use-swipe-nav";
+import { StripOverlay } from "./strip-overlay";
+import { useStripPaging } from "./use-strip-paging";
 import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
 import { InfoDialog } from "./info-dialog";
@@ -82,12 +84,30 @@ type Open =
   | { type: "copyWeek"; plan: (IsoRange & { visibleTo?: VisibleTo })[]; hadAny: boolean }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
-type ViewType = "timeGridDay" | "timeGridWeek";
+/** Three weeks (or days) side by side; the middle one is shown (use-strip-paging.ts). */
+type ViewType = "stripDay" | "stripWeek";
+const daysOf = (view: ViewType) => (view === "stripDay" ? 1 : 7);
 
 const iso = (t: number) => new Date(t).toISOString();
 /** A cache key for some dates: the same dates written with or without milliseconds give the same key. */
 const keyOf = (r: { start: string; end: string }) => `${Date.parse(r.start)}|${Date.parse(r.end)}`;
-type Loaded = Map<string, { data: CalendarData; at: number }>;
+type Loaded = Map<string, { data: CalendarData; at: number; start: string; end: string }>;
+/** What's loaded for some dates: exactly those, or cut out of longer ones (a day of a loaded week). */
+function loadedFor(cache: Loaded, r: { start: string; end: string }): CalendarData | undefined {
+  const exact = cache.get(keyOf(r));
+  if (exact) return exact.data;
+  for (const entry of cache.values()) {
+    const part = sliceCalendarData(entry, r);
+    if (part) return part;
+  }
+  return undefined;
+}
+/** The dates just before and just after some dates (as long as they are: a week or a day). */
+function aroundOf(r: { start: string; end: string }, timeZone: string) {
+  const days = Math.round((Date.parse(r.end) - Date.parse(r.start)) / 86_400_000); // 7 or 1
+  const shift = (step: number) => ({ start: shiftDays(r.start, timeZone, step), end: shiftDays(r.end, timeZone, step) });
+  return { before: shift(-days), after: shift(days) };
+}
 /** These dates were loaded less than freshSec ago: no need to ask the server again. */
 const isFresh = (cache: Loaded, r: { start: string; end: string }, freshSec: number) => {
   const c = cache.get(keyOf(r));
@@ -132,11 +152,20 @@ export function CalendarView({
    *  the ones before and after. Starts with the dates that came with the page. */
   const cache = useRef<Loaded>(null!);
   if (cache.current === null) {
-    cache.current = new Map(initialData ? [[keyOf(initialData), { data: initialData.data, at: initialData.loadedAt }]] : []);
+    cache.current = new Map(
+      initialData ? [[keyOf(initialData), { data: initialData.data, at: initialData.loadedAt, start: initialData.start, end: initialData.end }]] : [],
+    );
   }
 
   // Week or day view, for our own Week | Day switch. (The month and year are in the calendar's corner.)
-  const [viewType, setViewType] = useState<ViewType>("timeGridWeek");
+  const [viewType, setViewType] = useState<ViewType>("stripWeek");
+  /** The first day shown (the middle of the three), for the corner's month and year. */
+  const [shownStart, setShownStart] = useState<string | null>(null);
+  /** The box that scrolls (up/down for the hours, sideways between weeks), and what it holds. */
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  /** Where the dates start: the period before the shown one (now, or the focused appointment). */
+  const [initialDate] = useState(() => shiftDays(focus?.at ?? new Date().toISOString(), settings.timeZone, -7));
 
   // FullCalendar measures the screen, so draw it only in the browser (false while rendering on the server).
   const mounted = useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -182,8 +211,13 @@ export function CalendarView({
     // Only scrolling I do (wheel, trackpad, finger, dragging the bar, keys), not the calendar's own
     // jump to the opening hour.
     let lastTouch = -Infinity;
+    let lastTop = -1;
     const touched = (e: Event) => (lastTouch = e.timeStamp);
     const onScroll = (e: Event) => {
+      // Up/down only: sliding between weeks shows no scroll bar.
+      const top = (e.target as HTMLElement).scrollTop;
+      if (top === lastTop) return;
+      lastTop = top;
       if (e.timeStamp - lastTouch > settings.scrollbarHideMs) return;
       grid.classList.add("sd-scrolling");
       clearTimeout(timer);
@@ -227,27 +261,29 @@ export function CalendarView({
     async (shownIsFresh?: boolean) => {
       const shown = range.current;
       if (!shown) return;
+      const { before, after } = aroundOf(shown, settings.timeZone);
+      // The dates shown, and the ones on either side (they're drawn too, for sliding), as one.
+      const showAll = () => {
+        if (range.current !== shown) return; // the dates changed meanwhile
+        const c = cache.current;
+        const all = mergeCalendarData(loadedFor(c, shown), loadedFor(c, before), loadedFor(c, after));
+        if (all) setData(all);
+      };
       if (shownIsFresh !== true) {
         const r = await fetchCalendar(shown.start, shown.end);
         if (!r.ok) return setToast({ kind: "error", text: r.error });
-        cache.current.set(keyOf(shown), { data: r.data, at: Date.now() });
-        if (range.current === shown) setData(r.data); // not if the dates changed meanwhile
+        cache.current.set(keyOf(shown), { data: r.data, at: Date.now(), ...shown });
+        showAll();
         openFocus(r.data, shown);
       }
       // Only after the dates shown are in: so a week switch never waits behind this.
-      const days = Math.round((Date.parse(shown.end) - Date.parse(shown.start)) / 86_400_000); // 7 or 1
-      const around = (step: number) => ({
-        start: shiftDays(shown.start, settings.timeZone, step),
-        end: shiftDays(shown.end, settings.timeZone, step),
-      });
-      const before = around(-days);
-      const after = around(days);
       if (isFresh(cache.current, before, settings.freshSec) && isFresh(cache.current, after, settings.freshSec)) return;
       const n = await fetchCalendarAround(before, after);
       if (!n.ok) return; // only a look ahead: the dates load normally when shown
       const at = Date.now();
-      cache.current.set(keyOf(before), { data: n.data.before, at });
-      cache.current.set(keyOf(after), { data: n.data.after, at });
+      cache.current.set(keyOf(before), { data: n.data.before, at, ...before });
+      cache.current.set(keyOf(after), { data: n.data.after, at, ...after });
+      showAll();
     },
     [settings.timeZone, settings.freshSec, openFocus],
   );
@@ -301,15 +337,48 @@ export function CalendarView({
     [data],
   );
 
-  // Swipe (finger or touchpad) and the ‹ › buttons: slide to the next / previous dates.
-  const { slide, swiped } = useSwipeNav(gridRef, mounted, {
+  // Sliding (finger or touchpad) and the ‹ › buttons: to the next / previous dates.
+  const { go, toMiddle } = useStripPaging(scrollerRef, mounted && gridHeight !== undefined, {
     onStep: (step) => (step === 1 ? api()?.next() : api()?.prev()),
-    minPx: settings.swipeMinPx,
-    animMs: settings.swipeAnimMs,
-    longPressMs: settings.longPressMs,
-    wheelQuietMs: settings.wheelQuietMs,
+    pageWidth: () => (scrollerRef.current ? scrollerRef.current.clientWidth - settings.axisPx : 0),
+    quietMs: settings.wheelQuietMs,
     rtl: settings.locale === "he",
   });
+
+  /** "sd-period-start" / "sd-period-end" on the first / last day of a week (both on every day in Day view). */
+  function periodEdges(day: number, view: string): string[] {
+    if (view === "stripDay") return ["sd-period-start", "sd-period-end"];
+    return [
+      ...(day === settings.weekStart ? ["sd-period-start"] : []),
+      ...(day === (settings.weekStart + 6) % 7 ? ["sd-period-end"] : []),
+    ];
+  }
+
+  /** Show the dates around `iso` (the period it's in becomes the middle one). */
+  function showDatesAround(iso: string, view: ViewType = viewType) {
+    const anchor = shiftDays(iso, settings.timeZone, -daysOf(view));
+    const cal = api();
+    // One redraw for both (changeView alone may keep the old date).
+    cal?.batchRendering(() => {
+      if (view !== viewType) cal.changeView(view);
+      cal.gotoDate(anchor);
+    });
+  }
+
+  // The calendar opens at the opening hour (or the focused appointment's): FullCalendar draws the
+  // whole day, the box scrolls. Once, when first drawn.
+  const openedAt = useRef(false);
+  useEffect(() => {
+    const box = scrollerRef.current;
+    if (openedAt.current || !box || gridHeight === undefined) return;
+    const lane = box.querySelector<HTMLElement>(`td.fc-timegrid-slot-lane[data-time="${openHour}:00"]`);
+    const body = box.querySelector<HTMLElement>(".fc-timegrid-body");
+    if (!lane || !body) return;
+    openedAt.current = true;
+    // That hour's line right under the row of dates (which stays on top).
+    box.scrollTop = lane.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    toMiddle();
+  }, [gridHeight, openHour, toMiddle]);
 
   /** "Copy last week": load last week's free time, then ask before copying it into the week shown. */
   async function copyLastWeek() {
@@ -359,7 +428,10 @@ export function CalendarView({
    */
   function addAppointment() {
     if (!data) return;
-    const green = segments.filter((s) => s.kind === bookableKind(data));
+    // The dates shown (the days on either side are drawn too, for sliding).
+    const r = range.current;
+    const shown = (s: Span) => !r || (s.end > Date.parse(r.start) && s.start < Date.parse(r.end));
+    const green = segments.filter((s) => s.kind === bookableKind(data) && shown(s));
     const block = pickFreeBlock(green, Date.now());
     if (!block) {
       const start = defaultStart();
@@ -458,18 +530,25 @@ export function CalendarView({
           Everyday calendar, below: "Show ▾" | "Open Slots", the same width as Week / Day, edges lined up. */}
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3">
         <div className="flex items-center gap-1">
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => slide(-1)}>‹</button>
-          <button type="button" className={toolBtn} onClick={() => api()?.today()}>Today</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => slide(1)}>›</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
+          <button type="button" className={toolBtn} onClick={() => showDatesAround(new Date().toISOString())}>Today</button>
+          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
         </div>
         <Segmented
           label="View"
           className="w-full"
           value={viewType}
-          onChange={(type) => api()?.changeView(type)}
+          onChange={(type) => {
+            // Week -> Day: today if it's in the week shown, else the week's first day. Day -> Week: that day's week.
+            const r = range.current;
+            if (!r) return;
+            const now = Date.now();
+            const inWeek = now >= Date.parse(r.start) && now < Date.parse(r.end);
+            showDatesAround(type === "stripDay" && inWeek ? new Date(now).toISOString() : r.start, type);
+          }}
           options={[
-            { value: "timeGridWeek", label: "Week" },
-            { value: "timeGridDay", label: "Day" },
+            { value: "stripWeek", label: "Week" },
+            { value: "stripDay", label: "Day" },
           ]}
         />
         {screen === "schedule" && (
@@ -484,36 +563,40 @@ export function CalendarView({
       </div>
 
       {mounted && (
-        // The outer box clips the calendar while it slides, so the page never scrolls sideways.
-        <div className="overflow-x-clip">
-          <div ref={gridRef} className="sd-calendar">
-            {/* Drawn once its height is known, so it opens at the right hour. */}
-            {gridHeight !== undefined && (
+        // The box scrolls: up/down for the hours (the row of dates stays on top), sideways between
+        // the three weeks drawn (it stops on a week). It fills the screen below the toolbar.
+        <div ref={gridRef} className="sd-calendar">
+          {gridHeight !== undefined && (
+          <div
+            ref={scrollerRef}
+            className="sd-strip"
+            style={{ height: gridHeight, "--sd-axis": `${settings.axisPx}px` } as CSSProperties}
+          >
+            <div ref={stripRef} className="sd-strip-inner">
+            {/* Where sliding may stop: the start of each of the three weeks. */}
+            {[0, 1, 2].map((k) => (
+              <div key={k} className="sd-snap" style={{ "--sd-page": k } as CSSProperties} />
+            ))}
             <FullCalendar
               ref={calendarRef}
               plugins={[timeGridPlugin, interactionPlugin, luxonPlugin]}
-              initialView="timeGridWeek"
-              initialDate={focus?.at}
-              headerToolbar={false}
-              // The corner above the hours: the month and year of the first day shown, in the day headers' style.
-              // (FullCalendar's week-number slot is the only content slot it has there.)
-              weekNumbers
-              weekNumberContent={(arg: WeekNumberContentArg) => {
-                const fmt = (f: Intl.DateTimeFormatOptions) =>
-                  new Intl.DateTimeFormat(settings.formatLocale, { ...f, timeZone: "UTC" }).format(arg.date); // FullCalendar's dates are "UTC-shaped"
-                return (
-                  <div className="flex flex-col items-center gap-0.5 py-1 font-normal" aria-label={fmt({ month: "long", year: "numeric" })}>
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">{fmt({ month: "short" })}</span>
-                    <span className="flex h-7 items-center text-xs font-medium">{fmt({ year: "numeric" })}</span>
-                  </div>
-                );
+              views={{
+                stripWeek: { type: "timeGrid", duration: { weeks: 3 }, dateIncrement: { weeks: 1 } },
+                stripDay: { type: "timeGrid", duration: { days: 3 }, dateIncrement: { days: 1 } },
               }}
+              initialView="stripWeek"
+              initialDate={initialDate}
+              headerToolbar={false}
+              // No line at the edges of the dates shown (next to the hours, and at the right edge):
+              // the first and last day of each week (each day, in Day view). `dow` = the weekday.
+              dayHeaderClassNames={(arg: { dow: number; view: { type: string } }) => periodEdges(arg.dow, arg.view.type)}
+              dayCellClassNames={(arg: { dow: number; view: { type: string } }) => periodEdges(arg.dow, arg.view.type)}
               dayHeaderContent={(arg: DayHeaderContentArg) => {
                 const fmt = (d: Date, f: Parameters<typeof arg.view.calendar.formatDate>[1]) =>
                   arg.view.calendar.formatDate(d, f);
-                const isDay = arg.view.type === "timeGridDay";
-                // A new month starting in the middle of the dates shown: "Jan 1" (the corner has the first day's month).
-                const newMonth = fmt(arg.date, { day: "numeric" }) === "1" && arg.date.getTime() !== arg.view.activeStart.getTime();
+                const isDay = arg.view.type === "stripDay";
+                // A new month starting in the middle of a week: "Jan 1" (the corner has the first day's month).
+                const newMonth = !isDay && fmt(arg.date, { day: "numeric" }) === "1" && arg.dow !== settings.weekStart;
                 return (
                   <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
                     <span className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -541,19 +624,11 @@ export function CalendarView({
               slotDuration={{ minutes: settings.rowMin }}
               snapDuration={{ minutes: settings.gridMin }}
               allDaySlot={false}
+              // Today's column: a red line with a dot. The pill and the line across every week: strip-overlay.tsx.
               nowIndicator
-              // Like Apple Calendar: the time now in a red pill in the hours column (it hides an hour
-              // label close to it), a faded line across the week and a red line on today (globals.css).
-              nowIndicatorContent={(arg: NowIndicatorContentArg) =>
-                arg.isAxis ? (
-                  <span className="sd-now-pill">
-                    {arg.view.calendar.formatDate(arg.date, { hour: "2-digit", minute: "2-digit", hour12: false })}
-                  </span>
-                ) : null
-              }
-              height={gridHeight}
-              scrollTime={openHour}
-              scrollTimeReset={false /* other dates keep the same hours in view */}
+              // The whole day: the box around scrolls (and keeps the hours in view between weeks).
+              height="auto"
+              stickyHeaderDates
               selectable
               selectMirror
               selectMinDistance={5}
@@ -561,30 +636,40 @@ export function CalendarView({
               editable={false /* each block says whether it can be dragged */}
               events={events}
               datesSet={(info: DatesSetArg) => {
-                setViewType(info.view.type as ViewType); // same value -> React doesn't redraw
-                const want = { start: info.startStr, end: info.endStr };
+                const view = info.view.type as ViewType;
+                setViewType(view); // same value -> React doesn't redraw
+                // Three periods are drawn: the middle one is shown.
+                const days = daysOf(view);
+                const want = {
+                  start: shiftDays(info.startStr, settings.timeZone, days),
+                  end: shiftDays(info.startStr, settings.timeZone, 2 * days),
+                };
                 // FullCalendar repeats this on every redraw: reload only when the dates really changed.
                 const r = range.current;
-                if (r && r.start === want.start && r.end === want.end) return;
+                if (r && keyOf(r) === keyOf(want)) return;
                 range.current = want;
-                // Already loaded (with the page, or ahead for swiping): show it at once. Refresh it only
-                // if it was loaded a while ago; then look ahead again.
-                const ahead = cache.current.get(keyOf(want));
-                if (ahead) setData(ahead.data);
-                if (ahead && isFresh(cache.current, want, settings.freshSec)) {
-                  openFocus(ahead.data, want);
+                setShownStart(want.start);
+                toMiddle(); // new dates (Today, Week / Day): back on the middle one
+                // Already loaded (with the page, or ahead for sliding): show it at once, with the
+                // dates on either side. Refresh it only if it was loaded a while ago; then look ahead again.
+                const c = cache.current;
+                const ahead = loadedFor(c, want);
+                const { before, after } = aroundOf(want, settings.timeZone);
+                if (ahead) setData(mergeCalendarData(ahead, loadedFor(c, before), loadedFor(c, after)));
+                if (ahead && isFresh(c, want, settings.freshSec)) {
+                  openFocus(ahead, want);
                   reload(true);
                 } else reload();
               }}
               dateClick={(info: DateClickArg) => {
-                if (!data || swiped()) return; // a swipe, not a tap
+                if (!data) return;
                 const end = addMinutes(info.dateStr, settings.newItemDurationMin);
                 if (screen === "free") tapFree(info.dateStr, end, true);
                 else tapSchedule(info.dateStr, end, true);
               }}
               select={(info: DateSelectArg) => {
                 info.view.calendar.unselect();
-                if (!data || swiped()) return;
+                if (!data) return;
                 if (screen === "free") tapFree(info.startStr, info.endStr, false);
                 else tapSchedule(info.startStr, info.endStr, false);
               }}
@@ -653,7 +738,7 @@ export function CalendarView({
                   );
                 }
                 // The procedure, then who's with me ("with Lexie", "Assisting Lexie"). Day view: also the time.
-                const isDay = arg.view.type === "timeGridDay";
+                const isDay = arg.view.type === "stripDay";
                 return (
                   <div className="h-full overflow-hidden px-1 py-0.5 text-xs leading-tight">
                     <div className="font-medium break-words">{arg.event.title}</div>
@@ -665,8 +750,18 @@ export function CalendarView({
                 );
               }}
             />
-            )}
+            <StripOverlay
+              stripRef={stripRef}
+              layoutKey={`${viewType}|${shownStart}|${gridHeight}`}
+              timeZone={settings.timeZone}
+              formatLocale={settings.formatLocale}
+              shownStart={shownStart}
+              rowMin={settings.rowMin}
+              clockTickSec={settings.clockTickSec}
+            />
+            </div>
           </div>
+          )}
         </div>
       )}
 

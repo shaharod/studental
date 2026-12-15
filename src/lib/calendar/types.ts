@@ -89,14 +89,16 @@ export type CalendarSettings = {
   /** "Already in My Patients?" check (config patients.lookAlike). */
   lookAlike: LookAlikeSettings;
   longPressMs: number;
-  swipeMinPx: number;
-  swipeAnimMs: number;
   wheelQuietMs: number;
   partnerCheckDelayMs: number;
   refreshSec: number;
   /** Dates loaded less than this long ago (seconds) aren't asked for again. */
   freshSec: number;
   rowMin: number;
+  /** Width of the hours column (px). */
+  axisPx: number;
+  /** Move the "now" line this often (seconds). */
+  clockTickSec: number;
   localDbName: string;
   backupFilePrefix: string;
   /** Start of the Export file name (config patients.exportFilePrefix). */

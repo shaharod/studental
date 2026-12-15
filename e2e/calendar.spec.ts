@@ -92,8 +92,12 @@ async function procedure(page: Page, text: string) {
  */
 async function tapHour(page: Page, step: number) {
   const lane = page.locator(`td.fc-timegrid-slot-lane[data-time="${slot(step).time}:00"]`);
-  // Middle of the screen: clear of the floating buttons at the bottom.
-  await lane.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  // Middle of the screen: clear of the floating buttons at the bottom. Only up/down: sideways the
+  // calendar box holds three weeks (the one shown in the middle).
+  await lane.evaluate((el) => {
+    const box = el.closest<HTMLElement>(".sd-strip")!;
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+  });
   const row = (await lane.boundingBox())!;
   const today = (await page.locator(".fc-timegrid-col.fc-day-today").boundingBox())!;
   await lane.click({ force: true, position: { x: today.x - row.x + today.width / 2, y: row.height / 2 } });
@@ -388,7 +392,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   }).toPass();
   // Scroll once the calendar is under the mouse (after the Home → Calendar slide).
   await expect
-    .poll(() => page.evaluate(() => !!document.elementFromPoint(640, 700)?.closest(".sd-calendar .fc-scroller")))
+    .poll(() => page.evaluate(() => !!document.elementFromPoint(640, 700)?.closest(".sd-calendar .sd-strip")))
     .toBe(true);
   await page.mouse.move(640, 700);
   await page.mouse.wheel(0, 600);
@@ -453,9 +457,11 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
 
 test("free-time screen: copy last week, labels for my appointments; swipe to change weeks", async ({ browser }) => {
   const { page } = await signUp(browser, "Copier");
+  // Three weeks are drawn (for sliding); the middle one is shown. Its first day:
+  const firstDay = () => page.locator(".fc-col-header-cell").nth(7).getAttribute("data-date");
   // The month and year of the first day shown are in the calendar's top corner.
-  const firstShown = DateTime.fromISO((await page.locator(".fc-col-header-cell").first().getAttribute("data-date"))!);
-  const corner = page.locator(".fc-col-header .fc-timegrid-axis");
+  const firstShown = DateTime.fromISO((await firstDay())!);
+  const corner = page.locator(".sd-corner");
   await expect(corner).toContainText(firstShown.toFormat("yyyy"));
   await expect(corner).toContainText(firstShown.setLocale(appConfig.i18n.formatLocale.en).toFormat("LLL"));
   await addFreeTime(page, 0, 3 * HOUR);
@@ -470,30 +476,28 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   await freeScreen(page, true);
   await expect(page.locator(".sd-free-block .sd-booked-label", { hasText: "Checkup" })).toBeVisible();
 
-  // Swipe left on the calendar: next week (the first day shown moves 7 days on).
-  const firstDay = () => page.locator(".fc-col-header-cell").first().getAttribute("data-date");
+  // Slide left on the calendar (touchpad, two fingers; a finger on a phone scrolls the same box):
+  // next week (the first day shown moves 7 days on). It stops exactly on a week.
   const before = await firstDay();
-  const grid = (await page.locator(".sd-calendar").boundingBox())!;
-  const cdp = await page.context().newCDPSession(page);
+  const grid = (await page.locator(".sd-strip").boundingBox())!;
   const y = grid.y + 200;
-  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
-  await touch("touchStart", grid.x + grid.width * 0.8);
-  await touch("touchMove", grid.x + grid.width * 0.5);
-  await touch("touchMove", grid.x + grid.width * 0.2);
-  await touch("touchEnd", 0);
-  await expect.poll(firstDay).not.toBe(before);
-  const diff = DateTime.fromISO((await firstDay())!).diff(DateTime.fromISO(before!), "days").days;
-  expect(diff).toBe(7);
-
-  // Touchpad (two-finger sideways scroll) works the same: back to this week.
-  const afterSwipe = await firstDay();
   await page.mouse.move(grid.x + grid.width / 2, y);
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(-40, 0); // fingers move right = earlier
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(60, 0);
+  await expect.poll(firstDay).not.toBe(before);
+  const afterSwipe = await firstDay();
+  expect(DateTime.fromISO(afterSwipe!).diff(DateTime.fromISO(before!), "days").days).toBe(7);
+  await expect
+    .poll(() => page.locator(".sd-strip").evaluate((el, axis) => Math.abs(el.scrollLeft - (el.clientWidth - axis)) < 2 || el.scrollLeft, appConfig.calendar.axisPx))
+    .toBe(true); // back on the middle week
+  // A short slide springs back: still the same week.
+  await page.mouse.wheel(30, 0);
+  await page.waitForTimeout(appConfig.calendar.wheelQuietMs * 4);
+  expect(await firstDay()).toBe(afterSwipe);
+
+  // Back to this week, then forward again with the › button, for the rest of the test.
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(-60, 0); // fingers move right = earlier
   await expect.poll(firstDay).toBe(before);
-  expect(afterSwipe).not.toBe(before);
-  // Forward again, for the rest of the test.
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(40, 0);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect.poll(firstDay).toBe(afterSwipe);
 
   // Next week has no free time yet: copy last week's (one block).
@@ -502,7 +506,16 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   await expect(copy).toContainText("1 slot");
   await copy.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Copied 1 open slot from last week.");
-  await expect(page.locator(".sd-free-block")).toHaveCount(1);
+  // On screen (the weeks on either side are drawn too, off to the side, ready for sliding).
+  const onScreen = () =>
+    page.evaluate(() => {
+      const box = document.querySelector(".sd-strip")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".sd-free-block")].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.right > box.left && r.left < box.right;
+      }).length;
+    });
+  await expect.poll(onScreen).toBe(1);
   // Again: it's already here.
   await page.getByRole("button", { name: "Copy last week" }).click();
   await expect(page.getByRole("dialog", { name: "Nothing to copy" })).toContainText("already here");

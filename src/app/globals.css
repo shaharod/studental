@@ -244,14 +244,109 @@ form[data-tried] :is(input, select, textarea):invalid,
 
 /* The hours' scroll bar: invisible at rest (its room stays, so nothing shifts), shown only while
    the hours move (`.sd-scrolling`, set by calendar-view.tsx). */
-.sd-calendar .fc-scroller {
+.sd-strip {
   scrollbar-color: transparent transparent;
 }
-.sd-calendar.sd-scrolling .fc-scroller {
+.sd-calendar.sd-scrolling .sd-strip {
   scrollbar-color: #c4c4c8 transparent;
 }
 @media (prefers-color-scheme: dark) {
-  .sd-calendar.sd-scrolling .fc-scroller {
+  .sd-calendar.sd-scrolling .sd-strip {
     scrollbar-color: #52525b transparent;
   }
+}
+
+/*
+ * Sliding between weeks like Apple Calendar (calendar-view.tsx, use-strip-paging.ts,
+ * strip-overlay.tsx). Three weeks are drawn side by side; the box scrolls sideways between them
+ * and always stops at the start of a week (`.sd-snap`). --sd-axis = the hours column's width.
+ */
+.sd-strip {
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; /* no browser "back" swipe over the calendar */
+}
+.sd-strip-inner {
+  position: relative;
+  width: calc(300% - 2 * var(--sd-axis)); /* the hours column + three weeks of the screen's width */
+}
+.sd-snap {
+  position: absolute;
+  top: 0;
+  bottom: 0; /* the whole height: browsers skip a stop that is scrolled out of view up/down */
+  left: calc(var(--sd-page) * (100% - var(--sd-axis)) / 3);
+  width: 1px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always; /* one week per slide, even a fast one */
+}
+/* FullCalendar keeps an empty hours column of this width (each of its tables' first column); the
+   overlay draws the hours on top. FullCalendar would measure it as 0: its labels are hidden. */
+.sd-strip .fc table > colgroup > col:first-child { width: var(--sd-axis) !important; }
+.sd-strip .fc .fc-timegrid-slot-label-cushion { visibility: hidden; }
+.sd-strip .fc .fc-timegrid-now-indicator-arrow { display: none; }
+/* No frame next to the hours column or at the right edge: no line between one week and the next
+   (calendar-view.tsx marks each week's first and last day). */
+.sd-strip .fc .sd-period-start { border-left-color: transparent; }
+.sd-strip .fc .sd-period-end { border-right-color: transparent; }
+/* The row of dates stays above everything while the hours scroll under it. */
+.sd-strip .fc .fc-scrollgrid-section-sticky > * { z-index: 10; }
+
+.sd-strip-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid; /* the hours column and the corner share one cell, both at the top left */
+}
+.sd-hours,
+.sd-corner {
+  grid-area: 1 / 1;
+  position: sticky;
+  left: 0;
+  width: var(--sd-axis);
+  background: var(--fc-page-bg-color, #fff);
+}
+.sd-hours { z-index: 5; }
+.sd-corner {
+  top: 0;
+  align-self: start;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+  padding-top: 0.25rem;
+}
+/* Like Apple Calendar: the hour label sits on the hour's line; the first one just under it. */
+.sd-hour {
+  position: absolute;
+  right: 0;
+  padding: 0 0.5rem 0 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: #71717a;
+  transform: translateY(-50%);
+}
+.sd-hour-first { transform: none; padding-top: 0.25rem; }
+@media (prefers-color-scheme: dark) {
+  .sd-hour { color: #a1a1aa; }
+}
+/* "Now": the pill's band hides an hour label right next to it; a faded line across every day. */
+.sd-now-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline-end: 0.125rem;
+  background: var(--fc-page-bg-color, #fff);
+}
+.sd-now-across {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  border-top: 1px solid color-mix(in srgb, var(--sd-now) 35%, transparent);
 }
