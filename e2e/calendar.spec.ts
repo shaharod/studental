@@ -386,6 +386,10 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
     const head = (await dates.boundingBox())!;
     expect(Math.abs(row.y - (head.y + head.height))).toBeLessThan(2);
   }).toPass();
+  // Scroll once the calendar is under the mouse (after the Home → Calendar slide).
+  await expect
+    .poll(() => page.evaluate(() => !!document.elementFromPoint(640, 700)?.closest(".sd-calendar .fc-scroller")))
+    .toBe(true);
   await page.mouse.move(640, 700);
   await page.mouse.wheel(0, 600);
   await expect(async () => expect((await openRow.boundingBox())!.y).toBeLessThan((await dates.boundingBox())!.y)).toPass();
