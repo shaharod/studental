@@ -25,6 +25,13 @@ describe("verifyTurnstile", () => {
     expect(await verifyTurnstile({ ...base, timeoutMs: 20, token: "t", fetchFn: hang as unknown as typeof fetch })).toBe(false);
   });
 
+  it("Cloudflare's test keys: no action, but flagged as a testing-key result", async () => {
+    const testing = answer({ success: true, metadata: { result_with_testing_key: true } });
+    expect(await verifyTurnstile({ ...base, token: "t", fetchFn: testing })).toBe(true);
+    expect(await verifyTurnstile({ ...base, token: "t", fetchFn: answer({ success: true }) })).toBe(false);
+    expect(await verifyTurnstile({ ...base, token: "t", fetchFn: answer({ success: false, metadata: { result_with_testing_key: true } }) })).toBe(false);
+  });
+
   it("false without asking: no token, an oversized token, no secret", async () => {
     const fetchFn = answer({ success: true, action: TURNSTILE_ACTION });
     expect(await verifyTurnstile({ ...base, token: null, fetchFn })).toBe(false);

@@ -30,8 +30,12 @@ export async function verifyTurnstile({ token, secret, ip, verifyUrl, timeoutMs,
   try {
     const res = await fetchFn(verifyUrl, { method: "POST", body, signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return false;
-    const answer = (await res.json()) as { success?: unknown; action?: unknown };
-    return answer.success === true && answer.action === TURNSTILE_ACTION;
+    const answer = (await res.json()) as { success?: unknown; action?: unknown; metadata?: { result_with_testing_key?: unknown } };
+    if (answer.success !== true) return false;
+    // Real keys echo the widget's action. Cloudflare's public test secrets (used only in local
+    // tests; a real secret never gives this) send no action and say so in metadata.
+    if (answer.action === undefined) return answer.metadata?.result_with_testing_key === true;
+    return answer.action === TURNSTILE_ACTION;
   } catch {
     // No answer in time, or not JSON: treat as not checked (fail closed).
     return false;
