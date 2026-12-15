@@ -99,6 +99,10 @@ body {
 .fc .fc-v-event.sd-appt-personal { background: var(--sd-appt-personal); }
 .fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-appt); }
 .fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-appt); }
+/* A waiting booking request (M2-F): the same fill (main = filled, assistant = outlined) with a dashed
+   line: on a filled block a dashed line just inside its edge, on an outlined one a dashed edge. */
+.fc .fc-v-event.sd-appt-waiting.sd-appt-main { outline: 1.5px dashed var(--sd-appt-text); outline-offset: -3px; }
+.fc .fc-v-event.sd-appt-waiting.sd-appt-assistant { border-style: dashed; }
 
 /* While marking a time or dragging: the color it will end up with (calendar-view.tsx, eventClassNames). */
 .fc .fc-v-event.sd-mirror-schedule { background: var(--sd-appt); border: none; border-radius: 6px; }

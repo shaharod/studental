@@ -24,6 +24,9 @@ export type Appointment = {
   start: string;
   end: string;
   participants: { userId: string; role: Role }[];
+  /** "requested" = a patient picked this time on a booking link; it waits for the main's Approve
+   *  (M2-F). It holds the time like any appointment. Missing = "scheduled". */
+  status?: "scheduled" | "requested";
 };
 
 export type CalendarData = {
