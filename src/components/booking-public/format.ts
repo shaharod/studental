@@ -54,3 +54,9 @@ export function formatHours(w: BookingWindow, timeZone: string): string {
   const e = DateTime.fromISO(w.end, { zone: timeZone });
   return `${s.toFormat("HH:mm")}–${e.toFormat("HH:mm")}`;
 }
+
+/** A quick shape check before asking the database: URL-safe characters only, and not longer than
+ *  any encoding of booking.tokenBytes random bytes could be (hex = 2 characters per byte). */
+export function looksLikeToken(token: unknown, tokenBytes: number): token is string {
+  return typeof token === "string" && token.length > 0 && token.length <= tokenBytes * 2 && /^[A-Za-z0-9_-]+$/.test(token);
+}

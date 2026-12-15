@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { addMinutes, fromLocalParts } from "@/lib/calendar/time";
-import { aboutLength, firstName, formatHours, groupByDay } from "./format";
+import { aboutLength, firstName, formatHours, groupByDay, looksLikeToken } from "./format";
 
 const tz = appConfig.calendar.timeZone;
 const locale = appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale];
@@ -47,5 +47,20 @@ describe("groupByDay", () => {
 
   it("adds the year for another year", () => {
     expect(groupByDay([at("2031-01-06", "09:00")], now, tz, locale)[0].label).toBe("Mon 6 Jan 2031");
+  });
+});
+
+describe("looksLikeToken", () => {
+  const bytes = appConfig.booking.tokenBytes;
+  it("accepts URL-safe codes of a sensible length", () => {
+    expect(looksLikeToken("a".repeat(Math.ceil((bytes * 4) / 3)), bytes)).toBe(true);
+    expect(looksLikeToken("aB-_09".repeat(2), bytes)).toBe(true);
+  });
+  it("refuses anything else", () => {
+    expect(looksLikeToken("", bytes)).toBe(false);
+    expect(looksLikeToken("a".repeat(bytes * 2 + 1), bytes)).toBe(false);
+    expect(looksLikeToken("abc/def", bytes)).toBe(false);
+    expect(looksLikeToken("abc%20", bytes)).toBe(false);
+    expect(looksLikeToken(42, bytes)).toBe(false);
   });
 });
