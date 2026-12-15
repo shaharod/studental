@@ -7,7 +7,7 @@
  */
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { publicEnv } from "@/lib/env-public";
 
 const secretKey = z.string().min(1).parse(process.env.SUPABASE_SECRET_KEY);

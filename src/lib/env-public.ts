@@ -3,7 +3,7 @@
  * Next.js only exposes variables starting with NEXT_PUBLIC_ to the browser,
  * and only when written out in full like below (not via process.env[name]).
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 const schema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),

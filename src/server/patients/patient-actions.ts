@@ -5,7 +5,7 @@
  * PRIVACY: codes, times and procedures only. Names and phones never come here; the
  * browser adds them from this device (or the locked synced copy).
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { ActionResult, Role } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";

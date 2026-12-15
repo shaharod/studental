@@ -18,5 +18,14 @@ insert into private.app_settings (key, value) values
   ('retention.unloggedDays', '90'::jsonb),
   ('retention.cancelledDays', '30'::jsonb),
   ('courses.nameMaxLength', '60'::jsonb),
-  ('courses.maxRequiredCount', '500'::jsonb)
+  ('courses.maxRequiredCount', '500'::jsonb),
+  ('booking.maxRangeDays', '60'::jsonb),
+  ('booking.minNoticeHours', '24'::jsonb),
+  ('booking.tokenBytes', '24'::jsonb),
+  ('booking.maxWindows', '100'::jsonb),
+  ('booking.addressMaxLength', '200'::jsonb),
+  ('booking.noteMaxLength', '300'::jsonb),
+  ('booking.savedAddressesMax', '10'::jsonb),
+  ('rateLimit.booking.maxRequests', '5'::jsonb),
+  ('rateLimit.booking.windowMin', '10'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();

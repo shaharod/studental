@@ -5,7 +5,7 @@
  * their own calendar. The rules live in the database functions; these only check the input
  * and pass it on.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { ActionResult } from "@/lib/calendar/types";
 import { isInviteToken } from "@/lib/partners/invite";
 import { requireUser } from "@/server/auth/session";

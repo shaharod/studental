@@ -5,6 +5,8 @@
  *  2. Logs the user out after the configured idle time.
  *  3. Sends people to the right place: login, 2FA setup, 2FA code, or the app.
  *  4. Tells the browser never to cache any response.
+ *  5. Security: a fresh CSP nonce for every page (src/lib/security/headers.ts). Headers only,
+ *     never a cookie: a cookie set on a server action makes Next.js redraw the whole page.
  *
  * This is only the first gate. The real protection is in the database (RLS)
  * and in requireUser() on every protected page.
@@ -12,14 +14,30 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { appConfig } from "@/config/app.config";
-import { idleCookieAction, isIdleExpired, redirectFor, ROUTES, sessionStateFrom, type SessionState } from "@/lib/auth/routes";
+import { idleCookieAction, isIdleExpired, isPublicPath, redirectFor, ROUTES, sessionStateFrom, type SessionState } from "@/lib/auth/routes";
+import { BOOKING_PATH_PREFIX } from "@/lib/app-routes";
 import { publicEnv } from "@/lib/env-public";
+import { buildCsp, makeNonce } from "@/lib/security/headers";
 import { tokenFromJoinPath, withJoinParam } from "@/lib/partners/invite";
 
 const IDLE_COOKIE = "sd_last_activity";
 
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const path = request.nextUrl.pathname;
+  const csp = pageCsp(path);
+  // Next.js reads the nonce from the request's CSP header and puts it on its own scripts;
+  // x-nonce is for pages that load a script themselves (the Turnstile widget).
+  const forward = () => {
+    const headers = new Headers(request.headers); // includes cookies refreshed below
+    headers.set("content-security-policy", csp.value);
+    headers.set("x-nonce", csp.nonce);
+    return NextResponse.next({ request: { headers } });
+  };
+  // Public pages (a patient's booking link) need no login: no session refresh, no idle logout,
+  // no cookies of any kind. Only the security headers.
+  if (isPublicPath(path)) return finish(forward(), "keep", Date.now(), csp.value);
+
+  let response = forward();
 
   const supabase = createServerClient(
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
@@ -29,7 +47,7 @@ export async function proxy(request: NextRequest) {
         getAll: () => request.cookies.getAll(),
         setAll: (toSet, headers) => {
           for (const { name, value } of toSet) request.cookies.set(name, value);
-          response = NextResponse.next({ request });
+          response = forward();
           for (const { name, value, options } of toSet) response.cookies.set(name, value, options);
           for (const [key, value] of Object.entries(headers ?? {})) response.headers.set(key, value);
         },
@@ -41,7 +59,6 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   let loggedIn = Boolean(data?.claims);
   const now = Date.now();
-  const path = request.nextUrl.pathname;
 
   // Idle timeout.
   const lastActivity = Number(request.cookies.get(IDLE_COOKIE)?.value ?? NaN);
@@ -61,7 +78,7 @@ export async function proxy(request: NextRequest) {
     loggedIn = false;
     const url = new URL(ROUTES.login, request.url);
     url.searchParams.set("reason", "idle");
-    return finish(redirectKeepingCookies(url, response), idle(false), now);
+    return finish(redirectKeepingCookies(url, response), idle(false), now, csp.value);
   }
 
   let state: SessionState = "anonymous";
@@ -75,9 +92,9 @@ export async function proxy(request: NextRequest) {
   // An invite link opened while logged out: log in (or sign up), then come back to it.
   if (target === ROUTES.login) target = withJoinParam(ROUTES.login, tokenFromJoinPath(path));
   if (target && target !== path) {
-    return finish(redirectKeepingCookies(new URL(target, request.url), response), idle(loggedIn), now);
+    return finish(redirectKeepingCookies(new URL(target, request.url), response), idle(loggedIn), now, csp.value);
   }
-  return finish(response, idle(loggedIn), now);
+  return finish(response, idle(loggedIn), now, csp.value);
 }
 
 /** A redirect that keeps any refreshed session cookies. */
@@ -87,7 +104,17 @@ function redirectKeepingCookies(url: URL, from: NextResponse): NextResponse {
   return redirect;
 }
 
-function finish(response: NextResponse, idleCookie: "set" | "delete" | "keep", now: number): NextResponse {
+/** This request's CSP. The Turnstile widget's origin is allowed only on the public booking page. */
+function pageCsp(path: string): { nonce: string; value: string } {
+  const nonce = makeNonce();
+  const turnstileOrigin =
+    appConfig.security.turnstileOn && path.startsWith(BOOKING_PATH_PREFIX)
+      ? new URL(appConfig.security.turnstile.scriptUrl).origin
+      : null;
+  return { nonce, value: buildCsp({ nonce, isDev: process.env.NODE_ENV === "development", turnstileOrigin }) };
+}
+
+function finish(response: NextResponse, idleCookie: "set" | "delete" | "keep", now: number, csp: string): NextResponse {
   if (idleCookie === "set") {
     response.cookies.set(IDLE_COOKIE, String(now), {
       httpOnly: true,
@@ -99,6 +126,7 @@ function finish(response: NextResponse, idleCookie: "set" | "delete" | "keep", n
     response.cookies.delete(IDLE_COOKIE);
   }
   response.headers.set("Cache-Control", "no-store, max-age=0");
+  response.headers.set("Content-Security-Policy", csp);
   return response;
 }
 

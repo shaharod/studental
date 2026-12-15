@@ -6,7 +6,8 @@
  * Some values can be overridden by environment variables (see ENV_OVERRIDES).
  * Full documentation: docs/configuration.md
  */
-import { z } from "zod";
+// Relative, not "@/": next.config.ts loads this file outside the app's path shortcuts.
+import { z } from "../lib/zod";
 
 // ---------------------------------------------------------------------------
 // 1. Default values: the only place these numbers are written down.
@@ -123,6 +124,38 @@ export const defaults = {
       durationMin: 15,
     },
   },
+  /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
+  booking: {
+    /** Longest date range one link may cover (From–To, in days). */
+    maxRangeDays: 60,
+    /** A window must start at least this many hours from now to be offered or requested. */
+    minNoticeHours: 24,
+    /** Random bytes in a link's code (more = harder to guess). */
+    tokenBytes: 24,
+    /** Most windows one link may offer. */
+    maxWindows: 100,
+    addressMaxLength: 200,
+    noteMaxLength: 300,
+    /** How many past addresses are suggested in the Send Booking Link window. */
+    savedAddressesMax: 10,
+    /** Start of a WhatsApp chat link; the phone digits and ?text=… follow. */
+    whatsappUrl: "https://wa.me/",
+    /** A local phone number starting with 0 becomes this code + the number without the 0. */
+    phoneCountryCode: "972",
+  },
+  security: {
+    /** The invisible "are you a human" check (Cloudflare Turnstile) on the public booking page.
+     *  Off until the user has a Turnstile account and its keys are set. */
+    turnstileOn: false,
+    /** HSTS (browsers use https only for this site), in seconds; production only. */
+    hstsMaxAgeSec: 63072000,
+    turnstile: {
+      scriptUrl: "https://challenges.cloudflare.com/turnstile/v0/api.js",
+      verifyUrl: "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      /** Give up on Cloudflare's answer after this long (ms). */
+      verifyTimeoutMs: 5000,
+    },
+  },
   rateLimit: {
     booking: {
       /** Max booking requests per IP address within windowMin. */
@@ -219,6 +252,7 @@ export const defaults = {
 // ---------------------------------------------------------------------------
 export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_PARTNERS_MAX: ["partners", "max"],
+  STUDENTAL_TURNSTILE_ON: ["security", "turnstileOn"],
   STUDENTAL_DEFAULT_DURATION_MIN: ["appointment", "defaultDurationMin"],
   STUDENTAL_GRID_MIN: ["appointment", "gridMin"],
   STUDENTAL_INVITE_EXPIRY_MIN: ["invite", "expiryMin"],
@@ -299,6 +333,22 @@ export const configSchema = z
         windowMin: positiveInt,
         durationMin: positiveInt,
       }),
+    }),
+    booking: z.object({
+      maxRangeDays: positiveInt,
+      minNoticeHours: z.coerce.number().int().min(0),
+      tokenBytes: z.coerce.number().int().min(16),
+      maxWindows: positiveInt,
+      addressMaxLength: positiveInt,
+      noteMaxLength: positiveInt,
+      savedAddressesMax: positiveInt,
+      whatsappUrl: z.url(),
+      phoneCountryCode: z.string().regex(/^\d{1,3}$/),
+    }),
+    security: z.object({
+      turnstileOn: booleanFlag,
+      hstsMaxAgeSec: positiveInt,
+      turnstile: z.object({ scriptUrl: z.url(), verifyUrl: z.url(), verifyTimeoutMs: positiveInt }),
     }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),

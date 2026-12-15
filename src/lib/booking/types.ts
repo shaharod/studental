@@ -1,0 +1,100 @@
+/**
+ * Booking links (M2-F): the shared shapes. This file is the CONTRACT between the parallel
+ * sessions (see docs/booking-contract.md). Change it only through booking-lead.
+ *
+ * PRIVACY: nothing here carries a patient name or phone. Patients are ids and codes; the name
+ * and phone are read on Meredith's device only (to build the WhatsApp message).
+ */
+
+/** One time window: an ISO start and end with offset, e.g. "2026-12-20T08:00:00+02:00". */
+export type BookingWindow = { start: string; end: string };
+
+/** A link's state, as Meredith sees it on the patient's page.
+ *  open = waiting for the patient to pick · requested = the patient picked, waiting for Meredith ·
+ *  booked = Meredith approved · cancelled = Meredith cancelled it, a newer link replaced it, or its
+ *  appointment was cancelled · expired = its date range is over and nothing was booked. */
+export type BookingLinkStatus = "open" | "requested" | "booked" | "cancelled" | "expired";
+
+/** What Meredith fills in on Send Booking Link. */
+export type CreateBookingLinkInput = {
+  patientId: string;
+  /** The procedure (an appointment title); the patient never sees it. */
+  title: string;
+  durationMin: number;
+  /** A partner who assists (optional). Windows are then times we are both open. */
+  partnerId: string | null;
+  /** One of Meredith's courses (optional), like Add Course on New Appointment. */
+  courseId: string | null;
+  /** Calendar dates "YYYY-MM-DD" in Asia/Jerusalem, both included. */
+  dateFrom: string;
+  dateTo: string;
+  address: string | null;
+  note: string | null;
+  /** The windows she left ticked. Each is exactly durationMin long. */
+  windows: BookingWindow[];
+};
+
+/** A made link. `token` is the code in the link (bookingRoute(token) in src/lib/app-routes.ts). */
+export type CreatedBookingLink = { id: string; token: string };
+
+/** A link in the list on the patient's page. */
+export type BookingLinkSummary = {
+  id: string;
+  token: string;
+  status: BookingLinkStatus;
+  createdAt: string;
+  dateFrom: string;
+  dateTo: string;
+  title: string;
+  durationMin: number;
+  /** The requested or booked time, when there is one. */
+  appointment: (BookingWindow & { id: string }) | null;
+};
+
+/** A request waiting for Meredith (Home "N booking requests", the dashed block's box). */
+export type BookingRequest = {
+  appointmentId: string;
+  linkId: string;
+  token: string;
+  patientId: string;
+  patientCode: string;
+  title: string;
+  start: string;
+  end: string;
+  partnerId: string | null;
+  address: string | null;
+};
+
+/** What Approve / Decline hand back, so Meredith's device can write the WhatsApp message. */
+export type BookingDecision = {
+  patientId: string;
+  start: string;
+  end: string;
+  address: string | null;
+  /** The link's code: Decline's message sends the same link again. */
+  token: string;
+};
+
+// ---------------------------------------------------------------------------
+// The PUBLIC page (no login). Never a patient name, phone, code or the procedure.
+// ---------------------------------------------------------------------------
+
+/** What the patient's page shows. */
+export type PublicBooking =
+  | {
+      state: "choose";
+      ownerName: string;
+      durationMin: number;
+      address: string | null;
+      note: string | null;
+      /** Offered windows still free, soonest first. */
+      windows: BookingWindow[];
+    }
+  | { state: "waiting" | "confirmed"; ownerName: string; durationMin: number; address: string | null; note: string | null; appointment: BookingWindow }
+  /** Cancelled, replaced, expired, a wrong code, or a past appointment: all look the same. */
+  | { state: "inactive"; ownerName: string | null };
+
+/** The patient's Request. "taken" = someone else got that window first (show the windows again). */
+export type PublicRequestResult =
+  | { ok: true }
+  | { ok: false; reason: "taken" | "inactive" | "too_many_tries" | "not_human" | "error" };

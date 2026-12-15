@@ -61,9 +61,10 @@ import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-tim
 import { mergeCalendarData, sliceCalendarData } from "@/lib/calendar/merge";
 import type { Booked, FreeBlock } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
-import type { CalendarData, CalendarSettings, Person, ShowChoice } from "@/lib/calendar/types";
+import type { Appointment, CalendarData, CalendarSettings, Person, ShowChoice } from "@/lib/calendar/types";
 import type { VisibleTo } from "@/lib/calendar/visibility";
 import { fetchCalendar, fetchCalendarAround, moveAppointment, saveCalendarShow } from "@/server/calendar/actions";
+import { waitingTitle } from "@/lib/booking/messages";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { CopyWeekDialog } from "./copy-week-dialog";
@@ -506,7 +507,13 @@ export function CalendarView({
     reload();
   }
 
-  const appointment = open?.type === "appointment" ? data?.appointments.find((a) => a.id === open.id) : undefined;
+  // A booking request just approved or declined stays in its box (showing the reply for the patient)
+  // even after the reload took a declined one off the calendar.
+  const [decided, setDecided] = useState<Appointment | null>(null);
+  const appointment =
+    open?.type === "appointment"
+      ? (data?.appointments.find((a) => a.id === open.id) ?? (decided?.id === open.id ? decided : undefined))
+      : undefined;
 
   const partners = data?.partners ?? [];
   function nameOf(id: string) {
@@ -765,9 +772,16 @@ export function CalendarView({
                 }
                 // The procedure, then who's with me ("with Lexie", "Assisting Lexie"). Day view: also the time.
                 const isDay = arg.view.type === "stripDay";
+                // A waiting booking request: "Waiting · Filling · Lexie", the name from this device (else the code).
+                const waiting = arg.event.extendedProps.waiting as
+                  | { procedure: string | null; patientId: string | null; patientCode: string | null }
+                  | undefined;
+                const title = waiting
+                  ? waitingTitle(waiting.procedure, (waiting.patientId && local.byId.get(waiting.patientId)?.name) || waiting.patientCode)
+                  : arg.event.title;
                 return (
                   <div className="h-full overflow-hidden px-1 py-0.5 text-xs leading-tight">
-                    <div className="font-medium break-words">{arg.event.title}</div>
+                    <div className="font-medium break-words">{title}</div>
                     {arg.event.extendedProps.subtitle && (
                       <div className="text-[10px] break-words opacity-80">{arg.event.extendedProps.subtitle as string}</div>
                     )}
@@ -871,10 +885,16 @@ export function CalendarView({
           onClose={() => {
             setOpen(null);
             setBackTo(null);
+            setDecided(null);
           }}
           onDone={(text) => {
             setBackTo(null);
             return done(text);
+          }}
+          onDecided={() => {
+            setDecided(appointment);
+            cache.current.clear();
+            reload();
           }}
         />
       )}

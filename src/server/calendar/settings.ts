@@ -4,7 +4,7 @@ import type { CalendarSettings } from "@/lib/calendar/types";
 
 /** The part of the central config the calendar screen needs, sent to the browser. */
 export function calendarSettings(): CalendarSettings {
-  const { calendar, appointment, patients, i18n, home } = appConfig;
+  const { calendar, appointment, patients, i18n, home, booking } = appConfig;
   return {
     timeZone: calendar.timeZone,
     locale: i18n.defaultLocale,
@@ -37,5 +37,14 @@ export function calendarSettings(): CalendarSettings {
     recoverySheetFilePrefix: patients.recoverySheetFilePrefix,
     backupFileOn: patients.backupFileOn,
     patientSync: patients.sync,
+    booking: {
+      defaultDurationMin: appointment.defaultDurationMin,
+      maxRangeDays: booking.maxRangeDays,
+      minNoticeHours: booking.minNoticeHours,
+      addressMaxLength: booking.addressMaxLength,
+      noteMaxLength: booking.noteMaxLength,
+      whatsappUrl: booking.whatsappUrl,
+      phoneCountryCode: booking.phoneCountryCode,
+    },
   };
 }

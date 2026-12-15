@@ -24,6 +24,9 @@ export type Appointment = {
   start: string;
   end: string;
   participants: { userId: string; role: Role }[];
+  /** "requested" = a patient picked this time on a booking link; it waits for the main's Approve
+   *  (M2-F). It holds the time like any appointment. Missing = "scheduled". */
+  status?: "scheduled" | "requested";
 };
 
 export type CalendarData = {
@@ -111,7 +114,27 @@ export type CalendarSettings = {
   backupFileOn: boolean;
   /** Recovery key for syncing names between my devices (config patients.sync). */
   patientSync: { recoveryKeyBytes: number; recoveryKeyAlphabet: string; recoveryKeyGroup: number; confirmChars: number };
+  /** Booking links (M2-F). */
+  booking: BookingClientSettings;
 };
 
 /** What every calendar server action answers. */
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
+
+/**
+ * The booking-link values the screens need (config booking.* + appointment.defaultDurationMin),
+ * sent to the browser as CalendarSettings.booking.
+ */
+export type BookingClientSettings = {
+  /** The Length a new link starts with (minutes). */
+  defaultDurationMin: number;
+  /** Longest From–To range (days). */
+  maxRangeDays: number;
+  /** A window must start at least this many hours from now. */
+  minNoticeHours: number;
+  addressMaxLength: number;
+  noteMaxLength: number;
+  /** wa.me link start, and the country a local (leading 0) number belongs to. */
+  whatsappUrl: string;
+  phoneCountryCode: string;
+};

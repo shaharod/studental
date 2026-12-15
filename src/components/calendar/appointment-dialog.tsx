@@ -6,6 +6,8 @@
  *  - Only the owner (the main, whose patient it is) gets an "Edit" button: change the procedure,
  *    the time and the patient's details (those stay on this device), or cancel the appointment.
  *    The database enforces this too.
+ *  - A waiting booking request (M2-F) shows "Waiting for your approval" with Approve | Decline
+ *    for the owner (the partner only sees that it waits); no Edit until it is approved.
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -18,6 +20,7 @@ import { patientNameIn } from "@/lib/calendar/title";
 import type { Appointment, CalendarSettings, Person } from "@/lib/calendar/types";
 import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/calendar/actions";
 import { AppointmentCourse } from "@/components/courses/course-field";
+import { RequestActions } from "@/components/booking/request-actions";
 import { TitleField } from "./title-field";
 
 export function AppointmentDialog({
@@ -30,6 +33,7 @@ export function AppointmentDialog({
   back,
   onClose,
   onDone,
+  onDecided,
 }: {
   settings: CalendarSettings;
   appointment: Appointment;
@@ -42,19 +46,24 @@ export function AppointmentDialog({
   back?: { href: string; label: string };
   onClose: () => void;
   onDone: (message: string) => void;
+  /** A booking request was approved or declined here (the calendar reloads; the box stays open for the reply). */
+  onDecided?: (choice: "approve" | "decline") => void;
 }) {
   const tz = settings.timeZone;
   const { title } = appointmentLabel(a, partner ? [me, partner] : [me]);
   const isOwner = a.ownerUserId === me.id;
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const [editing, setEditing] = useState(false);
+  const waiting = a.status === "requested";
+  /** Approved or declined here: the reply for the patient is showing. */
+  const [decided, setDecided] = useState(false);
 
   const personName = (id: string) =>
     id === me.id ? `${me.name} (me)` : id === partner?.id ? partner.name : (others?.find((o) => o.id === id)?.name ?? "—");
   const ownerName = a.ownerUserId === partner?.id ? partner.name : "the main";
 
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={waiting || decided ? `Booking Request · ${title}` : title} onClose={onClose}>
       {back && !editing && (
         <Link
           href={back.href}
@@ -106,9 +115,32 @@ export function AppointmentDialog({
             ))}
           </dl>
 
-          {a.kind === "patient" && <AppointmentCourse appointmentId={a.id} />}
+          {(waiting || decided) && (
+            <section className="flex flex-col gap-3 rounded-lg border border-dashed border-zinc-400 p-3 dark:border-zinc-500">
+              {!decided && (
+                <p className="font-medium">
+                  {isOwner ? "The patient asked for this time. It waits for your approval." : `Waiting for ${ownerName} to approve.`}
+                </p>
+              )}
+              {isOwner && (
+                <RequestActions
+                  appointmentId={a.id}
+                  name={saved?.name}
+                  phone={saved?.phone}
+                  settings={settings}
+                  onDecided={(choice) => {
+                    setDecided(true);
+                    onDecided?.(choice);
+                  }}
+                  onClose={onClose}
+                />
+              )}
+            </section>
+          )}
 
-          {a.kind === "patient" && isOwner && !saved?.name && (
+          {a.kind === "patient" && !decided && <AppointmentCourse appointmentId={a.id} />}
+
+          {a.kind === "patient" && isOwner && !saved?.name && !waiting && !decided && (
             <p className="text-zinc-600 dark:text-zinc-400">No patient name on this device yet. Add it with Edit.</p>
           )}
           {!isOwner && (
@@ -116,7 +148,7 @@ export function AppointmentDialog({
               The patient&apos;s details are on {ownerName}&apos;s device. Only {ownerName} can change this appointment.
             </p>
           )}
-          {isOwner && (
+          {isOwner && !waiting && !decided && (
             <Button variant="primary" onClick={() => setEditing(true)}>Edit</Button>
           )}
         </div>

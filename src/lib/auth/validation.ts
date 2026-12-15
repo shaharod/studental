@@ -3,7 +3,7 @@
  * The server always re-checks; browser checks are only for convenience.
  */
 import { REQUIRED_MISSING } from "@/lib/form-messages";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 
 // Mirrors the Supabase password policy (supabase/config.jsonc: minimum_password_length,

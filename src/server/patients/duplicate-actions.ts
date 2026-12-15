@@ -6,7 +6,7 @@
  * PRIVACY: patient ids only. The look-alike check runs in the browser, on the names and
  * phones stored there; the kept name and phone are saved by the browser, locked.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import type { ActionResult } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
