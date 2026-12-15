@@ -111,6 +111,8 @@ export type CalendarSettings = {
   backupFileOn: boolean;
   /** Recovery key for syncing names between my devices (config patients.sync). */
   patientSync: { recoveryKeyBytes: number; recoveryKeyAlphabet: string; recoveryKeyGroup: number; confirmChars: number };
+  /** Booking links (M2-F). */
+  booking: BookingClientSettings;
 };
 
 /** What every calendar server action answers. */
