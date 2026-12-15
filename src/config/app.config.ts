@@ -252,6 +252,7 @@ export const defaults = {
 // ---------------------------------------------------------------------------
 export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_PARTNERS_MAX: ["partners", "max"],
+  STUDENTAL_TURNSTILE_ON: ["security", "turnstileOn"],
   STUDENTAL_DEFAULT_DURATION_MIN: ["appointment", "defaultDurationMin"],
   STUDENTAL_GRID_MIN: ["appointment", "gridMin"],
   STUDENTAL_INVITE_EXPIRY_MIN: ["invite", "expiryMin"],
