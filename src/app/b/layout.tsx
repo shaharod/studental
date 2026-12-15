@@ -1,3 +1,13 @@
+import type { Metadata } from "next";
+
+// The patient's booking page is not our app for them: no install file (manifest), no home-screen
+// icon or "open full screen" tags. (Replaces the root layout's values for /b/… only.)
+export const metadata: Metadata = {
+  manifest: null,
+  icons: null,
+  appleWebApp: null,
+};
+
 // The patient's booking page (/b/<code>): opened by strangers without a login, so it has its own
 // plain frame, outside the logged-in app (no tabs, no account menu). Phone first.
 export default function PublicBookingLayout({ children }: LayoutProps<"/b">) {
