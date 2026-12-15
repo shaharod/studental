@@ -225,7 +225,7 @@ export function SendLinkDialog({
           <span className="font-medium">Note for the Patient (optional)</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={b.noteMaxLength} rows={2}
             placeholder="e.g. Bring your X-rays" className={input} />
-          <span className="text-xs text-zinc-600 dark:text-zinc-400">The patient sees this. No names.</span>
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">The patient sees the address and note. Don&apos;t write names or phone numbers.</span>
         </label>
 
         <FormError message={error} />
