@@ -115,3 +115,21 @@ export type CalendarSettings = {
 
 /** What every calendar server action answers. */
 export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
+
+/**
+ * The booking-link values the screens need (config booking.* + appointment.defaultDurationMin),
+ * sent to the browser as CalendarSettings.booking.
+ */
+export type BookingClientSettings = {
+  /** The Length a new link starts with (minutes). */
+  defaultDurationMin: number;
+  /** Longest From–To range (days). */
+  maxRangeDays: number;
+  /** A window must start at least this many hours from now. */
+  minNoticeHours: number;
+  addressMaxLength: number;
+  noteMaxLength: number;
+  /** wa.me link start, and the country a local (leading 0) number belongs to. */
+  whatsappUrl: string;
+  phoneCountryCode: string;
+};
