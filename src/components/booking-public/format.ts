@@ -1,0 +1,56 @@
+/**
+ * Texts and grouping for the patient's booking page (pure functions, tested in format.test.ts).
+ * Times are always in the configured zone (calendar.timeZone), whatever the patient's phone says.
+ */
+import { DateTime } from "luxon";
+import type { BookingWindow } from "@/lib/booking/types";
+
+/** "Meredith Grey" -> "Meredith". */
+export function firstName(fullName: string): string {
+  return fullName.trim().split(/\s+/)[0] ?? fullName;
+}
+
+/** A length for the patient, in words: "About 45 minutes", "About 1 hour", "About 2½ hours",
+ *  "About 2 hours 15 minutes". */
+export function aboutLength(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  const hours = (n: number | string, plural: boolean) => `${n} ${plural ? "hours" : "hour"}`;
+  if (h === 0) return `About ${m} minutes`;
+  if (m === 0) return `About ${hours(h, h > 1)}`;
+  if (m === 30) return `About ${hours(`${h}½`, true)}`;
+  return `About ${hours(h, h > 1)} ${m} minutes`;
+}
+
+export type WindowDay = {
+  /** "2026-12-20" in the zone. */
+  date: string;
+  /** "Sun 20 Dec" (with the year when it isn't the year of `now`). */
+  label: string;
+  windows: BookingWindow[];
+};
+
+/** The windows by local day, soonest first (days and the windows inside each). */
+export function groupByDay(windows: BookingWindow[], now: string, timeZone: string, locale: string): WindowDay[] {
+  const sorted = [...windows].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const nowYear = DateTime.fromISO(now, { zone: timeZone }).year;
+  const days: WindowDay[] = [];
+  for (const w of sorted) {
+    const dt = DateTime.fromISO(w.start, { zone: timeZone }).setLocale(locale);
+    const date = dt.toISODate()!;
+    let day = days.at(-1);
+    if (day?.date !== date) {
+      day = { date, label: dt.toFormat(dt.year === nowYear ? "ccc d LLL" : "ccc d LLL yyyy"), windows: [] };
+      days.push(day);
+    }
+    day.windows.push(w);
+  }
+  return days;
+}
+
+/** "10:00–13:00" */
+export function formatHours(w: BookingWindow, timeZone: string): string {
+  const s = DateTime.fromISO(w.start, { zone: timeZone });
+  const e = DateTime.fromISO(w.end, { zone: timeZone });
+  return `${s.toFormat("HH:mm")}–${e.toFormat("HH:mm")}`;
+}
