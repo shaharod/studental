@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
+import { SpreadsheetIcon, TwinsIcon } from "@/components/ui/icons";
 import { APP_ROUTES, accountScreenRoute, patientRoute } from "@/lib/app-routes";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
@@ -20,6 +21,10 @@ import { saveFile } from "./save-file";
 import { FindDuplicatesDialog } from "./duplicates";
 import { useLocalPatients } from "./use-local-patients";
 import type { LocalPatient } from "@/lib/patients/backup";
+
+/** The small buttons by the title: an icon with a tiny word under it, all the same size. */
+const iconWordBtn =
+  "inline-flex h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800";
 
 type Row = { patientId: string; code: string };
 
@@ -90,24 +95,24 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
           </div>
           {rows.length > 0 && (
-            <div className="flex gap-2">
+            // Icon + a tiny word each, the same size (like Find Similar on a patient's page).
+            <div className="-me-1 flex items-center">
               {rows.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setFindingDuplicates(true)}
-                  disabled={!local.ready}
-                  className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
-                >
-                  Find Duplicates
+                <button type="button" onClick={() => setFindingDuplicates(true)} disabled={!local.ready} className={iconWordBtn}>
+                  <TwinsIcon size={16} />
+                  <span className="text-[9px] leading-none whitespace-nowrap">Find Duplicates</span>
                 </button>
               )}
               <button
                 type="button"
+                aria-label="Export to Excel"
+                title="Export to Excel"
                 onClick={() => setExporting(true)}
                 disabled={!local.ready}
-                className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-700"
+                className={iconWordBtn}
               >
-                Export to Excel
+                <SpreadsheetIcon size={16} />
+                <span className="text-[9px] leading-none whitespace-nowrap">Export</span>
               </button>
             </div>
           )}
@@ -115,14 +120,14 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         {exportMessage && <p role="status" className="text-sm text-green-800 dark:text-green-300">{exportMessage}</p>}
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {local.syncOnHere ? (
-            "Names and phones are synced, locked, to your other devices. Your partner sees only the code."
+            "Names and phones are synced, locked, to your other devices."
           ) : accountSync ? (
             <>
               Names are hidden on this device.{" "}
               <Link href={accountScreenRoute(APP_ROUTES.accountSync, APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
-                Add this device in Account Settings
-              </Link>
-              . Your partner sees only the code.
+                Add this device in Account
+              </Link>{" "}
+              to show them.
             </>
           ) : (
             <>
@@ -130,7 +135,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
               <Link href={accountScreenRoute(APP_ROUTES.accountSync, APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
                 turn on sync in Account Settings
               </Link>
-              . Your partner sees only the code.
+              .
             </>
           )}
         </p>

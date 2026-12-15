@@ -15,7 +15,7 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
   // 23P01: the "no double-booking" rule.
   if (code === "23P01") {
     return msg.includes("workspace")
-      ? "Another appointment in your workspace is already at that time."
+      ? "Another appointment in your calendar is already at that time."
       : "That time overlaps another appointment (yours or your partner's).";
   }
 
@@ -42,7 +42,8 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
       return `An appointment must be between ${limits.minDurationMin} and ${limits.maxDurationMin} minutes long.`;
     }
     if (msg.includes("end must be after")) return "The end time must be after the start time.";
-    if (msg.includes("partner to be the assistant")) return "You need a partner in your workspace to book yourself as the assistant.";
+    if (msg.includes("partner to be the assistant")) return "You need a partner to book yourself as the assistant.";
+    if (msg.includes("only to your partners")) return "You can only show your open slots to your partners.";
     if (msg.includes("does not belong")) return "That patient belongs to someone else. Pick another patient or a new one.";
     if (msg.includes("only scheduled")) return "This appointment was cancelled, so it can't be moved.";
     if (msg.includes("title is too long")) return `The procedure can be at most ${limits.titleMaxLength} characters.`;
@@ -54,6 +55,7 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
   if (code === "42501") {
     if (msg.includes("only the owner")) return "Only the main (whose patient it is) can change this appointment.";
     if (msg.includes("not your appointment")) return "Only the people in this appointment can change it.";
+    if (msg.includes("not your partner")) return "That person isn't your partner any more.";
     return "Your login has expired. Please log in again.";
   }
 

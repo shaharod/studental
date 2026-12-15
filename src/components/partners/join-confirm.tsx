@@ -1,5 +1,5 @@
 "use client";
-/** "Join <name>'s calendar?" with Join and Cancel. After joining: the Partner screen. */
+/** "Add <name> as a Partner?" with Join and Cancel. After joining: the Partners screen. */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/dialog";
@@ -29,8 +29,8 @@ export function JoinConfirm({ token, inviterName, doneHref, cancelHref }: {
   return (
     <div className="flex flex-col gap-3">
       <ul className="list-disc space-y-1 ps-5 text-sm text-zinc-700 dark:text-zinc-300">
-        <li>You&apos;ll share free time and appointments with {inviterName}.</li>
-        <li>Your free time moves into the shared calendar.</li>
+        <li>You&apos;ll see the open slots you share with {inviterName} and can book appointments together.</li>
+        <li>You each keep your own calendar; nothing moves.</li>
         <li>Your patients stay yours: {inviterName} sees only codes, on appointments you share.</li>
       </ul>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}

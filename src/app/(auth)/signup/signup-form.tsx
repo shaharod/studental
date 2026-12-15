@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { Field, FormError, SubmitButton } from "@/components/ui/form";
+import { Field, FormError, SubmitButton, useFormCheck } from "@/components/ui/form";
 import { JOIN_PARAM } from "@/lib/partners/invite";
 import { signUp } from "@/server/auth/actions";
 
@@ -10,8 +10,9 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken }: {
   joinToken?: string;
 }) {
   const [state, action] = useActionState(signUp, undefined);
+  const check = useFormCheck();
   return (
-    <form suppressHydrationWarning action={action} className="flex flex-col gap-4">
+    <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
       {joinToken && <input type="hidden" name={JOIN_PARAM} value={joinToken} />}
       <Field label="First name" name="firstName" autoComplete="given-name" required maxLength={nameMaxLength} />
       <Field label="Last name" name="lastName" autoComplete="family-name" required maxLength={nameMaxLength} />
@@ -28,7 +29,7 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken }: {
       <p className="text-xs text-zinc-500">
         At least {passwordMinLength} characters, with a lowercase letter, an uppercase letter and a digit.
       </p>
-      <FormError message={state?.error} />
+      <FormError message={check.message ?? state?.error} />
       <SubmitButton>Create account</SubmitButton>
     </form>
   );

@@ -1,6 +1,7 @@
 import { CalendarView, type CalendarFocus } from "@/components/calendar/calendar-view";
 import { CALENDAR_FOCUS } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
+import { loadCalendarShow } from "@/server/calendar/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { z } from "zod";
 
@@ -23,5 +24,6 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
     courseId: one(q[CALENDAR_FOCUS.course]),
   });
   const focus: CalendarFocus | null = parsed.success ? parsed.data : null;
-  return <CalendarView settings={calendarSettings()} userId={user.id} focus={focus} />;
+  const show = await loadCalendarShow();
+  return <CalendarView settings={calendarSettings()} userId={user.id} focus={focus} initialShow={show} />;
 }

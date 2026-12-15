@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { generate } from "otplib";
 import { appConfig } from "../src/config/app.config";
 import { logOut } from "./account";
+import { REQUIRED_MISSING } from "../src/lib/form-messages";
 import { closeWelcome, welcomeDialog } from "./welcome";
 
 /** A password that satisfies the configured rules. */
@@ -150,4 +151,18 @@ test("account locks after too many wrong passwords", async ({ page }) => {
   }
   await tryWrongPassword();
   await expect(page.locator("p[role=alert]")).toContainText("Too many failed attempts");
+});
+
+test("a form with an empty mandatory field: one red sentence and a red frame, no browser bubble", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("someone@test.local");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator("p[role=alert]")).toHaveText(REQUIRED_MISSING);
+  await expect(page.getByLabel("Password")).toBeFocused();
+  // A wrong field that isn't empty keeps the browser's own words, in the same place.
+  await page.getByLabel("Email").fill("no-at-sign");
+  await page.getByLabel("Password").fill("x");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.locator("p[role=alert]")).not.toHaveText(REQUIRED_MISSING);
+  await expect(page.locator("p[role=alert]")).not.toBeEmpty();
 });

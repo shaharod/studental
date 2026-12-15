@@ -55,7 +55,7 @@ export function splitToday(
         patientCode: a.patientCode,
         myRole: me.role,
         myPatient: a.ownerUserId === data.me.id,
-        partnerName: other && data.partner?.id === other.userId ? data.partner.name : null,
+        partnerName: (other && data.partners.find((p) => p.id === other.userId)?.name) ?? null,
       };
     });
   const today = mine.filter((a) => Date.parse(a.start) <= endOfToday);

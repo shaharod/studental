@@ -1,8 +1,10 @@
 /**
- * Partners (M2-A): Add a Partner makes a one-time link; the partner opens it (logged in, logged out,
- * or pasted into Join a Partner), confirms "Join <name>'s Calendar?", and both see each other.
- * Removing a partner ends it; a used link never works again.
+ * Partners (M2-A, M2-B1): Add a Partner makes a one-time link; the partner opens it (logged in,
+ * logged out, or pasted into Join a Partner), confirms "Add <name> as a Partner?", and both see
+ * each other on Account Settings → Partners. A person can have several partners; removing one
+ * cuts only that link; a used link never works again.
  */
+import { REQUIRED_MISSING } from "../src/lib/form-messages";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 
@@ -35,9 +37,9 @@ async function signUp(browser: Browser, name: string) {
   return { page, context };
 }
 
-/** Account Settings → Partner → Add a Partner: returns the invite link shown. */
+/** Account Settings → Partners → Add a Partner: returns the invite link shown. */
 async function makeInviteLink(page: Page): Promise<string> {
-  await page.goto("/account/partner");
+  await page.goto("/account/partners");
   await page.getByRole("link", { name: "Add a Partner" }).click();
   await expect(page.getByRole("heading", { name: "Add a Partner" })).toBeVisible();
   const link = page.getByLabel("Invite link");
@@ -46,12 +48,23 @@ async function makeInviteLink(page: Page): Promise<string> {
   return (await link.textContent())!.trim();
 }
 
-/** On the join page: "Join <name>'s Calendar?" → Join → the Partner screen names them. */
+/** On the join page: "Add <name> as a Partner?" → Join → the Partners screen names them. */
 async function confirmJoin(page: Page, inviter: string) {
-  await expect(page.getByRole("heading", { name: `Join ${inviter}'s Calendar?` })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `Add ${inviter} as a Partner?` })).toBeVisible();
   await page.getByRole("button", { name: "Join", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Partner" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Partners" })).toBeVisible();
   await expect(page.getByText(`${inviter} Tester`, { exact: true })).toBeVisible(); // full name here
+}
+
+/** Partners → Remove next to <name> → the window → Remove: they leave my list. */
+async function removeFromList(page: Page, name: string) {
+  await page.goto("/account/partners");
+  await page.getByRole("button", { name: `Remove ${name} as Partner` }).click();
+  const dialog = page.getByRole("dialog", { name: `Remove ${name} as Partner?` });
+  await expect(dialog.getByText("Past appointments stay in both your histories.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: `Remove ${name} as Partner` })).toHaveCount(0);
 }
 
 test("invite by link: the partner joins, both see each other, a used link fails, then remove", async ({ browser }) => {
@@ -65,21 +78,17 @@ test("invite by link: the partner joins, both see each other, a used link fails,
   // Alice's screen notices by itself.
   await expect(alice.page.getByRole("status")).toContainText("Bob joined");
   await alice.page.goto("/account");
-  await expect(alice.page.getByRole("link", { name: /Partner/ })).toContainText("Bob");
+  await expect(alice.page.getByRole("link", { name: /Partners/ })).toContainText("Bob");
 
   // The same link never works again.
   const carol = await signUp(browser, "Carol");
   await carol.page.goto(link);
   await expect(carol.page.locator("p[role=alert]")).toHaveText(/already used/);
 
-  // Bob removes Alice: both are back to Add / Join.
-  await bob.page.goto("/account/partner");
-  await bob.page.getByRole("button", { name: "Remove Alice as Partner" }).click();
-  const dialog = bob.page.getByRole("dialog", { name: "Remove Alice as Partner?" });
-  await expect(dialog.getByText("Past appointments stay in both your histories.")).toBeVisible();
-  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(bob.page.getByRole("link", { name: "Add a Partner" })).toBeVisible();
-  await alice.page.goto("/account/partner");
+  // Bob removes Alice: neither lists the other any more.
+  await removeFromList(bob.page, "Alice");
+  await alice.page.goto("/account/partners");
+  await expect(alice.page.getByRole("list", { name: "My partners" })).toHaveCount(0);
   await expect(alice.page.getByRole("link", { name: "Join a Partner" })).toBeVisible();
 
   for (const p of [alice, bob, carol]) await p.context.close();
@@ -93,7 +102,7 @@ test("a link opened while logged out: sign up first, then join", async ({ browse
   const page = await context.newPage();
   await page.goto(link);
   await expect(page).toHaveURL(/\/login\?join=/);
-  await expect(page.getByText("Log in to join your partner's calendar.")).toBeVisible();
+  await expect(page.getByText("Log in to add your partner.")).toBeVisible();
   await page.getByRole("link", { name: "Sign up" }).click();
   await fillSignUp(page, "Dan", newEmail("Dan"));
   await confirmJoin(page, "Alice");
@@ -107,7 +116,7 @@ test("Join a Partner: paste the link", async ({ browser }) => {
   const bob = await signUp(browser, "Bob");
   const link = await makeInviteLink(alice.page);
 
-  await bob.page.goto("/account/partner");
+  await bob.page.goto("/account/partners");
   await bob.page.getByRole("link", { name: "Join a Partner" }).click();
   await bob.page.getByLabel("Invite link").fill("not a link");
   await bob.page.getByRole("button", { name: "Join" }).click();
@@ -130,22 +139,59 @@ test("my name: shown on Account Settings, edited with the pencil; my partner see
   await expect(alice.page.getByText("Alice Tester", { exact: true })).toBeVisible();
   await alice.page.getByRole("button", { name: "Edit name" }).click();
   const dialog = alice.page.getByRole("dialog", { name: "Edit Name" });
-  await dialog.getByLabel("First name").fill("  ");
+  // Empty (the form's own check, no browser bubble) or only spaces (the server's): the same one sentence.
+  await dialog.getByLabel("First name").fill("");
   await dialog.getByLabel("Last name").fill("Grey");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(alice.page.locator("p[role=alert]")).toHaveText("Enter your first name.");
+  await expect(alice.page.locator("p[role=alert]")).toHaveText(REQUIRED_MISSING);
+  await dialog.getByLabel("First name").fill("  ");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(alice.page.locator("p[role=alert]")).toHaveText(REQUIRED_MISSING);
   await dialog.getByLabel("First name").fill(" Meredith ");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(alice.page.getByText("Meredith Grey", { exact: true })).toBeVisible();
 
-  // Bob: Account Settings says "Meredith" (first name); the Partner screen, the full name.
+  // Bob: Account Settings says "Meredith" (first name); the Partners screen, the full name.
   await bob.page.goto("/account");
-  await expect(bob.page.getByRole("link", { name: /Partner/ })).toContainText("Meredith");
-  await bob.page.goto("/account/partner");
+  await expect(bob.page.getByRole("link", { name: /Partners/ })).toContainText("Meredith");
+  await bob.page.goto("/account/partners");
   await expect(bob.page.getByText("Meredith Grey", { exact: true })).toBeVisible();
   await expect(bob.page.getByRole("button", { name: "Remove Meredith as Partner" })).toBeVisible();
 
   await alice.context.close();
   await bob.context.close();
+});
+
+test("several partners: each listed with Remove; removing one keeps the other", async ({ browser }) => {
+  const alice = await signUp(browser, "Alice");
+  const bob = await signUp(browser, "Bob");
+  const carol = await signUp(browser, "Carol");
+
+  await bob.page.goto(await makeInviteLink(alice.page));
+  await confirmJoin(bob.page, "Alice");
+  // Alice's second link notices Carol (not Bob, who was already her partner).
+  await carol.page.goto(await makeInviteLink(alice.page));
+  await confirmJoin(carol.page, "Alice");
+  await expect(alice.page.getByRole("status")).toContainText("Carol joined");
+
+  await alice.page.goto("/account");
+  await expect(alice.page.getByRole("link", { name: /Partners/ })).toContainText("Bob, Carol");
+  await alice.page.goto("/account/partners");
+  const list = alice.page.getByRole("list", { name: "My partners" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list.getByText("Bob Tester", { exact: true })).toBeVisible();
+  await expect(list.getByText("Carol Tester", { exact: true })).toBeVisible();
+  await expect(alice.page.getByRole("link", { name: "Add a Partner" })).toBeVisible();
+
+  // Alice removes Bob: Carol stays; Bob has no partners; Carol still has Alice.
+  await removeFromList(alice.page, "Bob");
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByText("Carol Tester", { exact: true })).toBeVisible();
+  await bob.page.goto("/account");
+  await expect(bob.page.getByRole("link", { name: /Partners/ })).toContainText("None");
+  await carol.page.goto("/account/partners");
+  await expect(carol.page.getByText("Alice Tester", { exact: true })).toBeVisible();
+
+  for (const p of [alice, bob, carol]) await p.context.close();
 });

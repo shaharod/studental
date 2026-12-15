@@ -35,6 +35,8 @@ body {
 .sd-safe-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
 .sd-fab-bottom { bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
 .sd-toast-bottom { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+/* The Show panel as a bottom sheet on a phone: clear of the home bar. */
+@media (width < 40rem) { .sd-sheet-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); } }
 
 body {
   background: var(--background);
@@ -115,7 +117,9 @@ body {
 .sd-calendar { --fc-border-color: #ececef; --fc-today-bg-color: transparent; }
 .sd-calendar .fc th { font-weight: 400; }
 .sd-calendar .fc .fc-col-header-cell-cushion { padding: 0; }
-.sd-calendar .fc .fc-scrollgrid { border-radius: 0.5rem; overflow: hidden; }
+/* Only the inside lines of the grid, no frame around it (user, 2026-12-14). */
+.sd-calendar .fc-theme-standard .fc-scrollgrid { border: none; }
+.sd-calendar .fc .fc-scrollgrid-section > * { border-right-width: 0; border-bottom-width: 0; }
 /* One square per hour. Like Apple Calendar: the hour label sits on the hour's line,
    and the hours column has no grid lines of its own. */
 .sd-calendar .fc .fc-timegrid-slot { height: 3.5rem; }
@@ -145,7 +149,109 @@ body {
   .sd-datetime::-webkit-date-and-time-value { text-align: left; min-width: 0; }
 }
 
+/* Date / time boxes with our own small icon (TimeFields icons): the browser's own sign is
+   stretched over the whole box, see-through (a tap anywhere opens the picker on a computer)
+   and takes no room; ours is drawn at the right. */
+.sd-own-icon { position: relative; }
+.sd-own-icon::-webkit-calendar-picker-indicator {
+  position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer;
+}
+
 /* While the pages slide (TabSlide), floating buttons such as the calendar's + wait out of sight. */
 [data-tab-sliding] .fixed {
   visibility: hidden;
+}
+
+/*
+ * "Now" in the calendar, like Apple Calendar (CalendarView's nowIndicatorContent):
+ *  - the time in a red pill in the hours column; its band covers an hour label close to it,
+ *  - a faded red line across all the days shown,
+ *  - a solid red line with a dot on today's column.
+ * Today's date in the header is a red circle in the same red.
+ */
+.sd-calendar { --sd-now: #ef4444; --fc-now-indicator-color: var(--sd-now); }
+.sd-calendar .fc .fc-timegrid-now-indicator-container { overflow: visible; } /* the pill's line and today's dot may stick out */
+.sd-calendar .fc .fc-timegrid-now-indicator-arrow {
+  border: none;
+  margin-top: 0;
+  left: 0;
+  right: 0;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline-end: 0.125rem;
+  background: var(--fc-page-bg-color, #fff); /* hides an hour label right next to "now" */
+}
+.sd-calendar .fc .fc-timegrid-now-indicator-arrow::after {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: 100vw; /* cut off at the calendar's edge */
+  border-top: 1px solid color-mix(in srgb, var(--sd-now) 35%, transparent);
+}
+.sd-now-pill {
+  background: var(--sd-now);
+  color: #fff;
+  border-radius: 9999px;
+  padding: 0.125rem 0.3rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.sd-calendar .fc .fc-timegrid-now-indicator-line { border-top-width: 2px; }
+.sd-calendar .fc .fc-timegrid-now-indicator-line::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--sd-now);
+}
+
+/*
+ * Mandatory fields: a red "*" by the label (RequiredMark). A required field still empty gets a red
+ * frame after a save was tried: inside a Dialog once its main button was tapped (`.sd-tried`), on a
+ * page form once a save was blocked (`form[data-tried]`, useFormCheck in ui/form.tsx). [data-required-missing] marks a
+ * required choice that isn't a text box (e.g. "+ Add Patient").
+ */
+.sd-tried :is(input, select, textarea):invalid,
+form[data-tried] :is(input, select, textarea):invalid,
+.sd-tried [data-required-missing],
+:is(input, select, textarea):user-invalid {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 1px #dc2626;
+}
+/* The red "*" (RequiredMark). The second line gives it no text for screen readers and field
+   names; browsers that don't know that form keep the first line. */
+.sd-required::after {
+  content: "*";
+  content: "*" / "";
+}
+
+
+/* FullCalendar gives the row of dates an (empty) scroll bar too, so its columns line up with the
+   hours' below. It already sets the dates' width to leave that room, so the bar itself can go:
+   only the hours show a scroll bar. */
+.sd-calendar .fc-scrollgrid-section-header .fc-scroller {
+  overflow-y: hidden !important;
+}
+
+/* The hours' scroll bar: invisible at rest (its room stays, so nothing shifts), shown only while
+   the hours move (`.sd-scrolling`, set by calendar-view.tsx). */
+.sd-calendar .fc-scroller {
+  scrollbar-color: transparent transparent;
+}
+.sd-calendar.sd-scrolling .fc-scroller {
+  scrollbar-color: #c4c4c8 transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .sd-calendar.sd-scrolling .fc-scroller {
+    scrollbar-color: #52525b transparent;
+  }
 }

@@ -14,20 +14,19 @@ select private.setting_int('appointment.minDurationMin') / private.setting_int('
 select tests.create_user('alice@test.local') as alice \gset
 select tests.create_user('bob@test.local') as bob \gset
 select workspace_id as ws from public.workspace_members where user_id = :'alice' \gset
-delete from public.workspace_members where user_id = :'bob';
-insert into public.workspace_members (workspace_id, user_id, status) values (:'ws', :'bob', 'active');
+select tests.pair(:'alice', :'bob');
 
 select tests.act_as(:'bob');
 select public.add_availability(tests.slot(0), tests.slot(40));
-select public.create_appointment('patient', tests.slot(30), tests.slot(30 + :d), 'main', null, false, 'Crown') as b1 \gset
+select public.create_appointment('patient', tests.slot(30), tests.slot(30 + :d), 'main', null, null, 'Crown') as b1 \gset
 select patient_id as p3 from public.appointments where id = :'b1' \gset
 select tests.act_as(:'alice');
 select public.add_availability(tests.slot(0), tests.slot(40));
-select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, true, 'Filling') as a1 \gset
+select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, :'bob', 'Filling') as a1 \gset
 select patient_id as p1 from public.appointments where id = :'a1' \gset
-select public.create_appointment('patient', tests.slot(10), tests.slot(10 + :d), 'main', null, true, 'Check-up') as a2 \gset
+select public.create_appointment('patient', tests.slot(10), tests.slot(10 + :d), 'main', null, :'bob', 'Check-up') as a2 \gset
 select patient_id as p2 from public.appointments where id = :'a2' \gset
-select public.create_appointment('patient', tests.slot(20), tests.slot(20 + :d), 'main', :'p2', false, 'Scaling') as a3 \gset
+select public.create_appointment('patient', tests.slot(20), tests.slot(20 + :d), 'main', :'p2', null, 'Scaling') as a3 \gset
 select public.cancel_appointment(:'a3');
 select public.start_patient_sync('check-alice');
 select public.save_patient_details(:'p2', 'locked-2');

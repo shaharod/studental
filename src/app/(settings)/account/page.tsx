@@ -16,7 +16,7 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
   const fromParam = (await searchParams)[SETTINGS_FROM];
   const from = settingsFrom(fromParam);
   const [partnerState, myName] = await Promise.all([getPartnerState(), getMyName()]);
-  const partnerStatus = partnerState.ok ? (partnerState.data.partner?.name ?? "None") : undefined;
+  const partnerStatus = partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name)) : undefined;
   return (
     <div className="flex max-w-md flex-col gap-4">
       <SettingsHeader backHref={settingsBackPath(fromParam)} backLabel="Back" title="Account Settings" />
@@ -25,7 +25,7 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         <p className="text-sm text-zinc-600 dark:text-zinc-400" dir="ltr">{user.email}</p>
       </div>
       <SettingsList>
-        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPartner, from)} label="Partner" status={partnerStatus} />
+        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} label="Partners" status={partnerStatus} />
         <SettingsRow
           href={accountScreenRoute(APP_ROUTES.accountSync, from)}
           label="Sync Across My Devices"
@@ -36,4 +36,10 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
       <LogOutEverywhere />
     </div>
   );
+}
+
+/** The Partners row's status: "None", "Lexie", "Lexie, Owen", or "3 partners". */
+function partnersStatus(names: string[]): string {
+  if (names.length === 0) return "None";
+  return names.length <= 2 ? names.join(", ") : `${names.length} partners`;
 }

@@ -12,11 +12,9 @@ import { z } from "zod";
 // 1. Default values: the only place these numbers are written down.
 // ---------------------------------------------------------------------------
 export const defaults = {
-  members: {
-    /** A workspace is "ready" for partner features at this many members. */
-    min: 1,
-    /** Hard limit, also enforced by the database. Set min = max = 2 to require pairs. */
-    max: 2,
+  partners: {
+    /** Most partners one person can have at a time (a safety limit; also enforced by the database). */
+    max: 10,
   },
   appointment: {
     /** Length of a patient booking made through a booking link. */
@@ -89,7 +87,7 @@ export const defaults = {
     nameMaxLength: 40,
   },
   invite: {
-    /** An invite link to join my calendar works once, for this many minutes. */
+    /** An invite link (to become my partner) works once, for this many minutes. */
     expiryMin: 15,
     /** While "Add a Partner" is open, it checks this often whether the partner has joined. */
     joinCheckSec: 3,
@@ -137,9 +135,15 @@ export const defaults = {
     /** 0 = Sunday … 6 = Saturday */
     weekStart: 0,
     workingDays: [0, 1, 2, 3, 4],
-    /** Visible hours in day/week views, "HH:MM". */
-    dayStart: "07:00",
-    dayEnd: "20:00",
+    /** Visible hours in day/week views, "HH:MM" ("24:00" = midnight at the end): the whole day. */
+    dayStart: "00:00",
+    dayEnd: "24:00",
+    /** The calendar opens scrolled to this time, "HH:MM" (also the start of a new item in another week). */
+    openAt: "07:00",
+    /** The calendar fills the screen below its toolbar (only the hours scroll), but is never shorter than this (px). */
+    minGridHeightPx: 320,
+    /** The hours' scroll bar shows only while they move, and fades this long (ms) after they stop. */
+    scrollbarHideMs: 900,
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
     /** Swiping sideways (finger or touchpad) at least this far (pixels) moves to the next / previous
@@ -149,6 +153,8 @@ export const defaults = {
     swipeAnimMs: 220,
     /** Touchpad: a swipe has ended when no scroll events came for this long (ms). */
     wheelQuietMs: 160,
+    /** New Appointment: after the times change, wait this long (ms) before asking which partners are open. */
+    partnerCheckDelayMs: 250,
     /** Reload the calendar this often (seconds) to pick up the partner's changes. */
     refreshSec: 60,
     /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
@@ -211,8 +217,7 @@ export const defaults = {
 // 2. Environment overrides: env variable name -> path in the config.
 // ---------------------------------------------------------------------------
 export const ENV_OVERRIDES: Record<string, string[]> = {
-  STUDENTAL_MEMBERS_MIN: ["members", "min"],
-  STUDENTAL_MEMBERS_MAX: ["members", "max"],
+  STUDENTAL_PARTNERS_MAX: ["partners", "max"],
   STUDENTAL_DEFAULT_DURATION_MIN: ["appointment", "defaultDurationMin"],
   STUDENTAL_GRID_MIN: ["appointment", "gridMin"],
   STUDENTAL_INVITE_EXPIRY_MIN: ["invite", "expiryMin"],
@@ -233,12 +238,14 @@ const positiveInt = z.coerce.number().int().positive();
 const booleanFlag = z.union([z.boolean(), z.enum(["true", "false"]).transform((v) => v === "true")]);
 const weekday = z.coerce.number().int().min(0).max(6);
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "must be HH:MM");
+/** An end time: like clockTime, or "24:00" (midnight at the end of the day). */
+const endClockTime = z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d|24:00)$/, "must be HH:MM or 24:00");
 const hour = z.coerce.number().int().min(0).max(23);
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "must be #RRGGBB");
 
 export const configSchema = z
   .object({
-    members: z.object({ min: positiveInt, max: positiveInt }),
+    partners: z.object({ max: positiveInt }),
     appointment: z.object({
       defaultDurationMin: positiveInt,
       newItemDurationMin: positiveInt,
@@ -300,11 +307,15 @@ export const configSchema = z
       weekStart: weekday,
       workingDays: z.array(weekday).min(1),
       dayStart: clockTime,
-      dayEnd: clockTime,
+      dayEnd: endClockTime,
+      openAt: clockTime,
+      minGridHeightPx: positiveInt,
+      scrollbarHideMs: positiveInt,
       longPressMs: z.coerce.number().int().min(0),
       swipeMinPx: positiveInt,
       swipeAnimMs: positiveInt,
       wheelQuietMs: positiveInt,
+      partnerCheckDelayMs: z.coerce.number().int().min(0),
       refreshSec: positiveInt,
       rowMin: positiveInt,
       greetingHours: z
@@ -342,7 +353,6 @@ export const configSchema = z
     (c) => c.auth.lockout.maxAttempts <= c.auth.lockout.maxAttemptsPerIp,
     "auth.lockout.maxAttempts must be <= maxAttemptsPerIp",
   )
-  .refine((c) => c.members.min <= c.members.max, "members.min must be <= members.max")
   .refine(
     (c) =>
       [
@@ -363,7 +373,11 @@ export const configSchema = z
     "appointment durations must satisfy min <= default <= max",
   )
   .refine((c) => c.i18n.locales.includes(c.i18n.defaultLocale), "defaultLocale must be in locales")
-  .refine((c) => c.calendar.dayStart < c.calendar.dayEnd, "calendar.dayStart must be before dayEnd");
+  .refine((c) => c.calendar.dayStart < c.calendar.dayEnd, "calendar.dayStart must be before dayEnd")
+  .refine(
+    (c) => c.calendar.dayStart <= c.calendar.openAt && c.calendar.openAt < c.calendar.dayEnd,
+    "calendar.openAt must be between dayStart and dayEnd",
+  );
 
 export type AppConfig = z.infer<typeof configSchema>;
 

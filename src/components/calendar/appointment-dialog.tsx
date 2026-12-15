@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/form";
+import { Field, FormError, REQUIRED_MISSING } from "@/components/ui/form";
 import { appointmentLabel } from "@/lib/calendar/events";
 import { formatRange, fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -160,7 +160,7 @@ function EditForm({
     const timeChanged = JSON.stringify(times) !== JSON.stringify(startTimes);
     const detailsChanged = name.trim() !== (saved?.name ?? "") || phone.trim() !== (saved?.phone ?? "");
     if (titleChanged) {
-      if (!newTitle.trim()) return setError("Please write the procedure.");
+      if (!newTitle.trim()) return setError(REQUIRED_MISSING);
       if (patientNameIn(newTitle, [...local.names.values(), name], settings.nameCheckMinLetters)) {
         return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
       }

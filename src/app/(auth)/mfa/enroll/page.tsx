@@ -4,13 +4,14 @@
  * who has no authenticator yet. There is no "skip" button.
  */
 import { useActionState, useState, useTransition } from "react";
-import { Field, FormError, SubmitButton } from "@/components/ui/form";
+import { Field, FormError, SubmitButton, useFormCheck } from "@/components/ui/form";
 import { signOut, startTotpEnroll, verifyTotp, type EnrollState } from "@/server/auth/actions";
 
 export default function EnrollPage() {
   const [setup, setSetup] = useState<EnrollState>(undefined);
   const [starting, startTransition] = useTransition();
   const [state, action] = useActionState(verifyTotp, undefined);
+  const check = useFormCheck();
 
   if (!setup?.factorId) {
     return (
@@ -49,10 +50,10 @@ export default function EnrollPage() {
           {setup.secret}
         </code>
       </details>
-      <form suppressHydrationWarning action={action} className="flex flex-col gap-4">
+      <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
         <input suppressHydrationWarning type="hidden" name="factorId" value={setup.factorId} />
         <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" required dir="ltr" />
-        <FormError message={state?.error} />
+        <FormError message={check.message ?? state?.error} />
         <SubmitButton>Verify and finish</SubmitButton>
       </form>
     </div>

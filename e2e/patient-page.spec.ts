@@ -15,7 +15,7 @@ import { readXlsx } from "../src/lib/patients/xlsx";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
-const { timeZone, dayStart } = appConfig.calendar;
+const { timeZone, openAt } = appConfig.calendar;
 const { gridMin } = appConfig.appointment;
 const HOUR = Math.max(1, Math.round(60 / gridMin));
 
@@ -24,9 +24,9 @@ function rand() {
 }
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
 
-/** TOMORROW (so the appointment is always upcoming), `steps` grid steps after the start of the visible day. */
+/** TOMORROW (so the appointment is always upcoming), `steps` grid steps after the time the calendar opens at. */
 function slot(steps: number) {
-  const [h, m] = dayStart.split(":").map(Number);
+  const [h, m] = openAt.split(":").map(Number);
   const dt = DateTime.now().setZone(timeZone).startOf("day").plus({ days: 1, hours: h, minutes: m + steps * gridMin });
   return { date: dt.toFormat("yyyy-MM-dd"), time: dt.toFormat("HH:mm") };
 }
@@ -34,8 +34,8 @@ function slot(steps: number) {
 async function fillTimes(page: Page, from: number, to: number) {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Date").fill(slot(from).date);
-  await dialog.getByLabel("From").fill(slot(from).time);
-  await dialog.getByLabel("To").fill(slot(to).time);
+  await dialog.getByLabel("From", { exact: true }).fill(slot(from).time);
+  await dialog.getByLabel("To", { exact: true }).fill(slot(to).time);
 }
 
 const db = () =>
@@ -52,7 +52,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 
   // An open slot tomorrow, then a patient in it.
-  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
@@ -223,12 +223,12 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // Name and phone are both required.
   await newAppointment(0, HOUR);
   await booking.getByRole("button", { name: "Book" }).click();
-  await expect(booking.locator("p[role=alert]")).toHaveText("Please add the patient.");
+  await expect(booking.locator("p[role=alert]")).toHaveText("Please fill in all required fields.");
   await booking.getByRole("button", { name: "+ Add Patient" }).click();
   await picker.getByLabel("Patient name", { exact: true }).fill(name);
   await expect(box).toContainText("Same name");
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
-  await expect(picker.locator("p[role=alert]")).toHaveText("Please write the patient's name and phone.");
+  await expect(picker.locator("p[role=alert]")).toHaveText("Please fill in all required fields.");
   await picker.getByLabel("Phone", { exact: true }).fill(randomPhone());
   await expect(box.getByRole("button", { name: "No, someone else" })).toHaveCount(0);
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();

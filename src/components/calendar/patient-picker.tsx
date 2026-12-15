@@ -12,7 +12,7 @@
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { FormError } from "@/components/ui/form";
+import { FormError, REQUIRED_MISSING, RequiredMarkInside } from "@/components/ui/form";
 import type { findLookAlikes, LookAlikeReason } from "@/lib/patients/look-alike";
 import type { PatientCode } from "@/lib/calendar/types";
 
@@ -53,7 +53,7 @@ export function PatientPicker({
   const [error, setError] = useState<string>();
 
   function addNew() {
-    if (!name.trim() || !phone.trim()) return setError("Please write the patient's name and phone.");
+    if (!name.trim() || !phone.trim()) return setError(REQUIRED_MISSING);
     onChoose(NEW_PATIENT);
   }
 
@@ -158,17 +158,20 @@ function SearchableField({
 }) {
   return (
     <div className="flex gap-2">
-      <input
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={label}
-        aria-label={label}
-        autoComplete="off"
-        required
-        dir={type === "tel" ? "ltr" : undefined}
-        className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-300"
-      />
+      <span className="relative flex min-w-0 flex-1">
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={label}
+          aria-label={label}
+          autoComplete="off"
+          required
+          dir={type === "tel" ? "ltr" : undefined}
+          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white py-2 ps-3 pe-7 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-300"
+        />
+        <RequiredMarkInside />
+      </span>
       <button
         type="button"
         onClick={onSearch}

@@ -7,7 +7,11 @@ export type Role = "main" | "assistant";
 /** name = the first name (how the app speaks of people); fullName = first + last (for initials). */
 export type Person = { id: string; name: string; fullName?: string };
 
-export type AvailabilityBlock = { userId: string; start: string; end: string }; // ISO times
+/**
+ * An open slot (ISO times). My own come with visibleTo (null = all my partners, a list = only
+ * them). A partner's are only the slots they show me, minus their appointments (migration 16).
+ */
+export type AvailabilityBlock = { userId: string; start: string; end: string; visibleTo?: string[] | null };
 
 export type Appointment = {
   id: string;
@@ -24,15 +28,33 @@ export type Appointment = {
 
 export type CalendarData = {
   me: Person;
-  partner: Person | null;
+  /** My partners (none, one or several), oldest link first. */
+  partners: Person[];
   /** Other people in my appointments shown: a former partner, on our past appointments. */
   others?: Person[];
   availability: AvailabilityBlock[];
+  /** Times I'm open together with each partner (userId = the partner), minus their appointments. */
+  shared?: AvailabilityBlock[];
   /** Scheduled (not cancelled) appointments in the requested range. */
   appointments: Appointment[];
 };
 
-/** A patient code known to the server, in my workspace. */
+/**
+ * The calendar's "Show" panel (M2-B3), saved to my account (table calendar_show). The lists hold
+ * what is UNticked, so a new partner shows up ticked.
+ */
+export type ShowChoice = {
+  /** Partners whose "Both open" (green) is hidden. */
+  hiddenShared: string[];
+  /** "Just Mine": my open slots no partner shares (pale grey). Off by default. */
+  showJustMine: boolean;
+  /** Partners whose appointments with me are hidden. */
+  hiddenWith: string[];
+  /** "Without a Partner" hidden. */
+  hideSolo: boolean;
+};
+
+/** A patient code known to the server, in my calendar. */
 export type PatientCode = { id: string; code: string; ownerUserId: string };
 
 /** How alike two patients must be to ask "Already in My Patients?" (config patients.lookAlike). */
@@ -53,6 +75,10 @@ export type CalendarSettings = {
   weekStart: number;
   dayStart: string;
   dayEnd: string;
+  /** The calendar opens scrolled to this time. */
+  openAt: string;
+  minGridHeightPx: number;
+  scrollbarHideMs: number;
   gridMin: number;
   /** Length of new free time / a new appointment made on the calendar. */
   newItemDurationMin: number;
@@ -66,6 +92,7 @@ export type CalendarSettings = {
   swipeMinPx: number;
   swipeAnimMs: number;
   wheelQuietMs: number;
+  partnerCheckDelayMs: number;
   refreshSec: number;
   rowMin: number;
   localDbName: string;

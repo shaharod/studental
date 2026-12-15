@@ -20,6 +20,14 @@ begin
   return v_id;
 end $$;
 
+-- Make two users partners (migration 16: a partner is a link; each keeps their own calendar).
+create or replace function tests.pair(p_one uuid, p_two uuid) returns void
+language sql security definer set search_path = ''
+as $$
+  insert into public.partner_links (user_a, user_b)
+  values (least(p_one, p_two), greatest(p_one, p_two)) on conflict do nothing
+$$;
+
 -- Act as a logged-in user. aal2 = finished 2FA, aal1 = password only.
 create or replace function tests.act_as(p_user_id uuid, p_aal text default 'aal2') returns void
 language plpgsql as $$

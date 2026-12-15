@@ -1,10 +1,9 @@
 /**
- * DEVELOPMENT ONLY: puts two existing local accounts in the same workspace, as partners.
- * (The real invite/join flow comes in Milestone 2.)
+ * DEVELOPMENT ONLY: makes two existing local accounts partners, without an invite link.
  *
  *   npm run dev:pair -- first@example.com second@example.com
  *
- * The second account leaves its own solo workspace and joins the first one's.
+ * Partners are a link (migration 16): each keeps their own calendar.
  * Refuses to run against anything but the local database.
  */
 import { createClient } from "@supabase/supabase-js";
@@ -30,17 +29,10 @@ const find = (email: string) => list.users.find((u) => u.email?.toLowerCase() ==
 const a = find(emailA);
 const b = find(emailB);
 
-const { data: aMember } = await db.from("workspace_members").select("workspace_id").eq("user_id", a.id).eq("status", "active").single();
-if (!aMember) stop(`${emailA} has no active workspace.`);
-const ws = aMember.workspace_id as string;
-
-const { data: bMember } = await db.from("workspace_members").select("workspace_id").eq("user_id", b.id).eq("status", "active").maybeSingle();
-if (bMember?.workspace_id === ws) stop("They are already partners.");
-
-if (bMember) {
-  const { error } = await db.from("workspace_members").delete().eq("user_id", b.id).eq("workspace_id", bMember.workspace_id);
-  if (error) stop(`Could not take ${emailB} out of their workspace: ${error.message}`);
-}
-const { error } = await db.from("workspace_members").insert({ workspace_id: ws, user_id: b.id, status: "active" });
-if (error) stop(`Could not add ${emailB}: ${error.message}`);
-console.log(`\n  Done: ${emailA} and ${emailB} now share a workspace.\n`);
+// Partners are a link between two people (migration 16); each keeps their own calendar.
+const [userA, userB] = [a.id, b.id].sort();
+const { data: existing } = await db.from("partner_links").select("user_a").eq("user_a", userA).eq("user_b", userB).maybeSingle();
+if (existing) stop("They are already partners.");
+const { error } = await db.from("partner_links").insert({ user_a: userA, user_b: userB });
+if (error) stop(`Could not link them: ${error.message}`);
+console.log(`\n  Done: ${emailA} and ${emailB} are now partners.\n`);

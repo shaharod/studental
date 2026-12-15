@@ -12,7 +12,7 @@ import { addNewPatient } from "./booking";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
-const { timeZone, dayStart } = appConfig.calendar;
+const { timeZone, openAt } = appConfig.calendar;
 const { gridMin } = appConfig.appointment;
 const HOUR = Math.max(1, Math.round(60 / gridMin));
 
@@ -21,9 +21,9 @@ function rand() {
 }
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
 
-/** Tomorrow, `steps` grid steps after the start of the visible day. */
+/** Tomorrow, `steps` grid steps after the time the calendar opens at. */
 function slot(steps: number) {
-  const [h, m] = dayStart.split(":").map(Number);
+  const [h, m] = openAt.split(":").map(Number);
   const dt = DateTime.now().setZone(timeZone).startOf("day").plus({ days: 1, hours: h, minutes: m + steps * gridMin });
   return { date: dt.toFormat("yyyy-MM-dd"), time: dt.toFormat("HH:mm") };
 }
@@ -31,8 +31,8 @@ function slot(steps: number) {
 async function fillTimes(page: Page, from: number, to: number) {
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Date").fill(slot(from).date);
-  await dialog.getByLabel("From").fill(slot(from).time);
-  await dialog.getByLabel("To").fill(slot(to).time);
+  await dialog.getByLabel("From", { exact: true }).fill(slot(from).time);
+  await dialog.getByLabel("To", { exact: true }).fill(slot(to).time);
 }
 
 const db = () =>
@@ -77,7 +77,7 @@ test("past appointments wait for review under a course: count, skip, other proce
 
   // Tomorrow: an open slot and four appointments.
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open slots", exact: true }).click();
+  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
