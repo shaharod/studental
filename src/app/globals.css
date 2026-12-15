@@ -241,3 +241,17 @@ form[data-tried] :is(input, select, textarea):invalid,
 .sd-calendar .fc-scrollgrid-section-header .fc-scroller {
   overflow-y: hidden !important;
 }
+
+/* The hours' scroll bar: invisible at rest (its room stays, so nothing shifts), shown only while
+   the hours move (`.sd-scrolling`, set by calendar-view.tsx). */
+.sd-calendar .fc-scroller {
+  scrollbar-color: transparent transparent;
+}
+.sd-calendar.sd-scrolling .fc-scroller {
+  scrollbar-color: #c4c4c8 transparent;
+}
+@media (prefers-color-scheme: dark) {
+  .sd-calendar.sd-scrolling .fc-scroller {
+    scrollbar-color: #52525b transparent;
+  }
+}

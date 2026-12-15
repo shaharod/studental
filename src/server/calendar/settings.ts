@@ -14,6 +14,7 @@ export function calendarSettings(): CalendarSettings {
     dayEnd: calendar.dayEnd,
     openAt: calendar.openAt,
     minGridHeightPx: calendar.minGridHeightPx,
+    scrollbarHideMs: calendar.scrollbarHideMs,
     gridMin: appointment.gridMin,
     newItemDurationMin: appointment.newItemDurationMin,
     minDurationMin: appointment.minDurationMin,

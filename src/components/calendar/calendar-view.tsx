@@ -156,6 +156,33 @@ export function CalendarView({
     };
   }, [mounted, settings.minGridHeightPx]);
 
+  // The hours' scroll bar shows only while they move (globals.css: `.sd-scrolling`), like a Mac set
+  // to "show scroll bars when scrolling", whatever the computer's own setting. A class on the box,
+  // not React state, so scrolling never redraws the calendar.
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!mounted || !grid) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Only scrolling I do (wheel, trackpad, finger, dragging the bar, keys), not the calendar's own
+    // jump to the opening hour.
+    let lastTouch = -Infinity;
+    const touched = (e: Event) => (lastTouch = e.timeStamp);
+    const onScroll = (e: Event) => {
+      if (e.timeStamp - lastTouch > settings.scrollbarHideMs) return;
+      grid.classList.add("sd-scrolling");
+      clearTimeout(timer);
+      timer = setTimeout(() => grid.classList.remove("sd-scrolling"), settings.scrollbarHideMs);
+    };
+    const inputs = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"] as const;
+    for (const t of inputs) grid.addEventListener(t, touched, { capture: true, passive: true });
+    grid.addEventListener("scroll", onScroll, { capture: true, passive: true }); // a scroll inside the calendar
+    return () => {
+      for (const t of inputs) grid.removeEventListener(t, touched, { capture: true });
+      grid.removeEventListener("scroll", onScroll, { capture: true });
+      clearTimeout(timer);
+    };
+  }, [mounted, settings.scrollbarHideMs]);
+
   // Opened from a patient's page: once the appointment's dates are loaded, open its box. The web
   // address goes back to the plain calendar, so reloading the page doesn't open it again.
   const openFocus = useCallback(
