@@ -79,6 +79,8 @@ function ChooseTime({ token, windows, first, now, settings }: { token: string; w
 
   if (picked) {
     const when = formatVisit(picked.start, picked.end, now, timeZone, formatLocale);
+    // With the human check on, Request waits until the check has passed.
+    const humanChecked = !settings.turnstileOn || turnstileToken !== null;
     const request = () =>
       startTransition(async () => {
         const result = await requestBookingAction(token, picked.start, turnstileToken);
@@ -106,7 +108,7 @@ function ChooseTime({ token, windows, first, now, settings }: { token: string; w
           <button
             type="button"
             onClick={request}
-            disabled={pending}
+            disabled={pending || !humanChecked}
             className="flex-1 rounded-lg bg-zinc-900 px-4 py-3 font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
           >
             {pending ? "…" : T.request}
