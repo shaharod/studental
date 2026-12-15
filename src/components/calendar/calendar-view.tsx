@@ -345,10 +345,13 @@ export function CalendarView({
     rtl: settings.locale === "he",
   });
 
-  /** "sd-period-start" / "sd-period-end" on the first / last day of a week (both on every day in Day view). */
+  /** "sd-period-start" / "sd-period-end" on the first / last day of a week (both on every day in Day view);
+   *  "sd-weekend" on days that are not working days. */
   function periodEdges(day: number, view: string): string[] {
-    if (view === "stripDay") return ["sd-period-start", "sd-period-end"];
+    const weekend = settings.workingDays.includes(day) ? [] : ["sd-weekend"];
+    if (view === "stripDay") return ["sd-period-start", "sd-period-end", ...weekend];
     return [
+      ...weekend,
       ...(day === settings.weekStart ? ["sd-period-start"] : []),
       ...(day === (settings.weekStart + 6) % 7 ? ["sd-period-end"] : []),
     ];

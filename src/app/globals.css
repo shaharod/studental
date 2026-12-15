@@ -60,6 +60,7 @@ body {
   --sd-appt-personal: #52525b;
   --sd-faded: #e4e4e7;           /* my appointments, behind the free-time screen */
   --sd-match-line: #71717a;      /* dashed outline of my partner's free time */
+  --sd-weekend: #fafafa;         /* weekend days: a barely different white */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -70,9 +71,11 @@ body {
     --sd-assist-bg: #0a0a0a;
     --sd-faded: #27272a;
     --sd-match-line: #a1a1aa;
+    --sd-weekend: #111111;
   }
   .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #27272a; --fc-neutral-bg-color: #18181b; }
 }
+.sd-calendar .fc .sd-weekend { background: var(--sd-weekend); }
 /* Beat FullCalendar's own colors for background events. */
 .fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); opacity: 1; }
 .fc .fc-bg-event.sd-only-me { background: var(--sd-only-me); opacity: 1; }

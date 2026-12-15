@@ -73,6 +73,8 @@ export type CalendarSettings = {
   /** Language code for writing dates/times (e.g. "en-gb": day/month/year, 24-hour). */
   formatLocale: string;
   weekStart: number;
+  /** Weekdays that are not weekend (0 = Sunday … 6 = Saturday); the others get a faint shade. */
+  workingDays: number[];
   dayStart: string;
   dayEnd: string;
   /** The calendar opens scrolled to this time. */
