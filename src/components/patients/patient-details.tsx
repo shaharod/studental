@@ -3,6 +3,7 @@
  * One of MY patients: name and phone (from this device), the code, their appointments
  * (upcoming first, then past; tap one for its details, cancel an upcoming one), and deleting
  * the patient (with their upcoming appointments, after asking).
+ * Send Booking Link (M2-F): a link the patient opens to pick a time; their links listed below it.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,9 +13,11 @@ import { FormError } from "@/components/ui/form";
 import { PencilIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
 import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
 import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
-import type { CalendarSettings } from "@/lib/calendar/types";
+import type { CalendarSettings, Person } from "@/lib/calendar/types";
 import { cancelAppointment, listPatientCodes } from "@/server/calendar/actions";
 import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/patients/patient-actions";
+import { LinkList } from "@/components/booking/link-list";
+import { SendLinkDialog } from "@/components/booking/send-link-dialog";
 import { FindSimilarDialog } from "./duplicates";
 import { EditPatientDialog } from "./edit-patient-dialog";
 import { useLocalPatients } from "./use-local-patients";
@@ -31,9 +34,12 @@ export function PatientDetails({
   now,
   settings,
   userId,
+  partners,
   back = MY_PATIENTS,
 }: {
   back?: { href: string; label: string };
+  /** My partners ("With" on Send Booking Link). */
+  partners: Person[];
   patient: PatientPage;
   /** The time the page was made (server time), to split upcoming from past. */
   now: string;
@@ -46,6 +52,9 @@ export function PatientDetails({
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [findingSimilar, setFindingSimilar] = useState(false);
+  const [sendingLink, setSendingLink] = useState(false);
+  /** Bumped to load the booking links again. */
+  const [linksVersion, setLinksVersion] = useState(0);
   /** Ids of all my patients (for Find Similar), loaded once. */
   const [myIdList, setMyIdList] = useState<string[] | null>(null);
   useEffect(() => {
@@ -134,6 +143,20 @@ export function PatientDetails({
       </section>
       {message && <p role="status" className="-mt-3 text-sm text-green-800 dark:text-green-300">{message}</p>}
 
+      <Button variant="primary" className="self-start" disabled={loading} onClick={() => setSendingLink(true)}>
+        Send Booking Link
+      </Button>
+      <LinkList
+        patientId={patient.id}
+        reload={linksVersion}
+        now={now}
+        settings={settings}
+        onCancelled={() => {
+          setMessage("Link cancelled.");
+          router.refresh(); // a waiting request on it is gone
+        }}
+      />
+
       <VisitList
         title="Upcoming"
         visits={upcoming}
@@ -151,6 +174,18 @@ export function PatientDetails({
         onOpen={(v) => setVisit({ v, upcoming: false })}
       />
 
+      {sendingLink && (
+        <SendLinkDialog
+          patientId={patient.id}
+          name={saved?.name}
+          phone={saved?.phone}
+          patientNames={[...local.names.values()]}
+          partners={partners}
+          settings={settings}
+          onClose={() => setSendingLink(false)}
+          onCreated={() => setLinksVersion((n) => n + 1)}
+        />
+      )}
       {editing && (
         <EditPatientDialog
           key={`${patient.id}-${saved?.updatedAt ?? 0}`}

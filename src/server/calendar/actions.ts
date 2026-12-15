@@ -90,10 +90,12 @@ async function loadRange(
     supabase
       .from("appointments")
       .select(
-        "id, kind, owner_user_id, patient_id, starts_at, ends_at, patients(code), " +
+        "id, kind, owner_user_id, patient_id, starts_at, ends_at, status, patients(code), " +
           "appointment_participants(user_id, workspace_roles(key))",
       )
-      .eq("status", "scheduled")
+      // Waiting booking requests too (M2-F): they hold the time. A request whose end has passed
+      // has lapsed and is left out below.
+      .in("status", ["scheduled", "requested"])
       .lt("starts_at", to)
       .gt("ends_at", from)
       .order("starts_at"),
@@ -138,10 +140,14 @@ async function loadRange(
     patient_id: string | null;
     starts_at: string;
     ends_at: string;
+    status: "scheduled" | "requested";
     patients: { code: string } | null;
     appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
   };
-  const rows = appointments.data as unknown as Row[];
+  const nowMs = Date.now();
+  const rows = (appointments.data as unknown as Row[]).filter(
+    (r) => r.status !== "requested" || Date.parse(r.ends_at) > nowMs,
+  );
 
   return {
     ok: true,
@@ -170,6 +176,7 @@ async function loadRange(
           title: mine ? (titleOf.get(r.id) ?? null) : null,
           start: r.starts_at,
           end: r.ends_at,
+          status: r.status,
           participants: r.appointment_participants.map((p) => ({
             userId: p.user_id,
             role: (p.workspace_roles?.key === "assistant" ? "assistant" : "main") as Role,

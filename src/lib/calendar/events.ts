@@ -16,6 +16,7 @@
  *
  * A block never shows the patient (name or code): only the procedure and who's with me.
  */
+import { waitingTitle } from "@/lib/booking/messages";
 import { freeSegments, subtractBusy, type FreeSegment, type Span } from "./free-time";
 import type { Appointment, CalendarData, Person, Role, ShowChoice } from "./types";
 import { visibilityLabel, visibleToPartner, type VisibleTo } from "./visibility";
@@ -41,6 +42,8 @@ export type CalendarEvent = {
     booked?: Booked[];
     /** On my partner's free time (free screen): tap to match it. */
     match?: true;
+    /** A waiting booking request (M2-F): the screen adds the patient's name from this device. */
+    waiting?: { procedure: string | null; patientId: string | null; patientCode: string | null };
   };
 };
 
@@ -298,6 +301,22 @@ export function buildEvents(
   const appointments: CalendarEvent[] = shown.map((a) => {
     const { title, subtitle } = appointmentLabel(a, people, meId);
     const style = a.kind === "personal" ? "personal" : myRole(a, meId)!;
+    if (a.status === "requested") {
+      // Dashed, not movable until approved: "Waiting · Filling · Lexie".
+      return {
+        id: a.id,
+        start: a.start,
+        end: a.end,
+        title: waitingTitle(a.title, a.patientCode),
+        classNames: ["sd-appt", `sd-appt-${style}`, "sd-appt-waiting"],
+        editable: false,
+        extendedProps: {
+          appointmentId: a.id,
+          subtitle,
+          waiting: { procedure: a.title, patientId: a.patientId, patientCode: a.patientCode },
+        },
+      };
+    }
     return {
       id: a.id,
       start: a.start,
