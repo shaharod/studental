@@ -137,6 +137,10 @@ export const defaults = {
     noteMaxLength: 300,
     /** How many past addresses are suggested in the Send Booking Link window. */
     savedAddressesMax: 10,
+    /** Start of a WhatsApp chat link; the phone digits and ?text=… follow. */
+    whatsappUrl: "https://wa.me/",
+    /** A local phone number starting with 0 becomes this code + the number without the 0. */
+    phoneCountryCode: "972",
   },
   security: {
     /** The invisible "are you a human" check (Cloudflare Turnstile) on the public booking page.
@@ -336,6 +340,8 @@ export const configSchema = z
       addressMaxLength: positiveInt,
       noteMaxLength: positiveInt,
       savedAddressesMax: positiveInt,
+      whatsappUrl: z.url(),
+      phoneCountryCode: z.string().regex(/^\d{1,3}$/),
     }),
     security: z.object({
       turnstileOn: booleanFlag,
