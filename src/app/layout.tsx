@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { appConfig } from "@/config/app.config";
 import { iconPath } from "@/lib/pwa/paths";
@@ -37,7 +38,11 @@ export const viewport: Viewport = {
 const locale = appConfig.i18n.defaultLocale;
 const dir = locale === "he" ? "rtl" : "ltr";
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Every page is made per request, never at build time: the security policy's nonce
+  // (src/proxy.ts) is new on every request, and a page built in advance wouldn't carry it,
+  // so its scripts would be blocked.
+  await connection();
   return (
     // suppressHydrationWarning: browsers and extensions often add their own attributes to
     // <html>/<body> (e.g. translation, dark-mode helpers). Ignore those two tags only.
