@@ -6,10 +6,8 @@
  * Some values can be overridden by environment variables (see ENV_OVERRIDES).
  * Full documentation: docs/configuration.md
  */
-import { z } from "zod";
-
-// No `new Function` inside zod (its speed trick), so the strict security policy (CSP) has nothing to report.
-z.config({ jitless: true });
+// Relative, not "@/": next.config.ts loads this file outside the app's path shortcuts.
+import { z } from "../lib/zod";
 
 // ---------------------------------------------------------------------------
 // 1. Default values: the only place these numbers are written down.

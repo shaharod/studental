@@ -9,7 +9,7 @@
  * Older JSON backups still load.
  * The file contains private patient details: keep it somewhere only you can open.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { buildXlsx, readXlsx } from "./xlsx";
 
 /** One patient as stored on the device. The server only ever knows `patientId` and `code`. */

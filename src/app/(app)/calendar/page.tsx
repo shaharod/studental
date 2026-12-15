@@ -5,7 +5,7 @@ import { appConfig } from "@/config/app.config";
 import { weekOf } from "@/lib/calendar/copy-week";
 import { fetchCalendar, loadCalendarShow } from "@/server/calendar/actions";
 import { calendarSettings } from "@/server/calendar/settings";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 const focusShape = z.object({
   appointmentId: z.uuid(),

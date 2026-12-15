@@ -9,7 +9,7 @@
  *
  * PRIVACY: never a patient name or phone. Patients are ids and codes.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import { cutWindows, toZonedIso } from "@/lib/booking/windows";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";

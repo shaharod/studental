@@ -7,7 +7,7 @@
  * Every write goes through the database functions in migration 7, which allow only
  * the patient's owner.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";

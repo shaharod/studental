@@ -7,7 +7,7 @@
  */
 import { DateTime } from "luxon";
 import { REQUIRED_MISSING } from "@/lib/form-messages";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
 import type { Course, CoursesData, LogEntry, LoggedAppointment, Requirement, ReviewItem } from "@/lib/courses/types";

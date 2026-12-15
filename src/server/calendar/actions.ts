@@ -10,7 +10,7 @@
  * PRIVACY: none of these functions accepts a patient name or phone. They only
  * ever see patient ids and codes.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import { parseTstzRange } from "@/lib/calendar/range";

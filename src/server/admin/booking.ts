@@ -11,7 +11,7 @@
  * PRIVACY: what comes back never holds a patient name, phone, code or the procedure.
  */
 import "server-only";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import { toZonedIso } from "@/lib/booking/windows";
 import type { BookingWindow, PublicBooking, PublicRequestResult } from "@/lib/booking/types";
