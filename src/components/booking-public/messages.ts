@@ -29,6 +29,6 @@ export const REQUEST_FAILED: Record<Exclude<PublicRequestResult, { ok: true }>["
   taken: "Sorry, someone just took that time. Please choose another.",
   inactive: "This link is no longer active.",
   too_many_tries: "Too many tries. Please wait a few minutes and try again.",
-  not_human: "We couldn't check that you're a person. Please try again.",
+  not_human: "We couldn't confirm the request. Please try again.",
   error: "Something went wrong. Please try again.",
 };

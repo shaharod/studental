@@ -11,15 +11,17 @@ import { requestBookingAction } from "@/app/b/[token]/actions";
 import type { BookingWindow, PublicBooking } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
 import { buildIcs, icsFileName } from "@/lib/booking/ics";
+import type { TurnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { aboutLength, firstName, formatHours, groupByDay } from "./format";
 import { BOOKING_TEXT as T, REQUEST_FAILED } from "./messages";
 import { TurnstileSlot } from "./turnstile-slot";
 
-export type PublicBookingSettings = { timeZone: string; formatLocale: string; turnstileOn: boolean };
+export type PublicBookingSettings = { timeZone: string; formatLocale: string };
 
-type Props = { token: string; booking: PublicBooking; now: string; settings: PublicBookingSettings };
+/** `widget`: the human check (Turnstile), or null when it is off. */
+type Props = { token: string; booking: PublicBooking; now: string; settings: PublicBookingSettings; widget: TurnstileWidgetProps | null };
 
-export function BookingView({ token, booking, now, settings }: Props) {
+export function BookingView({ token, booking, now, settings, widget }: Props) {
   if (booking.state === "inactive") {
     return (
       <>
@@ -55,7 +57,7 @@ export function BookingView({ token, booking, now, settings }: Props) {
       </header>
 
       {booking.state === "choose" ? (
-        <ChooseTime token={token} windows={booking.windows} first={first} now={now} settings={settings} />
+        <ChooseTime token={token} windows={booking.windows} first={first} now={now} settings={settings} widget={widget} />
       ) : (
         <Status booking={booking} first={first} now={now} settings={settings} />
       )}
@@ -63,13 +65,29 @@ export function BookingView({ token, booking, now, settings }: Props) {
   );
 }
 
-function ChooseTime({ token, windows, first, now, settings }: { token: string; windows: BookingWindow[]; first: string; now: string; settings: PublicBookingSettings }) {
+function ChooseTime({
+  token,
+  windows,
+  first,
+  now,
+  settings,
+  widget,
+}: {
+  token: string;
+  windows: BookingWindow[];
+  first: string;
+  now: string;
+  settings: PublicBookingSettings;
+  widget: TurnstileWidgetProps | null;
+}) {
   const { timeZone, formatLocale } = settings;
   const days = groupByDay(windows, now, timeZone, formatLocale);
   const [dayChoice, setDayChoice] = useState<string | null>(null);
   const [picked, setPicked] = useState<BookingWindow | null>(null);
   const [message, setMessage] = useState<string>();
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // A human-check token works once: after each Request that doesn't end the flow, a fresh widget.
+  const [tries, setTries] = useState(0);
   const [pending, startTransition] = useTransition();
 
   // The chosen day, if it still has free windows (after "taken" it may not); one day = chosen already.
@@ -80,18 +98,20 @@ function ChooseTime({ token, windows, first, now, settings }: { token: string; w
   if (picked) {
     const when = formatVisit(picked.start, picked.end, now, timeZone, formatLocale);
     // With the human check on, Request waits until the check has passed.
-    const humanChecked = !settings.turnstileOn || turnstileToken !== null;
+    const humanChecked = !widget || turnstileToken !== null;
     const request = () =>
       startTransition(async () => {
         const result = await requestBookingAction(token, picked.start, turnstileToken);
         if (result.ok) return; // the page reloads into Waiting
         setMessage(REQUEST_FAILED[result.reason]);
+        setTurnstileToken(null);
+        setTries((n) => n + 1);
         if (result.reason === "taken") setPicked(null);
       });
     return (
       <section className="flex flex-col gap-4" aria-label="Confirm">
         <p className="text-lg font-medium">{T.confirm(when)}</p>
-        {settings.turnstileOn && <TurnstileSlot onToken={setTurnstileToken} />}
+        {widget && <TurnstileSlot key={tries} widget={widget} onToken={setTurnstileToken} />}
         <Failure message={message} />
         <div className="flex gap-3">
           <button

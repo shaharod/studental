@@ -3,6 +3,7 @@ import { BookingView } from "@/components/booking-public/booking-view";
 import { looksLikeToken } from "@/components/booking-public/format";
 import { appConfig } from "@/config/app.config";
 import type { PublicBooking } from "@/lib/booking/types";
+import { turnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { getPublicBooking } from "@/server/admin/booking";
 
 export const metadata: Metadata = {
@@ -17,16 +18,18 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
   const booking: PublicBooking = looksLikeToken(token, appConfig.booking.tokenBytes)
     ? await getPublicBooking(token)
     : { state: "inactive", ownerName: null };
-  const { calendar, i18n, security } = appConfig;
+  // The human check (null when it is off or has no site key).
+  const widget = await turnstileWidgetProps();
+  const { calendar, i18n } = appConfig;
   return (
     <BookingView
       token={token}
       booking={booking}
       now={new Date().toISOString()}
+      widget={widget}
       settings={{
         timeZone: calendar.timeZone,
         formatLocale: i18n.formatLocale[i18n.defaultLocale],
-        turnstileOn: security.turnstileOn,
       }}
     />
   );
