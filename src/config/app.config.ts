@@ -7,7 +7,7 @@
  * Full documentation: docs/configuration.md
  */
 // Relative, not "@/": next.config.ts loads this file outside the app's path shortcuts.
-import { z } from "../lib/zod";
+import { z } from "../lib/zod.ts"; // with ".ts": scripts/config-sync-db.ts loads this file with plain Node
 
 // ---------------------------------------------------------------------------
 // 1. Default values: the only place these numbers are written down.
@@ -206,6 +206,8 @@ export const defaults = {
     /** Switching tabs (Home, Calendar, My Patients, Courses): the old page slides out and the new one
      *  slides in next to it, taking this long (ms). The underline under the tabs glides along. */
     tabSlideMs: 350,
+    /** The red circle on the booking-requests inbox counts up to this, then says "9+". */
+    requestBadgeMax: 9,
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
@@ -374,7 +376,7 @@ export const configSchema = z
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
-    nav: z.object({ tabSlideMs: positiveInt }),
+    nav: z.object({ tabSlideMs: positiveInt, requestBadgeMax: positiveInt }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),

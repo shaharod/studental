@@ -1,18 +1,24 @@
 import { DateTime } from "luxon";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
+import { RequestsInbox } from "@/components/home/requests-inbox";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { appConfig } from "@/config/app.config";
 import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
+import { listBookingRequests } from "@/server/booking/actions";
+import { calendarSettings } from "@/server/calendar/settings";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-// Frame around every page after login: the Account menu (person icon) and a greeting (by the local hour), and the page links.
+// Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the booking-requests inbox, and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   const supabase = await createSupabaseServerClient();
-  const { data: profile } = await supabase.from("profiles").select("display_name").eq("user_id", user.id).single();
+  const [{ data: profile }, requests] = await Promise.all([
+    supabase.from("profiles").select("display_name").eq("user_id", user.id).single(),
+    listBookingRequests(),
+  ]);
 
   const { timeZone, greetingHours } = appConfig.calendar;
   const greeting = greetingFor(DateTime.now().setZone(timeZone).hour, greetingHours);
@@ -24,9 +30,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
         <div className="flex items-center gap-2">
           <AccountMenu />
-          <h1 className="text-lg font-semibold">
+          <h1 className="flex-1 text-lg font-semibold">
             {greeting}, {firstName(profile?.display_name)}!
           </h1>
+          {/* Booking requests waiting for me: the inbox icon with a red count (M2-F). */}
+          <RequestsInbox
+            requests={requests.ok ? requests.data : []}
+            now={new Date().toISOString()}
+            settings={calendarSettings()}
+            userId={user.id}
+            badgeMax={appConfig.nav.requestBadgeMax}
+          />
         </div>
         <AppNav slideMs={tabSlideMs} />
       </header>

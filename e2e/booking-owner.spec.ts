@@ -158,7 +158,7 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   const second = await sendLink(page, name, phone, 1);
   await patientRequests(second.token);
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await page.getByRole("button", { name: "1 booking request" }).click();
+  await page.getByRole("button", { name: "Booking requests: 1" }).click();
   await page.getByRole("dialog", { name: "Booking Requests" }).getByRole("button", { name: /Filling/ }).click();
   const request = page.getByRole("dialog", { name: "Booking Request · Filling" });
   await request.getByRole("button", { name: "Decline" }).click();
@@ -166,7 +166,7 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   const decline = new URL((await request.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
   expect(decline.searchParams.get("text")).toContain(second.link);
   await request.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: /booking request/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Booking requests", exact: true })).toBeVisible(); // icon stays, no count
 
   // 5. The declined link waits for the patient again; the trash can cancels it.
   await openPatient(page, code, name);

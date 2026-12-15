@@ -1,24 +1,29 @@
 "use client";
 /**
- * Home: "N booking requests ›" (M2-F), when patients picked times on my booking links. Tapping it
- * lists them (soonest first: when, procedure, the patient's name from this device or the code);
- * tapping one gives Approve | Decline and then the WhatsApp reply. Shows nothing without requests.
+ * Booking requests (M2-F): an inbox icon at the right of the greeting, on every page after login, with
+ * a small red circle counting the requests (no circle when there are none; the icon always stays).
+ * Tapping it lists them (soonest first: when, procedure, the patient's name from this device or the
+ * code); tapping one gives Approve | Decline and then the WhatsApp reply.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Dialog } from "@/components/ui/dialog";
+import { InboxIcon } from "@/components/ui/icons";
 import type { BookingRequest } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 
-export function RequestsSection({
+export function RequestsInbox({
   requests,
   now,
   settings,
   userId,
+  badgeMax,
 }: {
+  /** Above this many the circle says "<badgeMax>+" (config nav.requestBadgeMax), so it stays small. */
+  badgeMax: number;
   requests: BookingRequest[];
   now: string;
   settings: CalendarSettings;
@@ -31,27 +36,45 @@ export function RequestsSection({
   const [chosen, setChosen] = useState<BookingRequest | null>(null);
   const { timeZone, formatLocale } = settings;
 
-  if (requests.length === 0 && !chosen) return null;
   const nameOf = (r: BookingRequest) => local.byId.get(r.patientId)?.name;
   const when = (r: BookingRequest) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
 
   return (
     <>
-      {requests.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setListOpen(true)}
-          className="flex items-center gap-3 rounded-xl border border-dashed border-zinc-400 px-4 py-3 text-left dark:border-zinc-500"
-        >
-          <span className="flex-1 font-semibold">
-            {requests.length === 1 ? "1 booking request" : `${requests.length} booking requests`}
+      <button
+        type="button"
+        onClick={() => setListOpen(true)}
+        aria-label={requests.length === 0 ? "Booking requests" : `Booking requests: ${requests.length}`}
+        title="Booking Requests"
+        className="relative block rounded-full"
+        style={{ color: "var(--foreground)", padding: 4, margin: -4 }}
+      >
+        <InboxIcon size={24} />
+        {requests.length > 0 && (
+          <span
+            aria-hidden
+            className="absolute flex items-center justify-center rounded-full font-semibold text-white"
+            // Set here, not with style classes, so a phone with an old cached stylesheet still shows it.
+            style={{
+              top: -2,
+              right: -4,
+              minWidth: 18,
+              height: 18,
+              padding: "0 5px",
+              fontSize: 11,
+              lineHeight: "18px",
+              background: "#dc2626",
+              boxShadow: "0 0 0 2px var(--background)",
+            }}
+          >
+            {requests.length > badgeMax ? `${badgeMax}+` : requests.length}
           </span>
-          <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
-        </button>
-      )}
+        )}
+      </button>
 
       {listOpen && !chosen && (
         <Dialog title="Booking Requests" onClose={() => setListOpen(false)}>
+          {requests.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No booking requests right now.</p>}
           <ul className="flex flex-col">
             {requests.map((r) => (
               <li
