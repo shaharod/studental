@@ -110,7 +110,8 @@ export function PatientDetails({
               title="Edit name and phone"
               onClick={() => setEditing(true)}
               className={iconBtn}
-              {...guard("Edit name and phone", !local.ready)}
+              // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
+              disabled={!local.ready}
             >
               <PencilIcon />
             </button>

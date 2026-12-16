@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto"; // an in-memory IndexedDB, as in a browser
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { openPatientStore } from "./local-store";
+import { countUnsent, openPatientStore } from "./local-store";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -60,5 +60,26 @@ describe("Remove this device", () => {
     expect(await d.all()).toEqual([patient]);
     c.close();
     d.close();
+  });
+
+  it("marks unsent changes (O2) and clears only the versions that reached the server", async () => {
+    const C = "44444444-4444-4444-8444-444444444444";
+    const db = appConfig.patients.localDbName;
+    const store = await openPatientStore(db, C);
+    const other = { ...patient, patientId: "55555555-5555-4555-8555-555555555555" };
+    await store.markUnsent({ patientId: patient.patientId, updatedAt: 5 });
+    await store.markUnsent({ patientId: other.patientId, updatedAt: 7 });
+    expect(await countUnsent(db, C)).toBe(2);
+    expect(await countUnsent(db, A)).toBe(0); // another account's marks aren't counted
+    // A sync that uploaded an older version (3) doesn't clear the newer change (5).
+    await store.clearUnsent([{ patientId: patient.patientId, updatedAt: 3 }]);
+    expect(await store.getUnsent()).toEqual({ [patient.patientId]: 5, [other.patientId]: 7 });
+    await store.clearUnsent([{ patientId: patient.patientId, updatedAt: 5 }]);
+    expect(await store.getUnsent()).toEqual({ [other.patientId]: 7 });
+    await store.clearAllUnsent();
+    expect(await countUnsent(db, C)).toBe(0);
+    // Marks never show up among the patients (nothing to lock, upload or export).
+    expect(await store.all()).toEqual([]);
+    store.close();
   });
 });

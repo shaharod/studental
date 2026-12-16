@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
+import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
 import { Dialog } from "@/components/ui/dialog";
 import { ArchiveIcon, InboxIcon } from "@/components/ui/icons";
 import { patientRoute } from "@/lib/app-routes";
@@ -104,6 +105,8 @@ export function RequestsInbox({
 
   return (
     <>
+      {/* O2: patient changes waiting to be sent, counted in the sign. */}
+      <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />
       <button
         type="button"
         onClick={openList}
