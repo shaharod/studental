@@ -8,6 +8,8 @@ export const PWA_PATHS = {
   serviceWorker: "/sw.js",
   /** Shown when the app is opened with no internet. */
   offline: "/pwa/offline",
+  /** "Is the server there?" (204, no data), checked by the offline connection state. */
+  ping: "/pwa/ping",
   /** App icons: /pwa/icon/192, /pwa/icon/512, /pwa/icon/maskable-512, /pwa/icon/apple. */
   iconBase: "/pwa/icon",
 } as const;

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { accountSettingsRoute } from "@/lib/app-routes";
+import { wipeOfflineData } from "@/lib/offline/wipe";
 import { signOut } from "@/server/auth/actions";
 
 const ITEM = "block w-full px-4 py-2.5 text-start text-[15px] hover:bg-zinc-100 dark:hover:bg-zinc-800";
@@ -100,7 +101,8 @@ function LogOutWindow({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-4">
         <p className="text-lg font-semibold">Log out of this device?</p>
         <div className="flex flex-col gap-2">
-          <form action={signOut}>
+          {/* The saved offline copies go first (like names, they don't stay after logout). */}
+          <form action={async () => { await wipeOfflineData(); await signOut(); }}>
             <Button type="submit" variant="primary" className="w-full">Log Out</Button>
           </form>
           <Button onClick={onClose}>Cancel</Button>

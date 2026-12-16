@@ -4,12 +4,16 @@
  *
  * Tapping a tab slides the pages (TabSlide): to a tab further right, the new page comes in from
  * the right; further left, from the left. The underline glides to the new tab at the same speed.
+ *
+ * Offline (O1): a tab opens with a full page load instead, which the service worker answers with
+ * the saved copy right away (the app's own page fetch would wait for a server that isn't there).
  */
 import { useLayoutEffect, useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { prepareTabSlide } from "@/components/tab-slide";
+import { useConnection } from "@/components/offline/connection";
 
 const LINKS = [
   { href: APP_ROUTES.home, label: "Home" },
@@ -25,6 +29,7 @@ export function tabIndex(path: string): number {
 
 export function AppNav({ slideMs }: { slideMs: number }) {
   const current = tabIndex(usePathname());
+  const { online } = useConnection();
   const nav = useRef<HTMLElement>(null);
   const bar = useRef<HTMLSpanElement>(null);
 
@@ -56,6 +61,11 @@ export function AppNav({ slideMs }: { slideMs: number }) {
   const tapped = (e: MouseEvent, i: number) => {
     // A new-window click (Cmd/Ctrl/Shift) or the current tab: nothing slides.
     if (current < 0 || i === current || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!online) {
+      e.preventDefault();
+      window.location.assign(LINKS[i].href);
+      return;
+    }
     prepareTabSlide(i, i > current ? 1 : -1);
   };
 
