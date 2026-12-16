@@ -110,7 +110,12 @@ export function ConnectionProvider({ children, renderedAt, userId, settings }: {
     });
     const onOffline = () => goOffline();
     const onOnline = () => void recheck();
-    const onVisible = () => document.visibilityState === "visible" && void recheck();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void recheck();
+      // Going to the background (phone app closed or switched): save this page as it is now,
+      // so a change made just before is in the copy.
+      else if (onlineRef.current) askToSave([window.location.pathname + window.location.search]);
+    };
     const onServer = (e: Event) => ((e as CustomEvent<ServerEventDetail>).detail.ok ? goOnline() : goOffline());
     window.addEventListener("offline", onOffline);
     window.addEventListener("online", onOnline);
@@ -136,6 +141,18 @@ export function ConnectionProvider({ children, renderedAt, userId, settings }: {
     return () => clearInterval(timer);
   }, [online, recheck, recheckSec]);
 
+  // While online, keep this page's saved copy up to date: after opening it with a tab (the app
+  // fetches only its data then, which the service worker doesn't save) and after it was redrawn
+  // with new data (a change, router.refresh). The first page of an app start was saved by opening it.
+  const firstShow = useRef(true);
+  useEffect(() => {
+    if (firstShow.current) {
+      firstShow.current = false;
+      return;
+    }
+    if (onlineRef.current) askToSave([window.location.pathname + window.location.search]);
+  }, [pathname, renderedAt]);
+
   // The service worker saw the session is over: let go of (and delete) the saved data.
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
@@ -159,9 +176,12 @@ export function useConnection(): ConnectionState {
 
 /** Save the main pages (service worker) and the screens' data, quietly. */
 function warm(userId: string, settings: OfflineSettings, here: string) {
-  if ("serviceWorker" in navigator) {
-    const urls = WARM_PAGES.filter((p) => p !== here); // this page was just saved by opening it
-    void navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: SW_MESSAGES.warm, urls })).catch(() => {});
-  }
+  askToSave(WARM_PAGES.filter((p) => p !== here)); // this page was just saved by opening it
   void warmOfflineData(userId, settings).catch(() => {});
+}
+
+/** Ask the service worker (if it runs: production builds only) to save these app pages now. */
+function askToSave(urls: string[]) {
+  if (!("serviceWorker" in navigator) || urls.length === 0) return;
+  void navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: SW_MESSAGES.warm, urls })).catch(() => {});
 }
