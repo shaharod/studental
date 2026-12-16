@@ -13,7 +13,8 @@ import { appConfig } from "../../../src/config/app.config";
 process.loadEnvFile(".env.local");
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const SHOTS = join(here, "..", "shots");
+/** The pictures live where the app serves them (the in-app guide page shows them too). */
+export const SHOTS = join(here, "..", "..", "..", "public", "manual", "shots");
 const STATE = join(here, ".state");
 mkdirSync(SHOTS, { recursive: true });
 mkdirSync(STATE, { recursive: true });

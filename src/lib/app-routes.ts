@@ -20,6 +20,8 @@ export const APP_ROUTES = {
   accountPartners: "/account/partners",
   accountPartnersAdd: "/account/partners/add",
   accountPartnersJoin: "/account/partners/join",
+  /** The user guide (book icon in the header). */
+  guide: "/guide",
 } as const;
 
 /** The PUBLIC booking page a patient opens (M2-F). No login; the code in it is the only key. */
@@ -80,6 +82,11 @@ export function accountScreenRoute(
   from?: string,
 ): string {
   return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;
+}
+
+/** The user guide, remembering the page it was opened from (its "‹ Back" goes there). */
+export function guideRoute(from?: string): string {
+  return from ? `${APP_ROUTES.guide}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : APP_ROUTES.guide;
 }
 
 /** The "from" a settings screen got, if it is a page of this app (else none). */

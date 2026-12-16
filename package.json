@@ -18,7 +18,7 @@
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
     "manual:shots": "playwright test -c docs/manual/capture/playwright.config.ts",
-    "manual:pdf": "node docs/manual/build-pdf.ts"
+    "manual:build": "node docs/manual/build.ts"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",

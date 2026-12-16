@@ -42,6 +42,8 @@ test("my patients", async ({ browser }) => {
   await shot(m.page, "patients-duplicates");
   await dupes.getByRole("button", { name: "Merge…" }).click();
   await expect(dupes.getByRole("group", { name: "Merge patients" })).toBeVisible();
+  // Both have one appointment, so either name may be offered first: keep Denny's.
+  await dupes.getByRole("radio", { name: PATIENTS.denny.name }).check();
   await shot(m.page, "patients-merge", dupes.getByRole("button", { name: "Merge patients" }));
   await dupes.getByRole("button", { name: "Merge patients" }).click();
   await m.page.keyboard.press("Escape");

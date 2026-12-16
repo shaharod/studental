@@ -1,9 +1,16 @@
 # Studental User Guide
 
-`Studental-User-Guide.pdf` is the guide for students. It is built from:
+The guide for students comes in two forms, both made from the same text, and always updated together:
+
+- **In the app:** the book icon in the header opens `/guide` (`src/app/(settings)/guide`), one scrollable page.
+- **PDF:** `public/manual/Studental-User-Guide.pdf` (the download icon on that page; published with the app).
+  A copy for reading here is written to `docs/manual/` (not in git).
+
+They are built from:
 
 - `manual.html`: the text. Each step is a `<section data-step="chapter.step">` (the future in-app tour reuses these names and texts).
-- `shots/`: the phone screenshots, taken by the story in `capture/`.
+  Numbers from the app's settings are written as `<span data-config="booking.pastKeepDays">30</span>` and filled in when built.
+- `public/manual/shots/`: the phone screenshots, taken by the story in `capture/`.
 
 ## Rebuilding it
 
@@ -14,6 +21,7 @@
    add open slots, book patients, add courses and send a booking link, taking pictures as they go (about 2 minutes).
    Each run first removes those two demo accounts from the **local** database. The test phones are blocked from the live site.
    Run it in the daytime: Home's "today" pictures use times around now.
-4. `npm run manual:pdf`: writes `Studental-User-Guide.pdf`.
+4. `npm run manual:build`: writes the in-app text (`src/lib/guide/body.generated.ts`) AND the PDF.
+   A test (`src/lib/guide/render.test.ts`) fails if `manual.html` changed without this step, or a picture is missing.
 
 Example people are Grey's Anatomy characters; never use real names.

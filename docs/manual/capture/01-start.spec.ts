@@ -40,6 +40,15 @@ test("getting started and the recovery key", async ({ browser }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Not now" }).click();
 
+  // The user guide: the book icon next to the greeting.
+  const book = page.getByRole("link", { name: "User guide" });
+  await shot(page, "start-guide-icon", book);
+  await book.click();
+  await expect(page.getByRole("heading", { name: "User Guide" })).toBeVisible();
+  await shot(page, "start-guide", page.getByRole("link", { name: "Download the guide (PDF)" }));
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute("aria-current", "page");
+
   // The Account menu and Account Settings.
   await page.getByRole("button", { name: "Account" }).click();
   await shot(page, "account-menu", page.getByRole("menu"));

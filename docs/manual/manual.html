@@ -5,14 +5,14 @@
 <title>Studental User Guide</title>
 <!--
   The Studental user guide. Turned into docs/manual/Studental-User-Guide.pdf by build-pdf.ts.
-  Pictures: docs/manual/shots/, taken by the story in docs/manual/capture/ (README.md says how).
+  Pictures: public/manual/shots/ (served by the app; the in-app guide page shows this same text), taken by the story in docs/manual/capture/ (README.md says how).
   Every step is a <section data-step="chapter.step">: the future in-app tour reuses these names and texts.
   Example people are Grey's Anatomy characters; never real names.
 -->
 <style>
   @page { size: A4; margin: 16mm 15mm 18mm; }
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #18181b; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  body { font-family: "Times New Roman", Times, serif; color: #18181b; font-size: 10.5pt; line-height: 1.5; margin: 0; }
   h1, h2, h3 { line-height: 1.2; margin: 0; }
   p { margin: 0 0 2.2mm; }
   ul, ol { margin: 0 0 2.2mm; padding-left: 5mm; }
@@ -25,18 +25,19 @@
   .cover .sub { font-size: 15pt; color: #3f3f46; max-width: 130mm; }
   .cover .shots { margin-top: 14mm; display: flex; gap: 6mm; }
   .cover .shots img { width: 46mm; }
-  .cover .meta { margin-top: 12mm; font-size: 9pt; color: #71717a; }
 
   .toc { page-break-after: always; }
   .toc h2 { font-size: 20pt; margin-bottom: 6mm; }
   .toc ol { padding-left: 0; list-style: none; counter-reset: ch; }
-  .toc li { counter-increment: ch; font-size: 12pt; padding: 2.2mm 0; border-bottom: 0.3mm solid #e4e4e7; display: flex; gap: 4mm; }
-  .toc li::before { content: counter(ch); color: #a1a1aa; width: 7mm; }
+  .toc li { counter-increment: ch; font-size: 12pt; border-bottom: 0.3mm solid #e4e4e7; display: flex; gap: 4mm; }
+  .toc li::before { content: counter(ch); color: #a1a1aa; width: 7mm; padding: 2.2mm 0; }
+  .toc li a { flex: 1; display: flex; gap: 4mm; padding: 2.2mm 0; color: inherit; text-decoration: none; }
   .toc li span { color: #71717a; font-size: 10pt; margin-left: auto; }
 
   .chapter { page-break-before: always; }
   .chapter > header { border-bottom: 0.6mm solid #18181b; padding-bottom: 3mm; margin-bottom: 5mm; }
-  .chapter > header .num { font-size: 10pt; color: #71717a; letter-spacing: .08em; text-transform: uppercase; }
+  .chapter > header .num { display: flex; justify-content: space-between; align-items: baseline; font-size: 10pt; color: #71717a; letter-spacing: .08em; text-transform: uppercase; }
+  .chapter > header .to-toc { color: #71717a; text-decoration: none; letter-spacing: 0; text-transform: none; }
   .chapter > header h2 { font-size: 22pt; margin-top: 1mm; }
   .chapter > header p { color: #52525b; margin: 2mm 0 0; font-size: 11pt; }
 
@@ -72,36 +73,35 @@
   <h1>Studental</h1>
   <div class="sub">Plan clinic time with your partner, keep your patients private, and track every requirement of every course: on your phone.</div>
   <div class="shots">
-    <img src="shots/home.png" alt="">
-    <img src="shots/cal-booked.png" alt="">
-    <img src="shots/course-page-after.png" alt="">
+    <img src="../../public/manual/shots/home.png" alt="">
+    <img src="../../public/manual/shots/cal-booked.png" alt="">
+    <img src="../../public/manual/shots/course-page-after.png" alt="">
   </div>
-  <div class="meta">The people and patients in this guide are made up (characters from Grey's Anatomy). Your screen may look slightly different as the app grows.</div>
 </div>
 
 <!-- ───────────────────────────── Contents ───────────────────────────── -->
-<div class="toc">
+<div class="toc" id="contents">
   <h2>Contents</h2>
   <ol>
-    <li>Getting Started <span>account, installing, the tabs</span></li>
-    <li>Your Recovery Key <span>sync, a new phone</span></li>
-    <li>Partners <span>invite, join, remove</span></li>
-    <li>Calendar: Open Slots <span>when you're free, and who sees it</span></li>
-    <li>Calendar: Appointments <span>booking, editing, what your partner sees</span></li>
-    <li>Home <span>today at a glance</span></li>
-    <li>My Patients <span>list, patient page, duplicates, export</span></li>
-    <li>Courses <span>requirements, logging, review</span></li>
-    <li>Booking Link <span>patients pick their own time</span></li>
-    <li>Account Settings <span>name, devices, logging out</span></li>
-    <li>Example: Two Partners Plan a Week <span>the whole flow, both phones</span></li>
-    <li>Questions <span>short answers</span></li>
+    <li><a href="#start">Getting Started <span>account, installing, the tabs</span></a></li>
+    <li><a href="#key">Your Recovery Key <span>sync, a new phone</span></a></li>
+    <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
+    <li><a href="#slots">Calendar: Open Slots <span>when you're free, and who sees it</span></a></li>
+    <li><a href="#book">Calendar: Appointments <span>booking, editing, what your partner sees</span></a></li>
+    <li><a href="#home">Home <span>today at a glance</span></a></li>
+    <li><a href="#patients">My Patients <span>list, patient page, duplicates, export</span></a></li>
+    <li><a href="#courses">Courses <span>requirements, logging, review</span></a></li>
+    <li><a href="#link">Booking Link <span>patients pick their own time</span></a></li>
+    <li><a href="#account">Account Settings <span>name, devices, logging out</span></a></li>
+    <li><a href="#example">Example: Two Partners Plan a Week <span>the whole flow, both phones</span></a></li>
+    <li><a href="#faq">Questions <span>short answers</span></a></li>
   </ol>
 </div>
 
 <!-- ───────────────────────────── 1. Getting Started ───────────────────────────── -->
-<div class="chapter" data-chapter="start">
+<div class="chapter" id="start" data-chapter="start">
   <header>
-    <div class="num">Chapter 1</div>
+    <div class="num">Chapter 1<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Getting Started</h2>
     <p>Studental is a calendar and a progress tracker for dental students who work in pairs: one is the <b>main</b> (the patient is theirs), the other <b>assists</b>.</p>
   </header>
@@ -129,7 +129,7 @@
         <p>Your partner sees your <b>first name</b> around the app, so use the name they know you by. You can change it later in Account Settings.</p>
         <div class="note">Got an invite link from your partner? Open that link instead: it takes you to sign up and links you as partners in one go (chapter 3).</div>
       </div>
-      <figure><img src="shots/start-signup.png" alt=""><figcaption>The sign-up form.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-signup.png" alt=""><figcaption>The sign-up form.</figcaption></figure>
     </div>
   </section>
 
@@ -148,8 +148,8 @@
         <p><b>Android (Chrome):</b> the bar opens an <b>Install app</b> button. If you don't see it, tap Chrome's menu <b>⋮</b> → <b>Install app</b> (or <b>Add to Home screen</b>).</p>
         <p>Tapped <b>Not now</b>? The steps are also in Account Settings → <b>This Device</b>.</p>
       </div>
-      <figure><img src="shots/start-home-new.png" alt=""><figcaption>The install bar on a new account.</figcaption></figure>
-      <figure><img src="shots/start-install-steps.png" alt=""><figcaption>The steps, on an iPhone.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-home-new.png" alt=""><figcaption>The install bar on a new account.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-install-steps.png" alt=""><figcaption>The steps, on an iPhone.</figcaption></figure>
     </div>
   </section>
 
@@ -167,10 +167,23 @@
         <p>Next to the greeting:</p>
         <ul>
           <li><b>The person icon</b> (left) opens the Account menu: <b>Account Settings</b> and <b>Log Out</b>.</li>
+          <li><b>The book icon</b> opens this guide.</li>
           <li><b>The inbox icon</b> (right) holds booking requests from patients. A red number shows how many are waiting (chapter 9).</li>
         </ul>
       </div>
-      <figure><img src="shots/account-menu.png" alt=""><figcaption>The Account menu, open.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/account-menu.png" alt=""><figcaption>The Account menu, open.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.guide">
+    <h3>This Guide in the App</h3>
+    <div class="row">
+      <div class="text">
+        <p>Tap the <b>book icon</b> next to the greeting to read this guide on your phone. Tap a chapter in the contents to jump to it, and <b>‹ Back</b> to return.</p>
+        <p>The <b>download icon</b> at the top right saves the guide as a PDF, to keep or print.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/start-guide-icon.png" alt=""><figcaption>The book icon.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-guide.png" alt=""><figcaption>The guide, with its download icon.</figcaption></figure>
     </div>
   </section>
 
@@ -181,16 +194,16 @@
         <p>Log in with your email and password. After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. On a device that has your recovery key, it can also show the key (chapter 2). Tap <b>OK</b> to go on.</p>
         <p>To log out of this phone: person icon → <b>Log Out</b> → <b>Log Out</b>.</p>
       </div>
-      <figure><img src="shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
-      <figure><img src="shots/start-welcome.png" alt=""><figcaption>The welcome message, with the key shown.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message, with the key shown.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 2. Recovery Key ───────────────────────────── -->
-<div class="chapter" data-chapter="key">
+<div class="chapter" id="key" data-chapter="key">
   <header>
-    <div class="num">Chapter 2</div>
+    <div class="num">Chapter 2<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Your Recovery Key</h2>
     <p>Patient names and phones are health information. Studental keeps them so that only you can ever read them.</p>
   </header>
@@ -217,12 +230,12 @@
           <li>Tap <b>Turn on sync</b>. Done: “✓ Synced on this device”.</li>
         </ol>
       </div>
-      <figure><img src="shots/sync-off.png" alt=""><figcaption>Sync is off on a new account.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/sync-off.png" alt=""><figcaption>Sync is off on a new account.</figcaption></figure>
     </div>
     <div class="shots">
-      <figure><img src="shots/sync-key.png" alt=""><figcaption>Your key, shown once. Save it.</figcaption></figure>
-      <figure><img src="shots/sync-confirm.png" alt=""><figcaption>Type the last 4 characters.</figcaption></figure>
-      <figure><img src="shots/sync-on.png" alt=""><figcaption>Synced. The key icon shows it again.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/sync-key.png" alt=""><figcaption>Your key, shown once. Save it.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/sync-confirm.png" alt=""><figcaption>Type the last 4 characters.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/sync-on.png" alt=""><figcaption>Synced. The key icon shows it again.</figcaption></figure>
     </div>
   </section>
 
@@ -239,9 +252,9 @@
       <li>Paste or type your recovery key and tap <b>Add this device</b>. The names appear.</li>
     </ol>
     <div class="shots">
-      <figure><img src="shots/newphone-patients.png" alt=""><figcaption>New phone: codes only.</figcaption></figure>
-      <figure><img src="shots/newphone-key.png" alt=""><figcaption>Paste the key.</figcaption></figure>
-      <figure><img src="shots/newphone-names.png" alt=""><figcaption>The names are back.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/newphone-patients.png" alt=""><figcaption>New phone: codes only.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/newphone-key.png" alt=""><figcaption>Paste the key.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/newphone-names.png" alt=""><figcaption>The names are back.</figcaption></figure>
     </div>
     <div class="warn"><b>If you lose your key and all your devices,</b> your patient names are gone for good. Codes, appointments and course progress stay, because they're on the server.</div>
   </section>
@@ -253,15 +266,15 @@
         <p>Account Settings → <b>This Device</b> tells you whether the app is installed on this phone, with the install steps if it isn't.</p>
         <p>If it says the device may clear the patient list when it runs low on space, tap <b>Ask the device to keep my data</b>.</p>
       </div>
-      <figure><img src="shots/device.png" alt=""><figcaption>This Device, before installing.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/device.png" alt=""><figcaption>This Device, before installing.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 3. Partners ───────────────────────────── -->
-<div class="chapter" data-chapter="partners">
+<div class="chapter" id="partners" data-chapter="partners">
   <header>
-    <div class="num">Chapter 3</div>
+    <div class="num">Chapter 3<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Partners</h2>
     <p>Link up with your clinic partner to see when you're both free and book patients together. You can have more than one partner.</p>
   </header>
@@ -287,8 +300,8 @@
         </ol>
         <p>The link works <b>once</b> and expires after <b>15 minutes</b>. If it expires, tap <b>New Link</b>.</p>
       </div>
-      <figure><img src="shots/partners-invite.png" alt=""><figcaption>The invite link.</figcaption></figure>
-      <figure><img src="shots/partners-joined.png" alt=""><figcaption>Your partner joined.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/partners-invite.png" alt=""><figcaption>The invite link.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/partners-joined.png" alt=""><figcaption>Your partner joined.</figcaption></figure>
     </div>
   </section>
 
@@ -296,9 +309,9 @@
     <h3>Join From a Link</h3>
     <p>Your partner opens the link. If they aren't logged in, they log in, or tap <b>Sign up</b> to make an account first. Then the app asks <b>“Add Meredith as a Partner?”</b>. They tap <b>Join</b> and you're linked.</p>
     <div class="shots">
-      <figure><img src="shots/partners-open-link.png" alt=""><figcaption>Opening the link while logged out.</figcaption></figure>
-      <figure><img src="shots/partners-join.png" alt=""><figcaption>Join.</figcaption></figure>
-      <figure><img src="shots/partners-list.png" alt=""><figcaption>Partners now lists Meredith.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/partners-open-link.png" alt=""><figcaption>Opening the link while logged out.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/partners-join.png" alt=""><figcaption>Join.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/partners-list.png" alt=""><figcaption>Partners now lists Meredith.</figcaption></figure>
     </div>
     <div class="note"><b>Using the installed app?</b> On an iPhone, tapping a link opens Safari instead, where you may not be logged in. Copy the link instead, then in the app go to Account Settings → Partners → <b>Join a Partner</b>, paste it, and tap <b>Join</b>.</div>
   </section>
@@ -314,15 +327,15 @@
           <li>You both keep your own open slots and patients.</li>
         </ul>
       </div>
-      <figure><img src="shots/partners-remove.png" alt=""><figcaption>Removing a partner asks first.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/partners-remove.png" alt=""><figcaption>Removing a partner asks first.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 4. Open Slots ───────────────────────────── -->
-<div class="chapter" data-chapter="slots">
+<div class="chapter" id="slots" data-chapter="slots">
   <header>
-    <div class="num">Chapter 4</div>
+    <div class="num">Chapter 4<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Calendar: Open Slots</h2>
     <p>Open slots are the times you can see patients. Every appointment is booked inside one.</p>
   </header>
@@ -339,8 +352,8 @@
           <li><b>Show ▾</b> chooses what's shown (below). <b>Open Slots</b> opens the screen where you set your free time.</li>
         </ul>
       </div>
-      <figure><img src="shots/cal-empty.png" alt=""><figcaption>A new, empty calendar.</figcaption></figure>
-      <figure><img src="shots/cal-day.png" alt=""><figcaption>Day view.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-empty.png" alt=""><figcaption>A new, empty calendar.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-day.png" alt=""><figcaption>Day view.</figcaption></figure>
     </div>
   </section>
 
@@ -357,8 +370,8 @@
         </ol>
         <p>A slot that overlaps or touches one you already have is joined to it.</p>
       </div>
-      <figure><img src="shots/slots-screen-empty.png" alt=""><figcaption>The Open Slots screen.</figcaption></figure>
-      <figure><img src="shots/slots-add.png" alt=""><figcaption>Add Open Slot.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-screen-empty.png" alt=""><figcaption>The Open Slots screen.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-add.png" alt=""><figcaption>Add Open Slot.</figcaption></figure>
     </div>
   </section>
 
@@ -374,7 +387,7 @@
         <p>To change a slot later, tap it on the Open Slots screen. You can change the times or Visible To and tap <b>Save Changes</b>, or tap <b>Remove</b> to delete it. A slot with a patient appointment inside can't be removed.</p>
         <p>On the calendar, each of your slots says who sees it: <b>Visible to: Everyone</b>, a name, or <b>Only me</b>.</p>
       </div>
-      <figure><img src="shots/slots-edit.png" alt=""><figcaption>Tapping a slot: From List.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-edit.png" alt=""><figcaption>Tapping a slot: From List.</figcaption></figure>
     </div>
   </section>
 
@@ -385,8 +398,8 @@
         <p>On the Open Slots screen, your partner's free time shows with a <span class="key k-dashed"></span><b>dashed outline</b> (“Cristina is open”) where you aren't free yet.</p>
         <p>Tap it to open <b>Match Cristina's Open Slot</b>. The times are filled in for you; shorten them if you need to, then tap <b>I'm Open Then Too</b>. That time is now shared, and green on both calendars.</p>
       </div>
-      <figure><img src="shots/slots-screen.png" alt=""><figcaption>Thursday: Cristina is open, dashed.</figcaption></figure>
-      <figure><img src="shots/slots-match.png" alt=""><figcaption>Match it.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-screen.png" alt=""><figcaption>Thursday: Cristina is open, dashed.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-match.png" alt=""><figcaption>Match it.</figcaption></figure>
     </div>
   </section>
 
@@ -397,7 +410,7 @@
         <p>Same schedule every week? Go to the new week on the Open Slots screen and tap <b>Copy last week</b>. The app says how many slots it will copy. Tap <b>Copy</b>.</p>
         <p>Nothing you already have is removed. Days that are already over are skipped, and each slot keeps its Visible To.</p>
       </div>
-      <figure><img src="shots/slots-copy-week.png" alt=""><figcaption>Copy Last Week.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-copy-week.png" alt=""><figcaption>Copy Last Week.</figcaption></figure>
     </div>
   </section>
 
@@ -413,19 +426,19 @@
         </ul>
         <p><b>Show ▾</b> opens a panel with tick boxes: green per partner, Just Mine, appointments with each partner, and appointments without a partner. <b>Select All</b> and <b>Clear</b> work per group. A small dot after “Show” means something is hidden. Your choice is saved to your account, so every device shows the same.</p>
       </div>
-      <figure><img src="shots/cal-shared.png" alt=""><figcaption>Green: Meredith and Cristina are both open.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-shared.png" alt=""><figcaption>Green: Meredith and Cristina are both open.</figcaption></figure>
     </div>
     <div class="shots">
-      <figure><img src="shots/cal-show-panel.png" alt=""><figcaption>The Show panel.</figcaption></figure>
-      <figure><img src="shots/cal-just-mine.png" alt=""><figcaption>Just Mine ticked: pale grey shows.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-show-panel.png" alt=""><figcaption>The Show panel.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-just-mine.png" alt=""><figcaption>Just Mine ticked: pale grey shows.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 5. Appointments ───────────────────────────── -->
-<div class="chapter" data-chapter="book">
+<div class="chapter" id="book" data-chapter="book">
   <header>
-    <div class="num">Chapter 5</div>
+    <div class="num">Chapter 5<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Calendar: Appointments</h2>
     <p>Book a patient in a green time with your partner, or alone in your own open slot.</p>
   </header>
@@ -445,7 +458,7 @@
           <li>Tap <b>Book</b>. A message shows the new patient code, for example “Booked P-H75F.”</li>
         </ol>
       </div>
-      <figure><img src="shots/book-new.png" alt=""><figcaption>New Appointment, opened from a green time.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/book-new.png" alt=""><figcaption>New Appointment, opened from a green time.</figcaption></figure>
     </div>
   </section>
 
@@ -457,8 +470,8 @@
         <p><b>Someone you already have:</b> tap the <b>magnifying glass</b> next to the name or phone box to search your patients, then tap one.</p>
         <p><b>Already in My Patients?</b> If the new patient looks like someone you have (same phone, or a similar name), the app suggests them. Tap <b>Use this patient</b>, or just carry on if it's a different person.</p>
       </div>
-      <figure><img src="shots/book-patient.png" alt=""><figcaption>A new patient.</figcaption></figure>
-      <figure><img src="shots/patients-look-alike.png" alt=""><figcaption>A look-alike is suggested.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/book-patient.png" alt=""><figcaption>A new patient.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patients-look-alike.png" alt=""><figcaption>A look-alike is suggested.</figcaption></figure>
     </div>
   </section>
 
@@ -470,8 +483,8 @@
         <p><b>Move an appointment:</b> hold your finger on it for a moment, then drag it to a new time. Only the main can move or change an appointment.</p>
         <p>The calendar refreshes by itself every minute, so your partner's changes show up without reloading.</p>
       </div>
-      <figure><img src="shots/book-ready.png" alt=""><figcaption>Ready to book.</figcaption></figure>
-      <figure><img src="shots/cal-booked.png" alt=""><figcaption>The booked week.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/book-ready.png" alt=""><figcaption>Ready to book.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-booked.png" alt=""><figcaption>The booked week.</figcaption></figure>
     </div>
   </section>
 
@@ -481,8 +494,8 @@
       <div class="text">
         <p>Choose <b>Assistant</b> at the top. Now <b>With</b> is required, and the patient belongs to your partner. You don't type a name, because it lives on their devices. <b>Add Patient</b> offers just <b>New patient</b>, and your partner adds the name on their phone (in the appointment, under Edit).</p>
       </div>
-      <figure><img src="shots/book-assistant-patient.png" alt=""><figcaption>The patient is Cristina's.</figcaption></figure>
-      <figure><img src="shots/book-assistant.png" alt=""><figcaption>Booking as assistant.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/book-assistant-patient.png" alt=""><figcaption>The patient is Cristina's.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/book-assistant.png" alt=""><figcaption>Booking as assistant.</figcaption></figure>
     </div>
   </section>
 
@@ -496,8 +509,8 @@
           <li>The <b>+</b> button books in the first green time of the week shown. With no green time that week, it answers “No Open Slot” too.</li>
         </ul>
       </div>
-      <figure><img src="shots/cal-only-me.png" alt=""><figcaption>Only you are open.</figcaption></figure>
-      <figure><img src="shots/cal-no-slot.png" alt=""><figcaption>Nobody is open.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-only-me.png" alt=""><figcaption>Only you are open.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-no-slot.png" alt=""><figcaption>Nobody is open.</figcaption></figure>
     </div>
   </section>
 
@@ -509,8 +522,8 @@
         <p>Tap <b>Edit</b> to change the procedure, the time, or the patient's name and phone. Then tap <b>Save changes</b>.</p>
         <p>To cancel it: <b>Edit</b> → <b>Cancel appointment</b> → <b>Yes, cancel it</b>. It's removed from your partner's calendar too.</p>
       </div>
-      <figure><img src="shots/appt-box.png" alt=""><figcaption>The appointment.</figcaption></figure>
-      <figure><img src="shots/appt-edit.png" alt=""><figcaption>Edit.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/appt-box.png" alt=""><figcaption>The appointment.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/appt-edit.png" alt=""><figcaption>Edit.</figcaption></figure>
     </div>
   </section>
 
@@ -521,16 +534,16 @@
         <p>The same appointments appear on Cristina's calendar, the other way round. Where Meredith is main, Cristina's box is outlined and says “Assisting Meredith”. Where Cristina is main, it's filled.</p>
         <p>When she opens one of Meredith's appointments, she sees the <b>patient code</b>, not the name, and a note that only Meredith can change it.</p>
       </div>
-      <figure><img src="shots/cal-partner-view.png" alt=""><figcaption>Cristina's calendar.</figcaption></figure>
-      <figure><img src="shots/appt-partner-box.png" alt=""><figcaption>Cristina sees the code.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/cal-partner-view.png" alt=""><figcaption>Cristina's calendar.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/appt-partner-box.png" alt=""><figcaption>Cristina sees the code.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 6. Home ───────────────────────────── -->
-<div class="chapter" data-chapter="home">
+<div class="chapter" id="home" data-chapter="home">
   <header>
-    <div class="num">Chapter 6</div>
+    <div class="num">Chapter 6<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Home</h2>
     <p>The app opens here: your day at a glance.</p>
   </header>
@@ -546,7 +559,7 @@
           <li>Nothing today? Home shows your next appointment, or <b>Open the Calendar</b>.</li>
         </ul>
       </div>
-      <figure><img src="shots/home.png" alt=""><figcaption>Home on a clinic day.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/home.png" alt=""><figcaption>Home on a clinic day.</figcaption></figure>
     </div>
   </section>
 
@@ -556,15 +569,15 @@
       <div class="text">
         <p>Below Today, each active course shows a progress bar, what's still needed, and <b>“1 to review”</b> when a past appointment is waiting to be counted. Tap a course to open it, or <b>All courses ›</b> for the full list.</p>
       </div>
-      <figure><img src="shots/home-courses.png" alt=""><figcaption>Course progress on Home.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/home-courses.png" alt=""><figcaption>Course progress on Home.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 7. My Patients ───────────────────────────── -->
-<div class="chapter" data-chapter="patients">
+<div class="chapter" id="patients" data-chapter="patients">
   <header>
-    <div class="num">Chapter 7</div>
+    <div class="num">Chapter 7<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>My Patients</h2>
     <p>Every patient you've booked as main. A patient is added when you book them; there's no separate “new patient” form.</p>
   </header>
@@ -577,8 +590,8 @@
         <p>Use the <b>search box</b> to find a patient by name, phone or code. Tap a patient to open their page.</p>
         <p>At the top right: <b>Find Duplicates</b> and <b>Export</b> (below).</p>
       </div>
-      <figure><img src="shots/patients-list.png" alt=""><figcaption>My Patients.</figcaption></figure>
-      <figure><img src="shots/patients-search.png" alt=""><figcaption>Searching “Duq”.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patients-list.png" alt=""><figcaption>My Patients.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patients-search.png" alt=""><figcaption>Searching “Duq”.</figcaption></figure>
     </div>
   </section>
 
@@ -594,11 +607,11 @@
         </ul>
         <p>Below: <b>Send Booking Link</b> (chapter 9), then <b>Upcoming</b> and <b>Past</b> appointments. Tap one for its details, <b>Show in Calendar</b>, or <b>Cancel appointment</b>.</p>
       </div>
-      <figure><img src="shots/patient-page.png" alt=""><figcaption>Denny Duquette's page.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patient-page.png" alt=""><figcaption>Denny Duquette's page.</figcaption></figure>
     </div>
     <div class="shots">
-      <figure><img src="shots/patient-edit.png" alt=""><figcaption>Edit name and phone.</figcaption></figure>
-      <figure><img src="shots/patient-appointment.png" alt=""><figcaption>An appointment's details.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patient-edit.png" alt=""><figcaption>Edit name and phone.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patient-appointment.png" alt=""><figcaption>An appointment's details.</figcaption></figure>
     </div>
   </section>
 
@@ -613,8 +626,8 @@
           <li><b>Skip for now</b>: decide later.</li>
         </ul>
       </div>
-      <figure><img src="shots/patients-duplicates.png" alt=""><figcaption>A pair to check.</figcaption></figure>
-      <figure><img src="shots/patients-merge.png" alt=""><figcaption>Merge.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patients-duplicates.png" alt=""><figcaption>A pair to check.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patients-merge.png" alt=""><figcaption>Merge.</figcaption></figure>
     </div>
   </section>
 
@@ -625,7 +638,7 @@
         <p><b>Export</b> saves an Excel file with your patients and their appointments. It's made on your phone, never on the server.</p>
         <p>The file holds names, phones and procedures together, so keep it private and don't send it to anyone.</p>
       </div>
-      <figure><img src="shots/patients-export.png" alt=""><figcaption>Export asks first.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patients-export.png" alt=""><figcaption>Export asks first.</figcaption></figure>
     </div>
   </section>
 
@@ -636,15 +649,15 @@
         <p>The red trash can on the patient's page. The window lists their upcoming appointments, which are cancelled too (and taken off your partner's calendar). It deletes the patient, their past appointments, and their name and phone on all your devices. <b>It can't be undone.</b></p>
         <p>If your partner is the main on an upcoming appointment with this patient, the app won't delete them.</p>
       </div>
-      <figure><img src="shots/patient-delete.png" alt=""><figcaption>Delete asks first.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/patient-delete.png" alt=""><figcaption>Delete asks first.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 8. Courses ───────────────────────────── -->
-<div class="chapter" data-chapter="courses">
+<div class="chapter" id="courses" data-chapter="courses">
   <header>
-    <div class="num">Chapter 8</div>
+    <div class="num">Chapter 8<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Courses</h2>
     <p>Your courses are personal: your partner never sees them.</p>
   </header>
@@ -657,9 +670,9 @@
       <li>Repeat for each requirement.</li>
     </ol>
     <div class="shots">
-      <figure><img src="shots/courses-add.png" alt=""><figcaption>Add Course.</figcaption></figure>
-      <figure><img src="shots/course-new.png" alt=""><figcaption>A new course.</figcaption></figure>
-      <figure><img src="shots/course-add-requirement.png" alt=""><figcaption>Add Requirement.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/courses-add.png" alt=""><figcaption>Add Course.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/course-new.png" alt=""><figcaption>A new course.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/course-add-requirement.png" alt=""><figcaption>Add Requirement.</figcaption></figure>
     </div>
   </section>
 
@@ -675,8 +688,8 @@
           <li>Next to the name: <b>pencil</b> to rename, <b>box</b> to archive (hidden from Home, kept), <b>red trash can</b> to delete.</li>
         </ul>
       </div>
-      <figure><img src="shots/course-page.png" alt=""><figcaption>A course with one appointment to review.</figcaption></figure>
-      <figure><img src="shots/course-log.png" alt=""><figcaption>Log a procedure by hand.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/course-page.png" alt=""><figcaption>A course with one appointment to review.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/course-log.png" alt=""><figcaption>Log a procedure by hand.</figcaption></figure>
     </div>
   </section>
 
@@ -692,8 +705,8 @@
         </ul>
         <p>Nothing counts on its own: you decide each time. Appointments whose procedure doesn't match a requirement wait under <b>Other procedures</b>, where you pick the requirement first.</p>
       </div>
-      <figure><img src="shots/course-review.png" alt=""><figcaption>To Review.</figcaption></figure>
-      <figure><img src="shots/course-done.png" alt=""><figcaption>“2 done”: one from an appointment, one logged by hand.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/course-review.png" alt=""><figcaption>To Review.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/course-done.png" alt=""><figcaption>“2 done”: one from an appointment, one logged by hand.</figcaption></figure>
     </div>
     <p>In the “done” list, tap an appointment to open it on the calendar. The red trash can deletes a wrong entry: a logged one goes away, and a counted appointment goes back to review.</p>
   </section>
@@ -704,15 +717,15 @@
       <div class="text">
         <p>The Courses tab lists every course with its overall progress and how many appointments wait for review. Archived courses are at the bottom.</p>
       </div>
-      <figure><img src="shots/courses-list.png" alt=""><figcaption>My Courses.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/courses-list.png" alt=""><figcaption>My Courses.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 9. Booking Link ───────────────────────────── -->
-<div class="chapter" data-chapter="link">
+<div class="chapter" id="link" data-chapter="link">
   <header>
-    <div class="num">Chapter 9</div>
+    <div class="num">Chapter 9<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Booking Link</h2>
     <p>Send a patient a link and let them pick a time that suits them. You approve it before it's booked.</p>
   </header>
@@ -729,8 +742,8 @@
           <li>Tap <b>Create Link</b>.</li>
         </ol>
       </div>
-      <figure><img src="shots/link-form.png" alt=""><figcaption>Send Booking Link.</figcaption></figure>
-      <figure><img src="shots/link-times.png" alt=""><figcaption>Times to Offer.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-form.png" alt=""><figcaption>Send Booking Link.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-times.png" alt=""><figcaption>Times to Offer.</figcaption></figure>
     </div>
     <div class="row" style="margin-top:3mm">
       <div class="text">
@@ -738,8 +751,8 @@
         <p>The patient's page lists their <b>Booking Links</b> and each one's status (“Waiting for the patient”, “Waiting for you”, “Booked”…). The red trash can cancels a link that's still waiting.</p>
         <div class="note">The patient's name and phone go only into your own WhatsApp message. The server never gets them.</div>
       </div>
-      <figure><img src="shots/link-ready.png" alt=""><figcaption>Link Ready.</figcaption></figure>
-      <figure><img src="shots/link-list.png" alt=""><figcaption>The link on the patient's page.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-ready.png" alt=""><figcaption>Link Ready.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-list.png" alt=""><figcaption>The link on the patient's page.</figcaption></figure>
     </div>
   </section>
 
@@ -751,9 +764,9 @@
       <li>Check it and tap <b>Request</b>. The page now says <b>Waiting</b>: “Meredith will confirm on WhatsApp.”</li>
     </ol>
     <div class="shots">
-      <figure><img src="shots/link-patient-times.png" alt=""><figcaption>Choosing a time.</figcaption></figure>
-      <figure><img src="shots/link-patient-confirm.png" alt=""><figcaption>Request this time?</figcaption></figure>
-      <figure><img src="shots/link-patient-waiting.png" alt=""><figcaption>Waiting for you.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-patient-times.png" alt=""><figcaption>Choosing a time.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-patient-confirm.png" alt=""><figcaption>Request this time?</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-patient-waiting.png" alt=""><figcaption>Waiting for you.</figcaption></figure>
     </div>
   </section>
 
@@ -766,9 +779,9 @@
     </ul>
     <p>Until you decide, the request also shows on your calendar as waiting. Your partner sees only that it's waiting.</p>
     <div class="shots">
-      <figure><img src="shots/link-inbox-badge.png" alt=""><figcaption>A request is waiting.</figcaption></figure>
-      <figure><img src="shots/link-request.png" alt=""><figcaption>Approve or Decline.</figcaption></figure>
-      <figure><img src="shots/link-approved.png" alt=""><figcaption>Approved: tell the patient.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-inbox-badge.png" alt=""><figcaption>A request is waiting.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-request.png" alt=""><figcaption>Approve or Decline.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-approved.png" alt=""><figcaption>Approved: tell the patient.</figcaption></figure>
     </div>
   </section>
 
@@ -778,15 +791,31 @@
       <div class="text">
         <p>The patient's page now says <b>Confirmed</b>, with <b>Add to My Calendar</b>. To cancel or change, the patient contacts you.</p>
       </div>
-      <figure><img src="shots/link-patient-confirmed.png" alt=""><figcaption>The patient's page after you approve.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-patient-confirmed.png" alt=""><figcaption>The patient's page after you approve.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="link.past">
+    <h3>Past Requests</h3>
+    <p>Requests you no longer need to decide on move to the archive. Open the inbox and tap the <b>archive icon</b> under the waiting requests. Each past request shows its outcome:</p>
+    <ul>
+      <li><b>Approved</b> (green): you approved it, and it's booked.</li>
+      <li><b>Declined</b> (red): you declined it.</li>
+      <li><b>Expired</b> (yellow): the time passed before you decided.</li>
+    </ul>
+    <p>Tap one to open that patient's page. Past requests are kept for <span data-config="booking.pastKeepDays">30</span> days, then removed on their own.</p>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/link-declined.png" alt=""><figcaption>Declined: the time is free again.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-past-closed.png" alt=""><figcaption>The archive icon.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-past.png" alt=""><figcaption>Past requests and their outcome.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 10. Account Settings ───────────────────────────── -->
-<div class="chapter" data-chapter="account">
+<div class="chapter" id="account" data-chapter="account">
   <header>
-    <div class="num">Chapter 10</div>
+    <div class="num">Chapter 10<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Account Settings</h2>
     <p>Person icon → Account Settings.</p>
   </header>
@@ -802,8 +831,8 @@
         </ul>
         <p><b>‹ Back</b> returns to the page you came from.</p>
       </div>
-      <figure><img src="shots/account-settings.png" alt=""><figcaption>Account Settings.</figcaption></figure>
-      <figure><img src="shots/account-name.png" alt=""><figcaption>Edit Name.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/account-settings.png" alt=""><figcaption>Account Settings.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/account-name.png" alt=""><figcaption>Edit Name.</figcaption></figure>
     </div>
   </section>
 
@@ -817,16 +846,16 @@
           <li><b>Remove this device</b> (Sync Across My Devices, at the bottom): this device forgets your recovery key and patient names. Your other devices keep them. Use it before giving a phone away. Adding it back needs your key.</li>
         </ul>
       </div>
-      <figure><img src="shots/account-logout-all.png" alt=""><figcaption>Log out of all devices.</figcaption></figure>
-      <figure><img src="shots/sync-remove.png" alt=""><figcaption>Remove this device.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/account-logout-all.png" alt=""><figcaption>Log out of all devices.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/sync-remove.png" alt=""><figcaption>Remove this device.</figcaption></figure>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 11. Example ───────────────────────────── -->
-<div class="chapter" data-chapter="example">
+<div class="chapter" id="example" data-chapter="example">
   <header>
-    <div class="num">Chapter 11</div>
+    <div class="num">Chapter 11<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Example: Two Partners Plan a Week</h2>
     <p>Meredith and Cristina plan next week's clinic, side by side.</p>
   </header>
@@ -835,8 +864,8 @@
     <h3>1. Both Mark Their Free Time</h3>
     <p>Each opens <b>Open Slots</b> for next week and adds their free time. Cristina is also free on Thursday, so Meredith sees that slot dashed and matches it.</p>
     <div class="duo">
-      <div><div class="who">Meredith</div><figure><img src="shots/slots-screen.png" alt=""><figcaption>Her slots, and Cristina's Thursday (dashed).</figcaption></figure></div>
-      <div><div class="who">Meredith</div><figure><img src="shots/slots-match.png" alt=""><figcaption>“I'm Open Then Too.”</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/slots-screen.png" alt=""><figcaption>Her slots, and Cristina's Thursday (dashed).</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/slots-match.png" alt=""><figcaption>“I'm Open Then Too.”</figcaption></figure></div>
     </div>
   </section>
 
@@ -844,8 +873,8 @@
     <h3>2. Green Shows Where They Can Work Together</h3>
     <p>Back on the everyday calendar, the shared times are green on both phones.</p>
     <div class="duo">
-      <div><div class="who">Meredith</div><figure><img src="shots/cal-shared.png" alt=""><figcaption>Green, labelled “Cristina”.</figcaption></figure></div>
-      <div><div class="who">Meredith</div><figure><img src="shots/book-new.png" alt=""><figcaption>Tapping green: With Cristina is set.</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/cal-shared.png" alt=""><figcaption>Green, labelled “Cristina”.</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/book-new.png" alt=""><figcaption>Tapping green: With Cristina is set.</figcaption></figure></div>
     </div>
   </section>
 
@@ -853,16 +882,16 @@
     <h3>3. Meredith Books; Cristina Sees It</h3>
     <p>Meredith books Denny Duquette for a composite filling, with Cristina assisting. She also books an extraction as <b>Cristina's assistant</b>. Cristina's calendar updates by itself.</p>
     <div class="duo">
-      <div><div class="who">Meredith</div><figure><img src="shots/cal-booked.png" alt=""><figcaption>Filled = her patients; outlined = assisting.</figcaption></figure></div>
-      <div><div class="who">Cristina</div><figure><img src="shots/cal-partner-view.png" alt=""><figcaption>The same week from Cristina's side.</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/cal-booked.png" alt=""><figcaption>Filled = her patients; outlined = assisting.</figcaption></figure></div>
+      <div><div class="who">Cristina</div><figure><img src="../../public/manual/shots/cal-partner-view.png" alt=""><figcaption>The same week from Cristina's side.</figcaption></figure></div>
     </div>
   </section>
 
   <section class="step" data-step="example.privacy">
     <h3>4. The Name Stays With Meredith</h3>
     <div class="duo">
-      <div><div class="who">Meredith</div><figure><img src="shots/appt-box.png" alt=""><figcaption>Name and phone.</figcaption></figure></div>
-      <div><div class="who">Cristina</div><figure><img src="shots/appt-partner-box.png" alt=""><figcaption>Only the code.</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/appt-box.png" alt=""><figcaption>Name and phone.</figcaption></figure></div>
+      <div><div class="who">Cristina</div><figure><img src="../../public/manual/shots/appt-partner-box.png" alt=""><figcaption>Only the code.</figcaption></figure></div>
     </div>
   </section>
 
@@ -870,16 +899,16 @@
     <h3>5. After the Clinic</h3>
     <p>On the day, Home shows the schedule with a call button for each patient. Afterwards, each appointment with a course waits for review. Meredith counts the filling, and her Operative Dentistry bar moves up.</p>
     <div class="duo">
-      <div><div class="who">Meredith</div><figure><img src="shots/home.png" alt=""><figcaption>Clinic day on Home.</figcaption></figure></div>
-      <div><div class="who">Meredith</div><figure><img src="shots/course-page-after.png" alt=""><figcaption>Counted: 2 of 5 composite fillings.</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/home.png" alt=""><figcaption>Clinic day on Home.</figcaption></figure></div>
+      <div><div class="who">Meredith</div><figure><img src="../../public/manual/shots/course-page-after.png" alt=""><figcaption>Counted: 2 of 5 composite fillings.</figcaption></figure></div>
     </div>
   </section>
 </div>
 
 <!-- ───────────────────────────── 12. Questions ───────────────────────────── -->
-<div class="chapter" data-chapter="faq">
+<div class="chapter" id="faq" data-chapter="faq">
   <header>
-    <div class="num">Chapter 12</div>
+    <div class="num">Chapter 12<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Questions</h2>
   </header>
   <dl class="faq">
