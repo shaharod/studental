@@ -6,8 +6,9 @@ import { PWA_PATHS } from "@/lib/pwa/paths";
 import { buildServiceWorker } from "@/lib/pwa/service-worker";
 
 // A new deployment = new storage names, so phones drop the old app files and page copies.
-// (Vercel sets these; locally the name stays the same.)
-const version = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "local";
+// (Vercel sets these. Locally: the build's time, so an older local build's saved files on the same
+// address are dropped too; before, every local build shared the name "local" and kept them.)
+const version = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? `local-${Date.now()}`;
 
 // Made once at build time (the same for everyone; no user data).
 export const dynamic = "force-static";
