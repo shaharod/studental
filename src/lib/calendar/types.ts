@@ -130,6 +130,8 @@ export type BookingClientSettings = {
   defaultDurationMin: number;
   /** Longest From–To range (days). */
   maxRangeDays: number;
+  /** Past requests stay in the inbox's archive this many days. */
+  pastKeepDays: number;
   /** A window must start at least this many hours from now. */
   minNoticeHours: number;
   addressMaxLength: number;

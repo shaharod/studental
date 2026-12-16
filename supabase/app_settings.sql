@@ -26,6 +26,7 @@ insert into private.app_settings (key, value) values
   ('booking.addressMaxLength', '200'::jsonb),
   ('booking.noteMaxLength', '300'::jsonb),
   ('booking.savedAddressesMax', '10'::jsonb),
+  ('booking.pastKeepDays', '30'::jsonb),
   ('rateLimit.booking.maxRequests', '5'::jsonb),
   ('rateLimit.booking.windowMin', '10'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();

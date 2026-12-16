@@ -895,6 +895,7 @@ export function CalendarView({
             setDecided(appointment);
             cache.current.clear();
             reload();
+            router.refresh(); // the booking-requests inbox (in the layout) drops the decided request
           }}
         />
       )}

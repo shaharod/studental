@@ -20,6 +20,7 @@ import type {
   BookingLinkSummary,
   BookingRequest,
   BookingWindow,
+  PastBookingRequest,
   CreateBookingLinkInput,
   CreatedBookingLink,
 } from "@/lib/booking/types";
@@ -244,4 +245,36 @@ export async function listSavedAddresses(): Promise<ActionResult<string[]>> {
   const { data, error } = await supabase.rpc("my_booking_addresses");
   if (error) return fail(error);
   return { ok: true, data: data as string[] };
+}
+
+/** Past requests (M2-F2): Approved / Declined / Expired within booking.pastKeepDays, newest decision
+ *  first. Reading also records lapsed waiting requests as Expired and removes older rows. */
+export async function listPastRequests(): Promise<ActionResult<PastBookingRequest[]>> {
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("my_past_booking_requests");
+  if (error) return fail(error);
+  type Row = {
+    id: string;
+    patient_id: string;
+    patient_code: string;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+    outcome: PastBookingRequest["outcome"];
+    decided_at: string;
+  };
+  return {
+    ok: true,
+    data: (data as Row[]).map((r) => ({
+      id: r.id,
+      patientId: r.patient_id,
+      patientCode: r.patient_code,
+      title: r.title,
+      start: local(r.starts_at),
+      end: local(r.ends_at),
+      outcome: r.outcome,
+      decidedAt: local(r.decided_at),
+    })),
+  };
 }
