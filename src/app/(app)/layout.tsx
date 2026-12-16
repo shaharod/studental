@@ -2,6 +2,8 @@ import { DateTime } from "luxon";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
 import { GuideLink } from "@/components/guide-link";
+import { ConnectionProvider } from "@/components/offline/connection";
+import { OfflineBar } from "@/components/offline/offline-bar";
 import { RequestsInbox } from "@/components/home/requests-inbox";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
@@ -10,6 +12,7 @@ import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
 import { listBookingRequests } from "@/server/booking/actions";
 import { calendarSettings } from "@/server/calendar/settings";
+import { offlineSettings } from "@/server/offline/settings";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 // Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the user guide
@@ -25,8 +28,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const { timeZone, greetingHours } = appConfig.calendar;
   const greeting = greetingFor(DateTime.now().setZone(timeZone).hour, greetingHours);
   const { tabSlideMs } = appConfig.nav;
+  const offline = offlineSettings();
 
   return (
+    // Offline (O1): knows whether the app is online; while offline, the bar under the greeting.
+    // eslint-disable-next-line react-hooks/purity -- the time this page was made (a copy shown offline keeps it)
+    <ConnectionProvider renderedAt={Date.now()} userId={user.id} settings={offline}>
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
       <header className="flex flex-col gap-4">
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
@@ -46,12 +53,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             iconSize={appConfig.nav.headerIconSize}
           />
         </div>
+        <OfflineBar timeZone={offline.timeZone} />
         <AppNav slideMs={tabSlideMs} />
       </header>
       <main className="flex flex-1 flex-col">
         <TabSlide slideMs={tabSlideMs}>{children}</TabSlide>
       </main>
     </div>
+    </ConnectionProvider>
   );
 }
 

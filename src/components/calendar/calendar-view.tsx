@@ -43,6 +43,9 @@ import type {
   EventDropArg,
 } from "@fullcalendar/core";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
+import { useConnection } from "@/components/offline/connection";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
 import { Button } from "@/components/ui/dialog";
 import { Segmented } from "@/components/ui/segmented";
 import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
@@ -73,6 +76,7 @@ import { useStripPaging } from "./use-strip-paging";
 import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
 import { InfoDialog } from "./info-dialog";
+import { loadWeek, loadWeeksAround, weekRange } from "./offline-weeks";
 import { NotFreeDialog, type NotFreeSituation } from "./not-free-dialog";
 import { ShowPanel } from "./show-panel";
 
@@ -109,9 +113,12 @@ function aroundOf(r: { start: string; end: string }, timeZone: string) {
   const shift = (step: number) => ({ start: shiftDays(r.start, timeZone, step), end: shiftDays(r.end, timeZone, step) });
   return { before: shift(-days), after: shift(days) };
 }
-/** These dates were loaded less than freshSec ago: no need to ask the server again. */
-const isFresh = (cache: Loaded, r: { start: string; end: string }, freshSec: number) => {
-  const c = cache.get(keyOf(r));
+/**
+ * These dates were loaded less than freshSec ago: no need to ask the server again. Whole weeks are
+ * loaded (and saved on the device for offline), so this looks at the week they're in.
+ */
+const isFresh = (cache: Loaded, r: { start: string; end: string }, freshSec: number, timeZone: string, weekStart: number) => {
+  const c = cache.get(keyOf(weekRange(r.start, timeZone, weekStart)));
   return !!c && Date.now() - c.at < freshSec * 1000;
 };
 
@@ -136,6 +143,11 @@ export function CalendarView({
 }) {
   const local = useLocalPatients(settings, userId);
   const router = useRouter();
+  // Offline (O1): weeks come from the device copy; nothing that needs the server can be tapped.
+  const { online, reportCopy } = useConnection();
+  const { guard } = useNeedsInternet();
+  /** Offline, and the week shown was never saved on this device. */
+  const [notSaved, setNotSaved] = useState(false);
   /** "‹ Back to patient / course" in the appointment box, when it was opened from that page. */
   const [backTo, setBackTo] = useState<{ href: string; label: string } | null>(null);
   /** The focus was handled (opened, or said it's gone): don't do it again. */
@@ -257,14 +269,19 @@ export function CalendarView({
   );
 
   /**
-   * Loads the dates shown, then (quietly, in one request, for swiping) the dates before and after
-   * unless they're fresh. `shownIsFresh`: the dates shown were just loaded, so only look ahead.
+   * Loads the week of the dates shown, then (quietly, in one request, for swiping) the weeks of the
+   * dates before and after unless they're fresh. `shownIsFresh`: the dates shown were just loaded,
+   * so only look ahead. Whole weeks go through the device copy (offline-weeks.ts): when the server
+   * can't be reached, the copy saved earlier shows (a day view reads its week).
    */
   const reload = useCallback(
     async (shownIsFresh?: boolean) => {
       const shown = range.current;
       if (!shown) return;
-      const { before, after } = aroundOf(shown, settings.timeZone);
+      const { timeZone, weekStart, freshSec } = settings;
+      const weekOfRange = (r: { start: string; end: string }) => weekRange(r.start, timeZone, weekStart);
+      const week = weekOfRange(shown);
+      const { before, after } = aroundOf(shown, timeZone);
       // The dates shown, and the ones on either side (they're drawn too, for sliding), as one.
       const showAll = () => {
         if (range.current !== shown) return; // the dates changed meanwhile
@@ -272,27 +289,46 @@ export function CalendarView({
         const all = mergeCalendarData(loadedFor(c, shown), loadedFor(c, before), loadedFor(c, after));
         if (all) setData(all);
       };
+      // A week in: fresh (counts as just loaded) or a saved copy (never fresh; the bar shows its time).
+      const keep = (w: { start: string; end: string }, r: { data: CalendarData; savedAt: number | null }) => {
+        cache.current.set(keyOf(w), { data: r.data, at: r.savedAt === null ? Date.now() : 0, ...w });
+        if (r.savedAt !== null) reportCopy(r.savedAt);
+      };
       if (shownIsFresh !== true) {
-        const r = await fetchCalendar(shown.start, shown.end);
-        if (!r.ok) return setToast({ kind: "error", text: r.error });
-        cache.current.set(keyOf(shown), { data: r.data, at: Date.now(), ...shown });
+        const r = await loadWeek(userId, week, timeZone, () => fetchCalendar(week.start, week.end));
+        if (!r.ok) {
+          if (!r.offline) return setToast({ kind: "error", text: r.error });
+          // Offline and never saved: say so quietly (whatever was loaded with the page stays).
+          if (range.current === shown) setNotSaved(!loadedFor(cache.current, shown));
+          return;
+        }
+        keep(week, r);
+        if (range.current === shown) setNotSaved(false);
         showAll();
-        openFocus(r.data, shown);
+        const part = loadedFor(cache.current, shown);
+        if (part) openFocus(part, shown);
       }
       // Only after the dates shown are in: so a week switch never waits behind this.
-      if (isFresh(cache.current, before, settings.freshSec) && isFresh(cache.current, after, settings.freshSec)) return;
-      const n = await fetchCalendarAround(before, after);
-      if (!n.ok) return; // only a look ahead: the dates load normally when shown
-      const at = Date.now();
-      cache.current.set(keyOf(before), { data: n.data.before, at, ...before });
-      cache.current.set(keyOf(after), { data: n.data.after, at, ...after });
+      const need = [weekOfRange(before), weekOfRange(after)].filter(
+        (w, i, all) =>
+          keyOf(w) !== keyOf(week) && // a day next to the shown one, in the same week
+          all.findIndex((x) => keyOf(x) === keyOf(w)) === i &&
+          !isFresh(cache.current, w, freshSec, timeZone, weekStart),
+      );
+      if (need.length === 0) return;
+      const got =
+        need.length === 1
+          ? [await loadWeek(userId, need[0], timeZone, () => fetchCalendar(need[0].start, need[0].end))]
+          : await loadWeeksAround(userId, need[0], need[1], timeZone, fetchCalendarAround);
+      got.forEach((r, i) => r.ok && keep(need[i], r)); // only a look ahead: the dates load normally when shown
       showAll();
     },
-    [settings.timeZone, settings.freshSec, openFocus],
+    [settings, userId, openFocus, reportCopy],
   );
 
   // Pick up the partner's changes: every refreshSec, and when the app comes back to the front.
   useEffect(() => {
+    if (!online) return; // offline: back online reloads (below)
     const timer = setInterval(() => reload(), settings.refreshSec * 1000);
     const onVisible = () => document.visibilityState === "visible" && reload();
     document.addEventListener("visibilitychange", onVisible);
@@ -300,7 +336,17 @@ export function CalendarView({
       clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [reload, settings.refreshSec]);
+  }, [reload, settings.refreshSec, online]);
+
+  // Back online: load fresh (the saved copies shown meanwhile may be old).
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) {
+      cache.current.clear();
+      reload();
+    }
+    wasOnline.current = online;
+  }, [online, reload]);
 
   useEffect(() => {
     if (!toast) return;
@@ -319,7 +365,11 @@ export function CalendarView({
       if (!r.ok) setToast({ kind: "error", text: r.error });
     });
   }
-  const events = useMemo(() => (data ? buildEvents(data, screen, show) : []), [data, screen, show]);
+  // Offline: nothing can be dragged or resized (it couldn't be saved; better than snapping back).
+  const events = useMemo(() => {
+    const all = data ? buildEvents(data, screen, show) : [];
+    return online ? all : all.map((e) => ({ ...e, editable: false }));
+  }, [data, screen, show, online]);
   const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
 
@@ -540,8 +590,8 @@ export function CalendarView({
             </p>
             <button
               type="button"
-              disabled={working || !data}
               onClick={copyLastWeek}
+              {...guard("Copy last week", working || !data)}
               className="mt-1 self-start rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
             >
               Copy last week
@@ -579,13 +629,16 @@ export function CalendarView({
         {screen === "schedule" && (
           <>
             {/* What to show: each partner's green, Just Mine, and appointments by partner. */}
-            <ShowPanel partners={partners} show={show} onChange={changeShow} className={toolBtn} />
-            <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")}>
+            <ShowPanel partners={partners} show={show} onChange={changeShow} className={toolBtn} guard={guard("Show")} />
+            <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")} {...guard("Open Slots")}>
               Open Slots
             </button>
           </>
         )}
       </div>
+
+      {/* Offline, and this week was never saved on the device (quiet, not an error). */}
+      {notSaved && !online && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">{NOT_SAVED_OFFLINE}</p>}
 
       {mounted && (
         // The box scrolls: up/down for the hours (the row of dates stays on top), sideways between
@@ -662,7 +715,7 @@ export function CalendarView({
               // The whole day: the box around scrolls (and keeps the hours in view between weeks).
               height="auto"
               stickyHeaderDates
-              selectable
+              selectable={online /* offline: a time can't be booked or marked */}
               selectMirror
               selectMinDistance={5}
               longPressDelay={settings.longPressMs}
@@ -682,6 +735,7 @@ export function CalendarView({
                 if (r && keyOf(r) === keyOf(want)) return;
                 range.current = want;
                 setShownStart(want.start);
+                setNotSaved(false);
                 toMiddle(); // new dates (Today, Week / Day): back on the middle one
                 // Already loaded (with the page, or ahead for sliding): show it at once, with the
                 // dates on either side. Refresh it only if it was loaded a while ago; then look ahead again.
@@ -689,13 +743,14 @@ export function CalendarView({
                 const ahead = loadedFor(c, want);
                 const { before, after } = aroundOf(want, settings.timeZone);
                 if (ahead) setData(mergeCalendarData(ahead, loadedFor(c, before), loadedFor(c, after)));
-                if (ahead && isFresh(c, want, settings.freshSec)) {
+                if (ahead && isFresh(c, want, settings.freshSec, settings.timeZone, settings.weekStart)) {
                   openFocus(ahead, want);
                   reload(true);
                 } else reload();
               }}
               dateClick={(info: DateClickArg) => {
-                if (!data) return;
+                if (!data || !online) return; // offline: nothing can be added
+
                 const end = addMinutes(info.dateStr, settings.newItemDurationMin);
                 if (screen === "free") tapFree(info.dateStr, end, true);
                 else tapSchedule(info.dateStr, end, true);
@@ -810,7 +865,7 @@ export function CalendarView({
       <button
         type="button"
         aria-label={screen === "free" ? "New open slot" : "New appointment"}
-        disabled={!data}
+        {...guard(screen === "free" ? "New open slot" : "New appointment", !data)}
         onClick={screen === "free" ? addFreeTime : addAppointment}
         className="sd-fab-bottom fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-3xl leading-none text-white shadow-lg disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
       >

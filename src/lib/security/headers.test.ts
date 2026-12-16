@@ -9,7 +9,7 @@ const turnstileOrigin = new URL(appConfig.security.turnstile.scriptUrl).origin;
 
 describe("buildCsp", () => {
   it("production: scripts only with the nonce, no eval, no framing, https only", () => {
-    const d = directives(buildCsp({ nonce: "abc", isDev: false, turnstileOrigin: null }));
+    const d = directives(buildCsp({ nonce: "abc", isDev: false, localHttp: false, turnstileOrigin: null }));
     expect(d.get("script-src")).toBe("script-src 'self' 'nonce-abc' 'strict-dynamic'");
     expect(d.get("frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(d.get("frame-src")).toBe("frame-src 'none'");
@@ -20,14 +20,19 @@ describe("buildCsp", () => {
   });
 
   it("dev: eval and the hot-reload socket allowed, no https upgrade (phone testing over http)", () => {
-    const d = directives(buildCsp({ nonce: "abc", isDev: true, turnstileOrigin: null }));
+    const d = directives(buildCsp({ nonce: "abc", isDev: true, localHttp: false, turnstileOrigin: null }));
     expect(d.get("script-src")).toContain("'unsafe-eval'");
     expect(d.get("connect-src")).toContain("ws:");
     expect(d.has("upgrade-insecure-requests")).toBe(false);
   });
 
+  it("a built app on http://localhost: no https upgrade (Safari-type browsers would load nothing)", () => {
+    const d = directives(buildCsp({ nonce: "abc", isDev: false, localHttp: true, turnstileOrigin: null }));
+    expect(d.has("upgrade-insecure-requests")).toBe(false);
+  });
+
   it("Turnstile: its origin for scripts and its frame, only when asked", () => {
-    const d = directives(buildCsp({ nonce: "abc", isDev: false, turnstileOrigin }));
+    const d = directives(buildCsp({ nonce: "abc", isDev: false, localHttp: false, turnstileOrigin }));
     expect(d.get("script-src")).toContain(turnstileOrigin);
     expect(d.get("frame-src")).toBe(`frame-src ${turnstileOrigin}`);
   });

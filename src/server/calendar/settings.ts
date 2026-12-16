@@ -1,11 +1,13 @@
 import "server-only";
 import { appConfig } from "@/config/app.config";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import { offlineSettings } from "@/server/offline/settings";
 
 /** The part of the central config the calendar screen needs, sent to the browser. */
 export function calendarSettings(): CalendarSettings {
   const { calendar, appointment, patients, i18n, home, booking } = appConfig;
   return {
+    offline: offlineSettings(),
     timeZone: calendar.timeZone,
     locale: i18n.defaultLocale,
     formatLocale: i18n.formatLocale[i18n.defaultLocale],

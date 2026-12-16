@@ -14,6 +14,7 @@ import { calendarFocusFromCourse } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
 import type { CoursesSettings, LogEntry, Requirement } from "@/lib/courses/types";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function DoneDialog({
   requirement,
@@ -34,6 +35,7 @@ export function DoneDialog({
   onDelete: (entry: LogEntry) => void;
   onClose: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const local = useLocalPatients(calendarSettings, userId);
   const zone = settings.timeZone;
   const thisYear = DateTime.fromISO(settings.today).year;
@@ -57,7 +59,8 @@ export function DoneDialog({
                 aria-label={`Delete logged ${requirement.procedure}`}
                 title="Delete"
                 onClick={() => onDelete(l)}
-                className="-me-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
+                {...guard(`Delete logged ${requirement.procedure}`)}
+                className="-me-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-red-600 disabled:opacity-50 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
               >
                 <TrashIcon />
               </button>

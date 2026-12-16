@@ -1,22 +1,37 @@
 // The offline helper script, served at /sw.js. Content: src/lib/pwa/service-worker.ts
 import { appConfig } from "@/config/app.config";
+import { APP_ROUTES, CALENDAR_FOCUS } from "@/lib/app-routes";
+import { ROUTES, WELCOME_PARAM } from "@/lib/auth/routes";
 import { PWA_PATHS } from "@/lib/pwa/paths";
 import { buildServiceWorker } from "@/lib/pwa/service-worker";
 
-// A new deployment = a new storage name, so phones drop the old app files.
-// (Vercel sets these; locally the name stays the same.)
-const version = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? "local";
+// A new deployment = new storage names, so phones drop the old app files and page copies.
+// (Vercel sets these. Locally: the build's time, so an older local build's saved files on the same
+// address are dropped too; before, every local build shared the name "local" and kept them.)
+const version = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? `local-${Date.now()}`;
 
 // Made once at build time (the same for everyone; no user data).
 export const dynamic = "force-static";
 
 export function GET() {
   const { cachePrefix } = appConfig.pwa;
+  const { pageCachePrefix, serverTimeoutMs, localDbName } = appConfig.offline;
   const script = buildServiceWorker({
     cacheName: `${cachePrefix}-${version}`,
     cachePrefix,
-    precache: [PWA_PATHS.offline],
+    precache: [PWA_PATHS.offline, PWA_PATHS.notSaved, PWA_PATHS.notSavedScript],
     offlinePath: PWA_PATHS.offline,
+    notSavedPath: PWA_PATHS.notSaved,
+    pageCacheName: `${pageCachePrefix}-${version}`,
+    pageCachePrefix,
+    // The logged-in app pages kept for offline (each patient's and course's page once opened).
+    pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses],
+    pagePrefixes: [`${APP_ROUTES.patients}/`, `${APP_ROUTES.courses}/`],
+    // One-off states (the welcome message, an appointment opened from a patient's page): not kept.
+    skipSaveParams: [WELCOME_PARAM, ...Object.values(CALENDAR_FOCUS)],
+    loginPath: ROUTES.login,
+    timeoutMs: serverTimeoutMs,
+    localDbName,
   });
   return new Response(script, {
     headers: {

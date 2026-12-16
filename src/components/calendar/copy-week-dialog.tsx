@@ -10,6 +10,7 @@ import { FormError } from "@/components/ui/form";
 import type { IsoRange } from "@/lib/calendar/free-time";
 import type { VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability } from "@/server/calendar/actions";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function CopyWeekDialog({
   plan,
@@ -24,6 +25,7 @@ export function CopyWeekDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -64,7 +66,7 @@ export function CopyWeekDialog({
         </p>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Button variant="primary" disabled={busy} onClick={copy}>Copy</Button>
+          <Button variant="primary" onClick={copy} {...guard("Copy", busy)}>Copy</Button>
           <Button onClick={onClose}>Cancel</Button>
         </div>
       </div>

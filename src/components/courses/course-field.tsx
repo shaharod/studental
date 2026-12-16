@@ -8,12 +8,13 @@
  */
 import { useEffect, useState } from "react";
 import { getAppointmentCourse, listCourseChoices, setAppointmentCourse, type CourseChoice } from "@/server/courses/actions";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** My active courses, loaded once. */
 export function useCourseChoices(): CourseChoice[] {
   const [choices, setChoices] = useState<CourseChoice[]>([]);
   useEffect(() => {
-    listCourseChoices().then((r) => r.ok && setChoices(r.data));
+    listCourseChoices().then((r) => r.ok && setChoices(r.data), () => {}); // offline: none
   }, []);
   return choices;
 }
@@ -52,13 +53,14 @@ export function CourseField({
 
 /** My course for an existing appointment; saved on change. */
 export function AppointmentCourse({ appointmentId }: { appointmentId: string }) {
+  const { offline } = useNeedsInternet();
   const choices = useCourseChoices();
   const [value, setValue] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string }>();
 
   useEffect(() => {
-    getAppointmentCourse(appointmentId).then((r) => r.ok && setValue(r.data ?? ""));
+    getAppointmentCourse(appointmentId).then((r) => r.ok && setValue(r.data ?? ""), () => {}); // offline: not shown
   }, [appointmentId]);
 
   if (value === undefined) return null;
@@ -77,7 +79,7 @@ export function AppointmentCourse({ appointmentId }: { appointmentId: string }) 
   }
   return (
     <div className="flex flex-col gap-1">
-      <CourseField choices={choices} value={choices.some((c) => c.id === value) ? value : ""} onChange={change} disabled={busy} />
+      <CourseField choices={choices} value={choices.some((c) => c.id === value) ? value : ""} onChange={change} disabled={busy || offline} />
       {note && (
         <p role={note.ok ? "status" : "alert"} className={`text-sm ${note.ok ? "text-green-800 dark:text-green-300" : "text-red-700 dark:text-red-300"}`}>
           {note.text}

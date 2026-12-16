@@ -14,6 +14,7 @@ import { bookingUrl, whatsappLink } from "@/lib/booking/whatsapp";
 import { formatRange } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { approveBookingRequest, declineBookingRequest } from "@/server/booking/actions";
+import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** The reply after a decision, for the patient's WhatsApp. */
 export function replyFor(
@@ -46,6 +47,7 @@ export function RequestActions({
   /** Done, after the reply. */
   onClose: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [reply, setReply] = useState<{ choice: "approve" | "decline"; text: string }>();
@@ -85,9 +87,10 @@ export function RequestActions({
     <div className="flex flex-col gap-3">
       <FormError message={error} />
       <div className="flex gap-2">
-        <Button variant="primary" className="flex-1" disabled={busy} onClick={() => decide("approve")}>Approve</Button>
-        <Button className="flex-1" disabled={busy} onClick={() => decide("decline")}>Decline</Button>
+        <Button variant="primary" className="flex-1" onClick={() => decide("approve")} {...guard("Approve", busy)}>Approve</Button>
+        <Button className="flex-1" onClick={() => decide("decline")} {...guard("Decline", busy)}>Decline</Button>
       </div>
+      <NeedsInternetNote />
     </div>
   );
 }

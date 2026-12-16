@@ -30,6 +30,7 @@ import {
   startPatientSync,
 } from "@/server/patients/sync-actions";
 import { listDeletedPatients } from "@/server/patients/patient-actions";
+import { useConnection } from "@/components/offline/connection";
 
 export function useLocalPatients(settings: CalendarSettings, userId: string) {
   const { localDbName: dbName, refreshSec } = settings;
@@ -161,8 +162,10 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   }, [refresh, upload, forgetDeleted]);
 
   // Fetch the other devices' changes: now, when the app comes back to the front, and regularly.
+  // Offline (O1): the sync just waits (no errors); back online it runs again.
+  const { online } = useConnection();
   useEffect(() => {
-    if (!syncOnHere) return;
+    if (!syncOnHere || !online) return;
     syncNow();
     const onVisible = () => document.visibilityState === "visible" && syncNow();
     document.addEventListener("visibilitychange", onVisible);
@@ -171,7 +174,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(timer);
     };
-  }, [syncOnHere, syncNow, refreshSec]);
+  }, [syncOnHere, syncNow, refreshSec, online]);
 
   const save = useCallback(
     async (p: Omit<LocalPatient, "updatedAt">) => {

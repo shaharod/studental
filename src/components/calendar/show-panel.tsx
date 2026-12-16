@@ -35,12 +35,15 @@ export function ShowPanel({
   show,
   onChange,
   className,
+  guard = {},
 }: {
   partners: Person[];
   show: ShowChoice;
   onChange: (next: ShowChoice) => void;
   /** The button's look (the toolbar's buttons). */
   className: string;
+  /** Offline (O1): the choice is saved to the account, so the button is off ("Needs internet"). */
+  guard?: { disabled?: boolean; title?: string; "aria-label"?: string };
 }) {
   const [open, setOpen] = useState(false);
   const ids = partners.map((p) => p.id);
@@ -97,6 +100,7 @@ export function ShowPanel({
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen(!open)}
+        {...guard}
       >
         Show
         {hidesSomething(show, partners) && (

@@ -26,6 +26,8 @@ import { formatDuration } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
 import { createBookingLink, fetchWindowCandidates, listSavedAddresses } from "@/server/booking/actions";
 import { WindowList, windowKey } from "./window-list";
+import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
+import { NEEDS_INTERNET } from "@/lib/form-messages";
 
 const NO_PARTNER = "";
 const input =
@@ -53,6 +55,7 @@ export function SendLinkDialog({
   /** The link was made (the page reloads its link list). */
   onCreated: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const b = settings.booking;
   const { timeZone, formatLocale } = settings;
   const today = DateTime.now().setZone(timeZone).toISODate()!;
@@ -79,7 +82,7 @@ export function SendLinkDialog({
   const [link, setLink] = useState<string>();
 
   useEffect(() => {
-    listSavedAddresses().then((r) => r.ok && setAddresses(r.data));
+    listSavedAddresses().then((r) => r.ok && setAddresses(r.data), () => {}); // offline: none
   }, []);
 
   // The date range is usable: both dates, To not before From, at most maxRangeDays.
@@ -99,7 +102,9 @@ export function SendLinkDialog({
     let live = true;
     const timer = setTimeout(async () => {
       setFound({ key, windows: null });
-      const r = await fetchWindowCandidates({ durationMin, dateFrom, dateTo, partnerId: withId || null });
+      const r = await fetchWindowCandidates({ durationMin, dateFrom, dateTo, partnerId: withId || null }).catch(
+        () => ({ ok: false as const, error: NEEDS_INTERNET }),
+      );
       if (!live) return;
       if (!r.ok) return setFound({ key, windows: [], error: r.error });
       setFound({ key, windows: r.data });
@@ -229,7 +234,8 @@ export function SendLinkDialog({
         </label>
 
         <FormError message={error} />
-        <Button variant="primary" disabled={busy || windows === null} onClick={create}>Create Link</Button>
+        <Button variant="primary" onClick={create} {...guard("Create Link", busy || windows === null)}>Create Link</Button>
+        <NeedsInternetNote />
       </div>
     </Dialog>
   );

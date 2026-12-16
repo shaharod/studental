@@ -6,7 +6,7 @@
  * Sync itself (Revision 3) is set up on Account Settings; here, a line says whether names sync.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { SpreadsheetIcon, TwinsIcon } from "@/components/ui/icons";
@@ -20,6 +20,12 @@ import { getPatientSync } from "@/server/patients/sync-actions";
 import { saveFile } from "./save-file";
 import { FindDuplicatesDialog } from "./duplicates";
 import { useLocalPatients } from "./use-local-patients";
+import { PATIENT_COPIES } from "./offline-keys";
+import { useConnection } from "@/components/offline/connection";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { withOfflineCopy } from "@/lib/offline/copy";
+import type { CopyResult } from "@/lib/offline/types";
+import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
 import type { LocalPatient } from "@/lib/patients/backup";
 
 /** The small buttons by the title: an icon with a tiny word under it, all the same size. */
@@ -37,10 +43,25 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
   const [error, setError] = useState<string>();
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // Through the device copy (O1): offline, the list saved earlier shows.
+  const { reportCopy } = useConnection();
+  const { guard } = useNeedsInternet();
+  const applyCodes = useCallback(
+    (r: CopyResult<PatientCode[]>) => {
+      if (r.ok) {
+        setCodes(r.data);
+        if (r.savedAt !== null) reportCopy(r.savedAt);
+      } else setError(r.offline ? NOT_SAVED_OFFLINE : r.error);
+    },
+    [reportCopy],
+  );
+  const loadCodes = useCallback(async () => {
+    applyCodes(await withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes));
+  }, [userId, applyCodes]);
   useEffect(() => {
-    listPatientCodes().then((r) => (r.ok ? setCodes(r.data) : setError(r.error)));
-    getPatientSync().then((r) => r.ok && setAccountSync(r.data.on));
-  }, []);
+    withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes).then(applyCodes);
+    withOfflineCopy(userId, PATIENT_COPIES.sync, getPatientSync).then((r) => r.ok && setAccountSync(r.data.on));
+  }, [userId, applyCodes]);
 
   // My patients, as the server knows them: the same list on every device. (Names this device
   // has for patients the server no longer shows me, e.g. from before joining my partner, aren't
@@ -98,7 +119,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             // Icon + a tiny word each, the same size (like Find Similar on a patient's page).
             <div className="-me-1 flex items-center">
               {rows.length > 1 && (
-                <button type="button" onClick={() => setFindingDuplicates(true)} disabled={!local.ready} className={iconWordBtn}>
+                <button type="button" onClick={() => setFindingDuplicates(true)} className={iconWordBtn} {...guard("Find Duplicates", !local.ready)}>
                   <TwinsIcon size={16} />
                   <span className="text-[9px] leading-none whitespace-nowrap">Find Duplicates</span>
                 </button>
@@ -142,7 +163,10 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         {local.unavailable && (
           <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
         )}
-        {codes === null || !(local.ready || local.unavailable) ? (
+        {codes === null && error ? (
+          // Offline and never saved on this device (quiet), or the server's error.
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{error}</p>
+        ) : codes === null || !(local.ready || local.unavailable) ? (
           <p className="text-sm">Loading…</p>
         ) : rows.length === 0 ? (
           <p className="text-sm">No patients yet. Book a patient on the calendar to get a code.</p>
@@ -176,13 +200,14 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           myIds={myIds}
           onClose={() => {
             setFindingDuplicates(false);
-            listPatientCodes().then((r) => r.ok && setCodes(r.data)); // merged patients are gone
+            loadCodes(); // merged patients are gone
           }}
         />
       )}
       {exporting && (
         <ExportDialog
           settings={settings}
+          userId={userId}
           names={local.byId}
           namesHidden={!local.syncOnHere && accountSync === true}
           onClose={() => setExporting(false)}
@@ -235,12 +260,14 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
  */
 function ExportDialog({
   settings,
+  userId,
   names,
   namesHidden,
   onClose,
   onDone,
 }: {
   settings: CalendarSettings;
+  userId: string;
   names: Map<string, LocalPatient>;
   /** Sync is on, but this device has no key: the file would hold codes only. */
   namesHidden: boolean;
@@ -253,7 +280,8 @@ function ExportDialog({
   async function save() {
     setBusy(true);
     setError(undefined);
-    const result = await listMyPatientsWithVisits();
+    // Offline (O1): the copy saved earlier (the file is made here, on the device).
+    const result = await withOfflineCopy(userId, PATIENT_COPIES.visits, listMyPatientsWithVisits);
     if (!result.ok) {
       setBusy(false);
       return setError(result.error);

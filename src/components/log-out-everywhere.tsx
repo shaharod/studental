@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { wipeOfflineData } from "@/lib/offline/wipe";
 import { signOutEverywhere } from "@/server/auth/actions";
 
 export function LogOutEverywhere() {
@@ -26,7 +27,8 @@ export function LogOutEverywhere() {
               You&apos;ll be logged out on every phone and computer, this one too, and will need to log in again on each.
             </p>
             <div className="flex flex-col gap-2">
-              <form action={signOutEverywhere}>
+              {/* This device's saved offline copies go first; other devices drop theirs on their next page load. */}
+              <form action={async () => { await wipeOfflineData(); await signOutEverywhere(); }}>
                 <Button type="submit" variant="danger" className="w-full">Log out everywhere</Button>
               </form>
               <Button onClick={() => setAsking(false)}>Cancel</Button>

@@ -13,6 +13,7 @@ import { patientRoute } from "@/lib/app-routes";
 import type { LookAlikeSettings } from "@/lib/calendar/types";
 import { findSamePhone, phoneDigits } from "@/lib/patients/look-alike";
 import type { LocalPatients } from "./use-local-patients";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function EditPatientDialog({
   patientId,
@@ -30,6 +31,7 @@ export function EditPatientDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const saved = local.byId.get(patientId);
   const [name, setName] = useState(saved?.name ?? "");
   const [phone, setPhone] = useState(saved?.phone ?? "");
@@ -64,6 +66,7 @@ export function EditPatientDialog({
         </p>
         <Button
           variant="primary"
+          {...guard(samePhone.length > 0 ? "Save anyway" : "Save")}
           onClick={async () => {
             await local.save({ patientId, code, name, phone });
             onSaved(local.syncOnHere ? `${code} saved on all your devices.` : `${code} saved on this device.`);

@@ -19,6 +19,8 @@ import type { BookingRequest, PastBookingRequest, PastRequestOutcome } from "@/l
 import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { listPastRequests } from "@/server/booking/actions";
+import { useConnection } from "@/components/offline/connection";
+import { withOfflineCopy } from "@/lib/offline/copy";
 
 const OUTCOME_WORD: Record<PastRequestOutcome, string> = {
   approved: "Approved",
@@ -58,13 +60,16 @@ export function RequestsInbox({
   const [past, setPast] = useState<PastState>({ kind: "loading" });
   /** Only the newest load may write (a slow older answer must not overwrite a newer one). */
   const loadSeq = useRef(0);
+  const { online, reportCopy } = useConnection();
 
+  // Through the device copy (O1): offline, the past requests saved earlier.
   const loadPast = async () => {
     const seq = ++loadSeq.current;
     setPast((p) => (p.kind === "ok" ? p : { kind: "loading" }));
     try {
-      const res = await listPastRequests();
+      const res = await withOfflineCopy(userId, "booking:past", listPastRequests);
       if (seq !== loadSeq.current) return;
+      if (res.ok && res.savedAt !== null) reportCopy(res.savedAt);
       setPast(res.ok ? { kind: "ok", rows: res.data } : { kind: "error", message: res.error });
     } catch {
       if (seq === loadSeq.current) setPast({ kind: "error", message: "Couldn't load past requests." });
@@ -74,7 +79,7 @@ export function RequestsInbox({
   const openList = () => {
     setListOpen(true);
     void loadPast(); // the old rows stay until the new ones arrive
-    router.refresh(); // waiting requests too may have changed elsewhere (calendar, another device, a patient)
+    if (online) router.refresh(); // waiting requests too may have changed elsewhere (calendar, another device, a patient)
   };
 
   return (
