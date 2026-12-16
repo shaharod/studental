@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
+import { useConnection } from "@/components/offline/connection";
 import { APP_ROUTES, BACK_FROM, patientRoute } from "@/lib/app-routes";
 import { formatDay } from "@/lib/calendar/time";
 import type { ActionResult, CalendarData, CalendarSettings } from "@/lib/calendar/types";
@@ -37,6 +38,14 @@ export function TodaySection({
   // The server's time until the browser takes over (so the first drawing matches the server's).
   const [now, setNow] = useState(() => new Date(serverNow));
 
+  // Offline: no reloads (a reload that can't reach the server makes Next load the whole saved page
+  // again, closing whatever is open, e.g. the inbox mid-Approve). Back online reloads by itself.
+  const { online } = useConnection();
+  const onlineRef = useRef(online);
+  useEffect(() => {
+    onlineRef.current = online;
+  }, [online]);
+
   // Clock: move the "now" line; on a new day, load the new day's appointments.
   const shownDay = useRef(DateTime.fromISO(serverNow, { zone: timeZone }).toISODate());
   useEffect(() => {
@@ -44,7 +53,7 @@ export function TodaySection({
       const t = new Date();
       setNow(t);
       const day = DateTime.fromJSDate(t, { zone: timeZone }).toISODate();
-      if (day !== shownDay.current) {
+      if (day !== shownDay.current && onlineRef.current) {
         shownDay.current = day;
         router.refresh();
       }
@@ -56,6 +65,7 @@ export function TodaySection({
 
   // Pick up my partner's changes: when the app comes back, and every refreshSec.
   useEffect(() => {
+    if (!online) return;
     const reload = () => document.visibilityState === "visible" && router.refresh();
     document.addEventListener("visibilitychange", reload);
     const id = setInterval(reload, refreshSec * 1000);
@@ -63,7 +73,7 @@ export function TodaySection({
       document.removeEventListener("visibilitychange", reload);
       clearInterval(id);
     };
-  }, [refreshSec, router]);
+  }, [refreshSec, router, online]);
 
   const todayLabel = DateTime.fromJSDate(now, { zone: timeZone }).setLocale(formatLocale).toFormat("ccc d LLL");
 
