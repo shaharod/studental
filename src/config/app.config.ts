@@ -259,6 +259,8 @@ export const defaults = {
     weeksBack: 2,
     /** ...and this many after it. */
     weeksAhead: 4,
+    /** Most single patient / course pages saved for offline at each app start (all of them, up to this). */
+    warmMaxPages: 300,
     /** Name start of the saved-pages storage (the service worker's page copies). Wiped on logout. */
     pageCachePrefix: "studental-pages",
     /** On-device database for saved data (calendar weeks, lists). Wiped on logout. */
@@ -423,6 +425,7 @@ export const configSchema = z
       recheckSec: positiveInt,
       weeksBack: z.coerce.number().int().min(0),
       weeksAhead: z.coerce.number().int().min(0),
+      warmMaxPages: z.coerce.number().int().min(0),
       pageCachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
     }),

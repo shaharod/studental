@@ -29,6 +29,7 @@ export type OfflineSettings = {
   recheckSec: number;
   weeksBack: number;
   weeksAhead: number;
+  warmMaxPages: number;
   pageCachePrefix: string;
   localDbName: string;
   timeZone: string;
