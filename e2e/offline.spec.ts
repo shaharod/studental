@@ -45,6 +45,21 @@ async function savedPages(page: Page): Promise<string[]> {
   }, appConfig.offline.pageCachePrefix);
 }
 
+/** The saved copy of one page, as text ("" if none). */
+async function savedText(page: Page, path: string): Promise<string> {
+  return page.evaluate(
+    async ({ prefix, path }) => {
+      for (const name of await caches.keys()) {
+        if (!name.startsWith(prefix)) continue;
+        const hit = await (await caches.open(name)).match(path);
+        if (hit) return hit.text();
+      }
+      return "";
+    },
+    { prefix: appConfig.offline.pageCachePrefix, path },
+  );
+}
+
 async function signUp(page: Page, name: string) {
   await page.goto("/signup");
   await page.getByLabel("First name").fill(name);
@@ -72,6 +87,10 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   // The warm-up saves the four main pages (with the course in them) while online.
   await page.reload();
   await expect.poll(async () => (await savedPages(page)).sort(), { timeout: 30_000 }).toEqual(expect.arrayContaining(MAIN_PAGES));
+  // The first warm-up (at sign-up) saved Courses before the course existed: wait for the fresh copy.
+  await expect
+    .poll(() => savedText(page, "/courses"), { timeout: 30_000 })
+    .toContain("Endodontics");
 
   // No connection: the app still opens, with the bar.
   await context.setOffline(true);
