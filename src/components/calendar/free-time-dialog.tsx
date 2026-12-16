@@ -22,6 +22,7 @@ import { sameVisibility, type VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability, removeAvailability } from "@/server/calendar/actions";
 import { changeFreeTime } from "./free-time-change";
 import { VisibleToField } from "./visible-to-field";
+import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function FreeTimeDialog({
   settings,
@@ -55,6 +56,7 @@ export function FreeTimeDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [visibleTo, setVisibleTo] = useState<VisibleTo>(initialVisibleTo);
@@ -122,15 +124,16 @@ export function FreeTimeDialog({
           {refused ? (
             <Button variant="primary" onClick={onClose}>OK</Button>
           ) : mode !== "edit" ? (
-            <Button variant="primary" disabled={busy === "add"} onClick={() => run("add")}>
+            <Button variant="primary" onClick={() => run("add")} {...guard(mode === "match" ? "I'm Open Then Too" : "Add Open Slot", busy === "add")}>
               {mode === "match" ? "I'm Open Then Too" : "Add Open Slot"}
             </Button>
           ) : (
             <div className="flex flex-col gap-2">
-              <Button variant="primary" disabled={busy === "save"} onClick={() => run("save")}>Save Changes</Button>
-              <Button variant="danger" disabled={busy === "remove"} onClick={() => run("remove")}>Remove</Button>
+              <Button variant="primary" onClick={() => run("save")} {...guard("Save Changes", busy === "save")}>Save Changes</Button>
+              <Button variant="danger" onClick={() => run("remove")} {...guard("Remove", busy === "remove")}>Remove</Button>
             </div>
           )}
+          <NeedsInternetNote />
         </div>
       </div>
     </Dialog>

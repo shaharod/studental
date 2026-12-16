@@ -31,6 +31,7 @@ import { createAppointment, listPatientCodes, openPartnersAt, type NotFree } fro
 import { CourseField, useCourseChoices } from "@/components/courses/course-field";
 import { NEW_PATIENT, PatientPicker } from "./patient-picker";
 import { TitleField } from "./title-field";
+import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** No patient chosen yet. */
 const NO_PATIENT = "";
@@ -63,6 +64,7 @@ export function BookingDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [title, setTitle] = useState("");
@@ -93,7 +95,7 @@ export function BookingDialog({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    listPatientCodes().then((r) => setCodes(r.ok ? r.data : []));
+    listPatientCodes().then((r) => setCodes(r.ok ? r.data : []), () => setCodes([]));
   }, []);
 
   // Who is open with me at the chosen time (asked again, after a short pause, when the times change).
@@ -108,7 +110,7 @@ export function BookingDialog({
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     let live = true;
     const timer = setTimeout(async () => {
-      const r = from && to && Date.parse(from) < Date.parse(to) ? await openPartnersAt(from, to) : null;
+      const r = from && to && Date.parse(from) < Date.parse(to) ? await openPartnersAt(from, to).catch(() => null) : null;
       if (!live) return;
       const open = r?.ok ? r.data : [];
       setChecked({ key: timesKey, ids: open });
@@ -328,14 +330,15 @@ export function BookingDialog({
         )}
         {notFree?.partner && !notFree.me && role === "main" && (
           // Only my partner isn't free: I can still book alone, in my own free time.
-          <Button disabled={busy} onClick={() => book({ withoutPartner: true })}>
+          <Button onClick={() => book({ withoutPartner: true })} {...guard(`Book without ${notFree.partner}`, busy)}>
             Book without {notFree.partner}
           </Button>
         )}
         {!notFree && (
-          <Button variant="primary" disabled={busy} onClick={() => book()}>Book</Button>
+          <Button variant="primary" onClick={() => book()} {...guard("Book", busy)}>Book</Button>
         )}
       </div>
+      <NeedsInternetNote />
 
       {picking && (
         <PatientPicker

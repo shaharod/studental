@@ -22,6 +22,7 @@ import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/
 import { AppointmentCourse } from "@/components/courses/course-field";
 import { RequestActions } from "@/components/booking/request-actions";
 import { TitleField } from "./title-field";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function AppointmentDialog({
   settings,
@@ -49,6 +50,7 @@ export function AppointmentDialog({
   /** A booking request was approved or declined here (the calendar reloads; the box stays open for the reply). */
   onDecided?: (choice: "approve" | "decline") => void;
 }) {
+  const { guard } = useNeedsInternet();
   const tz = settings.timeZone;
   const { title } = appointmentLabel(a, partner ? [me, partner] : [me]);
   const isOwner = a.ownerUserId === me.id;
@@ -149,7 +151,7 @@ export function AppointmentDialog({
             </p>
           )}
           {isOwner && !waiting && !decided && (
-            <Button variant="primary" onClick={() => setEditing(true)}>Edit</Button>
+            <Button variant="primary" onClick={() => setEditing(true)} {...guard("Edit")}>Edit</Button>
           )}
         </div>
       )}
@@ -171,6 +173,7 @@ function EditForm({
   onBack: () => void;
   onDone: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const tz = settings.timeZone;
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const s = toLocalParts(a.start, tz);
@@ -245,15 +248,15 @@ function EditForm({
       )}
 
       <FormError message={error} />
-      <Button variant="primary" disabled={busy} onClick={save}>Save changes</Button>
+      <Button variant="primary" onClick={save} {...guard("Save changes", busy)}>Save changes</Button>
       <Button disabled={busy} onClick={onBack}>Back</Button>
       {confirmCancel ? (
         <div className="flex gap-2">
-          <Button variant="danger" className="flex-1" disabled={busy} onClick={cancel}>Yes, cancel it</Button>
+          <Button variant="danger" className="flex-1" onClick={cancel} {...guard("Yes, cancel it", busy)}>Yes, cancel it</Button>
           <Button className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
         </div>
       ) : (
-        <Button variant="danger" onClick={() => setConfirmCancel(true)}>Cancel appointment</Button>
+        <Button variant="danger" onClick={() => setConfirmCancel(true)} {...guard("Cancel appointment")}>Cancel appointment</Button>
       )}
     </div>
   );

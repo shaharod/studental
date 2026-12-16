@@ -29,7 +29,7 @@ export function TitleField({
   const listId = useId();
   const [suggestions, setSuggestions] = useState<string[]>([]);
   useEffect(() => {
-    listPastTitles().then((r) => r.ok && setSuggestions(r.data));
+    listPastTitles().then((r) => r.ok && setSuggestions(r.data), () => {}); // offline: no suggestions
   }, []);
 
   return (
