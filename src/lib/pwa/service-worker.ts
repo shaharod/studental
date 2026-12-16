@@ -222,6 +222,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Files saved at install (e.g. the Back script of the "not saved" page): from the device first.
+  if (PRECACHE.includes(url.pathname)) {
+    event.respondWith(caches.match(url.pathname).then((hit) => hit || fetch(req)));
+    return;
+  }
+
   // App code files: from the device if saved, otherwise download and save.
   if (CACHEABLE.some((p) => url.pathname.startsWith(p))) {
     event.respondWith(
