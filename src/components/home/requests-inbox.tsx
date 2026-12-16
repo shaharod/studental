@@ -3,17 +3,31 @@
  * Booking requests (M2-F): an inbox icon at the right of the greeting, on every page after login, with
  * a small red circle counting the requests (no circle when there are none; the icon always stays).
  * Tapping it lists them (soonest first: when, procedure, the patient's name from this device or the
- * code); tapping one gives Approve | Decline and then the WhatsApp reply.
+ * code); tapping one gives Approve | Decline and then the WhatsApp reply. Under them, Past (M2-F2):
+ * requests no longer waiting, newest decision first, with the outcome word; tapping one opens the
+ * patient's page. Past is loaded when the list opens and again after a decision, not on every page.
  */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Dialog } from "@/components/ui/dialog";
 import { InboxIcon } from "@/components/ui/icons";
-import type { BookingRequest } from "@/lib/booking/types";
+import { patientRoute } from "@/lib/app-routes";
+import type { BookingRequest, PastBookingRequest, PastRequestOutcome } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import { listPastRequests } from "@/server/booking/actions";
+
+const OUTCOME_WORD: Record<PastRequestOutcome, string> = {
+  approved: "Approved",
+  declined: "Declined",
+  expired: "Expired",
+};
+
+/** The Past list: still loading, loaded, or failed (the rest of the dialog keeps working). */
+type PastState = { kind: "loading" } | { kind: "ok"; rows: PastBookingRequest[] } | { kind: "error"; message: string };
 
 export function RequestsInbox({
   requests,
@@ -34,16 +48,36 @@ export function RequestsInbox({
   const [listOpen, setListOpen] = useState(false);
   /** The request being decided (kept after the decision, for the reply). */
   const [chosen, setChosen] = useState<BookingRequest | null>(null);
+  const [past, setPast] = useState<PastState>({ kind: "loading" });
+  /** Only the newest load may write (a slow older answer must not overwrite a newer one). */
+  const loadSeq = useRef(0);
   const { timeZone, formatLocale } = settings;
 
-  const nameOf = (r: BookingRequest) => local.byId.get(r.patientId)?.name;
-  const when = (r: BookingRequest) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
+  const loadPast = async () => {
+    const seq = ++loadSeq.current;
+    setPast((p) => (p.kind === "ok" ? p : { kind: "loading" }));
+    try {
+      const res = await listPastRequests();
+      if (seq !== loadSeq.current) return;
+      setPast(res.ok ? { kind: "ok", rows: res.data } : { kind: "error", message: res.error });
+    } catch {
+      if (seq === loadSeq.current) setPast({ kind: "error", message: "Couldn't load past requests." });
+    }
+  };
+
+  const openList = () => {
+    setListOpen(true);
+    void loadPast();
+  };
+
+  const nameOf = (r: { patientId: string }) => local.byId.get(r.patientId)?.name;
+  const when = (r: { start: string; end: string }) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setListOpen(true)}
+        onClick={openList}
         aria-label={requests.length === 0 ? "Booking requests" : `Booking requests: ${requests.length}`}
         title="Booking Requests"
         className="relative block rounded-full"
@@ -93,6 +127,39 @@ export function RequestsInbox({
               </li>
             ))}
           </ul>
+          {past.kind === "loading" && <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
+          {past.kind === "error" && (
+            <p role="alert" className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
+              {past.message}
+            </p>
+          )}
+          {past.kind === "ok" && past.rows.length > 0 && (
+            <section aria-label="Past" className="mt-4">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Past</h3>
+              <ul className="flex flex-col">
+                {past.rows.map((r) => (
+                  <li
+                    key={r.id}
+                    className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
+                  >
+                    <Link
+                      href={patientRoute(r.patientCode)}
+                      onClick={() => setListOpen(false)}
+                      className="flex w-full items-center gap-3 py-2.5 text-left text-sm"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="font-medium">
+                          {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
+                        </span>
+                        <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
+                      </span>
+                      <span className="text-zinc-500 dark:text-zinc-400">{OUTCOME_WORD[r.outcome]}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </Dialog>
       )}
 
@@ -116,7 +183,10 @@ export function RequestsInbox({
               name={nameOf(chosen)}
               phone={local.byId.get(chosen.patientId)?.phone}
               settings={settings}
-              onDecided={() => router.refresh()}
+              onDecided={() => {
+                router.refresh();
+                void loadPast();
+              }}
               onClose={() => setChosen(null)}
             />
           </div>
