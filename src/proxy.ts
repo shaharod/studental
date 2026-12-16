@@ -24,7 +24,7 @@ const IDLE_COOKIE = "sd_last_activity";
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  const csp = pageCsp(path);
+  const csp = pageCsp(path, request.nextUrl);
   // Next.js reads the nonce from the request's CSP header and puts it on its own scripts;
   // x-nonce is for pages that load a script themselves (the Turnstile widget).
   const forward = () => {
@@ -104,14 +104,18 @@ function redirectKeepingCookies(url: URL, from: NextResponse): NextResponse {
   return redirect;
 }
 
+/** This computer, asked for directly (a built app tested on the Mac). */
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
 /** This request's CSP. The Turnstile widget's origin is allowed only on the public booking page. */
-function pageCsp(path: string): { nonce: string; value: string } {
+function pageCsp(path: string, url: URL): { nonce: string; value: string } {
   const nonce = makeNonce();
   const turnstileOrigin =
     appConfig.security.turnstileOn && path.startsWith(BOOKING_PATH_PREFIX)
       ? new URL(appConfig.security.turnstile.scriptUrl).origin
       : null;
-  return { nonce, value: buildCsp({ nonce, isDev: process.env.NODE_ENV === "development", turnstileOrigin }) };
+  const localHttp = url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname);
+  return { nonce, value: buildCsp({ nonce, isDev: process.env.NODE_ENV === "development", localHttp, turnstileOrigin }) };
 }
 
 function finish(response: NextResponse, idleCookie: "set" | "delete" | "keep", now: number, csp: string): NextResponse {

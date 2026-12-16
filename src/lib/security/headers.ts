@@ -20,6 +20,12 @@ export type CspOptions = {
   nonce: string;
   /** `next dev`: React needs eval for its error overlay; the hot-reload socket is ws://. */
   isDev: boolean;
+  /**
+   * The page was asked for over plain http on this computer (a built app on http://localhost).
+   * No https upgrade then: Safari-type (WebKit) browsers would ask for https://localhost and get
+   * no styles or scripts. Chrome already skips localhost by itself.
+   */
+  localHttp: boolean;
   /** Origin of the Turnstile widget (scripts + its frame) on pages that show it, else null. */
   turnstileOrigin: string | null;
 };
@@ -30,7 +36,7 @@ function join(directives: (string | false)[]): string {
 }
 
 /** The CSP for app pages (everything the proxy runs on). */
-export function buildCsp({ nonce, isDev, turnstileOrigin }: CspOptions): string {
+export function buildCsp({ nonce, isDev, localHttp, turnstileOrigin }: CspOptions): string {
   const turnstile = turnstileOrigin ? ` ${turnstileOrigin}` : "";
   return join([
     "default-src 'self'",
@@ -53,8 +59,8 @@ export function buildCsp({ nonce, isDev, turnstileOrigin }: CspOptions): string 
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    // Not in dev: phone testing runs over plain http on the home Wi-Fi.
-    !isDev && "upgrade-insecure-requests",
+    // Not in dev: phone testing runs over plain http on the home Wi-Fi. Not on http://localhost.
+    !isDev && !localHttp && "upgrade-insecure-requests",
   ]);
 }
 
