@@ -25,3 +25,9 @@ They are built from:
    A test (`src/lib/guide/render.test.ts`) fails if `manual.html` changed without this step, or a picture is missing.
 
 Example people are Grey's Anatomy characters; never use real names.
+
+## Keeping it current
+
+`docs/manual/guide-matches.txt` holds the commit the guide was last checked against. `node docs/manual/changes.ts`
+lists the commits and screen files changed since then. The local `/update-manual` skill (Claude Code) uses it to update
+the steps, retake the pictures, rebuild both forms, move the marker and publish.
