@@ -2,6 +2,7 @@
 /**
  * One course: overall progress, its requirements (tap one to edit it, "+ Log" to log a
  * procedure), the procedures I logged (newest first), and rename / archive / delete.
+ * Offline (O2): "+ Log" still works; a procedure logged offline counts at once and waits to be sent.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ import { ProgressBar } from "./progress-bar";
 import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { useWaitingCourses } from "./use-waiting-courses";
 
 /** The small icon buttons next to the course name. */
 const iconBtnBase = "inline-flex items-center justify-center rounded-md p-2 disabled:opacity-50";
@@ -39,7 +41,7 @@ const MY_COURSES = { href: APP_ROUTES.courses, label: "My Courses" };
 
 export function CourseDetails({
   course,
-  data,
+  data: serverData,
   settings,
   back = MY_COURSES,
   calendarSettings,
@@ -58,6 +60,7 @@ export function CourseDetails({
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState<string>();
   const [archiving, setArchiving] = useState(false);
+  const data = useWaitingCourses(serverData);
 
   const progress = courseProgress(course, data.requirements, data.logs, settings.doneAtPercent);
   const requirementIds = new Set(progress.requirements.map((r) => r.requirement.id));
@@ -67,11 +70,11 @@ export function CourseDetails({
   const planned = plannedThisWeek(course, data);
   const ownRequirements = progress.requirements.map((r) => r.requirement);
 
-  /** After a change: close the pop-up, say what happened, load the data again. */
-  function done(text: string) {
+  /** After a change: close the pop-up, say what happened, load the data again (not for a change that waits on this device). */
+  function done(text: string, queued = false) {
     setOpen(null);
     setMessage(text);
-    router.refresh();
+    if (!queued) router.refresh();
   }
 
   async function toggleArchived() {
@@ -337,7 +340,6 @@ function RequirementRow({
           type="button"
           onClick={onLog}
           aria-label={`Log ${r.procedure}`}
-          {...guard(`Log ${r.procedure}`)}
           className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
         >
           + Log
