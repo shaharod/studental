@@ -250,6 +250,20 @@ export const defaults = {
     /** A requirement's bar turns green at this share done (100 = only when complete). */
     doneAtPercent: 100,
   },
+  offline: {
+    /** A page or data request that takes longer than this counts as "server down": the saved copy shows. */
+    serverTimeoutMs: 4000,
+    /** While offline, check the connection again this often (seconds). */
+    recheckSec: 15,
+    /** Calendar weeks kept on the device for offline: this many weeks before the current one... */
+    weeksBack: 2,
+    /** ...and this many after it. */
+    weeksAhead: 4,
+    /** Name start of the saved-pages storage (the service worker's page copies). Wiped on logout. */
+    pageCachePrefix: "studental-pages",
+    /** On-device database for saved data (calendar weeks, lists). Wiped on logout. */
+    localDbName: "studental-offline",
+  },
 };
 
 // ---------------------------------------------------------------------------
@@ -403,6 +417,14 @@ export const configSchema = z
       nameMaxLength: positiveInt,
       maxRequiredCount: positiveInt,
       doneAtPercent: z.coerce.number().int().min(1).max(100),
+    }),
+    offline: z.object({
+      serverTimeoutMs: positiveInt,
+      recheckSec: positiveInt,
+      weeksBack: z.coerce.number().int().min(0),
+      weeksAhead: z.coerce.number().int().min(0),
+      pageCachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
     }),
   })
   // Rules that involve more than one value:
