@@ -20,6 +20,7 @@ import type {
   BookingLinkSummary,
   BookingRequest,
   BookingWindow,
+  PastBookingRequest,
   CreateBookingLinkInput,
   CreatedBookingLink,
 } from "@/lib/booking/types";
@@ -244,4 +245,28 @@ export async function listSavedAddresses(): Promise<ActionResult<string[]>> {
   const { data, error } = await supabase.rpc("my_booking_addresses");
   if (error) return fail(error);
   return { ok: true, data: data as string[] };
+}
+
+/** Past requests (M2-F2): Approved / Declined / Expired within booking.pastKeepDays, newest decision
+ *  first. Reading also removes older ones.
+ *  STAND-IN (docs/past-requests-contract.md): made-up rows until past-db replaces it. */
+export async function listPastRequests(): Promise<ActionResult<PastBookingRequest[]>> {
+  await requireUser();
+  const day = 24 * 60 * MINUTE_MS;
+  const at = (offsetDays: number, hour: number) => {
+    const d = new Date(Date.now() + offsetDays * day);
+    d.setUTCHours(hour - 2, 0, 0, 0);
+    return d.toISOString();
+  };
+  const row = (id: string, outcome: PastBookingRequest["outcome"], offset: number): PastBookingRequest => ({
+    id,
+    patientId: `00000000-0000-4000-8000-00000000000${id}`,
+    patientCode: `P-STUB${id}`,
+    title: "Filling",
+    start: at(offset, 10),
+    end: at(offset, 11),
+    outcome,
+    decidedAt: at(-Number(id), 9),
+  });
+  return { ok: true, data: [row("1", "approved", 3), row("2", "declined", 5), row("3", "expired", -2)] };
 }

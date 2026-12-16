@@ -65,6 +65,26 @@ export type BookingRequest = {
   address: string | null;
 };
 
+/** How a past request ended (M2-F2). approved = Meredith approved it · declined = Meredith declined it ·
+ *  expired = nobody answered before its time began passed (the request lapsed). */
+export type PastRequestOutcome = "approved" | "declined" | "expired";
+
+/** A request that is no longer waiting: the inbox's Past section, newest decision first. Kept for
+ *  booking.pastKeepDays days after `decidedAt`, then removed on their own. Tap = the patient's page. */
+export type PastBookingRequest = {
+  /** The history row's id (the appointment may be gone: Decline deletes it). */
+  id: string;
+  patientId: string;
+  patientCode: string;
+  title: string;
+  /** The requested time. */
+  start: string;
+  end: string;
+  outcome: PastRequestOutcome;
+  /** When it was approved / declined, or (expired) when the requested time ended. */
+  decidedAt: string;
+};
+
 /** What Approve / Decline hand back, so Meredith's device can write the WhatsApp message. */
 export type BookingDecision = {
   patientId: string;
