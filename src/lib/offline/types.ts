@@ -22,3 +22,15 @@ export type ConnectionState = {
   /** A screen tells the bar it is showing a copy saved at this time (from CopyResult.savedAt). */
   reportCopy: (savedAt: number) => void;
 };
+
+/** The part of the config the offline code needs in the browser (made by offlineSettings() on the server). */
+export type OfflineSettings = {
+  serverTimeoutMs: number;
+  recheckSec: number;
+  weeksBack: number;
+  weeksAhead: number;
+  pageCachePrefix: string;
+  localDbName: string;
+  timeZone: string;
+  weekStart: number;
+};

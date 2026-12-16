@@ -71,6 +71,8 @@ export type LookAlikeSettings = {
 
 /** Values the calendar screen needs from the central config (passed down from the server). */
 export type CalendarSettings = {
+  /** Offline (O1): config offline.*, sent to the browser. */
+  offline: import("@/lib/offline/types").OfflineSettings;
   timeZone: string;
   locale: "he" | "en";
   /** Language code for writing dates/times (e.g. "en-gb": day/month/year, 24-hour). */
