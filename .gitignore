@@ -34,3 +34,7 @@ DECISIONS.md
 TEST-ACCOUNTS.md
 PROJECT-INFO.md
 NEXT-SESSION.md
+docs/manual/capture/.state/
+
+# User guide PDF: a local copy for reading (the published one is public/manual/)
+/docs/manual/Studental-User-Guide.pdf

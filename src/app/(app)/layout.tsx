@@ -1,6 +1,7 @@
 import { DateTime } from "luxon";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
+import { GuideLink } from "@/components/guide-link";
 import { RequestsInbox } from "@/components/home/requests-inbox";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
@@ -11,7 +12,8 @@ import { listBookingRequests } from "@/server/booking/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-// Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the booking-requests inbox, and the page links.
+// Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the user guide
+// (book icon), the booking-requests inbox, and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   const supabase = await createSupabaseServerClient();
@@ -33,6 +35,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           <h1 className="flex-1 text-lg font-semibold">
             {greeting}, {firstName(profile?.display_name)}!
           </h1>
+          <GuideLink size={appConfig.nav.headerIconSize} />
           {/* Booking requests waiting for me: the inbox icon with a red count (M2-F). */}
           <RequestsInbox
             requests={requests.ok ? requests.data : []}
@@ -40,6 +43,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             settings={calendarSettings()}
             userId={user.id}
             badgeMax={appConfig.nav.requestBadgeMax}
+            iconSize={appConfig.nav.headerIconSize}
           />
         </div>
         <AppNav slideMs={tabSlideMs} />

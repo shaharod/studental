@@ -211,6 +211,15 @@ export const defaults = {
     tabSlideMs: 350,
     /** The red circle on the booking-requests inbox counts up to this, then says "9+". */
     requestBadgeMax: 9,
+    /** Size (px) of the icons at the right of the greeting: the user guide (book) and the inbox. */
+    headerIconSize: 24,
+  },
+  guide: {
+    /** Web folder (in public/) with the user guide's pictures (shots/) and its PDF. The guide's text is
+     *  docs/manual/manual.html; the in-app page (book icon in the header) shows it. */
+    filesPath: "/manual",
+    /** The ready-made PDF in that folder (the download icon on the guide page). */
+    pdfFileName: "Studental-User-Guide.pdf",
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
@@ -380,7 +389,11 @@ export const configSchema = z
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
-    nav: z.object({ tabSlideMs: positiveInt, requestBadgeMax: positiveInt }),
+    nav: z.object({ tabSlideMs: positiveInt, requestBadgeMax: positiveInt, headerIconSize: positiveInt }),
+    guide: z.object({
+      filesPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
+      pdfFileName: z.string().regex(/^[\w-]+\.pdf$/),
+    }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),

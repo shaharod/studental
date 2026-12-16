@@ -42,7 +42,10 @@ export function RequestsInbox({
   settings,
   userId,
   badgeMax,
+  iconSize,
 }: {
+  /** Icon size (px), the same as the book icon next to it (config nav.headerIconSize). */
+  iconSize: number;
   /** Above this many the circle says "<badgeMax>+" (config nav.requestBadgeMax), so it stays small. */
   badgeMax: number;
   requests: BookingRequest[];
@@ -84,7 +87,7 @@ export function RequestsInbox({
         className="relative block rounded-full"
         style={{ color: "var(--foreground)", padding: 4, margin: -4 }}
       >
-        <InboxIcon size={24} />
+        <InboxIcon size={iconSize} />
         {requests.length > 0 && (
           <span
             aria-hidden

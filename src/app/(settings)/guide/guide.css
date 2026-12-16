@@ -1,0 +1,90 @@
+/*
+ * The user guide on a phone screen (src/app/(settings)/guide). The text is docs/manual/manual.html, whose own
+ * styles are for the printed PDF (A4, millimetres); these are the same look for one narrow column.
+ * Everything is inside .sd-guide so nothing here touches the rest of the app.
+ */
+/* The page's pinned bar (‹ Back, download icon); the chapter line pins right under it. */
+.sd-guide-page { --g-bar: 44px; }
+.sd-guide-bar { position: sticky; top: 0; z-index: 2; height: var(--g-bar); background: var(--background); }
+
+.sd-guide {
+  --g-muted: #71717a;
+  --g-soft: #f4f4f5;
+  --g-line: #e4e4e7;
+  --g-frame: #d4d4d8;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--foreground);
+}
+@media (prefers-color-scheme: dark) {
+  .sd-guide {
+    --g-muted: #a1a1aa;
+    --g-soft: #27272a;
+    --g-line: #3f3f46;
+    --g-frame: #52525b;
+  }
+}
+.sd-guide h1, .sd-guide h2, .sd-guide h3 { line-height: 1.2; margin: 0; }
+.sd-guide p { margin: 0 0 0.6em; }
+.sd-guide ul, .sd-guide ol { margin: 0 0 0.6em; padding-left: 1.3em; }
+.sd-guide ul { list-style: disc; }
+.sd-guide ol { list-style: decimal; }
+.sd-guide li { margin-bottom: 0.25em; }
+.sd-guide b { font-weight: 600; }
+
+/* Cover: the page already says "User Guide". */
+.sd-guide .cover .tag { display: none; }
+.sd-guide .cover h1 { font-size: 34px; font-weight: 700; }
+.sd-guide .cover .sub { font-size: 19px; color: var(--g-muted); margin-top: 6px; }
+.sd-guide .cover .shots { display: flex; gap: 8px; margin-top: 16px; }
+.sd-guide .cover .shots img { width: calc((100% - 16px) / 3); border: 1px solid var(--g-frame); border-radius: 10px; }
+
+/* Contents: each line jumps to its chapter. */
+.sd-guide .toc { margin-top: 28px; }
+.sd-guide .toc h2 { font-size: 24px; margin-bottom: 8px; }
+.sd-guide .toc ol { list-style: none; padding: 0; counter-reset: ch; }
+.sd-guide .toc li { counter-increment: ch; display: flex; gap: 10px; border-bottom: 1px solid var(--g-line); margin: 0; }
+.sd-guide .toc li::before { content: counter(ch); color: var(--g-muted); width: 22px; padding: 10px 0; }
+.sd-guide .toc li a { flex: 1; display: flex; flex-direction: column; padding: 10px 0; color: inherit; text-decoration: none; }
+.sd-guide .toc li span { color: var(--g-muted); font-size: 14px; }
+
+/* Chapters and steps. */
+.sd-guide .chapter { margin-top: 40px; }
+/* The header's box is dropped (display: contents) so its first line ("CHAPTER 9 · ↑ Contents") belongs to the whole
+ * chapter: it stays pinned at the top while you read the chapter, and the next chapter's line pushes it away.
+ * The line under the header moves to its last part. */
+.sd-guide .chapter > header { display: contents; }
+.sd-guide .chapter > header > :last-child { border-bottom: 2px solid var(--foreground); padding-bottom: 8px; margin-bottom: 18px; }
+.sd-guide .toc, .sd-guide .chapter { scroll-margin-top: var(--g-bar); }
+.sd-guide .chapter > header .num { position: sticky; top: var(--g-bar); z-index: 1; background: var(--background); padding: 6px 0; border-bottom: 1px solid var(--g-line); display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--g-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.sd-guide .chapter > header .to-toc { color: var(--g-muted); text-decoration: none; letter-spacing: 0; text-transform: none; font-size: 15px; padding: 4px 0 4px 12px; }
+.sd-guide .chapter > header h2 { font-size: 27px; margin-top: 2px; }
+.sd-guide .chapter > header p { color: var(--g-muted); margin: 6px 0 0; }
+.sd-guide section.step { margin-bottom: 28px; }
+.sd-guide section.step h3 { font-size: 20px; margin-bottom: 6px; }
+
+/* Text, then the pictures under it, two side by side. */
+.sd-guide .row, .sd-guide .shots, .sd-guide .duo { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.sd-guide .row { margin-top: 0; }
+.sd-guide .row .text { flex: 1 1 100%; min-width: 0; }
+.sd-guide figure { margin: 0; width: calc(50% - 6px); flex: none; }
+.sd-guide figure img { width: 100%; height: auto; display: block; border: 1px solid var(--g-frame); border-radius: 12px; }
+.sd-guide figcaption { font-size: 14px; color: var(--g-muted); margin-top: 4px; line-height: 1.35; }
+.sd-guide .duo > div { flex: 1 1 calc(50% - 6px); min-width: 0; }
+.sd-guide .duo .who { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--g-muted); margin-bottom: 4px; }
+.sd-guide .duo figure { width: 100%; }
+
+/* Boxes. */
+.sd-guide .note { background: var(--g-soft); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 16px; }
+.sd-guide .warn { background: #fef2f2; border: 1.5px solid #dc2626; color: #7f1d1d; border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 16px; }
+.sd-guide .people { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+.sd-guide .people div { background: var(--g-soft); border-radius: 10px; padding: 10px 14px; font-size: 16px; }
+.sd-guide .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.sd-guide .k-green { background: #b9f5cf; }
+.sd-guide .k-grey { background: #eeeeee; }
+.sd-guide .k-dark { background: #52525b; }
+.sd-guide .k-outline { border: 1.5px solid #52525b; }
+.sd-guide .k-dashed { border: 1.5px dashed #52525b; }
+.sd-guide dl.faq dt { font-weight: 600; margin-top: 14px; }
+.sd-guide dl.faq dd { margin: 4px 0 0; }
