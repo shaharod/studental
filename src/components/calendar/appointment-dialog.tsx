@@ -8,6 +8,7 @@
  *    The database enforces this too.
  *  - A waiting booking request (M2-F) shows "Waiting for your approval" with Approve | Decline
  *    for the owner (the partner only sees that it waits); no Edit until it is approved.
+ *    Offline (O2) the answer waits on this device and is sent later (the reply uses `request`).
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -21,6 +22,7 @@ import type { Appointment, CalendarSettings, Person } from "@/lib/calendar/types
 import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/calendar/actions";
 import { AppointmentCourse } from "@/components/courses/course-field";
 import { RequestActions } from "@/components/booking/request-actions";
+import type { BookingRequest } from "@/lib/booking/types";
 import { TitleField } from "./title-field";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 
@@ -35,6 +37,7 @@ export function AppointmentDialog({
   onClose,
   onDone,
   onDecided,
+  requests,
 }: {
   settings: CalendarSettings;
   appointment: Appointment;
@@ -47,8 +50,10 @@ export function AppointmentDialog({
   back?: { href: string; label: string };
   onClose: () => void;
   onDone: (message: string) => void;
-  /** A booking request was approved or declined here (the calendar reloads; the box stays open for the reply). */
-  onDecided?: (choice: "approve" | "decline") => void;
+  /** A booking request was approved or declined here (the calendar reloads unless `queued`; the box stays open for the reply). */
+  onDecided?: (choice: "approve" | "decline", queued: boolean) => void;
+  /** The requests waiting for me, as loaded with the page: an answer given offline builds the reply from them. */
+  requests?: BookingRequest[];
 }) {
   const { guard } = useNeedsInternet();
   const tz = settings.timeZone;
@@ -127,12 +132,15 @@ export function AppointmentDialog({
               {isOwner && (
                 <RequestActions
                   appointmentId={a.id}
+                  title={a.title ?? title}
+                  start={a.start}
+                  request={requests?.find((r) => r.appointmentId === a.id)}
                   name={saved?.name}
                   phone={saved?.phone}
                   settings={settings}
-                  onDecided={(choice) => {
+                  onDecided={(choice, queued) => {
                     setDecided(true);
-                    onDecided?.(choice);
+                    onDecided?.(choice, queued);
                   }}
                   onClose={onClose}
                 />

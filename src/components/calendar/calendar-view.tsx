@@ -78,6 +78,10 @@ import { FreeTimeDialog } from "./free-time-dialog";
 import { InfoDialog } from "./info-dialog";
 import { loadWeek, loadWeeksAround, weekRange } from "./offline-weeks";
 import { NotFreeDialog, type NotFreeSituation } from "./not-free-dialog";
+import { useOutbox } from "@/components/offline/outbox";
+import type { BookingRequest } from "@/lib/booking/types";
+import { withWaitingDecisions } from "@/lib/booking/waiting";
+import { OUTBOX_SENT_EVENT } from "@/lib/offline/types";
 import { ShowPanel } from "./show-panel";
 
 type Open =
@@ -132,6 +136,7 @@ export function CalendarView({
   focus,
   initialShow,
   initialData,
+  requests,
 }: {
   settings: CalendarSettings;
   userId: string;
@@ -140,6 +145,8 @@ export function CalendarView({
   initialShow: ShowChoice;
   /** The dates the calendar opens on, loaded with the page (null if that failed: then it loads them itself). */
   initialData: { start: string; end: string; data: CalendarData; loadedAt: number } | null;
+  /** Booking requests waiting for me, loaded with the page (O2: an offline Approve / Decline builds the reply from them). */
+  requests?: BookingRequest[];
 }) {
   const local = useLocalPatients(settings, userId);
   const router = useRouter();
@@ -153,7 +160,10 @@ export function CalendarView({
   /** The focus was handled (opened, or said it's gone): don't do it again. */
   const focusDone = useRef(false);
   const [screen, setScreen] = useState<Screen>("schedule");
-  const [data, setData] = useState<CalendarData | null>(null);
+  const [loadedData, setData] = useState<CalendarData | null>(null);
+  // O2: answers to booking requests waiting on this device show already (approved = an appointment, declined = gone).
+  const { waiting } = useOutbox();
+  const data = useMemo(() => loadedData && withWaitingDecisions(loadedData, waiting), [loadedData, waiting]);
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<Toast>(null);
   const [working, setWorking] = useState(false);
@@ -347,6 +357,16 @@ export function CalendarView({
     }
     wasOnline.current = online;
   }, [online, reload]);
+
+  // Changes waiting on this device were sent: load fresh (a waiting answer is now on the server).
+  useEffect(() => {
+    const onSent = () => {
+      cache.current.clear();
+      reload();
+    };
+    window.addEventListener(OUTBOX_SENT_EVENT, onSent);
+    return () => window.removeEventListener(OUTBOX_SENT_EVENT, onSent);
+  }, [reload]);
 
   useEffect(() => {
     if (!toast) return;
@@ -946,8 +966,10 @@ export function CalendarView({
             setBackTo(null);
             return done(text);
           }}
-          onDecided={() => {
+          requests={requests}
+          onDecided={(_, queued) => {
             setDecided(appointment);
+            if (queued) return; // it waits on this device: the calendar already shows it (useOutbox)
             cache.current.clear();
             reload();
             router.refresh(); // the booking-requests inbox (in the layout) drops the decided request
