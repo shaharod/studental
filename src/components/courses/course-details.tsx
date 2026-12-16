@@ -18,6 +18,7 @@ import { ConfirmDialog, CourseNameDialog, LogDialog, RequirementDialog } from ".
 import { ProgressBar } from "./progress-bar";
 import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** The small icon buttons next to the course name. */
 const iconBtnBase = "inline-flex items-center justify-center rounded-md p-2 disabled:opacity-50";
@@ -52,6 +53,7 @@ export function CourseDetails({
   calendarSettings: CalendarSettings;
   userId: string;
 }) {
+  const { guard } = useNeedsInternet();
   const router = useRouter();
   const [open, setOpen] = useState<Open | null>(null);
   const [message, setMessage] = useState<string>();
@@ -98,7 +100,7 @@ export function CourseDetails({
             </h2>
             {/* Rename, Archive and Delete, on the course name's line. */}
             <div className="-mr-2 flex shrink-0 items-center">
-              <button type="button" aria-label="Rename" title="Rename" onClick={() => setOpen({ kind: "rename" })} className={iconBtn}>
+              <button type="button" aria-label="Rename" title="Rename" onClick={() => setOpen({ kind: "rename" })} className={iconBtn} {...guard("Rename")}>
                 <PencilIcon />
               </button>
               <button
@@ -106,7 +108,7 @@ export function CourseDetails({
                 aria-label={course.archived ? "Unarchive" : "Archive"}
                 title={course.archived ? "Unarchive" : "Archive"}
                 onClick={toggleArchived}
-                disabled={archiving}
+                {...guard(course.archived ? "Unarchive" : "Archive", archiving)}
                 className={iconBtn}
               >
                 <ArchiveIcon />
@@ -116,6 +118,7 @@ export function CourseDetails({
                 aria-label="Delete course"
                 title="Delete course"
                 onClick={() => setOpen({ kind: "delete" })}
+                {...guard("Delete course")}
                 className={`${iconBtnBase} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950`}
               >
                 <TrashIcon />
@@ -140,7 +143,8 @@ export function CourseDetails({
           <button
             type="button"
             onClick={() => setOpen({ kind: "requirement" })}
-            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium dark:border-zinc-700"
+            {...guard("+ Add Requirement")}
+            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
           >
             + Add Requirement
           </button>
@@ -311,11 +315,12 @@ function RequirementRow({
   onReview: () => void;
   onShowDone: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const r = row.requirement;
   return (
     <li className="relative flex flex-col gap-1 py-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={onEdit} aria-label={`Edit ${r.procedure}`} className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
+        <button type="button" onClick={onEdit} aria-label={`Edit ${r.procedure}`} {...guard(`Edit ${r.procedure}`)} className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
           <span className="flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0">
               <span className="font-medium">{r.procedure}</span>
@@ -332,7 +337,8 @@ function RequirementRow({
           type="button"
           onClick={onLog}
           aria-label={`Log ${r.procedure}`}
-          className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium dark:border-zinc-700"
+          {...guard(`Log ${r.procedure}`)}
+          className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
         >
           + Log
         </button>

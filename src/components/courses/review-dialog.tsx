@@ -15,6 +15,7 @@ import { countsAsLabel } from "@/lib/courses/progress";
 import { roleFits } from "@/lib/courses/review";
 import type { CoursesSettings, Requirement, ReviewItem } from "@/lib/courses/types";
 import { countAppointment, skipAppointment } from "@/server/courses/actions";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export type ReviewTarget =
   | { kind: "requirement"; requirement: Requirement }
@@ -36,6 +37,7 @@ export function ReviewDialog({
   /** changed = something was counted or skipped (reload the page). */
   onClose: (changed: boolean) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const local = useLocalPatients(calendarSettings, userId);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string>();
@@ -102,8 +104,8 @@ export function ReviewDialog({
                       <button
                         type="button"
                         aria-label={`Count ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`}
-                        disabled={busy !== undefined || !canCount}
                         onClick={() => act(item, "count")}
+                        {...guard(`Count ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`, busy !== undefined || !canCount)}
                         className="rounded-lg bg-zinc-900 px-3 py-1.5 font-medium text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"
                       >
                         Count
@@ -111,8 +113,8 @@ export function ReviewDialog({
                       <button
                         type="button"
                         aria-label={`Skip ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`}
-                        disabled={busy !== undefined}
                         onClick={() => act(item, "skip")}
+                        {...guard(`Skip ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`, busy !== undefined)}
                         className="rounded-lg border border-zinc-300 px-3 py-1.5 font-medium disabled:opacity-40 dark:border-zinc-700"
                       >
                         Skip

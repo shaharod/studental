@@ -18,6 +18,7 @@ import {
   renameCourse,
   updateRequirement,
 } from "@/server/courses/actions";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** Runs a server action with a busy flag and an error message. */
 function useAction() {
@@ -59,6 +60,7 @@ export function CourseNameDialog({
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const [name, setName] = useState(initialName);
   const { busy, error, run } = useAction();
   const check = useFormCheck();
@@ -81,7 +83,7 @@ export function CourseNameDialog({
           placeholder="e.g. Operative Dentistry 4"
         />
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : courseId ? "Save" : "Add Course"}</Button>
+        <Button type="submit" variant="primary" {...guard(courseId ? "Save" : "Add Course", busy)}>{busy ? "…" : courseId ? "Save" : "Add Course"}</Button>
       </form>
     </Dialog>
   );
@@ -111,6 +113,7 @@ export function RequirementDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const [procedure, setProcedure] = useState(requirement?.procedure ?? "");
   const [count, setCount] = useState(requirement ? String(requirement.requiredCount) : "");
   const [countsAs, setCountsAs] = useState<Requirement["countsAs"]>(requirement?.countsAs ?? "either");
@@ -171,9 +174,9 @@ export function RequirementDialog({
           ]}
         />
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : requirement ? "Save" : "Add Requirement"}</Button>
+        <Button type="submit" variant="primary" {...guard(requirement ? "Save" : "Add Requirement", busy)}>{busy ? "…" : requirement ? "Save" : "Add Requirement"}</Button>
         {requirement && (
-          <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete requirement</Button>
+          <Button variant="danger" onClick={() => setConfirmDelete(true)} {...guard("Delete requirement", busy)}>Delete requirement</Button>
         )}
       </form>
     </Dialog>
@@ -195,7 +198,7 @@ function ProcedureField({
   const listId = useId();
   const [booked, setBooked] = useState<string[]>([]);
   useEffect(() => {
-    listPastTitles().then((r) => r.ok && setBooked(r.data));
+    listPastTitles().then((r) => r.ok && setBooked(r.data), () => {}); // offline: no suggestions
   }, []);
   const suggestions = [...new Set([...known, ...booked])];
   return (
@@ -238,6 +241,7 @@ export function LogDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const [date, setDate] = useState(settings.today);
   const [role, setRole] = useState<Role>(requirement.countsAs === "assistant" ? "assistant" : "main");
   const { busy, error, run } = useAction();
@@ -279,7 +283,7 @@ export function LogDialog({
           />
         )}
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : "Log"}</Button>
+        <Button type="submit" variant="primary" {...guard("Log", busy)}>{busy ? "…" : "Log"}</Button>
       </form>
     </Dialog>
   );
@@ -304,6 +308,7 @@ export function ConfirmDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const { busy, error, run } = useAction();
   return (
     <Dialog title={title} onClose={onClose}>
@@ -311,7 +316,7 @@ export function ConfirmDialog({
         {children}
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Button variant="danger" disabled={busy} onClick={() => run(action, onDone)}>{busy ? "…" : confirmLabel}</Button>
+          <Button variant="danger" onClick={() => run(action, onDone)} {...guard(confirmLabel, busy)}>{busy ? "…" : confirmLabel}</Button>
           <Button onClick={onClose} disabled={busy}>Keep it</Button>
         </div>
       </div>

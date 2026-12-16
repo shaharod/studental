@@ -12,8 +12,10 @@ import { reviewCounts } from "@/lib/courses/review";
 import type { CoursesData, CoursesSettings } from "@/lib/courses/types";
 import { CourseNameDialog } from "./course-dialogs";
 import { ProgressBar } from "./progress-bar";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function CoursesList({ data, settings }: { data: CoursesData; settings: CoursesSettings }) {
+  const { guard } = useNeedsInternet();
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const all = data.courses.map((c) => courseProgress(c, data.requirements, data.logs, settings.doneAtPercent));
@@ -28,7 +30,8 @@ export function CoursesList({ data, settings }: { data: CoursesData; settings: C
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium dark:border-zinc-700"
+          {...guard("+ Add Course")}
+          className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
         >
           + Add Course
         </button>
