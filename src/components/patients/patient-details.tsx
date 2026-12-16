@@ -21,6 +21,9 @@ import { SendLinkDialog } from "@/components/booking/send-link-dialog";
 import { FindSimilarDialog } from "./duplicates";
 import { EditPatientDialog } from "./edit-patient-dialog";
 import { useLocalPatients } from "./use-local-patients";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { withOfflineCopy } from "@/lib/offline/copy";
+import { PATIENT_COPIES } from "./offline-keys";
 
 /** Where the top back link goes: My Patients, unless the page was opened from Home. */
 const MY_PATIENTS = { href: APP_ROUTES.patients, label: "My Patients" };
@@ -46,6 +49,7 @@ export function PatientDetails({
   settings: CalendarSettings;
   userId: string;
 }) {
+  const { guard } = useNeedsInternet();
   const router = useRouter();
   const local = useLocalPatients(settings, userId);
   const saved = local.byId.get(patient.id);
@@ -58,7 +62,10 @@ export function PatientDetails({
   /** Ids of all my patients (for Find Similar), loaded once. */
   const [myIdList, setMyIdList] = useState<string[] | null>(null);
   useEffect(() => {
-    listPatientCodes().then((r) => r.ok && setMyIdList(r.data.filter((c) => c.ownerUserId === userId).map((c) => c.id)));
+    // Through the device copy (O1), the same one My Patients keeps.
+    withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes).then(
+      (r) => r.ok && setMyIdList(r.data.filter((c) => c.ownerUserId === userId).map((c) => c.id)),
+    );
   }, [userId]);
   const myIds = useMemo(() => new Set(myIdList ?? []), [myIdList]);
   const [message, setMessage] = useState<string>();
@@ -102,8 +109,8 @@ export function PatientDetails({
               aria-label="Edit name and phone"
               title="Edit name and phone"
               onClick={() => setEditing(true)}
-              disabled={!local.ready}
               className={iconBtn}
+              {...guard("Edit name and phone", !local.ready)}
             >
               <PencilIcon />
             </button>
@@ -111,8 +118,8 @@ export function PatientDetails({
             <button
               type="button"
               onClick={() => setFindingSimilar(true)}
-              disabled={!local.ready || !myIdList}
               className={`${iconBtn} flex-col gap-0.5 px-1`}
+              {...guard("Find Similar", !local.ready || !myIdList)}
             >
               <TwinsIcon size={16} />
               <span className="text-[9px] leading-none whitespace-nowrap">Find Similar</span>
@@ -122,6 +129,7 @@ export function PatientDetails({
               aria-label="Delete patient"
               title="Delete patient"
               onClick={() => setDeleting(true)}
+              {...guard("Delete patient")}
               className={`${iconBtnBase} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950`}
             >
               <TrashIcon />
@@ -143,10 +151,11 @@ export function PatientDetails({
       </section>
       {message && <p role="status" className="-mt-3 text-sm text-green-800 dark:text-green-300">{message}</p>}
 
-      <Button variant="primary" className="self-start" disabled={loading} onClick={() => setSendingLink(true)}>
+      <Button variant="primary" className="self-start" onClick={() => setSendingLink(true)} {...guard("Send Booking Link", loading)}>
         Send Booking Link
       </Button>
       <LinkList
+        userId={userId}
         patientId={patient.id}
         reload={linksVersion}
         now={now}
@@ -315,6 +324,7 @@ function VisitDialog({
   onClose: () => void;
   onCancelled: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const role = (r: "main" | "assistant") => (r === "main" ? "Main" : "Assisting");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -365,11 +375,11 @@ function VisitDialog({
             <FormError message={error} />
             {confirmCancel ? (
               <div className="flex gap-2">
-                <Button variant="danger" className="flex-1" disabled={busy} onClick={cancel}>Yes, cancel it</Button>
+                <Button variant="danger" className="flex-1" onClick={cancel} {...guard("Yes, cancel it", busy)}>Yes, cancel it</Button>
                 <Button className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
               </div>
             ) : (
-              <Button variant="danger" onClick={() => setConfirmCancel(true)}>Cancel appointment</Button>
+              <Button variant="danger" onClick={() => setConfirmCancel(true)} {...guard("Cancel appointment")}>Cancel appointment</Button>
             )}
           </>
         )}
@@ -400,6 +410,7 @@ function DeletePatientDialog({
   onDeleted: () => Promise<void>;
   onClose: () => void;
 }) {
+  const { guard } = useNeedsInternet();
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -446,7 +457,7 @@ function DeletePatientDialog({
           {!partnersOwn && (
             <Button
               variant="danger"
-              disabled={busy}
+              {...guard(upcoming.length > 0 ? "Cancel appointments and delete" : "Delete patient", busy)}
               onClick={async () => {
                 setBusy(true);
                 setError(undefined);

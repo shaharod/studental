@@ -7,4 +7,6 @@ export const PATIENT_COPIES = {
   visits: "patients:list",
   /** listPatientCodes: the codes on my calendar (My Patients, pickers, a patient's page). */
   codes: "patients:codes",
+  /** getPatientSync: whether sync is on for my account (the line under My Patients). */
+  sync: "patients:sync",
 } as const;

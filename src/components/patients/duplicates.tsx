@@ -28,6 +28,7 @@ import {
 import { listNotSamePairs, mergeMyPatients, setPatientsNotSame } from "@/server/patients/duplicate-actions";
 import { listMyPatientsWithVisits, type PatientVisit } from "@/server/patients/patient-actions";
 import type { LocalPatients } from "./use-local-patients";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 const REASON_TEXT: Record<LookAlikeReason, string> = {
   phone: "Same phone",
@@ -243,6 +244,7 @@ function PairReview({
   onMarked: (notSame: boolean) => void;
   onMerged: (kept: LocalPatient) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const [merging, setMerging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -280,11 +282,11 @@ function PairReview({
       {markedNotSame && <p className="text-zinc-600 dark:text-zinc-400">You said these are not the same person.</p>}
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" disabled={busy} onClick={() => setMerging(true)}>Merge…</Button>
+        <Button variant="primary" onClick={() => setMerging(true)} {...guard("Merge…", busy)}>Merge…</Button>
         {markedNotSame ? (
-          <Button disabled={busy} onClick={() => mark(false)}>Undo &ldquo;not the same&rdquo;</Button>
+          <Button onClick={() => mark(false)} {...guard("Undo “not the same”", busy)}>Undo &ldquo;not the same&rdquo;</Button>
         ) : (
-          <Button disabled={busy} onClick={() => mark(true)}>Not the same person</Button>
+          <Button onClick={() => mark(true)} {...guard("Not the same person", busy)}>Not the same person</Button>
         )}
         {onSkip && <Button disabled={busy} onClick={onSkip}>Skip for now</Button>}
       </div>
@@ -344,6 +346,7 @@ function MergeStep({
   onBack: () => void;
   onMerged: (kept: LocalPatient) => void;
 }) {
+  const { guard } = useNeedsInternet();
   const count = (p: LocalPatient) => visits.get(p.patientId)?.length ?? 0;
   const [keep, drop] = count(b) > count(a) ? [b, a] : [a, b];
   const names = unique([keep.name, drop.name]);
@@ -384,7 +387,7 @@ function MergeStep({
       <p className="font-medium">This can&apos;t be undone.</p>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="danger" disabled={busy} onClick={merge}>Merge patients</Button>
+        <Button variant="danger" onClick={merge} {...guard("Merge patients", busy)}>Merge patients</Button>
         <Button disabled={busy} onClick={onBack}>Back</Button>
       </div>
     </div>

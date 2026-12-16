@@ -13,17 +13,23 @@ import type { BookingLinkSummary } from "@/lib/booking/types";
 import { formatDay, formatDuration, formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { cancelBookingLink, listBookingLinks } from "@/server/booking/actions";
+import { useConnection } from "@/components/offline/connection";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { withOfflineCopy } from "@/lib/offline/copy";
 
 /** Statuses whose link can still be cancelled. */
 const CANCELLABLE = new Set(["open", "requested"]);
 
 export function LinkList({
+  userId,
   patientId,
   reload,
   now,
   settings,
   onCancelled,
 }: {
+  /** Whose device copy (O1). */
+  userId: string;
   patientId: string;
   /** Changes when the list should load again (e.g. after Create Link). */
   reload: number;
@@ -36,18 +42,23 @@ export function LinkList({
   const [cancelling, setCancelling] = useState<BookingLinkSummary | null>(null);
   const [mine, setMine] = useState(0);
   const { timeZone, formatLocale } = settings;
+  const { reportCopy } = useConnection();
+  const { guard } = useNeedsInternet();
 
+  // Through the device copy (O1): offline, the list saved earlier (or nothing, quietly).
   useEffect(() => {
     let live = true;
-    listBookingLinks(patientId).then((r) => {
+    withOfflineCopy(userId, `patient-links:${patientId}`, () => listBookingLinks(patientId)).then((r) => {
       if (!live) return;
-      if (r.ok) setLinks(r.data);
-      else setError(r.error);
+      if (r.ok) {
+        setLinks(r.data);
+        if (r.savedAt !== null) reportCopy(r.savedAt);
+      } else if (!r.offline) setError(r.error);
     });
     return () => {
       live = false;
     };
-  }, [patientId, reload, mine]);
+  }, [userId, patientId, reload, mine, reportCopy]);
 
   if (error) return <FormError message={error} />;
   if (!links || links.length === 0) return null;
@@ -81,7 +92,8 @@ export function LinkList({
                 aria-label="Cancel link"
                 title="Cancel link"
                 onClick={() => setCancelling(l)}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
+                {...guard("Cancel link")}
+                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md text-red-600 disabled:opacity-50 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
               >
                 <TrashIcon />
               </button>
@@ -105,6 +117,7 @@ export function LinkList({
 }
 
 function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary; onClose: () => void; onDone: () => void }) {
+  const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
@@ -119,7 +132,7 @@ function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary;
           <Button
             variant="danger"
             className="flex-1"
-            disabled={busy}
+            {...guard("Cancel link", busy)}
             onClick={async () => {
               setBusy(true);
               const r = await cancelBookingLink(link.id);
