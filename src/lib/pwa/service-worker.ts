@@ -14,7 +14,9 @@
  *  - A page answered with a redirect to the login page (session over, "log out everywhere"):
  *    every saved page and the saved data are deleted, and open pages are told.
  *  - Warm-up: an open page asks it (a "warm" message) to save the main pages ahead of time, with
- *    the app files they need, so they open offline even if never visited.
+ *    the app files they need, so they open offline even if never visited: the four main pages, then
+ *    every patient's and course's page, one at a time.
+ *  - Offline, an app page with no saved copy shows "Not Saved on This Device Yet" (Back / Home).
  *  - App code files (/_next/static/…, whose names change with every new version) load from the
  *    device after the first time, so the app starts faster.
  *  - A new version of the app brings a new script; it clears the old files AND the old page copies
@@ -31,6 +33,8 @@ export type ServiceWorkerOptions = {
   /** Saved at install time: the offline page and the icons. */
   precache: string[];
   offlinePath: string;
+  /** Offline, an app page with no saved copy shows this (in the app's look) instead of the offline page. */
+  notSavedPath: string;
   /** Storage name for page copies; must change with every new version of the app. */
   pageCacheName: string;
   /** Start of every page-copy storage name (old ones are removed; logout removes all). */
@@ -65,6 +69,7 @@ const CACHE = ${JSON.stringify(o.cacheName)};
 const PREFIX = ${JSON.stringify(o.cachePrefix)};
 const PRECACHE = ${JSON.stringify(o.precache)};
 const OFFLINE = ${JSON.stringify(o.offlinePath)};
+const NOT_SAVED = ${JSON.stringify(o.notSavedPath)};
 const CACHEABLE = ${JSON.stringify(CACHEABLE_PREFIXES)};
 const PAGES = ${JSON.stringify(o.pageCacheName)};
 const PAGES_PREFIX = ${JSON.stringify(o.pageCachePrefix)};
@@ -168,7 +173,10 @@ function openPage(event, url) {
     const timer = setTimeout(() => savedCopy().then(answer), TIMEOUT_MS);
     network.then(
       (res) => { clearTimeout(timer); answer(res); },
-      () => { clearTimeout(timer); savedCopy().then((hit) => hit || caches.match(OFFLINE)).then(answer); },
+      () => {
+        clearTimeout(timer);
+        savedCopy().then((hit) => hit || caches.match(NOT_SAVED)).then((hit) => hit || caches.match(OFFLINE)).then(answer);
+      },
     );
   });
 }
@@ -188,9 +196,13 @@ async function warm(urls) {
   }
 }
 
+// Warm-up requests wait their turn: one page at a time, gentle on the server.
+let queue = Promise.resolve();
 self.addEventListener("message", (event) => {
   const data = event.data || {};
-  if (data.type === MSG_WARM && Array.isArray(data.urls)) event.waitUntil(warm(data.urls));
+  if (data.type !== MSG_WARM || !Array.isArray(data.urls)) return;
+  queue = queue.then(() => warm(data.urls)).catch(() => {});
+  event.waitUntil(queue);
 });
 
 self.addEventListener("fetch", (event) => {
