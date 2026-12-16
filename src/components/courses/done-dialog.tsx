@@ -4,6 +4,7 @@
  * Counted from an appointment: date, time and patient (name from this device, or the code),
  * and a tap opens that appointment on the calendar. Logged by hand: the date only.
  * Each row has a red trash can to delete it (a wrong log); it asks first.
+ * A procedure logged offline that waits to be sent (O2) says "Waiting to send"; it can't be deleted yet.
  */
 import Link from "next/link";
 import { DateTime } from "luxon";
@@ -15,6 +16,7 @@ import type { CalendarSettings } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
 import type { CoursesSettings, LogEntry, Requirement } from "@/lib/courses/types";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { WAITING_TO_SEND } from "@/lib/form-messages";
 
 export function DoneDialog({
   requirement,
@@ -59,7 +61,7 @@ export function DoneDialog({
                 aria-label={`Delete logged ${requirement.procedure}`}
                 title="Delete"
                 onClick={() => onDelete(l)}
-                {...guard(`Delete logged ${requirement.procedure}`)}
+                {...guard(`Delete logged ${requirement.procedure}`, l.waiting)}
                 className="-me-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-red-600 disabled:opacity-50 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
               >
                 <TrashIcon />
@@ -70,7 +72,10 @@ export function DoneDialog({
                 <li key={l.id} className={rowClass}>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-medium">{day(DateTime.fromISO(l.performedOn))}</span>
-                    <span className="text-zinc-600 dark:text-zinc-400">Logged by hand</span>
+                    <span className="text-zinc-600 dark:text-zinc-400">
+                      Logged by hand
+                      {l.waiting && <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">{WAITING_TO_SEND}</span>}
+                    </span>
                   </span>
                   {role}
                   {trash}

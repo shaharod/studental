@@ -2,8 +2,10 @@
 /**
  * The Courses pop-ups: add or rename a course, add or edit a requirement,
  * log a procedure, and "are you sure?" for deleting.
+ * Logging a procedure also works offline (O2): it waits on this device and is sent when back online.
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
+import { DateTime } from "luxon";
 import { Button, Choice, Dialog } from "@/components/ui/dialog";
 import { Field, FormError, RequiredMark, useFormCheck } from "@/components/ui/form";
 import type { ActionResult, Role } from "@/lib/calendar/types";
@@ -14,11 +16,12 @@ import {
   addCourse,
   addRequirement,
   deleteRequirement,
-  logProcedure,
   renameCourse,
   updateRequirement,
 } from "@/server/courses/actions";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { useOutbox } from "@/components/offline/outbox";
+import { SAVED_WILL_SEND } from "@/lib/form-messages";
 
 /** Runs a server action with a busy flag and an error message. */
 function useAction() {
@@ -239,16 +242,34 @@ export function LogDialog({
   requirement: Requirement;
   settings: CoursesSettings;
   onClose: () => void;
-  onSaved: (message: string) => void;
+  /** `queued`: saved on this device only, sent when back online (no reload now). */
+  onSaved: (message: string, queued?: boolean) => void;
 }) {
-  const { guard } = useNeedsInternet();
+  const { send } = useOutbox();
   const [date, setDate] = useState(settings.today);
   const [role, setRole] = useState<Role>(requirement.countsAs === "assistant" ? "assistant" : "main");
-  const { busy, error, run } = useAction();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
   const check = useFormCheck();
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    run(() => logProcedure(requirement.id, date, role), () => onSaved(`Logged: ${requirement.procedure}.`));
+    setBusy(true);
+    setError(undefined);
+    // The entry's id is made here, so sending it again (after a lost answer) never logs it twice.
+    const day = DateTime.fromISO(date).setLocale(settings.formatLocale).toFormat("d LLL");
+    let r: Awaited<ReturnType<typeof send<"logProcedure">>>;
+    try {
+      r = await send(
+        { kind: "logProcedure", entryId: crypto.randomUUID(), requirementId: requirement.id, performedOn: date, asRole: role },
+        `Log: ${requirement.procedure}, ${day}`,
+      );
+    } catch {
+      r = { status: "failed", error: "Couldn't reach the server. Please try again." };
+    }
+    setBusy(false);
+    if (r.status === "sent") onSaved(`Logged: ${requirement.procedure}.`);
+    else if (r.status === "queued") onSaved(SAVED_WILL_SEND, true);
+    else setError(r.error);
   }
   return (
     <Dialog title="Log Procedure" onClose={onClose}>
@@ -283,7 +304,7 @@ export function LogDialog({
           />
         )}
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" {...guard("Log", busy)}>{busy ? "…" : "Log"}</Button>
+        <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : "Log"}</Button>
       </form>
     </Dialog>
   );

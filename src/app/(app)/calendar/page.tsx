@@ -4,6 +4,7 @@ import { requireUser } from "@/server/auth/session";
 import { appConfig } from "@/config/app.config";
 import { weekOf } from "@/lib/calendar/copy-week";
 import { fetchCalendar, loadCalendarShow } from "@/server/calendar/actions";
+import { listBookingRequests } from "@/server/booking/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { z } from "@/lib/zod";
 
@@ -26,7 +27,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
     courseId: one(q[CALENDAR_FOCUS.course]),
   });
   const focus: CalendarFocus | null = parsed.success ? parsed.data : null;
-  const [show, first] = await Promise.all([loadCalendarShow(), loadFirstWeek(focus?.at)]);
+  // The waiting booking requests too: an Approve / Decline given offline (O2) builds the patient's reply from them.
+  const [show, first, requests] = await Promise.all([loadCalendarShow(), loadFirstWeek(focus?.at), listBookingRequests()]);
   return (
     <CalendarView
       settings={calendarSettings()}
@@ -34,6 +36,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
       focus={focus}
       initialShow={show}
       initialData={first}
+      requests={requests.ok ? requests.data : []}
     />
   );
 }

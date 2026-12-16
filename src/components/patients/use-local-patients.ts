@@ -7,11 +7,15 @@
  * never sent readable. If sending fails, the change is still saved here.
  * It also fetches the other devices' changes: when the list opens, when the app comes back
  * to the front, and every few seconds (config calendar.refreshSec). The newest change wins.
+ *
+ * Offline (O2): saving a name or phone works offline. With sync on, the change is marked "unsent" in
+ * the store until an upload of that version succeeds (the sync runs again when back online); the
+ * sign counts the marks (PatientsWaitingReporter, told by PATIENTS_UNSENT_EVENT).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mergePatients, type LocalPatient } from "@/lib/patients/backup";
 import type { CalendarSettings } from "@/lib/calendar/types";
-import { openPatientStore, type PatientStore } from "@/lib/patients/local-store";
+import { openPatientStore, PATIENTS_UNSENT_EVENT, type PatientStore } from "@/lib/patients/local-store";
 import {
   deriveLockKey,
   formatRecoveryKey,
@@ -79,6 +83,9 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     };
   }, [dbName, userId, keyFormat]);
 
+  /** The unsent marks may have changed: the sign reads them again. */
+  const unsentChanged = useCallback(() => window.dispatchEvent(new Event(PATIENTS_UNSENT_EVENT)), []);
+
   const refresh = useCallback(async () => {
     if (store.current) setPatients(await store.current.all());
   }, []);
@@ -144,12 +151,19 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
           if (d) fromServer.push({ patientId: row.patientId, code: row.code, ...d });
         }
         await forgetDeleted();
-        const plan = planSync(await s.all(), fromServer);
+        const mine = await s.all();
+        const plan = planSync(mine, fromServer);
         if (plan.added + plan.updated > 0) {
           await s.putMany(plan.patients);
           await refresh();
         }
-        return await upload(plan.toSend, key);
+        const ok = await upload(plan.toSend, key);
+        // The server now has every version this sync saw (sent now, or already there): not unsent anymore.
+        if (ok) {
+          await s.clearUnsent(mine);
+          unsentChanged();
+        }
+        return ok;
       } catch {
         // This page closed its store meanwhile (e.g. the user moved to another page). The
         // next page syncs again, so nothing is lost.
@@ -159,7 +173,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       }
     })();
     return running.current;
-  }, [refresh, upload, forgetDeleted]);
+  }, [refresh, upload, forgetDeleted, unsentChanged]);
 
   // Fetch the other devices' changes: now, when the app comes back to the front, and regularly.
   // Offline (O1): the sync just waits (no errors); back online it runs again.
@@ -176,14 +190,38 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     };
   }, [syncOnHere, syncNow, refreshSec, online]);
 
+  // Read inside save (not a dependency), so save keeps its identity when the connection changes.
+  const onlineRef = useRef(online);
+  useEffect(() => {
+    onlineRef.current = online;
+  }, [online]);
+
+  /**
+   * Saves a name / phone here and, with sync on, sends it (locked). Offline, or when the server can't
+   * be reached, it stays marked unsent and goes with the next sync: `queued` is then true.
+   */
   const save = useCallback(
-    async (p: Omit<LocalPatient, "updatedAt">) => {
+    async (p: Omit<LocalPatient, "updatedAt">): Promise<{ queued: boolean }> => {
+      const s = store.current;
+      const key = lockKey.current;
       const saved = { ...p, name: p.name.trim(), phone: p.phone.trim(), updatedAt: Date.now() };
-      await store.current?.put(saved);
+      await s?.put(saved);
       await refresh();
-      await upload([saved]);
+      if (!s || !key) return { queued: false }; // sync off: nothing to send
+      await s.markUnsent(saved);
+      unsentChanged();
+      if (!onlineRef.current) return { queued: true };
+      try {
+        if (await upload([saved], key)) {
+          await s.clearUnsent([saved]);
+          unsentChanged();
+        }
+        return { queued: false };
+      } catch {
+        return { queued: true }; // the server couldn't be reached: the next sync sends it
+      }
     },
-    [refresh, upload],
+    [refresh, upload, unsentChanged],
   );
 
   const remove = useCallback(
@@ -280,12 +318,14 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     }
     await s.setRecoveryKey(null);
     await s.clear();
+    await s.clearAllUnsent();
+    unsentChanged();
     lockKey.current = null;
     setRecoveryKey(null);
     setSyncOnHere(false);
     await refresh();
     return { ok: true };
-  }, [syncNow, refresh]);
+  }, [syncNow, refresh, unsentChanged]);
 
   /** patientId -> name, for showing names on the calendar. */
   const names = useMemo(() => new Map(patients.filter((p) => p.name).map((p) => [p.patientId, p.name])), [patients]);

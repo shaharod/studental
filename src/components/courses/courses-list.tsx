@@ -1,7 +1,7 @@
 "use client";
 /**
  * My Courses: every course with its overall progress, archived ones at the bottom.
- * Tap a course for its requirements and logged procedures.
+ * Tap a course for its requirements and logged procedures. Procedures logged offline (O2) count already.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,9 +13,11 @@ import type { CoursesData, CoursesSettings } from "@/lib/courses/types";
 import { CourseNameDialog } from "./course-dialogs";
 import { ProgressBar } from "./progress-bar";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { useWaitingCourses } from "./use-waiting-courses";
 
-export function CoursesList({ data, settings }: { data: CoursesData; settings: CoursesSettings }) {
+export function CoursesList({ data: serverData, settings }: { data: CoursesData; settings: CoursesSettings }) {
   const { guard } = useNeedsInternet();
+  const data = useWaitingCourses(serverData);
   const router = useRouter();
   const [adding, setAdding] = useState(false);
   const all = data.courses.map((c) => courseProgress(c, data.requirements, data.logs, settings.doneAtPercent));
