@@ -1,7 +1,8 @@
 /**
  * Chapter 1 (start.offline): no internet. Meredith's phone saves its copy while online, then goes
  * offline: Home with the "Offline, last updated …" bar, and a course page whose buttons say
- * "Needs internet". Needs the production build (the offline helper doesn't run on the dev server).
+ * "Needs internet"; then a procedure logged offline waits ("1 change waiting to send") and is sent
+ * when back online. Needs the production build (the offline helper doesn't run on the dev server).
  */
 import { expect, test } from "@playwright/test";
 import { appConfig } from "../../../src/config/app.config";
@@ -39,6 +40,17 @@ test("using the app without internet", async ({ browser }) => {
   await expect(needs).toBeVisible();
   await shot(page, "offline-needs-internet", needs);
 
+  // A change that waits (O2): log a procedure offline; the bar counts it until it's sent.
+  await page.locator("main button[aria-label^='Log ']").first().click();
+  const log = page.getByRole("dialog", { name: "Log Procedure" });
+  await log.getByRole("button", { name: /^Log/ }).last().click();
+  await expect(page.locator("p[role=status]", { hasText: "Saved on this device" })).toBeVisible();
+  const waiting = page.locator("p[role=status]", { hasText: /1 change waiting to send/ });
+  await expect(waiting).toBeVisible();
+  await shot(page, "offline-waiting", waiting);
+
+  // Back online: it is sent by itself and the count goes away.
   await context.setOffline(false);
+  await expect(waiting).toBeHidden({ timeout: 60_000 });
   await context.close();
 });
