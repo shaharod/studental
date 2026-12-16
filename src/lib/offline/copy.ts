@@ -77,7 +77,8 @@ function tell(ok: boolean) {
   window.dispatchEvent(new CustomEvent<ServerEventDetail>(SERVER_EVENT, { detail: { ok } }));
 }
 
-function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+/** Rejects when `p` takes longer than `ms` (also used by the O2 outbox). */
+export function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("timeout")), ms);
     p.then(

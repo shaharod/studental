@@ -4,12 +4,16 @@
  * under it with "Account Settings" and "Log Out" (red).
  *  - Log Out asks "Log out of this device?" (Log Out / Cancel). Logging out of all devices is rare
  *    and deliberate, so it lives at the bottom of Account Settings instead.
+ *    With changes waiting to send (made offline), it says first that logging out deletes them.
  *  - Account Settings opens its own screen, remembering this page for its "‹ Back".
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { useOutbox } from "@/components/offline/outbox";
 import { accountSettingsRoute } from "@/lib/app-routes";
+import { logoutLosesChanges } from "@/lib/form-messages";
+import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { signOut } from "@/server/auth/actions";
 
@@ -96,13 +100,15 @@ export function AccountMenu() {
 
 /** The Log Out window: one question, Log Out or Cancel. (All devices: at the bottom of Account Settings.) */
 function LogOutWindow({ onClose }: { onClose: () => void }) {
+  const { waitingCount } = useOutbox();
   return (
     <Dialog title="Log out of this device?" hideTitle onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-lg font-semibold">Log out of this device?</p>
+        {waitingCount > 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">{logoutLosesChanges(waitingCount)}</p>}
         <div className="flex flex-col gap-2">
-          {/* The saved offline copies go first (like names, they don't stay after logout). */}
-          <form action={async () => { await wipeOfflineData(); await signOut(); }}>
+          {/* The saved offline copies and the changes waiting to send go first (like names, they don't stay after logout). */}
+          <form action={async () => { await clearOutboxOnLogout(); await wipeOfflineData(); await signOut(); }}>
             <Button type="submit" variant="primary" className="w-full">Log Out</Button>
           </form>
           <Button onClick={onClose}>Cancel</Button>
