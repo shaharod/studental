@@ -27,3 +27,6 @@ export const COULD_NOT_SEND = "Couldn't be saved";
 export function logoutLosesChanges(count: number): string {
   return `${waitingToSend(count).replace("waiting to send", "not sent yet")}. Logging out deletes ${count === 1 ? "it" : "them"}. Log out anyway?`;
 }
+
+/** Offline changes (O2): the small grey tag on a change still waiting on the device. */
+export const WAITING_TO_SEND = "Waiting to send";
