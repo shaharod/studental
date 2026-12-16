@@ -417,7 +417,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await fillTimes(page, slot(1 * HOUR), slot(2 * HOUR));
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.getByRole("dialog", { name: "Already open" })).toContainText("You already have an open slot at this time.");
-  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
   // Next to my free time: the two are joined.
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, slot(3 * HOUR), slot(4 * HOUR));
@@ -521,7 +521,7 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   // Again: it's already here.
   await page.getByRole("button", { name: "Copy last week" }).click();
   await expect(page.getByRole("dialog", { name: "Nothing to copy" })).toContainText("already here");
-  await page.getByRole("button", { name: "OK" }).click();
+  await page.getByRole("button", { name: "OK", exact: true }).click();
 });
 
 test("open slots: visible to one partner only; the other doesn't see it, and it's labelled", async ({ browser }) => {

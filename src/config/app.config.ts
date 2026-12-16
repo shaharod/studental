@@ -142,6 +142,9 @@ export const defaults = {
     whatsappUrl: "https://wa.me/",
     /** A local phone number starting with 0 becomes this code + the number without the 0. */
     phoneCountryCode: "972",
+    /** Past booking requests (Approved / Declined / Expired) stay in the inbox this many days, then
+     *  are removed on their own (no warning, no archive). */
+    pastKeepDays: 30,
   },
   security: {
     /** The invisible "are you a human" check (Cloudflare Turnstile) on the public booking page.
@@ -346,6 +349,7 @@ export const configSchema = z
       savedAddressesMax: positiveInt,
       whatsappUrl: z.url(),
       phoneCountryCode: z.string().regex(/^\d{1,3}$/),
+      pastKeepDays: positiveInt,
     }),
     security: z.object({
       turnstileOn: booleanFlag,

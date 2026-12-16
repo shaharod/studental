@@ -40,6 +40,7 @@ export function calendarSettings(): CalendarSettings {
     booking: {
       defaultDurationMin: appointment.defaultDurationMin,
       maxRangeDays: booking.maxRangeDays,
+      pastKeepDays: booking.pastKeepDays,
       minNoticeHours: booking.minNoticeHours,
       addressMaxLength: booking.addressMaxLength,
       noteMaxLength: booking.noteMaxLength,
