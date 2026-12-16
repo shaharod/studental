@@ -65,6 +65,9 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
 
   // 55000: a booking request whose time has passed.
   if (code === "55000" && msg.includes("lapsed")) return "This request's time has already passed.";
+  // 55000 (O2): a request decided one way, then the other (e.g. a change sent later from another device).
+  if (code === "55000" && msg.includes("already approved")) return "This request was already approved.";
+  if (code === "55000" && msg.includes("already declined")) return "This request was already declined.";
 
   // 23503: a course that isn't mine (booking links).
   if (code === "23503" && msg.includes("not my course")) return "That course isn't one of yours. Pick another course.";

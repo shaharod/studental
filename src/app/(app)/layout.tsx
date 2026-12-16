@@ -4,6 +4,7 @@ import { AppNav } from "@/components/app-nav";
 import { GuideLink } from "@/components/guide-link";
 import { ConnectionProvider } from "@/components/offline/connection";
 import { OfflineBar } from "@/components/offline/offline-bar";
+import { OutboxProvider } from "@/components/offline/outbox";
 import { RequestsInbox } from "@/components/home/requests-inbox";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
@@ -34,6 +35,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // Offline (O1): knows whether the app is online; while offline, the bar under the greeting.
     // eslint-disable-next-line react-hooks/purity -- the time this page was made (a copy shown offline keeps it)
     <ConnectionProvider renderedAt={Date.now()} userId={user.id} settings={offline}>
+    {/* Offline changes (O2): changes made offline wait on the device and are sent when back online. */}
+    <OutboxProvider userId={user.id} settings={offline}>
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
       <header className="flex flex-col gap-4">
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
@@ -60,6 +63,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <TabSlide slideMs={tabSlideMs}>{children}</TabSlide>
       </main>
     </div>
+    </OutboxProvider>
     </ConnectionProvider>
   );
 }
