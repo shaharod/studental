@@ -6,12 +6,15 @@
  * code); tapping one gives Approve | Decline and then the WhatsApp reply. Under them, an archive icon (M2-F2)
  * opens the past requests (no longer waiting), newest decision first, with the outcome word; tapping
  * one opens the patient's page. Past is loaded when the list opens and again after a decision, not on every page.
+ * Offline (O2): Approve / Decline still work; an answer waiting on this device to be sent no longer counts
+ * or shows as waiting for a decision. Past reloads once the waiting answers are sent.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
+import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
 import { Dialog } from "@/components/ui/dialog";
 import { ArchiveIcon, InboxIcon } from "@/components/ui/icons";
 import { patientRoute } from "@/lib/app-routes";
@@ -21,6 +24,9 @@ import type { CalendarSettings } from "@/lib/calendar/types";
 import { listPastRequests } from "@/server/booking/actions";
 import { useConnection } from "@/components/offline/connection";
 import { withOfflineCopy } from "@/lib/offline/copy";
+import { useOutbox } from "@/components/offline/outbox";
+import { withoutDecided } from "@/lib/booking/waiting";
+import { OUTBOX_SENT_EVENT } from "@/lib/offline/types";
 
 const OUTCOME_WORD: Record<PastRequestOutcome, string> = {
   approved: "Approved",
@@ -39,7 +45,7 @@ const OUTCOME_COLOR: Record<PastRequestOutcome, string> = {
 type PastState = { kind: "loading" } | { kind: "ok"; rows: PastBookingRequest[] } | { kind: "error"; message: string };
 
 export function RequestsInbox({
-  requests,
+  requests: fromServer,
   now,
   settings,
   userId,
@@ -61,6 +67,9 @@ export function RequestsInbox({
   /** Only the newest load may write (a slow older answer must not overwrite a newer one). */
   const loadSeq = useRef(0);
   const { online, reportCopy } = useConnection();
+  // Requests answered on this device whose answer waits to be sent are no longer waiting for me.
+  const { waiting } = useOutbox();
+  const requests = withoutDecided(fromServer, waiting);
 
   // Through the device copy (O1): offline, the past requests saved earlier.
   const loadPast = async () => {
@@ -76,6 +85,18 @@ export function RequestsInbox({
     }
   };
 
+  // Waiting answers were sent: the past requests changed (the waiting ones come again with the page).
+  const loadPastRef = useRef(loadPast);
+  useEffect(() => {
+    loadPastRef.current = loadPast;
+  });
+  useEffect(() => {
+    if (!listOpen) return;
+    const onSent = () => void loadPastRef.current();
+    window.addEventListener(OUTBOX_SENT_EVENT, onSent);
+    return () => window.removeEventListener(OUTBOX_SENT_EVENT, onSent);
+  }, [listOpen]);
+
   const openList = () => {
     setListOpen(true);
     void loadPast(); // the old rows stay until the new ones arrive
@@ -84,6 +105,8 @@ export function RequestsInbox({
 
   return (
     <>
+      {/* O2: patient changes waiting to be sent, counted in the sign. */}
+      <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />
       <button
         type="button"
         onClick={openList}
@@ -118,7 +141,8 @@ export function RequestsInbox({
         <InboxPanel
           requests={requests}
           past={past}
-          onDecided={() => {
+          onDecided={(queued) => {
+            if (queued) return; // it waits on this device: nothing changed on the server yet
             router.refresh();
             void loadPast();
           }}
@@ -145,8 +169,8 @@ function InboxPanel({
 }: {
   requests: BookingRequest[];
   past: PastState;
-  /** After Approve / Decline: reload the waiting and past requests. */
-  onDecided: () => void;
+  /** After Approve / Decline: reload the waiting and past requests (`queued`: the answer waits on this device). */
+  onDecided: (queued: boolean) => void;
   now: string;
   settings: CalendarSettings;
   userId: string;
@@ -256,10 +280,13 @@ function InboxPanel({
             </dl>
             <RequestActions
               appointmentId={chosen.appointmentId}
+              title={chosen.title}
+              start={chosen.start}
+              request={chosen}
               name={nameOf(chosen)}
               phone={local.byId.get(chosen.patientId)?.phone}
               settings={settings}
-              onDecided={onDecided}
+              onDecided={(_, queued) => onDecided(queued)}
               onClose={() => setChosen(null)}
             />
           </div>

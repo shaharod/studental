@@ -274,6 +274,13 @@ export const defaults = {
     pageCachePrefix: "studental-pages",
     /** On-device database for saved data (calendar weeks, lists). Wiped on logout. */
     localDbName: "studental-offline",
+    /**
+     * Offline changes (O2): on-device database for changes waiting to be sent, per user. Kept when
+     * the session simply ends (sent after the next login); deleted only by Log out (which warns first).
+     */
+    outboxDbName: "studental-outbox",
+    /** Offline changes (O2): while changes wait and the app is online, try sending again this often (seconds). */
+    outboxRetrySec: 30,
   },
 };
 
@@ -441,6 +448,8 @@ export const configSchema = z
       warmMaxPages: z.coerce.number().int().min(0),
       pageCachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      outboxDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      outboxRetrySec: positiveInt,
     }),
   })
   // Rules that involve more than one value:

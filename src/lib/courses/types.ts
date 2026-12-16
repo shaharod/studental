@@ -27,6 +27,8 @@ export type LogEntry = {
   fromAppointment: boolean;
   /** That appointment (codes only), or null when logged by hand. */
   appointment: LoggedAppointment | null;
+  /** O2: logged on this device while offline, not sent yet (it counts already; it can't be deleted yet). */
+  waiting?: boolean;
 };
 
 export type LoggedAppointment = { id: string; start: string; end: string; patientId: string | null; patientCode: string | null };

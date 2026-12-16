@@ -253,16 +253,35 @@ export async function deleteRequirement(requirementId: string): Promise<ActionRe
 // Logged procedures
 // ---------------------------------------------------------------------------
 
-/** One procedure I did, for a requirement. */
-export async function logProcedure(requirementId: string, performedOn: string, asRole: "main" | "assistant"): Promise<ActionResult> {
-  if (!id.safeParse(requirementId).success || !date.safeParse(performedOn).success || !role.safeParse(asRole).success) {
+/**
+ * One procedure I did, for a requirement.
+ * `entryId` (offline changes, O2): the entry's id made on the device. Sending the same entry
+ * again (the first answer was lost on the way) is not an error and logs nothing twice.
+ */
+export async function logProcedure(
+  requirementId: string,
+  performedOn: string,
+  asRole: "main" | "assistant",
+  entryId?: string,
+): Promise<ActionResult> {
+  if (
+    !id.safeParse(requirementId).success ||
+    !date.safeParse(performedOn).success ||
+    !role.safeParse(asRole).success ||
+    (entryId !== undefined && !id.safeParse(entryId).success)
+  ) {
     return fail(null);
   }
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase
     .from("log_entries")
-    .insert({ requirement_id: requirementId, performed_on: performedOn, role: asRole });
+    .insert({ ...(entryId ? { id: entryId } : {}), requirement_id: requirementId, performed_on: performedOn, role: asRole });
+  if (error?.code === "23505" && entryId) {
+    // Already saved by an earlier send: it's mine if I can see it (row-level security).
+    const { data } = await supabase.from("log_entries").select("id").eq("id", entryId).maybeSingle();
+    if (data) return { ok: true, data: null };
+  }
   return error ? fail(error) : { ok: true, data: null };
 }
 

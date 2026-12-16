@@ -4,6 +4,7 @@
  * A new phone that is IDENTICAL to another patient's (not just similar) is pointed out first:
  * it may be the same person (user, 2026-12-13). Saving it anyway is allowed (family members
  * can share a phone).
+ * Works offline (O2): it's saved on this device at once; with sync on it's sent when back online.
  */
 import { useState } from "react";
 import Link from "next/link";
@@ -13,7 +14,7 @@ import { patientRoute } from "@/lib/app-routes";
 import type { LookAlikeSettings } from "@/lib/calendar/types";
 import { findSamePhone, phoneDigits } from "@/lib/patients/look-alike";
 import type { LocalPatients } from "./use-local-patients";
-import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { SAVED_WILL_SEND } from "@/lib/form-messages";
 
 export function EditPatientDialog({
   patientId,
@@ -31,7 +32,7 @@ export function EditPatientDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
-  const { guard } = useNeedsInternet();
+  const [busy, setBusy] = useState(false);
   const saved = local.byId.get(patientId);
   const [name, setName] = useState(saved?.name ?? "");
   const [phone, setPhone] = useState(saved?.phone ?? "");
@@ -66,10 +67,11 @@ export function EditPatientDialog({
         </p>
         <Button
           variant="primary"
-          {...guard(samePhone.length > 0 ? "Save anyway" : "Save")}
+          disabled={busy}
           onClick={async () => {
-            await local.save({ patientId, code, name, phone });
-            onSaved(local.syncOnHere ? `${code} saved on all your devices.` : `${code} saved on this device.`);
+            setBusy(true);
+            const { queued } = await local.save({ patientId, code, name, phone });
+            onSaved(queued ? SAVED_WILL_SEND : local.syncOnHere ? `${code} saved on all your devices.` : `${code} saved on this device.`);
           }}
         >
           {samePhone.length > 0 ? "Save anyway" : "Save"}

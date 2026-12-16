@@ -1,18 +1,36 @@
+"use client";
 /**
  * Home screen, bottom part: my active courses, each with its progress bar and the
  * procedures still needed, and how many past appointments wait for review (Count / Skip on
  * the course page). Tap a course for its page. Archived courses aren't shown.
+ * Procedures logged offline that wait to be sent (O2) count already, so progress is worked out here.
  */
 import Link from "next/link";
 import { ProgressBar } from "@/components/courses/progress-bar";
 import { APP_ROUTES, BACK_FROM, courseRoute } from "@/lib/app-routes";
 import type { ActionResult } from "@/lib/calendar/types";
-import type { CourseProgress } from "@/lib/courses/progress";
+import { courseProgress, type CourseProgress } from "@/lib/courses/progress";
+import { reviewCounts } from "@/lib/courses/review";
+import type { CoursesData } from "@/lib/courses/types";
+import { useWaitingCourses } from "@/components/courses/use-waiting-courses";
 
 /** One course on Home: its progress, and how many past appointments wait for review. */
-export type HomeCourse = { progress: CourseProgress; toReview: number };
+type HomeCourse = { progress: CourseProgress; toReview: number };
 
-export function CoursesSection({ result }: { result: ActionResult<HomeCourse[]> }) {
+const NO_COURSES: CoursesData = { courses: [], requirements: [], logs: [], toReview: [], planned: [] };
+
+export function CoursesSection({ courses, doneAtPercent }: { courses: ActionResult<CoursesData>; doneAtPercent: number }) {
+  const data = useWaitingCourses(courses.ok ? courses.data : NO_COURSES);
+  const toReview = reviewCounts(data);
+  // Active courses only, with their progress and appointments to review.
+  const result: ActionResult<HomeCourse[]> = courses.ok
+    ? {
+        ok: true,
+        data: data.courses
+          .filter((c) => !c.archived)
+          .map((c) => ({ progress: courseProgress(c, data.requirements, data.logs, doneAtPercent), toReview: toReview.get(c.id) ?? 0 })),
+      }
+    : courses;
   return (
     <section className="flex flex-col gap-2" aria-labelledby="home-courses">
       <div className="flex items-baseline justify-between gap-3">
