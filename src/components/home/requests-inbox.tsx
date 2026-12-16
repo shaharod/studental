@@ -3,9 +3,9 @@
  * Booking requests (M2-F): an inbox icon at the right of the greeting, on every page after login, with
  * a small red circle counting the requests (no circle when there are none; the icon always stays).
  * Tapping it lists them (soonest first: when, procedure, the patient's name from this device or the
- * code); tapping one gives Approve | Decline and then the WhatsApp reply. Under them, Past (M2-F2):
- * requests no longer waiting, newest decision first, with the outcome word; tapping one opens the
- * patient's page. Past is loaded when the list opens and again after a decision, not on every page.
+ * code); tapping one gives Approve | Decline and then the WhatsApp reply. Under them, an archive icon (M2-F2)
+ * opens the past requests (no longer waiting), newest decision first, with the outcome word; tapping
+ * one opens the patient's page. Past is loaded when the list opens and again after a decision, not on every page.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { useRef, useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Dialog } from "@/components/ui/dialog";
-import { InboxIcon } from "@/components/ui/icons";
+import { ArchiveIcon, InboxIcon } from "@/components/ui/icons";
 import { patientRoute } from "@/lib/app-routes";
 import type { BookingRequest, PastBookingRequest, PastRequestOutcome } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
@@ -24,6 +24,13 @@ const OUTCOME_WORD: Record<PastRequestOutcome, string> = {
   approved: "Approved",
   declined: "Declined",
   expired: "Expired",
+};
+
+/** Soft colors for the outcome word (user's choice): light green, light red, light yellow. */
+const OUTCOME_COLOR: Record<PastRequestOutcome, string> = {
+  approved: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
+  declined: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
+  expired: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
 };
 
 /** The Past list: still loading, loaded, or failed (the rest of the dialog keeps working). */
@@ -141,6 +148,8 @@ function InboxPanel({
   const { timeZone, formatLocale } = settings;
   /** The request being decided (kept after the decision, for the reply). */
   const [chosen, setChosen] = useState<BookingRequest | null>(null);
+  /** The archive (past requests) under the waiting ones: closed until its icon is tapped. */
+  const [archiveOpen, setArchiveOpen] = useState(false);
   const nameOf = (r: { patientId: string }) => local.byId.get(r.patientId)?.name;
   const when = (r: { start: string; end: string }) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
 
@@ -167,37 +176,56 @@ function InboxPanel({
               </li>
             ))}
           </ul>
-          {past.kind === "loading" && <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
-          {past.kind === "error" && (
-            <p role="alert" className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-              {past.message}
-            </p>
-          )}
-          {past.kind === "ok" && past.rows.length > 0 && (
-            <section aria-label="Past" className="mt-4">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Past</h3>
-              <ul className="flex flex-col">
-                {past.rows.map((r) => (
-                  <li
-                    key={r.id}
-                    className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-                  >
-                    <Link
-                      href={patientRoute(r.patientCode)}
-                      onClick={onClose}
-                      className="flex w-full items-center gap-3 py-2.5 text-left text-sm"
+          <div className="mt-4 flex flex-col items-start gap-1">
+            <button
+              type="button"
+              onClick={() => setArchiveOpen((o) => !o)}
+              aria-expanded={archiveOpen}
+              aria-controls="past-requests"
+              aria-label="Past requests"
+              title="Past Requests"
+              className="-m-1 flex items-center gap-1 rounded-md p-1 text-zinc-600 dark:text-zinc-400"
+            >
+              <ArchiveIcon />
+              <span aria-hidden className="inline-block text-lg leading-none transition-transform" style={{ transform: archiveOpen ? "rotate(90deg)" : "none" }}>
+                ›
+              </span>
+            </button>
+            <p className="text-xs italic text-zinc-400 dark:text-zinc-500">Archive · saved for {settings.booking.pastKeepDays} days</p>
+          </div>
+          {archiveOpen && (
+            <section id="past-requests" aria-label="Past" className="mt-2">
+              {past.kind === "loading" && <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
+              {past.kind === "error" && (
+                <p role="alert" className="py-2 text-sm text-zinc-600 dark:text-zinc-400">
+                  {past.message}
+                </p>
+              )}
+              {past.kind === "ok" && past.rows.length === 0 && (
+                <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">No past requests.</p>
+              )}
+              {past.kind === "ok" && past.rows.length > 0 && (
+                <ul className="flex flex-col">
+                  {past.rows.map((r) => (
+                    <li
+                      key={r.id}
+                      className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
                     >
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="font-medium">
-                          {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
+                      <Link href={patientRoute(r.patientCode)} onClick={onClose} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="font-medium">
+                            {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
+                          </span>
+                          <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
                         </span>
-                        <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
-                      </span>
-                      <span className="text-zinc-500 dark:text-zinc-400">{OUTCOME_WORD[r.outcome]}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOR[r.outcome]}`}>
+                          {OUTCOME_WORD[r.outcome]}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </section>
           )}
         </Dialog>

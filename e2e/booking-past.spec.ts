@@ -1,6 +1,6 @@
 /**
- * Past booking requests (M2-F2): in the Booking Requests dialog, under the waiting ones, a Past
- * section lists requests that are no longer waiting, newest decision first, with the outcome word.
+ * Past booking requests (M2-F2): in the Booking Requests dialog, under the waiting ones, an archive icon
+ * opens the requests that are no longer waiting, newest decision first, with the outcome word.
  * One request approved and one declined in the inbox, one left to expire (its time moved into the
  * past, as supabase/tests/150 does); all three show under Past; tapping one opens that patient.
  *
@@ -127,6 +127,10 @@ test("past requests: approved, declined and expired show under Past; tapping one
   await page.getByRole("button", { name: "Booking requests: 2" }).click();
   const list = page.getByRole("dialog", { name: "Booking Requests" });
   const past = list.getByRole("region", { name: "Past" });
+  // The archive is closed until its icon is tapped; under the icon, how long it keeps them.
+  await expect(list.getByText(`Archive · saved for ${appConfig.booking.pastKeepDays} days`)).toBeVisible();
+  await expect(past).toHaveCount(0);
+  await list.getByRole("button", { name: "Past requests" }).click();
   await expect(past.getByRole("listitem")).toHaveCount(1);
   await expect(past.getByRole("listitem").first()).toContainText(`Scaling · ${expired.code}`);
   await expect(past.getByRole("listitem").first()).toContainText("Expired");
