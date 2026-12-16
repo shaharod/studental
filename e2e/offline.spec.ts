@@ -79,18 +79,33 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   await page.getByRole("dialog").getByLabel("Course name").fill("Endodontics");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Endodontics" })).toBeVisible();
+  // A second course whose page is never opened: it must still open offline (the warm-up saves it).
+  await page.getByRole("link", { name: "Courses", exact: true }).click();
+  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("dialog").getByLabel("Course name").fill("Prosthodontics");
+  await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
+  await expect(page.getByRole("heading", { name: "Prosthodontics" })).toBeVisible();
+  const prosthoPath = new URL(page.url()).pathname;
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("region", { name: "My Courses" })).toContainText("Endodontics");
 
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
 
-  // The warm-up saves the four main pages (with the course in them) while online.
+  // Adding a course opens its page: forget any copy of it, so only the warm-up can save it.
+  await page.evaluate(
+    async ({ prefix, path }) => {
+      for (const name of await caches.keys()) if (name.startsWith(prefix)) await (await caches.open(name)).delete(path);
+    },
+    { prefix: appConfig.offline.pageCachePrefix, path: prosthoPath },
+  );
+  // The warm-up saves the four main pages (with the course in them) and every course page while online.
   await page.reload();
   await expect.poll(async () => (await savedPages(page)).sort(), { timeout: 30_000 }).toEqual(expect.arrayContaining(MAIN_PAGES));
   // The first warm-up (at sign-up) saved Courses before the course existed: wait for the fresh copy.
   await expect
     .poll(() => savedText(page, "/courses"), { timeout: 30_000 })
-    .toContain("Endodontics");
+    .toContain("Prosthodontics");
+  await expect.poll(() => savedText(page, prosthoPath), { timeout: 30_000 }).toContain("Prosthodontics");
 
   // No connection: the app still opens, with the bar.
   await context.setOffline(true);
@@ -107,6 +122,13 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   const add = page.getByRole("button", { name: /Add Course/ });
   await expect(add).toBeDisabled();
   await expect(add).toHaveAttribute("title", new RegExp(NEEDS_INTERNET));
+
+  // Its page was saved too, and a page that was never saved says so inside the app.
+  await page.goto(prosthoPath);
+  await expect(page.getByRole("heading", { name: "Prosthodontics" })).toBeVisible();
+  await page.goto("/courses/00000000-0000-4000-8000-000000000000");
+  await expect(page.getByText("Not saved on this device yet")).toBeVisible();
+  await page.getByRole("link", { name: "Home", exact: true }).first().click();
 
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
   await expect(page.locator(".fc")).toBeVisible();
