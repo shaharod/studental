@@ -167,6 +167,10 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   expect(decline.searchParams.get("text")).toContain(second.link);
   await request.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("button", { name: "Booking requests", exact: true })).toBeVisible(); // icon stays, no count
+  // Done goes back to the list, where the declined one now waits under Past (M2-F2).
+  const inbox = page.getByRole("dialog", { name: "Booking Requests" });
+  await expect(inbox.getByRole("region", { name: "Past" }).getByRole("listitem").first()).toContainText("Declined");
+  await inbox.getByRole("button", { name: "Close" }).click();
 
   // 5. The declined link waits for the patient again; the trash can cancels it.
   await openPatient(page, code, name);

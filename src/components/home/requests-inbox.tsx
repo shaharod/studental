@@ -44,14 +44,10 @@ export function RequestsInbox({
   userId: string;
 }) {
   const router = useRouter();
-  const local = useLocalPatients(settings, userId);
   const [listOpen, setListOpen] = useState(false);
-  /** The request being decided (kept after the decision, for the reply). */
-  const [chosen, setChosen] = useState<BookingRequest | null>(null);
   const [past, setPast] = useState<PastState>({ kind: "loading" });
   /** Only the newest load may write (a slow older answer must not overwrite a newer one). */
   const loadSeq = useRef(0);
-  const { timeZone, formatLocale } = settings;
 
   const loadPast = async () => {
     const seq = ++loadSeq.current;
@@ -67,11 +63,9 @@ export function RequestsInbox({
 
   const openList = () => {
     setListOpen(true);
-    void loadPast();
+    void loadPast(); // the old rows stay until the new ones arrive
+    router.refresh(); // waiting requests too may have changed elsewhere (calendar, another device, a patient)
   };
-
-  const nameOf = (r: { patientId: string }) => local.byId.get(r.patientId)?.name;
-  const when = (r: { start: string; end: string }) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
 
   return (
     <>
@@ -105,9 +99,55 @@ export function RequestsInbox({
           </span>
         )}
       </button>
+      {listOpen && (
+        <InboxPanel
+          requests={requests}
+          past={past}
+          onDecided={() => {
+            router.refresh();
+            void loadPast();
+          }}
+          now={now}
+          settings={settings}
+          userId={userId}
+          onClose={() => setListOpen(false)}
+        />
+      )}
+    </>
+  );
+}
 
-      {listOpen && !chosen && (
-        <Dialog title="Booking Requests" onClose={() => setListOpen(false)}>
+/** The open inbox. Mounted only while open, so the device's patient store (names) is opened here and
+ *  not on every page: a second copy of it next to a page's own (e.g. the patient page) raced it. */
+function InboxPanel({
+  requests,
+  past,
+  onDecided,
+  now,
+  settings,
+  userId,
+  onClose,
+}: {
+  requests: BookingRequest[];
+  past: PastState;
+  /** After Approve / Decline: reload the waiting and past requests. */
+  onDecided: () => void;
+  now: string;
+  settings: CalendarSettings;
+  userId: string;
+  onClose: () => void;
+}) {
+  const local = useLocalPatients(settings, userId);
+  const { timeZone, formatLocale } = settings;
+  /** The request being decided (kept after the decision, for the reply). */
+  const [chosen, setChosen] = useState<BookingRequest | null>(null);
+  const nameOf = (r: { patientId: string }) => local.byId.get(r.patientId)?.name;
+  const when = (r: { start: string; end: string }) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
+
+  return (
+    <>
+      {!chosen && (
+        <Dialog title="Booking Requests" onClose={onClose}>
           {requests.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No booking requests right now.</p>}
           <ul className="flex flex-col">
             {requests.map((r) => (
@@ -144,7 +184,7 @@ export function RequestsInbox({
                   >
                     <Link
                       href={patientRoute(r.patientCode)}
-                      onClick={() => setListOpen(false)}
+                      onClick={onClose}
                       className="flex w-full items-center gap-3 py-2.5 text-left text-sm"
                     >
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -183,10 +223,7 @@ export function RequestsInbox({
               name={nameOf(chosen)}
               phone={local.byId.get(chosen.patientId)?.phone}
               settings={settings}
-              onDecided={() => {
-                router.refresh();
-                void loadPast();
-              }}
+              onDecided={onDecided}
               onClose={() => setChosen(null)}
             />
           </div>
