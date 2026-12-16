@@ -42,9 +42,9 @@ describe("login check (src/proxy.ts) skips the install files", () => {
     for (const path of Object.values(APP_ROUTES)) expect(matches(path)).toBe(true);
   });
 
-  it("lets phones fetch the manifest, helper, offline page and icons without a login", () => {
+  it("lets phones fetch the manifest, helper, offline page, ping and icons without a login", () => {
     const icons = iconList(appConfig.pwa.iconSizes, appConfig.pwa.appleIconSize).map((i) => `${PWA_PATHS.iconBase}/${i.name}`);
-    for (const path of [PWA_PATHS.manifest, PWA_PATHS.serviceWorker, PWA_PATHS.offline, ...icons]) {
+    for (const path of [PWA_PATHS.manifest, PWA_PATHS.serviceWorker, PWA_PATHS.offline, PWA_PATHS.ping, ...icons]) {
       expect(matches(path), path).toBe(false);
     }
   });
