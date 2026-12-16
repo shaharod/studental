@@ -83,7 +83,7 @@
 <div class="toc" id="contents">
   <h2>Contents</h2>
   <ol>
-    <li><a href="#start">Getting Started <span>account, installing, the tabs</span></a></li>
+    <li><a href="#start">Getting Started <span>account, installing, the tabs, no internet</span></a></li>
     <li><a href="#key">Your Recovery Key <span>sync, a new phone</span></a></li>
     <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
     <li><a href="#slots">Calendar: Open Slots <span>when you're free, and who sees it</span></a></li>
@@ -196,6 +196,20 @@
       </div>
       <figure><img src="../../public/manual/shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message, with the key shown.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.offline">
+    <h3>Without Internet</h3>
+    <div class="row">
+      <div class="text">
+        <p>With no internet (or if the app can't reach its server), the app still opens and shows what it saved last time it was online: Home, the calendar, My Patients, Courses, and every patient's and course's page.</p>
+        <p>A grey bar under the greeting says <b>Offline, last updated</b> and the time. The calendar keeps <span data-config="offline.weeksBack">2</span> weeks back and <span data-config="offline.weeksAhead">4</span> weeks ahead.</p>
+        <p>Anything that needs the server (booking, open slots, Approve or Decline, logging, editing) is greyed out and can't be tapped until you're back online. You can still look at everything.</p>
+        <p>When the internet is back, the bar goes away and the app updates by itself. Logging out removes the saved copy from the device.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/offline-home.png" alt=""><figcaption>Offline: the grey bar.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/offline-needs-internet.png" alt=""><figcaption>Greyed out: needs internet.</figcaption></figure>
     </div>
   </section>
 </div>
@@ -928,6 +942,8 @@
     <dd>Links work once and expire after 15 minutes. Ask for a new one (Add a Partner → New Link).</dd>
     <dt>Can my partner see all my appointments?</dt>
     <dd>No. Only the appointments you have together, and the open slots you share with them.</dd>
+    <dt>Can I use the app without internet?</dt>
+    <dd>Yes, to look: it shows the copy it saved last time it was online, with a grey “Offline” bar. Changes need internet (chapter 1).</dd>
     <dt>Something looks wrong after an update.</dt>
     <dd>Close the app completely and open it again.</dd>
   </dl>
