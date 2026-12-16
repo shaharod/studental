@@ -10,6 +10,7 @@ const options = {
   cachePrefix: appConfig.pwa.cachePrefix,
   precache: [PWA_PATHS.offline],
   offlinePath: PWA_PATHS.offline,
+  notSavedPath: PWA_PATHS.notSaved,
   pageCacheName: `${appConfig.offline.pageCachePrefix}-test`,
   pageCachePrefix: appConfig.offline.pageCachePrefix,
   pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses],
@@ -61,7 +62,7 @@ describe("offline helper (service worker)", () => {
   });
 
   it("uses the configured names and messages", () => {
-    for (const v of [options.cacheName, options.pageCacheName, options.pageCachePrefix, options.loginPath, options.localDbName, PWA_PATHS.offline, SW_MESSAGES.warm, SW_MESSAGES.wiped])
+    for (const v of [options.cacheName, options.pageCacheName, options.pageCachePrefix, options.loginPath, options.localDbName, PWA_PATHS.offline, PWA_PATHS.notSaved, SW_MESSAGES.warm, SW_MESSAGES.wiped])
       expect(script).toContain(JSON.stringify(v));
     expect(script).toContain(`const TIMEOUT_MS = ${options.timeoutMs};`);
   });

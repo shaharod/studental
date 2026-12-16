@@ -9,8 +9,8 @@
  * every recheckSec (and when the browser says it's back, or the app comes back to the front).
  * Back online: the screen reloads fresh data (router.refresh) and the bar goes away.
  *
- * Also, once per app start while online: asks the service worker to save the main pages and fills
- * the saved data (warmOfflineData). When the service worker sees the session is over, the saved
+ * Also, once per app start while online: asks the service worker to save the main pages, fills
+ * the saved data (warmOfflineData), then has every patient's and course's page saved too. When the service worker sees the session is over, the saved
  * data is wiped.
  */
 import { usePathname, useRouter } from "next/navigation";
@@ -177,7 +177,16 @@ export function useConnection(): ConnectionState {
 /** Save the main pages (service worker) and the screens' data, quietly. */
 function warm(userId: string, settings: OfflineSettings, here: string) {
   askToSave(WARM_PAGES.filter((p) => p !== here)); // this page was just saved by opening it
-  void warmOfflineData(userId, settings).catch(() => {});
+  // Then every patient's and course's page (the service worker saves them one at a time, after
+  // the main pages).
+  void (async () => {
+    try {
+      const paths = await warmOfflineData(userId, settings);
+      askToSave((paths ?? []).filter((p) => p !== here));
+    } catch {
+      // quiet: those pages are saved when opened
+    }
+  })();
 }
 
 /** Ask the service worker (if it runs: production builds only) to save these app pages now. */

@@ -44,7 +44,7 @@ describe("login check (src/proxy.ts) skips the install files", () => {
 
   it("lets phones fetch the manifest, helper, offline page, ping and icons without a login", () => {
     const icons = iconList(appConfig.pwa.iconSizes, appConfig.pwa.appleIconSize).map((i) => `${PWA_PATHS.iconBase}/${i.name}`);
-    for (const path of [PWA_PATHS.manifest, PWA_PATHS.serviceWorker, PWA_PATHS.offline, PWA_PATHS.ping, ...icons]) {
+    for (const path of [PWA_PATHS.manifest, PWA_PATHS.serviceWorker, PWA_PATHS.offline, PWA_PATHS.ping, PWA_PATHS.notSaved, PWA_PATHS.notSavedScript, ...icons]) {
       expect(matches(path), path).toBe(false);
     }
   });

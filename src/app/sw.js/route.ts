@@ -19,8 +19,9 @@ export function GET() {
   const script = buildServiceWorker({
     cacheName: `${cachePrefix}-${version}`,
     cachePrefix,
-    precache: [PWA_PATHS.offline],
+    precache: [PWA_PATHS.offline, PWA_PATHS.notSaved, PWA_PATHS.notSavedScript],
     offlinePath: PWA_PATHS.offline,
+    notSavedPath: PWA_PATHS.notSaved,
     pageCacheName: `${pageCachePrefix}-${version}`,
     pageCachePrefix,
     // The logged-in app pages kept for offline (each patient's and course's page once opened).
