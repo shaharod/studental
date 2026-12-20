@@ -5,8 +5,9 @@ import { offlineSettings } from "@/server/offline/settings";
 
 /** The part of the central config the calendar screen needs, sent to the browser. */
 export function calendarSettings(): CalendarSettings {
-  const { calendar, appointment, patients, i18n, home, booking } = appConfig;
+  const { calendar, appointment, patients, i18n, home, booking, schedule } = appConfig;
   return {
+    schedule: { ...schedule },
     offline: offlineSettings(),
     timeZone: calendar.timeZone,
     locale: i18n.defaultLocale,
