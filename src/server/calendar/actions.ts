@@ -265,25 +265,34 @@ export async function saveCalendarShow(choice: ShowChoice): Promise<ActionResult
 // Free time
 // ---------------------------------------------------------------------------
 
-/** Add an open slot (or change who sees that time). visibleTo: null = all my partners; a list = only them. */
-export async function addAvailability(start: string, end: string, visibleTo: string[] | null = null): Promise<ActionResult> {
+/** Add an open slot (or change who sees that time). visibleTo: null = all my partners; a list = only them.
+ *  actionId (M2-D): the same id for every call of one user action, so partners get one notice per action. */
+export async function addAvailability(
+  start: string,
+  end: string,
+  visibleTo: string[] | null = null,
+  actionId?: string,
+): Promise<ActionResult> {
   if (visibleTo !== null && !z.array(z.uuid()).safeParse(visibleTo).success) return { ok: false, error: BAD_INPUT };
-  return rangeRpc("add_availability", start, end, visibleTo === null ? {} : { p_visible_to: visibleTo });
+  return rangeRpc("add_availability", start, end, actionId, visibleTo === null ? {} : { p_visible_to: visibleTo });
 }
 
-export async function removeAvailability(start: string, end: string): Promise<ActionResult> {
-  return rangeRpc("remove_availability", start, end);
+export async function removeAvailability(start: string, end: string, actionId?: string): Promise<ActionResult> {
+  return rangeRpc("remove_availability", start, end, actionId);
 }
 
 async function rangeRpc(
   fn: "add_availability" | "remove_availability",
   start: string,
   end: string,
+  actionId: string | undefined,
   extra: Record<string, unknown> = {},
 ): Promise<ActionResult> {
   if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: BAD_INPUT };
+  if (actionId !== undefined && !z.uuid().safeParse(actionId).success) return { ok: false, error: BAD_INPUT };
   await requireUser();
   const supabase = await createSupabaseServerClient();
+  // TODO(M2-D lead): pass p_action: actionId once migration 21 is in.
   const { error } = await supabase.rpc(fn, { p_start: start, p_end: end, ...extra });
   return error ? fail(error) : { ok: true, data: null };
 }

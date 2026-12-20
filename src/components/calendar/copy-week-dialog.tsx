@@ -10,6 +10,7 @@ import { FormError } from "@/components/ui/form";
 import type { IsoRange } from "@/lib/calendar/free-time";
 import type { VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability } from "@/server/calendar/actions";
+import { newActionId } from "@/lib/schedule/action-id";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function CopyWeekDialog({
@@ -32,8 +33,10 @@ export function CopyWeekDialog({
   async function copy() {
     setBusy(true);
     setError(undefined);
+    // One action id for the whole copy: partners get one notice, not one per slot (M2-D).
+    const actionId = newActionId();
     for (const b of plan) {
-      const r = await addAvailability(b.start, b.end, b.visibleTo ?? null);
+      const r = await addAvailability(b.start, b.end, b.visibleTo ?? null, actionId);
       if (!r.ok) {
         setBusy(false);
         return setError(r.error);
