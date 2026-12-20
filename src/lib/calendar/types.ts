@@ -71,6 +71,15 @@ export type LookAlikeSettings = {
 
 /** Values the calendar screen needs from the central config (passed down from the server). */
 export type CalendarSettings = {
+  /** Week templates + shared-slot notices (M2-D): config schedule.*, sent to the browser. */
+  schedule: {
+    templateNameMaxLength: number;
+    maxTemplates: number;
+    maxTemplateRows: number;
+    maxApplyDays: number;
+    noticeKeepDays: number;
+    noticeTextMaxGroups: number;
+  };
   /** Offline (O1): config offline.*, sent to the browser. */
   offline: import("@/lib/offline/types").OfflineSettings;
   timeZone: string;
