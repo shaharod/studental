@@ -6,7 +6,7 @@
 import { REQUIRED_MISSING } from "@/lib/form-messages";
 import type { ApplyResult, TemplateRow } from "./types";
 
-/** The limits the screens need (config schedule.*, sent to the browser with the calendar settings). */
+/** The limits the checks need: config schedule.* (in the browser: settings.schedule). */
 export type ScheduleLimits = {
   templateNameMaxLength: number;
   maxTemplates: number;
