@@ -124,6 +124,21 @@ export const defaults = {
       durationMin: 15,
     },
   },
+  /** Week templates + shared-slot notices (M2-D). */
+  schedule: {
+    /** Longest name of a week template ("Semester A"). */
+    templateNameMaxLength: 40,
+    /** Most templates one person may keep. */
+    maxTemplates: 20,
+    /** Most rows (day · from–to · Visible To) in one template. */
+    maxTemplateRows: 50,
+    /** Longest From–To range one Apply may cover (days). */
+    maxApplyDays: 200,
+    /** Schedule notices that were answered stay in the inbox archive this many days, then are removed on their own. */
+    noticeKeepDays: 30,
+    /** A notice sentence lists at most this many weekday / date groups, then ends with "and more". */
+    noticeTextMaxGroups: 3,
+  },
   /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
   booking: {
     /** Longest date range one link may cover (From–To, in days). */
@@ -370,6 +385,14 @@ export const configSchema = z
         windowMin: positiveInt,
         durationMin: positiveInt,
       }),
+    }),
+    schedule: z.object({
+      templateNameMaxLength: positiveInt,
+      maxTemplates: positiveInt,
+      maxTemplateRows: positiveInt,
+      maxApplyDays: positiveInt,
+      noticeKeepDays: positiveInt,
+      noticeTextMaxGroups: positiveInt,
     }),
     booking: z.object({
       maxRangeDays: positiveInt,

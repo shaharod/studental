@@ -71,6 +71,7 @@ import { waitingTitle } from "@/lib/booking/messages";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { CopyWeekDialog } from "./copy-week-dialog";
+import { TemplatesDialog } from "@/components/schedule/template-list";
 import { StripOverlay } from "./strip-overlay";
 import { useStripPaging } from "./use-strip-paging";
 import { changeFreeTime } from "./free-time-change";
@@ -91,6 +92,7 @@ type Open =
   | { type: "info"; title: string; message: string }
   | { type: "appointment"; id: string }
   | { type: "copyWeek"; plan: (IsoRange & { visibleTo?: VisibleTo })[]; hadAny: boolean }
+  | { type: "templates" }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
 /** Three weeks (or days) side by side; the middle one is shown (use-strip-paging.ts). */
@@ -608,14 +610,24 @@ export function CalendarView({
                 </span>
               )}
             </p>
-            <button
-              type="button"
-              onClick={copyLastWeek}
-              {...guard("Copy last week", working || !data)}
-              className="mt-1 self-start rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
-            >
-              Copy last week
-            </button>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={copyLastWeek}
+                {...guard("Copy last week", working || !data)}
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
+              >
+                Copy last week
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen({ type: "templates" })}
+                {...guard("Templates", !data)}
+                className="rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
+              >
+                Templates
+              </button>
+            </div>
           </div>
           <Button variant="primary" onClick={() => setScreen("schedule")}>Done</Button>
         </div>
@@ -947,6 +959,9 @@ export function CalendarView({
       )}
       {open?.type === "copyWeek" && (
         <CopyWeekDialog plan={open.plan} hadAny={open.hadAny} onClose={() => setOpen(null)} onDone={done} />
+      )}
+      {open?.type === "templates" && (
+        <TemplatesDialog settings={settings} partners={partners} onClose={() => setOpen(null)} onApplied={done} />
       )}
       {appointment && data && (
         <AppointmentDialog
