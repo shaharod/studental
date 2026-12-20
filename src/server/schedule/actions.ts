@@ -121,6 +121,7 @@ type NoticeRow = {
   outcome: NoticeOutcome | null;
   can_open_same: boolean;
   remove_choice: ScheduleNotice["removeChoice"];
+  kind: ScheduleNotice["kind"];
 };
 
 const spans = (list: Span[]) => list.map((s) => ({ start: local(s.start), end: local(s.end) }));
@@ -132,6 +133,7 @@ export async function listScheduleNotices(): Promise<ActionResult<ScheduleNotice
   if (error) return fail(error);
   const all: ScheduleNotice[] = ((data ?? []) as NoticeRow[]).map((n) => ({
     id: n.id,
+    kind: n.kind,
     actorId: n.actor_id,
     actorName: n.actor_name ?? "",
     createdAt: local(n.created_at),

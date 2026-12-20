@@ -4,7 +4,7 @@
 --   * templates: save rules, apply (past / booked / already-open skipped, one notice), privacy
 -- Settings come from app_settings, never literals.
 begin;
-select plan(42);
+select plan(43);
 
 -- A time n grid steps after midnight, d days from today (local).
 create or replace function tests.wslot(d integer, n integer) returns timestamptz
@@ -98,6 +98,8 @@ select is((select count(*) from public.my_schedule_notices() where actor_id = :'
   'Meredith is told that Bo opened the same');
 select ok(not (select can_open_same from public.my_schedule_notices() where actor_id = :'bo'),
   'but Open the Same is not offered back (already open)');
+select is((select kind from public.my_schedule_notices() where actor_id = :'bo'), 'approved',
+  'it says Bo approved, not opened');
 select tests.reset_role();
 
 -- 7. Meredith removes it: Remove Mine Too (Bo's slot is shown only to Meredith).

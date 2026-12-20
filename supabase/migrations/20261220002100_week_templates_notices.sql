@@ -12,7 +12,7 @@
 --     the same action id and are merged into one notice (net effect: opened then removed in
 --     the same action = nothing). Slots only I can see notify nobody; past times notify nobody.
 --   * Answers: Open the Same (open the same still-future times for me, visible to the partner;
---     booked times skipped), Remove Mine Too / Stop Showing It (for removed times: my matching
+--     booked times skipped; the partner is told it was APPROVED, not "opened"), Remove Mine Too / Stop Showing It (for removed times: my matching
 --     slots visible only to that partner are removed, ones also visible to others stop showing
 --     to that partner; only the same hours), OK / Not Now. Answered notices are kept
 --     schedule.noticeKeepDays days, then removed on the next read (no cron).
@@ -122,6 +122,9 @@ create table public.schedule_notices (
   -- One user action (all its calls carry this id). Unique per actor and recipient: someone
   -- else's id can never merge into another person's notice.
   action_id    uuid not null,
+  -- 'change' = the partner changed their shared slots; 'approved' = the partner tapped Open the
+  -- Same on my notice (user, 2026-12-21: says "approved", only OK).
+  kind         text not null default 'change' check (kind in ('change', 'approved')),
   opened       tstzmultirange not null default '{}',
   removed      tstzmultirange not null default '{}',
   created_at   timestamptz not null default now(),
@@ -511,7 +514,7 @@ end $$;
 create function public.my_schedule_notices()
 returns table (
   id uuid, actor_id uuid, actor_name text, created_at timestamptz, opened jsonb, removed jsonb,
-  seen boolean, outcome text, can_open_same boolean, remove_choice text
+  seen boolean, outcome text, can_open_same boolean, remove_choice text, kind text
 )
 language plpgsql security definer set search_path = ''
 as $$
@@ -528,8 +531,10 @@ begin
   select n.id, n.actor_id, p.first_name, n.created_at,
          private.spans_json(n.opened), private.spans_json(n.removed),
          n.seen_at is not null, n.outcome,
-         (n.outcome is null or n.outcome = 'not_now') and not isempty(private.open_same_target(n.actor_id, n.opened)),
-         case when n.outcome is null then private.removal_choice(n.actor_id, n.removed) end
+         n.kind = 'change' and (n.outcome is null or n.outcome = 'not_now')
+           and not isempty(private.open_same_target(n.actor_id, n.opened)),
+         case when n.outcome is null and n.kind = 'change' then private.removal_choice(n.actor_id, n.removed) end,
+         n.kind
   from public.schedule_notices n
   left join public.profiles p on p.user_id = n.actor_id
   where n.recipient_id = auth.uid()
@@ -570,7 +575,7 @@ begin
   return n;
 end $$;
 
--- Open the Same: open the notice's still-possible times for me, visible to the partner.
+-- Open the Same (an approval): open the notice's still-possible times for me, visible to the partner.
 -- Time I already have open (hidden from the partner) is shown to them too; new time is visible
 -- only to them. added = spans written; skipped = the notice's future spans with nothing written.
 -- The partner gets a notice of their own (both ways).
@@ -581,6 +586,7 @@ as $$
 declare
   n        public.schedule_notices;
   v_me     uuid := auth.uid();
+  v_action uuid := coalesce(p_action, gen_random_uuid());
   v_target tstzmultirange;
   v_rest   tstzmultirange;
   v_w      tstzrange;
@@ -622,7 +628,9 @@ begin
     v_added := v_added + 1;
   end loop;
 
-  perform private.note_changes(coalesce(p_action, gen_random_uuid()), v_w, v_pids, v_before);
+  perform private.note_changes(v_action, v_w, v_pids, v_before);
+  -- What the partner hears about this: "<me> approved your open slots …".
+  update public.schedule_notices set kind = 'approved' where action_id = v_action and actor_id = v_me;
   update public.schedule_notices set outcome = 'opened_same', answered_at = now(), seen_at = coalesce(seen_at, now())
   where id = n.id;
   return query select v_added,

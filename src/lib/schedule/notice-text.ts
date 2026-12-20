@@ -7,6 +7,8 @@
  *   one date         → "Meredith removed Sun 12 Apr, 10:00–13:00."
  *   a few dates      → "Meredith opened Sun 12 Apr and Tue 14 Apr, 10:00–13:00."
  *   changed hours    → "Meredith changed Sun 12 Apr: opened 12:00–14:00, removed 10:00–11:00."
+ *   approved (my partner tapped Open the Same on my slots)
+ *                    → "Meredith approved your open slots: Sundays, 10:00–13:00, 1 Mar – 30 Jun."
  * Past `maxGroups` groups (weekday groups or dates) it ends with "and more".
  */
 import { DateTime } from "luxon";
@@ -95,8 +97,12 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
 }
 
 /** The notice's sentence: "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun." */
-export function noticeSentence(n: Pick<ScheduleNotice, "actorName" | "opened" | "removed">, o: NoticeTextOptions): string {
+export function noticeSentence(
+  n: Pick<ScheduleNotice, "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "kind">>,
+  o: NoticeTextOptions,
+): string {
   const who = n.actorName;
+  if (n.kind === "approved") return `${who} approved your open slots: ${describeSpans(n.opened, o)}.`;
   if (n.opened.length > 0 && n.removed.length > 0) {
     const all = [...n.opened, ...n.removed].map((s) => toLocal(s, o));
     if (unique(all.map((l) => l.date)).length === 1) {
@@ -129,7 +135,10 @@ export type NoticeButton = "open_same" | "remove_mine" | "stop_showing" | "not_n
  * opened only → Open the Same · Not Now; removed only → Remove Mine Too / Stop Showing It · OK;
  * both (changed hours) → those that apply, plus OK; nothing possible → OK.
  */
-export function noticeButtons(n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice">): NoticeButton[] {
+export function noticeButtons(
+  n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice"> & Partial<Pick<ScheduleNotice, "kind">>,
+): NoticeButton[] {
+  if (n.kind === "approved") return ["ok"];
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);

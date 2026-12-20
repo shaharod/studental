@@ -134,9 +134,9 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await expect(past.getByRole("listitem").first()).toContainText("Opened the Same");
   await b.inbox.getByRole("button", { name: "Close" }).click();
 
-  // Alice hears that Bob opened the same; she says OK.
+  // Alice hears that Bob approved her slot (not "opened"); she says OK.
   const a = await openInbox(alice.page, 1);
-  await expect(a.schedule.getByRole("listitem")).toContainText(`Bob opened ${day}, ${hours}.`);
+  await expect(a.schedule.getByRole("listitem")).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
   await a.schedule.getByRole("button", { name: "OK", exact: true }).click();
   await expect(a.schedule.locator("p[role=status]")).toHaveText("Moved to the archive.");
   await a.inbox.getByRole("button", { name: "Close" }).click();

@@ -39,6 +39,9 @@ export type NoticeOutcome = "opened_same" | "removed_mine" | "stopped_showing" |
  */
 export type ScheduleNotice = {
   id: string;
+  /** "change" = the partner changed slots shared with me; "approved" = the partner tapped Open the
+   *  Same on my notice ("<name> approved your open slots …", only OK). */
+  kind: "change" | "approved";
   actorId: string;
   /** The partner's first name ("Meredith"). */
   actorName: string;

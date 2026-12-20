@@ -116,3 +116,13 @@ describe("labels and result lines", () => {
     expect(resultLine("stop_showing", "Meredith", undefined, "ok")).toBe("Nothing of yours matched any more. Moved to the archive.");
   });
 });
+
+describe("approved (my partner tapped Open the Same on my slots)", () => {
+  const approved = { ...n(weekly("2027-02-28", "2027-06-27", [0], "10:00", "13:00")), kind: "approved" as const };
+  it("says approved, not opened", () => {
+    expect(noticeSentence(approved, o)).toBe("Meredith approved your open slots: Sundays, 10:00–13:00, 28 Feb – 27 Jun.");
+  });
+  it("offers only OK", () => {
+    expect(noticeButtons({ ...approved, canOpenSame: true, removeChoice: null })).toEqual(["ok"]);
+  });
+});
