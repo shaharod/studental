@@ -136,6 +136,8 @@ export const defaults = {
     maxApplyDays: 200,
     /** Schedule notices that were answered stay in the inbox archive this many days, then are removed on their own. */
     noticeKeepDays: 30,
+    /** A notice sentence lists at most this many weekday / date groups, then ends with "and more". */
+    noticeTextMaxGroups: 3,
   },
   /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
   booking: {
@@ -390,6 +392,7 @@ export const configSchema = z
       maxTemplateRows: positiveInt,
       maxApplyDays: positiveInt,
       noticeKeepDays: positiveInt,
+      noticeTextMaxGroups: positiveInt,
     }),
     booking: z.object({
       maxRangeDays: positiveInt,
