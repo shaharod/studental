@@ -1,8 +1,10 @@
 "use client";
 /**
- * Booking requests (M2-F): an inbox icon at the right of the greeting, on every page after login, with
- * a small red circle counting the requests (no circle when there are none; the icon always stays).
- * Tapping it lists them (soonest first: when, procedure, the patient's name from this device or the
+ * The inbox (M2-F, two sections since M2-D): an inbox icon at the right of the greeting, on every page
+ * after login, with a small red circle counting waiting booking requests + unseen schedule notices (no
+ * circle when there are none; the icon always stays). Tapping it opens "Inbox" with two stacked sections:
+ * Schedule (a partner's changes to shared slots, see components/schedule/notice-section.tsx; opening the
+ * inbox marks them seen, so they stop counting) and Booking. Booking lists the requests (soonest first: when, procedure, the patient's name from this device or the
  * code); tapping one gives Approve | Decline and then the WhatsApp reply. Under them, an archive icon (M2-F2)
  * opens the past requests (no longer waiting), newest decision first, with the outcome word; tapping
  * one opens the patient's page. Past is loaded when the list opens and again after a decision, not on every page.
@@ -27,6 +29,9 @@ import { withOfflineCopy } from "@/lib/offline/copy";
 import { useOutbox } from "@/components/offline/outbox";
 import { withoutDecided } from "@/lib/booking/waiting";
 import { OUTBOX_SENT_EVENT } from "@/lib/offline/types";
+import { ScheduleSection } from "@/components/schedule/notice-section";
+import { SectionHeading } from "@/components/schedule/notice-heading";
+import { markNoticesSeen } from "@/server/schedule/actions";
 
 const OUTCOME_WORD: Record<PastRequestOutcome, string> = {
   approved: "Approved",
@@ -46,6 +51,7 @@ type PastState = { kind: "loading" } | { kind: "ok"; rows: PastBookingRequest[] 
 
 export function RequestsInbox({
   requests: fromServer,
+  noticeCount,
   now,
   settings,
   userId,
@@ -57,6 +63,8 @@ export function RequestsInbox({
   /** Above this many the circle says "<badgeMax>+" (config nav.requestBadgeMax), so it stays small. */
   badgeMax: number;
   requests: BookingRequest[];
+  /** Schedule notices not seen yet (M2-D, server scheduleNoticeCount()). */
+  noticeCount: number;
   now: string;
   settings: CalendarSettings;
   userId: string;
@@ -100,8 +108,13 @@ export function RequestsInbox({
   const openList = () => {
     setListOpen(true);
     void loadPast(); // the old rows stay until the new ones arrive
-    if (online) router.refresh(); // waiting requests too may have changed elsewhere (calendar, another device, a patient)
+    if (!online) return;
+    // The schedule notices I see now stop counting; then the page comes again with the new count (and
+    // the waiting requests, which may have changed elsewhere: calendar, another device, a patient).
+    const seen = noticeCount > 0 ? markNoticesSeen().catch(() => null) : Promise.resolve(null);
+    void seen.then(() => router.refresh());
   };
+  const count = requests.length + noticeCount;
 
   return (
     <>
@@ -110,13 +123,13 @@ export function RequestsInbox({
       <button
         type="button"
         onClick={openList}
-        aria-label={requests.length === 0 ? "Booking requests" : `Booking requests: ${requests.length}`}
-        title="Booking Requests"
+        aria-label={count === 0 ? "Inbox" : `Inbox: ${count}`}
+        title="Inbox"
         className="relative block rounded-full"
         style={{ color: "var(--foreground)", padding: 4, margin: -4 }}
       >
         <InboxIcon size={iconSize} />
-        {requests.length > 0 && (
+        {count > 0 && (
           <span
             aria-hidden
             className="absolute flex items-center justify-center rounded-full font-semibold text-white"
@@ -133,7 +146,7 @@ export function RequestsInbox({
               boxShadow: "0 0 0 2px var(--background)",
             }}
           >
-            {requests.length > badgeMax ? `${badgeMax}+` : requests.length}
+            {count > badgeMax ? `${badgeMax}+` : count}
           </span>
         )}
       </button>
@@ -141,6 +154,7 @@ export function RequestsInbox({
         <InboxPanel
           requests={requests}
           past={past}
+          onScheduleAnswered={() => router.refresh()}
           onDecided={(queued) => {
             if (queued) return; // it waits on this device: nothing changed on the server yet
             router.refresh();
@@ -162,6 +176,7 @@ function InboxPanel({
   requests,
   past,
   onDecided,
+  onScheduleAnswered,
   now,
   settings,
   userId,
@@ -171,6 +186,8 @@ function InboxPanel({
   past: PastState;
   /** After Approve / Decline: reload the waiting and past requests (`queued`: the answer waits on this device). */
   onDecided: (queued: boolean) => void;
+  /** A schedule notice was answered: the calendar and the count changed. */
+  onScheduleAnswered: () => void;
   now: string;
   settings: CalendarSettings;
   userId: string;
@@ -188,78 +205,84 @@ function InboxPanel({
   return (
     <>
       {!chosen && (
-        <Dialog title="Booking Requests" onClose={onClose}>
-          {requests.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No booking requests right now.</p>}
-          <ul className="flex flex-col">
-            {requests.map((r) => (
-              <li
-                key={r.appointmentId}
-                className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-              >
-                <button type="button" onClick={() => setChosen(r)} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-medium">
-                      {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
-                    </span>
-                    <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
+        <Dialog title="Inbox" onClose={onClose}>
+          <div className="flex flex-col gap-6">
+            <ScheduleSection userId={userId} settings={settings} now={now} onAnswered={onScheduleAnswered} />
+            <section aria-labelledby="booking-heading" className="flex flex-col gap-2">
+              <SectionHeading id="booking-heading" title="Booking" count={requests.length} />
+              {requests.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing new</p>}
+              <ul className="flex flex-col">
+                {requests.map((r) => (
+                  <li
+                    key={r.appointmentId}
+                    className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
+                  >
+                    <button type="button" onClick={() => setChosen(r)} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="font-medium">
+                          {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
+                        </span>
+                        <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
+                      </span>
+                      <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2 flex flex-col items-start gap-1">
+                <button
+                  type="button"
+                  onClick={() => setArchiveOpen((o) => !o)}
+                  aria-expanded={archiveOpen}
+                  aria-controls="past-requests"
+                  aria-label="Past requests"
+                  title="Past Requests"
+                  className="-m-1 flex items-center gap-1 rounded-md p-1 text-zinc-600 dark:text-zinc-400"
+                >
+                  <ArchiveIcon />
+                  <span aria-hidden className="inline-block text-lg leading-none transition-transform" style={{ transform: archiveOpen ? "rotate(90deg)" : "none" }}>
+                    ›
                   </span>
-                  <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
                 </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex flex-col items-start gap-1">
-            <button
-              type="button"
-              onClick={() => setArchiveOpen((o) => !o)}
-              aria-expanded={archiveOpen}
-              aria-controls="past-requests"
-              aria-label="Past requests"
-              title="Past Requests"
-              className="-m-1 flex items-center gap-1 rounded-md p-1 text-zinc-600 dark:text-zinc-400"
-            >
-              <ArchiveIcon />
-              <span aria-hidden className="inline-block text-lg leading-none transition-transform" style={{ transform: archiveOpen ? "rotate(90deg)" : "none" }}>
-                ›
-              </span>
-            </button>
-            <p className="text-xs italic text-zinc-400 dark:text-zinc-500">Archive · saved for {settings.booking.pastKeepDays} days</p>
-          </div>
-          {archiveOpen && (
-            <section id="past-requests" aria-label="Past" className="mt-2">
-              {past.kind === "loading" && <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
-              {past.kind === "error" && (
-                <p role="alert" className="py-2 text-sm text-zinc-600 dark:text-zinc-400">
-                  {past.message}
-                </p>
-              )}
-              {past.kind === "ok" && past.rows.length === 0 && (
-                <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">No past requests.</p>
-              )}
-              {past.kind === "ok" && past.rows.length > 0 && (
-                <ul className="flex flex-col">
-                  {past.rows.map((r) => (
-                    <li
-                      key={r.id}
-                      className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-                    >
-                      <Link href={patientRoute(r.patientCode)} onClick={onClose} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                          <span className="font-medium">
-                            {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
-                          </span>
-                          <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
-                        </span>
-                        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOR[r.outcome]}`}>
-                          {OUTCOME_WORD[r.outcome]}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <p className="text-xs italic text-zinc-400 dark:text-zinc-500">Archive · saved for {settings.booking.pastKeepDays} days</p>
+              </div>
+              {archiveOpen && (
+                <section id="past-requests" aria-label="Past" className="mt-2">
+                  {past.kind === "loading" && <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
+                  {past.kind === "error" && (
+                    <p role="alert" className="py-2 text-sm text-zinc-600 dark:text-zinc-400">
+                      {past.message}
+                    </p>
+                  )}
+                  {past.kind === "ok" && past.rows.length === 0 && (
+                    <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">No past requests.</p>
+                  )}
+                  {past.kind === "ok" && past.rows.length > 0 && (
+                    <ul className="flex flex-col">
+                      {past.rows.map((r) => (
+                        <li
+                          key={r.id}
+                          className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
+                        >
+                          <Link href={patientRoute(r.patientCode)} onClick={onClose} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
+                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                              <span className="font-medium">
+                                {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
+                              </span>
+                              <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
+                            </span>
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOR[r.outcome]}`}>
+                              {OUTCOME_WORD[r.outcome]}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               )}
             </section>
-          )}
+          </div>
         </Dialog>
       )}
 

@@ -1,0 +1,116 @@
+import { DateTime } from "luxon";
+import { describe, expect, it } from "vitest";
+import { appConfig } from "@/config/app.config";
+import { arrivedText, buttonLabel, describeSpans, noticeButtons, noticeSentence, resultLine, type NoticeTextOptions } from "./notice-text";
+import type { Span } from "./types";
+
+const timeZone = appConfig.calendar.timeZone;
+const o: NoticeTextOptions = {
+  timeZone,
+  locale: appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale],
+  now: DateTime.fromISO("2027-01-15T12:00", { zone: timeZone }).toISO()!,
+  maxGroups: appConfig.schedule.noticeTextMaxGroups,
+};
+const span = (date: string, from: string, to: string): Span => ({
+  start: DateTime.fromISO(`${date}T${from}`, { zone: timeZone }).toISO()!,
+  end: DateTime.fromISO(`${date}T${to}`, { zone: timeZone }).toISO()!,
+});
+/** Every given weekday (0 = Sunday) between two dates, with the same hours. */
+function weekly(from: string, to: string, weekdays: number[], start: string, end: string): Span[] {
+  const out: Span[] = [];
+  for (let d = DateTime.fromISO(from); d <= DateTime.fromISO(to); d = d.plus({ days: 1 })) {
+    if (weekdays.includes(d.weekday % 7)) out.push(span(d.toISODate()!, start, end));
+  }
+  return out;
+}
+const n = (opened: Span[], removed: Span[] = []) => ({ actorName: "Meredith", opened, removed });
+
+describe("noticeSentence", () => {
+  it("repeating weeks, one hours group", () => {
+    // 2027-02-28 is a Sunday, 2027-06-27 too.
+    const opened = weekly("2027-02-28", "2027-06-27", [0, 4], "10:00", "13:00");
+    expect(noticeSentence(n(opened), o)).toBe("Meredith opened Sundays and Thursdays, 10:00–13:00, 28 Feb – 27 Jun.");
+  });
+
+  it("repeating weeks, several hours groups", () => {
+    const opened = [...weekly("2027-02-28", "2027-03-29", [0], "10:00", "13:00"), ...weekly("2027-02-28", "2027-03-29", [1], "14:00", "16:00")];
+    expect(noticeSentence(n(opened), o)).toBe("Meredith opened Sundays 10:00–13:00 and Mondays 14:00–16:00, 28 Feb – 29 Mar.");
+  });
+
+  it("repeating weeks past the group limit end with 'and more'", () => {
+    // One more weekday group than the limit, each with its own hours (so none merge).
+    const groups = Math.min(o.maxGroups + 1, 7);
+    const opened = Array.from({ length: groups }, (_, w) => weekly("2027-02-28", "2027-03-13", [w], `${String(6 + w).padStart(2, "0")}:00`, "13:00")).flat();
+    const s = noticeSentence(n(opened), o);
+    expect(s).toMatch(/^Meredith opened Sundays 06:00–13:00, .* and more, 28 Feb – 1[0-3] Mar\.$/);
+    expect(s.match(/–13:00/g)).toHaveLength(Math.min(o.maxGroups, groups));
+  });
+
+  it("a single date", () => {
+    expect(noticeSentence(n([], [span("2027-04-11", "10:00", "13:00")]), o)).toBe("Meredith removed Sun 11 Apr, 10:00–13:00.");
+  });
+
+  it("two dates with no weekly pattern, same hours", () => {
+    const removed = [span("2027-04-11", "10:00", "13:00"), span("2027-04-13", "10:00", "13:00")];
+    expect(noticeSentence(n([], removed), o)).toBe("Meredith removed Sun 11 Apr and Tue 13 Apr, 10:00–13:00.");
+  });
+
+  it("dates with different hours", () => {
+    const opened = [span("2027-04-11", "10:00", "13:00"), span("2027-04-13", "14:00", "15:00")];
+    expect(noticeSentence(n(opened), o)).toBe("Meredith opened Sun 11 Apr 10:00–13:00 and Tue 13 Apr 14:00–15:00.");
+  });
+
+  it("changed hours on one date", () => {
+    const s = noticeSentence(n([span("2027-04-11", "12:00", "14:00")], [span("2027-04-11", "10:00", "11:00")]), o);
+    expect(s).toBe("Meredith changed Sun 11 Apr: opened 12:00–14:00, removed 10:00–11:00.");
+  });
+
+  it("opened and removed on different dates", () => {
+    const s = noticeSentence(n([span("2027-04-11", "12:00", "14:00")], [span("2027-04-12", "10:00", "11:00")]), o);
+    expect(s).toBe("Meredith opened Sun 11 Apr, 12:00–14:00, and removed Mon 12 Apr, 10:00–11:00.");
+  });
+
+  it("a slot ending at midnight ends at 24:00; another year is written", () => {
+    expect(describeSpans([span("2028-01-02", "22:00", "24:00")], o)).toBe("Sun 2 Jan 2028, 22:00–24:00");
+  });
+
+  it("uses the calendar time zone, not UTC", () => {
+    // 23:30 UTC on Saturday = Sunday 01:30 in Jerusalem (winter, UTC+2).
+    const s: Span = { start: "2027-04-10T22:30:00Z", end: "2027-04-10T23:30:00Z" };
+    expect(describeSpans([s], o)).toBe("Sun 11 Apr, 01:30–02:30");
+  });
+});
+
+describe("arrivedText", () => {
+  it("today, yesterday, older", () => {
+    expect(arrivedText(DateTime.fromISO("2027-01-15T08:15", { zone: timeZone }).toISO()!, o)).toBe("Today, 08:15");
+    expect(arrivedText(DateTime.fromISO("2027-01-14T18:40", { zone: timeZone }).toISO()!, o)).toBe("Yesterday, 18:40");
+    expect(arrivedText(DateTime.fromISO("2027-01-07T09:00", { zone: timeZone }).toISO()!, o)).toBe("Thu 7 Jan, 09:00");
+  });
+});
+
+describe("noticeButtons", () => {
+  const s = [span("2027-04-11", "10:00", "13:00")];
+  it("opened only", () => {
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same", "not_now"]);
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
+  });
+  it("removed only", () => {
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "remove_mine" })).toEqual(["remove_mine", "ok"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "stop_showing" })).toEqual(["stop_showing", "ok"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
+  });
+  it("both", () => {
+    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: "remove_mine" })).toEqual(["open_same", "remove_mine", "ok"]);
+    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: null })).toEqual(["open_same", "ok"]);
+  });
+});
+
+describe("labels and result lines", () => {
+  it("words", () => {
+    expect(buttonLabel("stop_showing", "Meredith")).toBe("Stop Showing It to Meredith");
+    expect(resultLine("open_same", "Meredith", { added: 4, skipped: 0 })).toBe("Opened 4 slots.");
+    expect(resultLine("open_same", "Meredith", { added: 1, skipped: 2 })).toBe("Opened 1 slot. 2 skipped (booked).");
+    expect(resultLine("stop_showing", "Meredith")).toBe("No longer shown to Meredith.");
+  });
+});
