@@ -145,6 +145,7 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
     await row.getByLabel("From", { exact: true }).fill(from);
     await row.getByLabel("To", { exact: true }).fill(to);
   }
+  await editor.getByRole("button", { name: "Add Row" }).scrollIntoViewIfNeeded(); // its ring fully on the picture
   await shot(m.page, "slots-template-edit", editor.getByRole("button", { name: "Add Row" }));
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(list.locator("p[role=status]")).toHaveText("Semester A saved.");
@@ -273,7 +274,7 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await m.page.keyboard.press("Escape");
 
   // Cristina's calendar: the same appointments, her way (codes, not names).
-  await c.page.reload();
+  await c.page.goto("/calendar"); // the notice step left her on Home
   await c.page.getByRole("button", { name: "Next" }).click();
   await c.page.waitForTimeout(1000);
   await scrollHoursTo(c.page, "07:00");
