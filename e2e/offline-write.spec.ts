@@ -330,8 +330,8 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
 
   // 2. Approve one request and decline the other: the reply is ready (WhatsApp), the inbox drops them.
-  await page.getByRole("button", { name: "Booking requests: 2" }).click();
-  const list = page.getByRole("dialog", { name: "Booking Requests" });
+  await page.getByRole("button", { name: "Inbox: 2" }).click();
+  const list = page.getByRole("dialog", { name: "Inbox" });
   for (const [r, choice] of [
     [crown, "Approve"],
     [bridge, "Decline"],
@@ -344,9 +344,9 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
     expect(await box.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href")).toContain(appConfig.booking.whatsappUrl);
     await box.getByRole("button", { name: "Done" }).click();
   }
-  await expect(list).toContainText("No booking requests right now.");
+  await expect(list.getByRole("region", { name: "Booking" })).toContainText("Nothing new");
   await list.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "Booking requests", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible();
   await expect(page.locator("[role=status]", { hasText: waitingToSend(3) })).toBeVisible();
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.

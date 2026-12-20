@@ -1,5 +1,5 @@
 /**
- * Past booking requests (M2-F2): in the Booking Requests dialog, under the waiting ones, an archive icon
+ * Past booking requests (M2-F2): in the Inbox's Booking section, under the waiting ones, an archive icon
  * opens the requests that are no longer waiting, newest decision first, with the outcome word.
  * One request approved and one declined in the inbox, one left to expire (its time moved into the
  * past, as supabase/tests/150 does); all three show under Past; tapping one opens that patient.
@@ -110,7 +110,7 @@ async function logIn(page: Page, email: string) {
 
 /** In the open inbox: tap the waiting request, decide, close the reply (back to the list). */
 async function decide(page: Page, m: Made, choice: "Approve" | "Decline") {
-  await page.getByRole("dialog", { name: "Booking Requests" }).getByRole("button", { name: new RegExp(`^${m.title} · `) }).click();
+  await page.getByRole("dialog", { name: "Inbox" }).getByRole("button", { name: new RegExp(`^${m.title} · `) }).click();
   const box = page.getByRole("dialog", { name: `Booking Request · ${m.title}` });
   await box.getByRole("button", { name: choice }).click();
   await expect(box.getByRole("status")).toContainText(choice === "Approve" ? "Approved." : "Declined.");
@@ -124,11 +124,11 @@ test("past requests: approved, declined and expired show under Past; tapping one
   await logIn(page, email);
 
   // Two still wait (the expired one no longer counts); nothing is past yet except the lapsed one.
-  await page.getByRole("button", { name: "Booking requests: 2" }).click();
-  const list = page.getByRole("dialog", { name: "Booking Requests" });
-  const past = list.getByRole("region", { name: "Past" });
+  await page.getByRole("button", { name: "Inbox: 2" }).click();
+  const list = page.getByRole("dialog", { name: "Inbox" });
+  const past = list.getByRole("region", { name: "Past", exact: true });
   // The archive is closed until its icon is tapped; under the icon, how long it keeps them.
-  await expect(list.getByText(`Archive · saved for ${appConfig.booking.pastKeepDays} days`)).toBeVisible();
+  await expect(list.getByRole("region", { name: "Booking" }).getByText(`Archive · saved for ${appConfig.booking.pastKeepDays} days`)).toBeVisible();
   await expect(past).toHaveCount(0);
   await list.getByRole("button", { name: "Past requests" }).click();
   await expect(past.getByRole("listitem")).toHaveCount(1);
@@ -140,14 +140,14 @@ test("past requests: approved, declined and expired show under Past; tapping one
   await expect(past.getByRole("listitem")).toHaveCount(2);
   await decide(page, declined, "Decline");
   await expect(past.getByRole("listitem")).toHaveCount(3);
-  await expect(list.getByText("No booking requests right now.")).toBeVisible();
+  await expect(list.getByRole("region", { name: "Booking" }).getByText("Nothing new")).toBeVisible();
   const rows = past.getByRole("listitem");
   await expect(rows.nth(0)).toContainText(`Crown · ${declined.code}`);
   await expect(rows.nth(0)).toContainText("Declined");
   await expect(rows.nth(1)).toContainText(`Filling · ${approved.code}`);
   await expect(rows.nth(1)).toContainText("Approved");
   await expect(rows.nth(2)).toContainText("Expired");
-  await expect(page.getByRole("button", { name: "Booking requests", exact: true })).toBeVisible(); // count only for waiting
+  await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible(); // count only for waiting
 
   // Tap one: the dialog closes and the patient's page opens.
   await rows.nth(1).getByRole("link").click();
