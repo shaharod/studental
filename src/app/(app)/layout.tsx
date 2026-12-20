@@ -12,18 +12,20 @@ import { appConfig } from "@/config/app.config";
 import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
 import { listBookingRequests } from "@/server/booking/actions";
+import { scheduleNoticeCount } from "@/server/schedule/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { offlineSettings } from "@/server/offline/settings";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 // Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the user guide
-// (book icon), the booking-requests inbox, and the page links.
+// (book icon), the inbox (schedule notices + booking requests), and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   const supabase = await createSupabaseServerClient();
-  const [{ data: profile }, requests] = await Promise.all([
+  const [{ data: profile }, requests, notices] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("user_id", user.id).single(),
     listBookingRequests(),
+    scheduleNoticeCount(),
   ]);
 
   const { timeZone, greetingHours } = appConfig.calendar;
@@ -46,9 +48,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             {greeting}, {firstName(profile?.display_name)}!
           </h1>
           <GuideLink size={appConfig.nav.headerIconSize} />
-          {/* Booking requests waiting for me: the inbox icon with a red count (M2-F). */}
+          {/* The inbox icon with a red count: booking requests waiting for me (M2-F) + new schedule notices (M2-D). */}
           <RequestsInbox
             requests={requests.ok ? requests.data : []}
+            noticeCount={notices.ok ? notices.data : 0}
             now={new Date().toISOString()}
             settings={calendarSettings()}
             userId={user.id}
