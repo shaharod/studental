@@ -129,6 +129,64 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await expect(m.page.getByRole("dialog", { name: "Copy Last Week" })).toBeVisible();
   await shot(m.page, "slots-copy-week");
   await m.page.getByRole("dialog", { name: "Copy Last Week" }).getByRole("button", { name: "Cancel", exact: true }).click();
+
+  // Week Templates: Meredith makes "Semester A" and applies it to two weeks, starting two weeks
+  // after the week in the pictures (so the pictures of next week stay as they are).
+  await m.page.getByRole("button", { name: "Templates", exact: true }).click();
+  const list = m.page.getByRole("dialog", { name: "Templates" });
+  await list.getByRole("button", { name: "New Template" }).click();
+  const editor = m.page.getByRole("dialog", { name: "New Template" });
+  await editor.getByLabel("Name").fill("Semester A");
+  const rows: [number, string, string][] = [[0, "08:00", "12:00"], [2, "12:00", "16:00"]];
+  for (const [i, [day, from, to]] of rows.entries()) {
+    await editor.getByRole("button", { name: "Add Row" }).click();
+    const row = editor.getByRole("listitem", { name: `Row ${i + 1}` });
+    await row.getByLabel("Day").selectOption(String(day));
+    await row.getByLabel("From", { exact: true }).fill(from);
+    await row.getByLabel("To", { exact: true }).fill(to);
+  }
+  await shot(m.page, "slots-template-edit", editor.getByRole("button", { name: "Add Row" }));
+  await editor.getByRole("button", { name: "Save" }).click();
+  await expect(list.locator("p[role=status]")).toHaveText("Semester A saved.");
+  const item = list.getByRole("listitem", { name: "Semester A" });
+  await shot(m.page, "slots-templates", item.getByRole("button", { name: "Apply" }));
+  await item.getByRole("button", { name: "Apply" }).click();
+  const apply = m.page.getByRole("dialog", { name: "Apply Template" });
+  const applyFrom = nextWeekDay(0).plus({ days: 14 });
+  await apply.getByLabel("From", { exact: true }).fill(applyFrom.toFormat("yyyy-MM-dd"));
+  await apply.getByLabel("To", { exact: true }).fill(applyFrom.plus({ days: 13 }).toFormat("yyyy-MM-dd"));
+  await shot(m.page, "slots-template-apply", apply.getByRole("button", { name: "Apply" }));
+  await apply.getByRole("button", { name: "Apply" }).click();
+  await expect(toast(m.page)).toContainText("4 slots added.");
+
+  // Cristina's inbox: Schedule shows what Meredith opened (newest on top). Open the Same.
+  await c.page.goto("/");
+  const cBadge = c.page.getByRole("button", { name: /^Inbox: \d+$/ });
+  await expect(cBadge).toBeVisible();
+  await shot(c.page, "notice-badge", cBadge);
+  await cBadge.click();
+  const cInbox = c.page.getByRole("dialog", { name: "Inbox" });
+  const cSchedule = cInbox.getByRole("region", { name: /^Schedule/ });
+  const card = cSchedule.getByRole("listitem").filter({ hasText: "Sundays" }).first();
+  await expect(card).toBeVisible();
+  await shot(c.page, "notice-opened", card.getByRole("button", { name: "Open the Same" }));
+  await card.getByRole("button", { name: "Open the Same" }).click();
+  await expect(cSchedule.locator("p[role=status]")).toContainText("Opened");
+  await shot(c.page, "notice-open-same", cSchedule.locator("p[role=status]"));
+  await c.page.keyboard.press("Escape");
+
+  // Meredith hears that Cristina approved. Opening the inbox clears the red number.
+  await m.page.reload();
+  await m.page.getByRole("button", { name: /^Inbox: \d+$/ }).click();
+  const mSchedule = m.page.getByRole("dialog", { name: "Inbox" }).getByRole("region", { name: /^Schedule/ });
+  const approved = mSchedule.getByRole("listitem").filter({ hasText: "approved your open slots" }).first();
+  await expect(approved).toBeVisible();
+  await shot(m.page, "notice-approved", approved);
+  await m.page.keyboard.press("Escape");
+  // Back to where the story was: Open Slots, the week after next.
+  await openSlotsNextWeek(m.page);
+  await m.page.getByRole("button", { name: "Next" }).click();
+  await m.page.waitForTimeout(800);
   await m.page.getByRole("button", { name: "Previous" }).click();
   await m.page.waitForTimeout(800);
   await m.page.getByRole("button", { name: "Done", exact: true }).click();

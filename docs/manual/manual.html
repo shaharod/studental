@@ -86,7 +86,7 @@
     <li><a href="#start">Getting Started <span>account, installing, the tabs, no internet</span></a></li>
     <li><a href="#key">Your Recovery Key <span>sync, a new phone</span></a></li>
     <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
-    <li><a href="#slots">Calendar: Open Slots <span>when you're free, and who sees it</span></a></li>
+    <li><a href="#slots">Calendar: Open Slots <span>when you're free, who sees it, week templates, partner notices</span></a></li>
     <li><a href="#book">Calendar: Appointments <span>booking, editing, what your partner sees</span></a></li>
     <li><a href="#home">Home <span>today at a glance</span></a></li>
     <li><a href="#patients">My Patients <span>list, patient page, duplicates, export</span></a></li>
@@ -168,7 +168,7 @@
         <ul>
           <li><b>The person icon</b> (left) opens the Account menu: <b>Account Settings</b> and <b>Log Out</b>.</li>
           <li><b>The book icon</b> opens this guide.</li>
-          <li><b>The inbox icon</b> (right) holds booking requests from patients. A red number shows how many are waiting (chapter 9).</li>
+          <li><b>The inbox icon</b> (right) has two sections: <b>Schedule</b> (your partners' changes to open slots they share with you, chapter 4) and <b>Booking</b> (requests from patients, chapter 9). A red number shows how many are new.</li>
         </ul>
       </div>
       <figure><img src="../../public/manual/shots/account-menu.png" alt=""><figcaption>The Account menu, open.</figcaption></figure>
@@ -443,6 +443,47 @@
         <p>Nothing you already have is removed. Days that are already over are skipped, and each slot keeps its Visible To.</p>
       </div>
       <figure><img src="../../public/manual/shots/slots-copy-week.png" alt=""><figcaption>Copy Last Week.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.templates">
+    <h3>Week Templates</h3>
+    <div class="row">
+      <div class="text">
+        <p>A template is a week of open slots you use again and again, for example a whole semester. On the Open Slots screen tap <b>Templates</b>, then <b>New Template</b>.</p>
+        <ul>
+          <li>Give it a name, like “Semester A”.</li>
+          <li>Tap <b>Add Row</b> for each slot: the day, From and To, and Visible To (each row can have its own partners).</li>
+          <li>Tap <b>Save</b>. The pencil edits a template; the red trash can deletes it.</li>
+        </ul>
+        <p>To use it, tap <b>Apply</b>, pick <b>From</b> and <b>To</b> dates, and tap <b>Apply</b>. Every week in those dates gets the slots. Times that have passed, times you're booked and times you're already open are skipped, and nothing of yours is removed.</p>
+        <p>After that, each slot is an ordinary slot: removing one (a holiday, an exam) changes only that date. Changing or deleting a template never changes slots it already filled in; apply it again for new dates.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/slots-template-edit.png" alt=""><figcaption>New Template: one row per slot.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/slots-templates.png" alt=""><figcaption>Your templates.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/slots-template-apply.png" alt=""><figcaption>Apply it to a range of dates.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.notices">
+    <h3>When a Partner Changes Shared Slots</h3>
+    <div class="row">
+      <div class="text">
+        <p>Nobody opens time for you. When Cristina adds, removes or changes slots she shows you, you get <b>one notice</b> for what she did (not one per slot), under <b>Schedule</b> in the inbox. Slots only she can see tell you nothing.</p>
+        <ul>
+          <li><b>She opened slots:</b> tap <b>Open the Same</b> to open the same times for you, visible to her (times you're booked are skipped). She then gets “Meredith approved your open slots”. Or tap <b>Not Now</b>.</li>
+          <li><b>She removed slots:</b> tap <b>Remove Mine Too</b> if your matching slot is shown only to her, or <b>Stop Showing It to Cristina</b> if other partners see it too (it stays for them). Only the same hours change. Or tap <b>OK</b> to keep yours.</li>
+        </ul>
+        <p>Opening the inbox clears the red number. Notices you've answered move to the <b>archive icon</b> under Schedule and are kept for <span data-config="schedule.noticeKeepDays">30</span> days. Your partners get the same notices about your changes.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/notice-opened.png" alt=""><figcaption>Cristina's inbox: Meredith opened slots.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/notice-badge.png" alt=""><figcaption>Something new.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/notice-open-same.png" alt=""><figcaption>Open the Same: done.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/notice-approved.png" alt=""><figcaption>Meredith sees that Cristina approved.</figcaption></figure>
     </div>
   </section>
 
@@ -804,7 +845,7 @@
 
   <section class="step" data-step="link.approve">
     <h3>Approve or Decline</h3>
-    <p>The <b>inbox icon</b> next to the greeting gets a red number. Tap it to see the requests, then tap one:</p>
+    <p>The <b>inbox icon</b> next to the greeting gets a red number. Tap it: requests are under <b>Booking</b>. Tap one:</p>
     <ul>
       <li><b>Approve:</b> it's booked. The app writes a confirmation with the time and address. Tap <b>Send on WhatsApp</b>, then <b>Done</b>.</li>
       <li><b>Decline:</b> the time is free again. The reply asks the patient to pick another time with the same link.</li>
@@ -829,7 +870,7 @@
 
   <section class="step" data-step="link.past">
     <h3>Past Requests</h3>
-    <p>Requests you no longer need to decide on move to the archive. Open the inbox and tap the <b>archive icon</b> under the waiting requests. Each past request shows its outcome:</p>
+    <p>Requests you no longer need to decide on move to the archive. Open the inbox and tap the <b>archive icon</b> under the waiting requests in the Booking section. Each past request shows its outcome:</p>
     <ul>
       <li><b>Approved</b> (green): you approved it, and it's booked.</li>
       <li><b>Declined</b> (red): you declined it.</li>
@@ -960,6 +1001,8 @@
     <dd>Links work once and expire after 15 minutes. Ask for a new one (Add a Partner → New Link).</dd>
     <dt>Can my partner see all my appointments?</dt>
     <dd>No. Only the appointments you have together, and the open slots you share with them.</dd>
+    <dt>I changed a template. Why didn't my slots change?</dt>
+    <dd>A template only fills in slots when you apply it. Slots it already made are ordinary slots: change them on the calendar, or apply the template again for new dates.</dd>
     <dt>Can I use the app without internet?</dt>
     <dd>Yes: it shows the copy it saved last time it was online, with a grey “Offline” bar. Editing a patient's name or phone, Approve / Decline and logging a procedure work offline and are sent when you're back online; other changes need internet (chapter 1).</dd>
     <dt>Something looks wrong after an update.</dt>
