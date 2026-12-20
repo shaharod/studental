@@ -58,10 +58,10 @@ test("booking link", async ({ browser }) => {
 
   // Meredith: the inbox shows 1.
   await m.page.goto("/");
-  await expect(m.page.getByRole("button", { name: "Booking requests: 1" })).toBeVisible();
-  await shot(m.page, "link-inbox-badge", m.page.getByRole("button", { name: "Booking requests: 1" }));
-  await m.page.getByRole("button", { name: "Booking requests: 1" }).click();
-  const inbox = m.page.getByRole("dialog", { name: "Booking Requests" });
+  await expect(m.page.getByRole("button", { name: "Inbox: 1" })).toBeVisible();
+  await shot(m.page, "link-inbox-badge", m.page.getByRole("button", { name: "Inbox: 1" }));
+  await m.page.getByRole("button", { name: "Inbox: 1" }).click();
+  const inbox = m.page.getByRole("dialog", { name: "Inbox" });
   await shot(m.page, "link-inbox");
   await inbox.getByRole("button", { name: /Check-up/ }).click();
   const request = m.page.getByRole("dialog", { name: "Booking Request · Check-up" });
@@ -82,8 +82,8 @@ test("booking link", async ({ browser }) => {
   const georgeLink = await quickLink(m.page, PATIENTS.george.name, "Cleaning");
   await patientRequests(browser, georgeLink);
   await m.page.goto("/");
-  await m.page.getByRole("button", { name: "Booking requests: 1" }).click();
-  await m.page.getByRole("dialog", { name: "Booking Requests" }).getByRole("button", { name: /Cleaning/ }).click();
+  await m.page.getByRole("button", { name: "Inbox: 1" }).click();
+  await m.page.getByRole("dialog", { name: "Inbox" }).getByRole("button", { name: /Cleaning/ }).click();
   const georgeRequest = m.page.getByRole("dialog", { name: "Booking Request · Cleaning" });
   await georgeRequest.getByRole("button", { name: "Decline" }).click();
   await expect(georgeRequest.getByRole("status")).toContainText("Declined.");
@@ -91,7 +91,7 @@ test("booking link", async ({ browser }) => {
   await georgeRequest.getByRole("button", { name: "Done" }).click();
 
   // Past Requests: the archive icon in the inbox.
-  const list = m.page.getByRole("dialog", { name: "Booking Requests" });
+  const list = m.page.getByRole("dialog", { name: "Inbox" });
   const archive = list.getByRole("button", { name: "Past requests" });
   await shot(m.page, "link-past-closed", archive);
   await archive.click();
