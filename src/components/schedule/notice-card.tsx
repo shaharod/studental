@@ -57,8 +57,12 @@ export function NoticeCard({
         const r = await openTheSame(n.id);
         if (!r.ok) return setError(r.error);
         onAnswered(resultLine(b, n.actorName, r.data));
+      } else if (b === "remove_mine" || b === "stop_showing") {
+        const r = await matchRemoval(n.id);
+        if (!r.ok) return setError(r.error);
+        onAnswered(resultLine(b, n.actorName, undefined, r.data));
       } else {
-        const r = b === "remove_mine" || b === "stop_showing" ? await matchRemoval(n.id) : await dismissNotice(n.id, b);
+        const r = await dismissNotice(n.id, b);
         if (!r.ok) return setError(r.error);
         onAnswered(resultLine(b, n.actorName));
       }

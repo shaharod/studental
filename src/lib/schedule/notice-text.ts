@@ -156,8 +156,13 @@ export function buttonLabel(b: NoticeButton, actorName: string): string {
 
 const slots = (k: number) => `${k} ${k === 1 ? "slot" : "slots"}`;
 
-/** The line after a button worked. */
-export function resultLine(b: NoticeButton, actorName: string, applied?: ApplyResult): string {
+/** The line after a button worked. `applied`: Open the Same's counts. `matched`: what Remove Mine Too /
+ *  Stop Showing really did ("ok" = nothing of mine matched any more). */
+export function resultLine(b: NoticeButton, actorName: string, applied?: ApplyResult, matched?: NoticeOutcome): string {
+  if ((b === "remove_mine" || b === "stop_showing") && matched) {
+    if (matched === "ok") return "Nothing of yours matched any more. Moved to the archive.";
+    b = matched === "removed_mine" ? "remove_mine" : "stop_showing";
+  }
   switch (b) {
     case "open_same": {
       const a = applied ?? { added: 0, skipped: 0 };

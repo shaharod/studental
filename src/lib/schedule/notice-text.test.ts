@@ -112,5 +112,7 @@ describe("labels and result lines", () => {
     expect(resultLine("open_same", "Meredith", { added: 4, skipped: 0 })).toBe("Opened 4 slots.");
     expect(resultLine("open_same", "Meredith", { added: 1, skipped: 2 })).toBe("Opened 1 slot. 2 skipped (booked).");
     expect(resultLine("stop_showing", "Meredith")).toBe("No longer shown to Meredith.");
+    expect(resultLine("remove_mine", "Meredith", undefined, "stopped_showing")).toBe("No longer shown to Meredith.");
+    expect(resultLine("stop_showing", "Meredith", undefined, "ok")).toBe("Nothing of yours matched any more. Moved to the archive.");
   });
 });
