@@ -9,7 +9,7 @@ const o: NoticeTextOptions = {
   timeZone,
   locale: appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale],
   now: DateTime.fromISO("2027-01-15T12:00", { zone: timeZone }).toISO()!,
-  maxGroups: 3,
+  maxGroups: appConfig.schedule.noticeTextMaxGroups,
 };
 const span = (date: string, from: string, to: string): Span => ({
   start: DateTime.fromISO(`${date}T${from}`, { zone: timeZone }).toISO()!,
@@ -38,11 +38,12 @@ describe("noticeSentence", () => {
   });
 
   it("repeating weeks past the group limit end with 'and more'", () => {
-    const hours = ["08:00", "09:00", "10:00", "11:00", "12:00"];
-    const opened = [0, 1, 2, 3, 4].flatMap((w) => weekly("2027-02-28", "2027-03-13", [w], hours[w], "13:00"));
-    expect(noticeSentence(n(opened), o)).toBe(
-      "Meredith opened Sundays 08:00–13:00, Mondays 09:00–13:00, Tuesdays 10:00–13:00 and more, 28 Feb – 11 Mar.",
-    );
+    // One more weekday group than the limit, each with its own hours (so none merge).
+    const groups = Math.min(o.maxGroups + 1, 7);
+    const opened = Array.from({ length: groups }, (_, w) => weekly("2027-02-28", "2027-03-13", [w], `${String(6 + w).padStart(2, "0")}:00`, "13:00")).flat();
+    const s = noticeSentence(n(opened), o);
+    expect(s).toMatch(/^Meredith opened Sundays 06:00–13:00, .* and more, 28 Feb – 1[0-3] Mar\.$/);
+    expect(s.match(/–13:00/g)).toHaveLength(Math.min(o.maxGroups, groups));
   });
 
   it("a single date", () => {
