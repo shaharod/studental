@@ -292,8 +292,8 @@ async function rangeRpc(
   if (actionId !== undefined && !z.uuid().safeParse(actionId).success) return { ok: false, error: BAD_INPUT };
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  // TODO(M2-D lead): pass p_action: actionId once migration 21 is in.
-  const { error } = await supabase.rpc(fn, { p_start: start, p_end: end, ...extra });
+  const action = actionId === undefined ? {} : { p_action: actionId };
+  const { error } = await supabase.rpc(fn, { p_start: start, p_end: end, ...extra, ...action });
   return error ? fail(error) : { ok: true, data: null };
 }
 
