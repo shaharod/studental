@@ -7,7 +7,7 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
-import { ArchiveIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
+import { ArchiveIcon, MarkUnreadIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
 import type { MenuAction } from "@/lib/inbox/view";
 
 const iconBtn = "flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800";
@@ -17,7 +17,7 @@ const GREY = "text-zinc-600 dark:text-zinc-400";
 export function menuItems(actions: MenuAction[]): MenuItem[] {
   const all: Record<MenuAction, MenuItem> = {
     archive: { action: "archive", label: "Archive", icon: <ArchiveIcon /> },
-    unread: { action: "unread", label: "Mark as Unread" },
+    unread: { action: "unread", label: "Mark as Unread", icon: <MarkUnreadIcon /> },
     delete: { action: "delete", label: "Delete", icon: <TrashIcon />, danger: true },
   };
   return actions.map((a) => all[a]);
