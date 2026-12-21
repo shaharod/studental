@@ -13,7 +13,7 @@
  * Past `maxGroups` groups (weekday groups or dates) it ends with "and more".
  */
 import { DateTime } from "luxon";
-import type { ApplyResult, NoticeOutcome, ScheduleNotice, Span } from "./types";
+import type { NoticeOutcome, ScheduleNotice, Span } from "./types";
 
 export type NoticeTextOptions = {
   timeZone: string;
@@ -185,32 +185,7 @@ export function buttonLabel(b: NoticeButton, actorName: string): string {
   }
 }
 
-const slots = (k: number) => `${k} ${k === 1 ? "slot" : "slots"}`;
-
-/** The line after a button worked. `applied`: Open the Same's counts. `matched`: what Remove Mine Too /
- *  Stop Showing really did ("ok" = nothing of mine matched any more). */
-export function resultLine(b: NoticeButton, actorName: string, applied?: ApplyResult, matched?: NoticeOutcome): string {
-  if ((b === "remove_mine" || b === "stop_showing") && matched) {
-    if (matched === "ok") return "Nothing of yours matched any more.";
-    b = matched === "removed_mine" ? "remove_mine" : "stop_showing";
-  }
-  switch (b) {
-    case "open_same": {
-      const a = applied ?? { added: 0, skipped: 0 };
-      if (a.added === 0) return "Nothing new to open.";
-      return a.skipped > 0 ? `Opened ${slots(a.added)}. ${a.skipped} skipped (booked).` : `Opened ${slots(a.added)}.`;
-    }
-    case "remove_mine":
-      return "Removed.";
-    case "stop_showing":
-      return `No longer shown to ${actorName}.`;
-    case "not_now":
-    case "ok":
-      return "Done.";
-  }
-}
-
-/** The outcome word in the archive. */
+/** The outcome word (the Inbox row and the opened message, once answered). */
 export const OUTCOME_WORD: Record<NoticeOutcome, string> = {
   opened_same: "Opened the Same",
   removed_mine: "Removed Mine",

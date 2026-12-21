@@ -90,12 +90,13 @@ export function TrashIcon() {
   );
 }
 
-/** A closed envelope: Mark as Unread (Inbox, M2-H). */
-export function EnvelopeIcon() {
+/** Three dots in a row: a "More" menu (Inbox opened message, M2-H). Filled, so they read as dots. */
+export function MoreIcon() {
   return (
-    <svg {...common}>
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-10 6L2 7" />
+    <svg {...common} fill="currentColor" stroke="none">
+      <circle cx="5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="19" cy="12" r="2" />
     </svg>
   );
 }

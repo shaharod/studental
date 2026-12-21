@@ -2,8 +2,8 @@
 /**
  * One schedule notice: the sentence, when it arrived (small grey), and its buttons.
  * Answered (`past`): the outcome word instead; a "Not Now" one still offers Open the Same while
- * that is possible. `NoticeBody` is the content alone (the Inbox's opened message, M2-H);
- * `NoticeCard` puts it in a list row.
+ * that is possible. Shown in the Inbox's opened message (M2-H); after an answer the Inbox goes back
+ * to its list, where the row shows the outcome word (no result line here).
  */
 import { useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
@@ -14,7 +14,6 @@ import {
   buttonLabel,
   noticeButtons,
   noticeSentence,
-  resultLine,
   type NoticeButton,
   type NoticeTextOptions,
 } from "@/lib/schedule/notice-text";
@@ -35,18 +34,10 @@ const OUTCOME_COLOR: Record<NoticeOutcome, string> = {
 type NoticeProps = {
   notice: ScheduleNotice;
   text: NoticeTextOptions;
-  /** A button worked: its result line. */
-  onAnswered: (line: string) => void;
+  /** A button worked (the Inbox goes back to its list). A failed one stays here with its error. */
+  onAnswered: () => void;
   past?: boolean;
 };
-
-export function NoticeCard(props: NoticeProps) {
-  return (
-    <li className="relative py-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
-      <NoticeBody {...props} />
-    </li>
-  );
-}
 
 export function NoticeBody({
   notice: n,
@@ -67,15 +58,15 @@ export function NoticeBody({
       if (b === "open_same") {
         const r = await openTheSame(n.id);
         if (!r.ok) return setError(r.error);
-        onAnswered(resultLine(b, n.actorName, r.data));
+        onAnswered();
       } else if (b === "remove_mine" || b === "stop_showing") {
         const r = await matchRemoval(n.id);
         if (!r.ok) return setError(r.error);
-        onAnswered(resultLine(b, n.actorName, undefined, r.data));
+        onAnswered();
       } else {
         const r = await dismissNotice(n.id, b);
         if (!r.ok) return setError(r.error);
-        onAnswered(resultLine(b, n.actorName));
+        onAnswered();
       }
     } catch {
       setError("Couldn't reach the server. Please try again.");

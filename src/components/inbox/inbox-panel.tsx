@@ -2,7 +2,7 @@
 /**
  * The open Inbox (M2-H), Gmail-like. Two tabs, Schedule | Bookings, each with its unread count. A
  * list of one-line messages per tab, newest first, bold while unread. Tapping one opens it (marks it
- * read) in the same dialog; on it, Archive / Mark as Unread / Delete. The box icon next to the tabs
+ * read) in the same dialog; on it, the "⋯" More menu: Archive / Mark as Unread / Delete. The box icon next to the tabs
  * shows the tab's archive (messages move there by hand or after settings.inbox.keepDays; kept
  * settings.inbox.archiveKeepDays days).
  *
@@ -183,7 +183,7 @@ export function InboxPanel({
           onBack={backToList}
           onTop={(a) => void runTop(a)}
           onNoticeAnswered={() => {
-            void load();
+            backToList(); // reloads: the row shows the outcome word
             onServerChangedRef.current();
           }}
           onDecided={(queued) => {

@@ -1,25 +1,26 @@
 "use client";
 /**
  * One opened Inbox message (M2-H), inside the Inbox dialog. At the top: "‹" back to the list and,
- * on the right like Gmail, Archive (box), Mark as Unread (envelope) and Delete (red trash can).
+ * on the right, one "⋯" button (More) with a small menu: Archive, Mark as Unread, Delete (red).
  *
- *  - Schedule: the full notice sentence, when it arrived, and its buttons (M2-D); after an answer the
- *    result line and the outcome word.
+ *  - Schedule: the full notice sentence, when it arrived, and its buttons (M2-D). An answer goes
+ *    straight back to the list (the row shows the outcome word); a failed one stays with its error.
  *  - Bookings: When, Patient (the name from this device, or the code), Address, the procedure; while
  *    waiting, Approve | Decline (RequestActions, with its offline queue and WhatsApp reply); decided:
- *    the outcome word and "Open Patient Page".
+ *    the outcome word and "Open Patient Page". After Approve / Decline the WhatsApp reply stays until
+ *    Done, which goes back to the list.
  *
  * A waiting request can't be archived (no box) and Delete first asks "Decline it?": Decline runs the
- * normal Decline (with its reply), then the message is deleted. Archive, Mark as Unread and Delete
- * need internet.
+ * normal Decline (with its reply), then the message is deleted. The menu's items need internet.
+ * After an item, an answer, or Done after a reply: back to the list.
  */
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { NoticeBody } from "@/components/schedule/notice-card";
 import { Button } from "@/components/ui/dialog";
-import { ArchiveIcon, EnvelopeIcon, TrashIcon } from "@/components/ui/icons";
+import { ArchiveIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
 import { statusMark } from "@/components/inbox/message-row";
 import { patientRoute } from "@/lib/app-routes";
 import { formatVisit } from "@/lib/calendar/time";
@@ -63,7 +64,7 @@ export function OpenedMessage({
   error: string | null;
   onBack: () => void;
   onTop: (action: TopAction) => void;
-  /** A schedule button worked (the server changed). */
+  /** A schedule button worked (the server changed): back to the list. */
   onNoticeAnswered: () => void;
   /** Approve / Decline given (`queued`: it waits on this device). */
   onDecided: (queued: boolean) => void;
@@ -73,8 +74,6 @@ export function OpenedMessage({
   onCloseInbox: () => void;
 }) {
   const { guard } = useNeedsInternet();
-  /** The line after a schedule answer ("Opened 4 slots."). */
-  const [result, setResult] = useState<string | null>(null);
   /** Delete on a waiting request: asking "Decline it?", then declining. */
   const [deleting, setDeleting] = useState<"ask" | "declining" | null>(null);
   const { timeZone, formatLocale } = settings;
@@ -85,19 +84,7 @@ export function OpenedMessage({
 
   const waiting = m.waiting && !decidedHere;
   const showArchive = !m.archived && !waiting;
-  const top = (action: TopAction, label: string, icon: React.ReactNode, color = GREY) => (
-    <button
-      type="button"
-      className={`${iconBtn} ${color}`}
-      aria-label={label}
-      title={label}
-      onClick={() => (action === "delete" && waiting ? setDeleting("ask") : onTop(action))}
-      {...guard(label, busy || deleting !== null)}
-    >
-      {icon}
-    </button>
-  );
-
+  const choose = (action: TopAction) => (action === "delete" && waiting ? setDeleting("ask") : onTop(action));
   const text: NoticeTextOptions = { timeZone, locale: formatLocale, now, maxGroups: settings.schedule.noticeTextMaxGroups };
 
   return (
@@ -106,11 +93,15 @@ export function OpenedMessage({
         <button type="button" onClick={onBack} aria-label="Back to Inbox" title="Back to Inbox" className={`${iconBtn} ${GREY} -ms-2 text-2xl leading-none`}>
           ‹
         </button>
-        <div className="flex items-center gap-1">
-          {showArchive && top("archive", "Archive", <ArchiveIcon />)}
-          {top("unread", "Mark as Unread", <EnvelopeIcon />)}
-          {top("delete", "Delete", <TrashIcon />, "text-red-600 dark:text-red-400")}
-        </div>
+        <MoreMenu
+          items={[
+            ...(showArchive ? [{ action: "archive" as const, label: "Archive", icon: <ArchiveIcon /> }] : []),
+            { action: "unread" as const, label: "Mark as Unread" },
+            { action: "delete" as const, label: "Delete", icon: <TrashIcon />, danger: true },
+          ]}
+          disabled={busy || deleting !== null}
+          onChoose={choose}
+        />
       </div>
       <NeedsInternetNote className="-mt-2 text-end" />
       {error && (
@@ -121,19 +112,11 @@ export function OpenedMessage({
 
       {m.box === "schedule" && (
         <>
-          {result && (
-            <p role="status" className="text-sm text-zinc-700 dark:text-zinc-300">
-              {result}
-            </p>
-          )}
           <NoticeBody
             notice={m.notice}
             text={text}
             past={m.notice.outcome !== null}
-            onAnswered={(line) => {
-              setResult(line);
-              onNoticeAnswered();
-            }}
+            onAnswered={onNoticeAnswered}
           />
         </>
       )}
@@ -214,6 +197,95 @@ function Decided({
       <Link href={patientRoute(m.booking.patientCode)} onClick={onOpenPatient} className="font-medium underline underline-offset-2">
         Open Patient Page
       </Link>
+    </div>
+  );
+}
+
+type MenuItem = { action: TopAction; label: string; icon?: React.ReactNode; danger?: boolean };
+
+/** The "⋯" button and its small menu. Tapping outside or Escape closes it (Escape doesn't close the
+ *  Inbox while the menu is open). Items need internet. */
+function MoreMenu({ items, disabled, onChoose }: { items: MenuItem[]; disabled: boolean; onChoose: (a: TopAction) => void }) {
+  const { guard } = useNeedsInternet();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    // A tap outside only closes the menu: its click doesn't also reach what is under it (e.g. the
+    // dark background, which would close the whole Inbox). One-shot, set up here because closing the
+    // menu removes this effect before that click arrives.
+    const onDown = (e: PointerEvent) => {
+      if (box.current?.contains(e.target as Node)) return;
+      const swallow = (c: MouseEvent) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      document.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(() => document.removeEventListener("click", swallow, { capture: true }), 600);
+      setOpen(false);
+    };
+    // Capture: before the Dialog's own Escape listener, which would close the whole Inbox.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+      button.current?.focus();
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey, true);
+    // The first item gets the focus (keyboard users can go on with Tab).
+    box.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative">
+      <button
+        ref={button}
+        type="button"
+        aria-label="More"
+        title="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+        className={`${iconBtn} ${GREY} -me-2`}
+      >
+        <MoreIcon />
+      </button>
+      {open && (
+        <div
+          role="menu"
+          aria-label="More"
+          className="absolute end-0 top-full z-10 mt-1 flex min-w-44 flex-col rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+        >
+          {items.map((it) => (
+            <button
+              key={it.action}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onChoose(it.action);
+              }}
+              className={`flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800 ${
+                it.danger ? "text-red-600 dark:text-red-400" : ""
+              }`}
+              {...guard(it.label)}
+            >
+              <span aria-hidden className={`flex w-5 justify-center ${it.danger ? "" : GREY}`}>
+                {it.icon}
+              </span>
+              {it.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
