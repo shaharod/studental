@@ -181,11 +181,11 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await shot(c.page, "inbox-row-menu", rowMenuBox);
   await c.page.keyboard.press("Escape");
   await expect(rowMenuBox).toHaveCount(0);
-  // The oldest one (the template's Sundays) opened: the full sentence, Open the Same / OK, its own ⋯.
+  // The oldest one (the template's Sundays) opened: the full sentence, Open the Same, its own ⋯.
   await cUnread.last().click();
   const openSame = cInbox.getByRole("button", { name: "Open the Same" });
   await expect(openSame).toBeVisible();
-  await shot(c.page, "inbox-opened-schedule", [openSame, cInbox.getByRole("button", { name: "OK", exact: true })]);
+  await shot(c.page, "inbox-opened-schedule", openSame);
   // The same on a wide screen (a Mac): side bar, list and the open message side by side.
   await c.page.setViewportSize(WIDE);
   await expect(openSame).toBeVisible();
@@ -204,8 +204,7 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await m.page.getByRole("banner").getByRole("link", { name: /^Inbox: \d+$/ }).click();
   const mInbox = inboxPage(m.page);
   await rowButton(mInbox, /^Cristina approved your open slots/).first().click();
-  const okButton = mInbox.getByRole("button", { name: "OK", exact: true });
-  await expect(okButton).toBeVisible();
+  await expect(mInbox.getByText(/approved your open slots:/).first()).toBeVisible();
   await shot(m.page, "notice-approved", mInbox.getByText(/approved your open slots:/).first());
   // Back to where the story was: Open Slots, the week after next.
   await openSlotsNextWeek(m.page);
