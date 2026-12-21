@@ -7,7 +7,7 @@
  * Offline (O2): the answer waits on this device and is sent when back online; the reply is built from
  * what this device has (the request's time, address and link), so "Send on WhatsApp" works anyway.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
 import { Button } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
@@ -42,6 +42,7 @@ export function RequestActions({
   settings,
   onDecided,
   onClose,
+  declineNow = false,
 }: {
   appointmentId: string;
   /** The procedure and start, for the waiting change's label ("Approve: Filling, Mon 15 Dec 10:00"; never a name). */
@@ -57,6 +58,9 @@ export function RequestActions({
   onDecided: (choice: "approve" | "decline", queued: boolean) => void;
   /** Done, after the reply. */
   onClose: () => void;
+  /** Decline at once, without the Approve | Decline buttons (the Inbox's Delete on a waiting
+   *  request, after "Decline it?" was confirmed, M2-H). Then the reply as usual. */
+  declineNow?: boolean;
 }) {
   const { send } = useOutbox();
   const [busy, setBusy] = useState(false);
@@ -84,6 +88,15 @@ export function RequestActions({
     onDecided(choice, r.status === "queued");
   }
 
+  // Once, on the first show (a ref, so a re-render or React's double effect in dev doesn't decline twice).
+  const declineStarted = useRef(false);
+  useEffect(() => {
+    if (!declineNow || declineStarted.current) return;
+    declineStarted.current = true;
+    void decide("decline");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on the first show
+  }, [declineNow]);
+
   if (reply) {
     const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
     return (
@@ -110,6 +123,16 @@ export function RequestActions({
           </>
         )}
         <Button onClick={onClose}>Done</Button>
+      </div>
+    );
+  }
+
+  if (declineNow) {
+    return (
+      <div className="flex flex-col gap-3">
+        <FormError message={error} />
+        {busy && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">Declining…</p>}
+        {error && <Button onClick={onClose}>Done</Button>}
       </div>
     );
   }

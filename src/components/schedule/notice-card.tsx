@@ -1,8 +1,9 @@
 "use client";
 /**
- * One schedule notice in the inbox: the sentence, when it arrived (small grey), and its buttons.
- * In the archive (`past`): the outcome word instead; a "Not Now" one still offers Open the Same while
- * that is possible.
+ * One schedule notice: the sentence, when it arrived (small grey), and its buttons.
+ * Answered (`past`): the outcome word instead; a "Not Now" one still offers Open the Same while
+ * that is possible. `NoticeBody` is the content alone (the Inbox's opened message, M2-H);
+ * `NoticeCard` puts it in a list row.
  */
 import { useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
@@ -31,18 +32,28 @@ const OUTCOME_COLOR: Record<NoticeOutcome, string> = {
   not_now: GREY,
 };
 
-export function NoticeCard({
-  notice: n,
-  text,
-  onAnswered,
-  past = false,
-}: {
+type NoticeProps = {
   notice: ScheduleNotice;
   text: NoticeTextOptions;
   /** A button worked: its result line. */
   onAnswered: (line: string) => void;
   past?: boolean;
-}) {
+};
+
+export function NoticeCard(props: NoticeProps) {
+  return (
+    <li className="relative py-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
+      <NoticeBody {...props} />
+    </li>
+  );
+}
+
+export function NoticeBody({
+  notice: n,
+  text,
+  onAnswered,
+  past = false,
+}: NoticeProps) {
   const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState<NoticeButton | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +85,7 @@ export function NoticeCard({
   };
 
   return (
-    <li className="relative flex flex-col gap-1.5 py-2.5 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
+    <div className="flex flex-col gap-1.5 text-sm">
       <div className="flex items-start gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span>{noticeSentence(n, text)}</span>
@@ -107,6 +118,6 @@ export function NoticeCard({
           {error}
         </p>
       )}
-    </li>
+    </div>
   );
 }
