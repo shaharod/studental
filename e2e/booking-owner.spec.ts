@@ -159,18 +159,20 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await patientRequests(second.token);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await page.getByRole("button", { name: "Inbox: 1" }).click();
-  await page.getByRole("dialog", { name: "Inbox" }).getByRole("button", { name: /Filling/ }).click();
-  const request = page.getByRole("dialog", { name: "Booking Request · Filling" });
-  await request.getByRole("button", { name: "Decline" }).click();
-  await expect(request.getByRole("status")).toContainText("Declined.");
-  const decline = new URL((await request.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
-  expect(decline.searchParams.get("text")).toContain(second.link);
-  await request.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible(); // icon stays, no count
-  // Done goes back to the list; its archive (M2-F2) now has the declined one.
   const inbox = page.getByRole("dialog", { name: "Inbox" });
-  await inbox.getByRole("button", { name: "Past requests" }).click();
-  await expect(inbox.getByRole("region", { name: "Past", exact: true }).getByRole("listitem").first()).toContainText("Declined");
+  await expect(inbox.getByRole("tab", { name: "Bookings" })).toHaveAttribute("aria-selected", "true");
+  await inbox.getByRole("button", { name: /^New booking request, Waiting/ }).click();
+  await expect(inbox).toContainText("Filling");
+  await inbox.getByRole("button", { name: "Decline", exact: true }).click();
+  await expect(inbox.getByRole("status")).toContainText("Declined.");
+  const decline = new URL((await inbox.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
+  expect(decline.searchParams.get("text")).toContain(second.link);
+  await inbox.getByRole("button", { name: "Done" }).click();
+  // Done goes back to the list: the message stays there (read) with its outcome (M2-H). The first
+  // request, approved on the calendar, was never opened here: still unread, so it still counts.
+  await expect(inbox.getByRole("button", { name: /^New booking request, Declined, [^,]+$/ })).toHaveCount(1);
+  await expect(inbox.getByRole("button", { name: /^New booking request, Approved, .*, unread$/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Inbox: 1", exact: true })).toBeVisible();
   await inbox.getByRole("button", { name: "Close" }).click();
 
   // 5. The declined link waits for the patient again; the trash can cancels it.
