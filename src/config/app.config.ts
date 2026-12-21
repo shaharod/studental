@@ -139,6 +139,25 @@ export const defaults = {
     /** A notice sentence lists at most this many weekday / date groups, then ends with "and more". */
     noticeTextMaxGroups: 3,
   },
+  /** Push notifications + app badge (N1). Turned on per device (Account Settings → This Device).
+   *  A notification never has a patient name, phone or procedure. Keys: env VAPID_PUBLIC_KEY /
+   *  VAPID_PRIVATE_KEY (server only); without them push is simply unavailable. */
+  push: {
+    /** Who sends (the push services may contact this address about problems): the live site. */
+    subject: "https://studental.vercel.app",
+    /** A push service keeps an undelivered notification (phone off) this long, then drops it (seconds). */
+    ttlSec: 86400,
+    /** Most waiting notifications sent in one go (the rest go next time). */
+    maxPerSend: 50,
+    /** A notification that still couldn't be sent after this many tries is dropped. */
+    maxTries: 5,
+    /** Waiting or sent rows older than this are removed (hours). */
+    queueKeepHours: 48,
+    /** Most devices with notifications on, per person (the oldest is dropped beyond this). */
+    maxDevicesPerUser: 10,
+    /** Give up on one push service's answer after this long (ms). */
+    sendTimeoutMs: 5000,
+  },
   /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
   booking: {
     /** Longest date range one link may cover (From–To, in days). */
@@ -305,6 +324,7 @@ export const defaults = {
 export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_PARTNERS_MAX: ["partners", "max"],
   STUDENTAL_TURNSTILE_ON: ["security", "turnstileOn"],
+  STUDENTAL_PUSH_SUBJECT: ["push", "subject"],
   STUDENTAL_DEFAULT_DURATION_MIN: ["appointment", "defaultDurationMin"],
   STUDENTAL_GRID_MIN: ["appointment", "gridMin"],
   STUDENTAL_INVITE_EXPIRY_MIN: ["invite", "expiryMin"],
@@ -393,6 +413,15 @@ export const configSchema = z
       maxApplyDays: positiveInt,
       noticeKeepDays: positiveInt,
       noticeTextMaxGroups: positiveInt,
+    }),
+    push: z.object({
+      subject: z.string().regex(/^(https:\/\/|mailto:)/),
+      ttlSec: positiveInt,
+      maxPerSend: positiveInt,
+      maxTries: positiveInt,
+      queueKeepHours: positiveInt,
+      maxDevicesPerUser: positiveInt,
+      sendTimeoutMs: positiveInt,
     }),
     booking: z.object({
       maxRangeDays: positiveInt,

@@ -24,6 +24,12 @@ export const APP_ROUTES = {
   guide: "/guide",
 } as const;
 
+/** Web-address name that opens the Inbox when a page loads (a tapped notification opens "/?inbox=1"). */
+export const INBOX_PARAM = "inbox";
+export function inboxRoute(): string {
+  return `${APP_ROUTES.home}?${new URLSearchParams({ [INBOX_PARAM]: "1" })}`;
+}
+
 /** The PUBLIC booking page a patient opens (M2-F). No login; the code in it is the only key. */
 export const BOOKING_PATH_PREFIX = "/b/";
 export function bookingRoute(token: string): string {
