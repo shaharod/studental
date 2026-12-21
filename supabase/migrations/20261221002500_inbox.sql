@@ -80,19 +80,20 @@ create trigger inbox_on_booking_request after insert on public.appointments
 revoke execute on function private.inbox_on_booking_request() from public, anon, authenticated;
 
 -- Records what became of a request, once (as in migration 19): fills in the waiting row, or makes
--- one if there is none (a request older than this migration that was somehow missed).
+-- one if there is none (a request older than this migration that was somehow missed). Approve /
+-- Decline / a cancel on the calendar are done by the owner, so the message counts as read.
 create or replace function private.record_booking_outcome(p_appointment_id uuid, p_outcome text, p_decided_at timestamptz)
 returns void
 language sql volatile security definer set search_path = ''
 as $$
   insert into public.booking_request_history as h (workspace_id, owner_user_id, patient_id, link_id, appointment_id,
-                                                   title, starts_at, ends_at, outcome, decided_at)
+                                                   title, starts_at, ends_at, outcome, decided_at, read_at)
   select a.workspace_id, a.owner_user_id, a.patient_id, a.booking_link_id, a.id,
-         a.title, a.starts_at, a.ends_at, p_outcome, p_decided_at
+         a.title, a.starts_at, a.ends_at, p_outcome, p_decided_at, now()
   from public.appointments a
   where a.id = p_appointment_id and a.booking_link_id is not null and a.patient_id is not null
   on conflict (appointment_id) do update
-    set outcome = excluded.outcome, decided_at = excluded.decided_at
+    set outcome = excluded.outcome, decided_at = excluded.decided_at, read_at = coalesce(h.read_at, now())
     where h.outcome is null
 $$;
 revoke execute on function private.record_booking_outcome(uuid, text, timestamptz) from public, anon, authenticated;
@@ -144,12 +145,14 @@ declare
   v_keep    interval := make_interval(days => private.setting_int('inbox.keepDays'));
   v_archive timestamptz := now() - make_interval(days => private.setting_int('inbox.archiveKeepDays'));
 begin
-  -- Undecided requests that are no longer waiting: time passed -> expired (at its end);
-  -- appointment gone or cancelled (e.g. the link was cancelled) -> declined.
+  -- Undecided requests that are no longer waiting: time passed -> expired (at its end; news, so
+  -- it stays unread if unread); appointment gone or cancelled (the owner cancelled the link) ->
+  -- declined, read (the owner did it).
   -- (The appointment's own end counts while it is still there: it may have been moved.)
   update public.booking_request_history h
   set outcome = case when e.ends_at <= now() then 'expired' else 'declined' end,
-      decided_at = case when e.ends_at <= now() then e.ends_at else now() end
+      decided_at = case when e.ends_at <= now() then e.ends_at else now() end,
+      read_at = case when e.ends_at <= now() then h.read_at else coalesce(h.read_at, now()) end
   from (select h2.id, coalesce((select a.ends_at from public.appointments a
                                 where a.id = h2.appointment_id and a.status::text = 'requested'), h2.ends_at) as ends_at
         from public.booking_request_history h2
