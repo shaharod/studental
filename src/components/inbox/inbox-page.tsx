@@ -14,11 +14,16 @@
  * own history methods (no trip to the server, works offline): opening a message adds `open` (a new
  * history entry, so Back closes it); switching views replaces `view`. Back / Forward read it again.
  *
+ * No router.refresh() here: the page's address gains `open` through pushState, and a refresh then
+ * fetches the page under a new key and remounts it, which would drop an open message's state (e.g.
+ * the WhatsApp reply step after Approve / Decline). The list reload gives the header its fresh
+ * counts; other pages load fresh data when they are opened.
+ *
  * Data loads in the browser: listInbox() through the device copy (O1), after each change too; only
  * the newest load writes. Fresh counts go to the header (useSetInboxCounts). Opening an unread
  * message marks it read (online only: offline it stays bold, no device-only state).
  */
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MessageRow } from "@/components/inbox/message-row";
 import { menuItems } from "@/components/inbox/more-menu";
@@ -47,7 +52,6 @@ const keyOf = (r: MessageRef) => `${r.box}.${r.id}`;
 const refOf = (m: InboxMessage): MessageRef => ({ box: m.box, id: m.id });
 
 export function InboxPage({ settings, userId, now }: { settings: CalendarSettings; userId: string; now: string }) {
-  const router = useRouter();
   const local = useLocalPatients(settings, userId);
   const { online, reportCopy } = useConnection();
   const { waiting: outbox } = useOutbox();
@@ -211,7 +215,6 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
    *  message stays, declined. */
   const deleteAfterDecline = async (r: MessageRef, queued: boolean) => {
     if (queued) return;
-    router.refresh();
     try {
       const res = await deleteMessage(r);
       if (res.ok) setCounts(res.data);
@@ -291,13 +294,11 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
             onBack={closeMessage}
             onTop={(a) => void runAction(opened, a)}
             onNoticeAnswered={() => {
-              closeMessage(); // the row shows the outcome word
-              router.refresh();
+              closeMessage(); // the list reloads: the row shows its new state
             }}
             onDecided={(queued) => {
               if (queued) return; // it waits on this device: nothing changed on the server yet
               void loadRef.current();
-              router.refresh();
             }}
             onDeclinedToDelete={(queued) => void deleteAfterDecline(refOf(opened), queued)}
             onCloseInbox={() => {}}

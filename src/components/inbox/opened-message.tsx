@@ -94,6 +94,13 @@ export function OpenedMessage({
   const [answered, setAnswered] = useState(false);
 
   const waiting = m.waiting && !decidedHere;
+  // Approve / Decline stay on screen (then their result and WhatsApp reply, until Done) for as long
+  // as this message is open. Not the live `waiting`: an answer given here enters this device's outbox
+  // before the server confirms it, which makes `decidedHere` set while RequestActions is still
+  // working; that must not swap it for the decided view. Only an answer already waiting on this
+  // device when the message was opened shows it as decided.
+  const [decidedAtOpen] = useState(decidedHere);
+  const showActions = answered || (m.waiting && !decidedAtOpen);
   const choose = (action: MenuAction) => (action === "delete" && waiting ? setDeleting("ask") : onTop(action));
   const text: NoticeTextOptions = { timeZone, locale: formatLocale, now, maxGroups: settings.schedule.noticeTextMaxGroups };
 
@@ -173,7 +180,7 @@ export function OpenedMessage({
             </div>
           )}
 
-          {request && (waiting || answered) && deleting !== "ask" && (
+          {request && showActions && deleting !== "ask" && (
             <RequestActions
               key={deleting ?? "normal"}
               appointmentId={m.booking.appointmentId}
@@ -193,7 +200,7 @@ export function OpenedMessage({
             />
           )}
 
-          {!waiting && !answered && <Decided message={m} decidedHere={decidedHere} onOpenPatient={onCloseInbox} />}
+          {!showActions && <Decided message={m} decidedHere={decidedHere} onOpenPatient={onCloseInbox} />}
         </div>
       )}
     </div>
