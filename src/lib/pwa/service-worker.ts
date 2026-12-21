@@ -22,8 +22,17 @@
  *  - A new version of the app brings a new script; it clears the old files AND the old page copies
  *    (they point at code files that no longer exist).
  *
+ * Push notifications (N1, docs/n1-contract.md):
+ *  - A push arrives: show it (always: iPhone stops a subscription whose pushes show nothing), put the
+ *    Inbox count on the app icon where the device allows it, and tell open pages (an open Inbox refreshes).
+ *  - Tapping it: focus an open app window and take it to the Inbox (else open a new one).
+ *  - The browser replaced the subscription: subscribe again with the same key and tell the server.
+ *    Failures are silent (the Notifications row fixes it on the next app start).
+ *  - When the session is over (wipe), the app-icon count is cleared too.
+ *
  * Written as text here (instead of a file in public/) so it can read the central config.
  */
+import { PUSH_SW_MESSAGES } from "@/lib/push/types";
 
 export type ServiceWorkerOptions = {
   /** Storage name for app files; must change with every new version of the app. */
@@ -50,6 +59,12 @@ export type ServiceWorkerOptions = {
   timeoutMs: number;
   /** The on-device data store (IndexedDB) wiped with the page copies. */
   localDbName: string;
+  /** N1: the picture shown in a notification (the app icon). */
+  notificationIcon: string;
+  /** N1: where a tapped notification goes when its own address is missing or not ours (the Inbox). */
+  inboxPath: string;
+  /** N1: the route that takes a replaced push subscription. */
+  renewPath: string;
 };
 
 /** Only these address starts are stored as app files. */
@@ -81,6 +96,10 @@ const TIMEOUT_MS = ${JSON.stringify(o.timeoutMs)};
 const LOCAL_DB = ${JSON.stringify(o.localDbName)};
 const MSG_WARM = ${JSON.stringify(SW_MESSAGES.warm)};
 const MSG_WIPED = ${JSON.stringify(SW_MESSAGES.wiped)};
+const ICON = ${JSON.stringify(o.notificationIcon)};
+const INBOX = ${JSON.stringify(o.inboxPath)};
+const RENEW = ${JSON.stringify(o.renewPath)};
+const MSG_PUSH = ${JSON.stringify(PUSH_SW_MESSAGES.arrived)};
 
 /** Is this one of the saved app pages? (exact path, or a page under a prefix such as /patients/) */
 const isPage = (path) => PAGE_PATHS.includes(path) || PAGE_PREFIXES.some((p) => path.startsWith(p) && path.length > p.length);
@@ -110,6 +129,7 @@ async function wipe() {
   const keys = await caches.keys();
   await Promise.all(keys.filter((k) => k.startsWith(PAGES_PREFIX)).map((k) => caches.delete(k)));
   try { indexedDB.deleteDatabase(LOCAL_DB); } catch (e) {}
+  await setBadge(0);
   const all = await self.clients.matchAll({ includeUncontrolled: true });
   for (const c of all) c.postMessage({ type: MSG_WIPED });
 }
@@ -242,6 +262,91 @@ self.addEventListener("fetch", (event) => {
     );
   }
   // Everything else (data, server actions): not touched.
+});
+
+// ---- Push notifications (N1) ----
+
+/** A same-origin address (path + query), else the Inbox. */
+const safeUrl = (u) => {
+  if (typeof u !== "string" || !u) return INBOX;
+  try {
+    const x = new URL(u, self.location.origin);
+    return x.origin === self.location.origin ? x.pathname + x.search + x.hash : INBOX;
+  } catch (e) {
+    return INBOX;
+  }
+};
+
+/** The push message (PushPayload), or null when it isn't a well-formed one of ours. */
+function readPayload(data) {
+  let p;
+  try { p = data ? data.json() : null; } catch (e) { return null; }
+  if (!p || typeof p !== "object" || typeof p.title !== "string" || !p.title || typeof p.body !== "string") return null;
+  return {
+    title: p.title,
+    body: p.body,
+    url: safeUrl(p.url),
+    badge: Number.isInteger(p.badge) && p.badge >= 0 ? p.badge : null,
+    tag: typeof p.tag === "string" && p.tag ? p.tag : null,
+  };
+}
+
+/** The count on the app icon (0 clears it). Only where the device has it; never fails. */
+async function setBadge(n) {
+  if (n === null) return;
+  const nav = self.navigator;
+  try {
+    if (n > 0 && nav && nav.setAppBadge) await nav.setAppBadge(n);
+    else if (n === 0 && nav && nav.clearAppBadge) await nav.clearAppBadge();
+  } catch (e) {}
+}
+
+self.addEventListener("push", (event) => {
+  const p = readPayload(event.data);
+  if (!p) return;
+  event.waitUntil((async () => {
+    const options = { body: p.body, icon: ICON, data: { url: p.url } };
+    // Same tag = it replaces the older one, and still alerts.
+    if (p.tag) { options.tag = p.tag; options.renotify = true; }
+    await self.registration.showNotification(p.title, options);
+    await setBadge(p.badge);
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of all) c.postMessage({ type: MSG_PUSH, badge: p.badge });
+  })());
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = safeUrl((event.notification.data || {}).url);
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const win = all.find((c) => { try { return new URL(c.url).origin === self.location.origin; } catch (e) { return false; } });
+    if (win) {
+      try { await win.focus(); } catch (e) {}
+      try { if (await win.navigate(url)) return; } catch (e) {}
+    }
+    await self.clients.openWindow(url);
+  })());
+});
+
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil((async () => {
+    try {
+      const old = event.oldSubscription || null;
+      let sub = event.newSubscription || null;
+      if (!sub) {
+        const key = old && old.options && old.options.applicationServerKey;
+        if (!key) return;
+        sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      }
+      await fetch(RENEW, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ oldEndpoint: old ? old.endpoint : null, subscription: sub.toJSON() }),
+      });
+    } catch (e) {}
+  })());
 });
 `;
 }
