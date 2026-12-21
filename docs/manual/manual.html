@@ -84,7 +84,7 @@
   <h2>Contents</h2>
   <ol>
     <li><a href="#start">Getting Started <span>account, installing, the tabs, no internet</span></a></li>
-    <li><a href="#key">Your Recovery Key <span>sync, a new phone</span></a></li>
+    <li><a href="#key">Your Recovery Key <span>sync, a new phone, notifications</span></a></li>
     <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
     <li><a href="#slots">Calendar: Open Slots <span>when you're free, who sees it, week templates, partner notices</span></a></li>
     <li><a href="#book">Calendar: Appointments <span>booking, editing, what your partner sees</span></a></li>
@@ -301,6 +301,24 @@
       <figure><img src="../../public/manual/shots/device.png" alt=""><figcaption>This Device, before installing.</figcaption></figure>
     </div>
   </section>
+
+  <section class="step" data-step="key.notifications">
+    <h3>Notifications</h3>
+    <div class="row">
+      <div class="text">
+        <p>The app can tell you about new things even when it's closed: a new booking request, or a partner's change to slots they share with you.</p>
+        <ol>
+          <li>Open the <b>installed</b> app (on an iPhone, notifications work only there).</li>
+          <li>Account Settings → <b>This Device</b> → turn on <b>Notifications</b>.</li>
+          <li>Tap <b>Allow</b> when the phone asks.</li>
+        </ol>
+        <p>Each phone or computer is turned on separately. Logging out turns it off on that device.</p>
+        <p>A notification never shows a patient's name, phone or procedure. It says who did what and when, for example “New booking request · Tue 17 Dec, 10:00” or “Cristina opened shared slots”. Tap it to open the inbox.</p>
+        <p>The app's icon shows a red number: the same count as the inbox.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/device-notifications.png" alt=""><figcaption>Notifications, in the installed app.</figcaption></figure>
+    </div>
+  </section>
 </div>
 
 <!-- ───────────────────────────── 3. Partners ───────────────────────────── -->
@@ -476,7 +494,7 @@
           <li><b>She opened slots:</b> tap <b>Open the Same</b> to open the same times for you, visible to her (times you're booked are skipped). She then gets “Meredith approved your open slots”. Or tap <b>Not Now</b>.</li>
           <li><b>She removed slots:</b> tap <b>Remove Mine Too</b> if your matching slot is shown only to her, or <b>Stop Showing It to Cristina</b> if other partners see it too (it stays for them). Only the same hours change. Or tap <b>OK</b> to keep yours.</li>
         </ul>
-        <p>Opening the inbox clears the red number. Notices you've answered move to the <b>archive icon</b> under Schedule and are kept for <span data-config="schedule.noticeKeepDays">30</span> days. Your partners get the same notices about your changes.</p>
+        <p>Opening the inbox clears the red number (on the app icon too). With notifications on, you also get one on your phone (chapter 2). Notices you've answered move to the <b>archive icon</b> under Schedule and are kept for <span data-config="schedule.noticeKeepDays">30</span> days. Your partners get the same notices about your changes.</p>
       </div>
       <figure><img src="../../public/manual/shots/notice-opened.png" alt=""><figcaption>Cristina's inbox: Meredith opened slots.</figcaption></figure>
     </div>
@@ -845,11 +863,12 @@
 
   <section class="step" data-step="link.approve">
     <h3>Approve or Decline</h3>
-    <p>The <b>inbox icon</b> next to the greeting gets a red number. Tap it: requests are under <b>Booking</b>. Tap one:</p>
+    <p>The <b>inbox icon</b> next to the greeting gets a red number, and so does the app's icon. With notifications on, your phone also tells you (chapter 2). Tap the inbox icon: requests are under <b>Booking</b>. Tap one:</p>
     <ul>
       <li><b>Approve:</b> it's booked. The app writes a confirmation with the time and address. Tap <b>Send on WhatsApp</b>, then <b>Done</b>.</li>
       <li><b>Decline:</b> the time is free again. The reply asks the patient to pick another time with the same link.</li>
     </ul>
+    <p>A request keeps counting in the red number until you approve or decline it.</p>
     <p>Until you decide, the request also shows on your calendar as waiting. Your partner sees only that it's waiting.</p>
     <div class="shots">
       <figure><img src="../../public/manual/shots/link-inbox-badge.png" alt=""><figcaption>A request is waiting.</figcaption></figure>
@@ -1005,6 +1024,8 @@
     <dd>A template only fills in slots when you apply it. Slots it already made are ordinary slots: change them on the calendar, or apply the template again for new dates.</dd>
     <dt>Can I use the app without internet?</dt>
     <dd>Yes: it shows the copy it saved last time it was online, with a grey “Offline” bar. Editing a patient's name or phone, Approve / Decline and logging a procedure work offline and are sent when you're back online; other changes need internet (chapter 1).</dd>
+    <dt>I don't get notifications.</dt>
+    <dd>Turn them on in the installed app, on each device: Account Settings → This Device → Notifications (chapter 2). If it says they're blocked, allow them for Studental in the phone's Settings → Notifications.</dd>
     <dt>Something looks wrong after an update.</dt>
     <dd>Close the app completely and open it again.</dd>
   </dl>
