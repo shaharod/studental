@@ -8,6 +8,10 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { APP_ROUTES } from "../src/lib/app-routes";
 
+/** Phone size (the contract's 390 px, an iPhone 13) and a wide screen (a Mac; three parts side by side). */
+export const PHONE = { width: 390, height: 844 };
+export const WIDE = { width: 1280, height: 800 };
+
 export type MenuItem = "Archive" | "Mark as Unread" | "Delete";
 export type View = "Schedule" | "Bookings" | "Archive";
 

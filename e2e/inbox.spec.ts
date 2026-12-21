@@ -29,6 +29,7 @@ import {
   isBold,
   messageMenu,
   openInbox,
+  PHONE,
   row,
   rowButton,
   rowMenu,
@@ -154,9 +155,6 @@ async function letExpire(linkId: string) {
   const { error: ue } = await admin.from("appointments").update({ starts_at: back(appt.starts_at), ends_at: back(appt.ends_at) }).eq("id", appt.id);
   if (ue) throw ue;
 }
-
-/** Phone size (the contract's 390 px). */
-const PHONE = { width: 390, height: 844 };
 
 test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → Decline; auto-archive", async ({ browser }) => {
   const alice = await signUp(browser, "Alice");
