@@ -77,7 +77,8 @@ test("booking link", async ({ browser }) => {
   await inbox.getByRole("button", { name: /^New booking request, Approved/ }).click();
   await expect(inbox.getByRole("link", { name: "Open Patient Page" })).toBeVisible();
   await shot(m.page, "inbox-decided", inbox.getByRole("link", { name: "Open Patient Page" }));
-  await inbox.getByRole("button", { name: "Archive", exact: true }).click();
+  await inbox.getByRole("button", { name: "More" }).click();
+  await inbox.getByRole("menuitem", { name: "Archive", exact: true }).click();
   await expect(inbox.getByText("Nothing new")).toBeVisible();
   await inbox.getByRole("button", { name: "Close" }).click();
 
@@ -96,7 +97,8 @@ test("booking link", async ({ browser }) => {
   await list.getByRole("tab", { name: "Bookings" }).click();
   await list.getByRole("button", { name: /^New booking request, Waiting/ }).click();
   // Delete on a waiting request asks first.
-  await list.getByRole("button", { name: "Delete" }).click();
+  await list.getByRole("button", { name: "More" }).click();
+  await list.getByRole("menuitem", { name: "Delete", exact: true }).click();
   const confirm = list.getByRole("group", { name: "Decline it?" });
   await expect(confirm).toBeVisible();
   await shot(m.page, "inbox-decline-confirm", confirm.getByRole("button", { name: "Decline" }));

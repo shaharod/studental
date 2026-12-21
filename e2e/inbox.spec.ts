@@ -156,6 +156,12 @@ function row(inbox: Locator, line: string) {
   return inbox.getByRole("button", { name: new RegExp(`^${line}`) });
 }
 
+/** On an opened message: the "⋯" (More) menu, then one of its items. */
+async function more(inbox: Locator, item: "Archive" | "Mark as Unread" | "Delete") {
+  await inbox.getByRole("button", { name: "More" }).click();
+  await inbox.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
 async function isBold(r: Locator, line: string): Promise<boolean> {
   const weight = await r.getByText(line, { exact: true }).evaluate((el) => getComputedStyle(el).fontWeight);
   return Number(weight) >= 600;
@@ -175,7 +181,7 @@ test("inbox: unread bold + count, Mark as Unread, Archive, Delete → Decline, a
   await expect(schedule).toContainText("1");
   const notice = row(inbox, line);
   await expect(notice).toHaveCount(1);
-  expect(await isBold(notice, line)).toBe(true);
+  await expect.poll(() => isBold(notice, line)).toBe(true);
 
   // Open it: marked read, the count clears at once (no page load).
   await notice.click();
@@ -183,14 +189,14 @@ test("inbox: unread bold + count, Mark as Unread, Archive, Delete → Decline, a
   await expect(inboxButton(bob.page, 0)).toBeVisible();
 
   // Mark as Unread: back to the list, bold again, count 1.
-  await inbox.getByRole("button", { name: "Mark as Unread" }).click();
+  await more(inbox, "Mark as Unread");
   await expect(notice).toBeVisible();
-  expect(await isBold(notice, line)).toBe(true);
+  await expect.poll(() => isBold(notice, line)).toBe(true);
   await expect(inboxButton(bob.page, 1)).toBeVisible();
 
   // Open + Archive: gone from the list, in the archive view.
   await notice.click();
-  await inbox.getByRole("button", { name: "Archive", exact: true }).click();
+  await more(inbox, "Archive");
   await expect(row(inbox, line)).toHaveCount(0);
   await expect(inbox.getByText("Nothing new")).toBeVisible();
   await inbox.getByRole("button", { name: "Show Archive" }).click();
@@ -211,8 +217,9 @@ test("inbox: unread bold + count, Mark as Unread, Archive, Delete → Decline, a
   await request.click();
   await expect(inboxButton(bob.page, 0)).toBeVisible();
   // A waiting request can't be archived; Delete asks to decline it first.
-  await expect(inbox.getByRole("button", { name: "Archive", exact: true })).toHaveCount(0);
-  await inbox.getByRole("button", { name: "Delete" }).click();
+  await inbox.getByRole("button", { name: "More" }).click();
+  await expect(inbox.getByRole("menuitem", { name: "Archive", exact: true })).toHaveCount(0);
+  await inbox.getByRole("menuitem", { name: "Delete", exact: true }).click();
   await expect(bob.page.getByText("Decline it?")).toBeVisible();
   await bob.page.getByRole("button", { name: "Decline", exact: true }).click();
   // The normal Decline path: its WhatsApp reply step ends with Done.
@@ -301,7 +308,7 @@ test("bookings outcomes: expired, approved / declined stay in the inbox, Open Pa
 
   // Archive the declined one by hand: it moves to the Bookings archive.
   await inbox.getByRole("button", { name: /^New booking request, Declined/ }).click();
-  await inbox.getByRole("button", { name: "Archive", exact: true }).click();
+  await more(inbox, "Archive");
   await expect(rows).toHaveCount(2);
   await inbox.getByRole("button", { name: "Show Archive" }).click();
   await expect(inbox.getByRole("button", { name: /^New booking request, Declined/ })).toHaveCount(1);

@@ -129,11 +129,9 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await expect(b).toContainText(`Alice opened ${day}, ${hours}.`);
   await expect(bob.page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible(); // count cleared
   await b.getByRole("button", { name: "Open the Same" }).click();
-  await expect(b.locator("p[role=status]")).toHaveText("Opened 1 slot.");
-  expect(await openFor(bob.id, from, to)).toBe(1);
-  // It stays in the inbox, read, with its outcome.
-  await b.getByRole("button", { name: "Back to Inbox" }).click();
+  // Back to the list at once: it stays in the inbox, read, with its outcome.
   await expect(b.getByRole("button", { name: /^Alice opened shared slots, Opened the Same/ })).toHaveCount(1);
+  expect(await openFor(bob.id, from, to)).toBe(1);
   await expect(unread(b)).toHaveCount(0);
   await b.getByRole("button", { name: "Close" }).click();
 
@@ -142,7 +140,7 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await unread(a).getByText("Bob approved your open slots").click();
   await expect(a).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
   await a.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(a.locator("p[role=status]")).toHaveText("Done.");
+  await expect(a.getByRole("button", { name: /^Bob approved your open slots, OK,/ })).toHaveCount(1);
   await a.getByRole("button", { name: "Close" }).click();
 
   // Alice removes her slot (tomorrow, on the open-slots screen).
@@ -161,7 +159,7 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await unread(b2).getByText("Alice removed shared slots").click();
   await expect(b2).toContainText(`Alice removed ${day}, ${hours}.`);
   await b2.getByRole("button", { name: "Remove Mine Too" }).click();
-  await expect(b2.locator("p[role=status]")).toHaveText("Removed.");
+  await expect(b2.getByRole("button", { name: /^Alice removed shared slots, Removed Mine,/ })).toHaveCount(1);
   expect(await openFor(bob.id, from, to)).toBe(0);
 
   // Carol still heard nothing.
