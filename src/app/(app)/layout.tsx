@@ -8,6 +8,7 @@ import { OutboxProvider } from "@/components/offline/outbox";
 import { RequestsInbox } from "@/components/home/requests-inbox";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
+import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
 import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
@@ -43,6 +44,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <OutboxProvider userId={user.id} settings={offline}>
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
       <header className="flex flex-col gap-4">
+        <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
         <div className="flex items-center gap-2">
           <AccountMenu />

@@ -1,8 +1,10 @@
 "use client";
 /**
- * Account Settings → This Device: is the app installed, and is the on-device data protected?
+ * Account Settings → This Device: is the app installed, is the on-device data protected, and
+ * notifications on this device (N1).
  */
 import { useEffect, useState } from "react";
+import { NotificationsRow } from "@/components/push/notifications-row";
 import { Button } from "@/components/ui/dialog";
 import { InstallGuide } from "./install-guide";
 import { useIsStandalone } from "./install-state";
@@ -10,7 +12,18 @@ import { requestKeepData } from "./pwa-setup";
 
 type KeepState = "unknown" | "unsupported" | "kept" | "not-kept";
 
-export function DeviceSection({ appName, backupFileOn }: { appName: string; backupFileOn: boolean }) {
+export function DeviceSection({
+  appName,
+  backupFileOn,
+  userId,
+  pushOwnerKey,
+}: {
+  appName: string;
+  backupFileOn: boolean;
+  userId: string;
+  /** localStorage key noting who turned notifications on here (config push.deviceOwnerKey). */
+  pushOwnerKey: string;
+}) {
   const standalone = useIsStandalone();
   const [keep, setKeep] = useState<KeepState>("unknown");
 
@@ -45,6 +58,7 @@ export function DeviceSection({ appName, backupFileOn }: { appName: string; back
           <Button size="small" onClick={askKeep}>Ask the device to keep my data</Button>
         </div>
       )}
+      <NotificationsRow userId={userId} ownerKey={pushOwnerKey} />
     </section>
   );
 }
