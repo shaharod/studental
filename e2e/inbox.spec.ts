@@ -6,7 +6,11 @@
  * and the count 0; Mark as Unread makes it bold again (count 1); Archive takes it to the archive view.
  * A booking request for Bob → Bookings count 1; Delete on it asks "Decline it?" → Decline → the request
  * is declined (its link open again) and the message gone. A message older than inbox.keepDays is in
- * the archive by itself (aged with SQL, as booking-past does).
+ * the archive by itself (aged with SQL).
+ *
+ * Bookings outcomes (was booking-past.spec, M2-F2): three requests, one left to expire. The expired one
+ * shows "Expired" and isn't counted; Approve / Decline keep their messages in the inbox, read, with the
+ * outcome word; a decided message opens the patient's page; Archive takes it to the Bookings archive.
  */
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
@@ -78,18 +82,19 @@ async function addSlot(page: Page, from: number, to: number, visibleTo: string) 
 }
 
 /** A patient of `owner` requests a time through a booking link (the public page's database function). */
-async function bookingRequest(owner: string, title: string): Promise<{ linkId: string }> {
+async function bookingRequest(owner: string, title: string, hour = 10): Promise<{ linkId: string; code: string }> {
   const admin = db();
   const { data: ws } = await admin.from("workspaces").select("id").eq("owner_user_id", owner).single();
-  const start = DateTime.now().setZone(timeZone).plus({ days: DAYS_AHEAD }).set({ hour: 10, minute: 0, second: 0, millisecond: 0 });
+  const start = DateTime.now().setZone(timeZone).plus({ days: DAYS_AHEAD }).set({ hour, minute: 0, second: 0, millisecond: 0 });
   const end = start.plus({ minutes: defaultDurationMin });
   const { error: ae } = await admin
     .from("availability")
     .insert({ workspace_id: ws!.id, user_id: owner, during: `[${start.minus({ hours: 1 }).toISO()},${end.plus({ hours: 1 }).toISO()})` });
   if (ae) throw ae;
+  const code = `${appConfig.patients.codePrefix}INBOX${Date.now()}${rand()}`;
   const { data: patient, error: pe } = await admin
     .from("patients")
-    .insert({ workspace_id: ws!.id, owner_user_id: owner, code: `${appConfig.patients.codePrefix}INBOX${Date.now()}${rand()}` })
+    .insert({ workspace_id: ws!.id, owner_user_id: owner, code })
     .select("id")
     .single();
   if (pe) throw pe;
@@ -114,7 +119,22 @@ async function bookingRequest(owner: string, title: string): Promise<{ linkId: s
   const r = await admin.rpc("public_request_booking", { p_token: token, p_start: start.toISO() });
   expect(r.error).toBeNull();
   expect(r.data).toBe("ok");
-  return { linkId: link!.id };
+  return { linkId: link!.id, code };
+}
+
+/** Moves a waiting request's time into the past, so the next read makes it Expired (as supabase/tests/150 does). */
+async function letExpire(linkId: string) {
+  const admin = db();
+  const { data: appt, error } = await admin
+    .from("appointments")
+    .select("id, starts_at, ends_at")
+    .eq("booking_link_id", linkId)
+    .eq("status", "requested")
+    .single();
+  if (error) throw error;
+  const back = (iso: string) => DateTime.fromISO(iso).minus({ days: DAYS_AHEAD + 5 }).toISO();
+  const { error: ue } = await admin.from("appointments").update({ starts_at: back(appt.starts_at), ends_at: back(appt.ends_at) }).eq("id", appt.id);
+  if (ue) throw ue;
 }
 
 /** The header icon's label says the count (none at 0). */
@@ -229,4 +249,69 @@ test("inbox: unread bold + count, Mark as Unread, Archive, Delete → Decline, a
   await expect(row(inbox, line)).toHaveCount(2);
 
   for (const p of [alice, bob]) await p.context.close();
+});
+
+test("bookings outcomes: expired, approved / declined stay in the inbox, Open Patient Page, Archive", async ({ browser }) => {
+  const bob = await signUp(browser, "Bob");
+  const filling = await bookingRequest(bob.id, "Filling", 7);
+  await bookingRequest(bob.id, "Crown", 11);
+  const scaling = await bookingRequest(bob.id, "Scaling", 15);
+  await letExpire(scaling.linkId);
+
+  // Three unread messages: two waiting, one expired (marked, but still a new message).
+  const inbox = await openInbox(bob.page, 3);
+  const rows = inbox.getByRole("button", { name: /^New booking request/ });
+  await expect(rows).toHaveCount(3);
+  await expect(inbox.getByRole("button", { name: /^New booking request, Expired/ })).toHaveCount(1);
+  await expect(inbox.getByRole("button", { name: /^New booking request, Waiting/ })).toHaveCount(2);
+
+  // Opening the expired one reads it (no Approve / Decline; its outcome + Open Patient Page).
+  await inbox.getByRole("button", { name: /^New booking request, Expired/ }).click();
+  await expect(inbox.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(inbox.getByRole("link", { name: "Open Patient Page" })).toBeVisible();
+  await expect(inboxButton(bob.page, 2)).toBeVisible();
+  await inbox.getByRole("button", { name: "Back to Inbox" }).click();
+
+  /** Opens the waiting request for `title` (rows don't say which: open each, check its procedure). */
+  async function openRequest(title: string) {
+    const waiting = inbox.getByRole("button", { name: /^New booking request, Waiting/ });
+    for (let i = 0; i < (await waiting.count()); i++) {
+      await waiting.nth(i).click();
+      const procedure = inbox.locator("dt", { hasText: "Procedure" }).locator("xpath=following-sibling::dd[1]");
+      if ((await procedure.textContent()) === title) return;
+      await inbox.getByRole("button", { name: "Back to Inbox" }).click();
+    }
+    throw new Error(`no waiting request for ${title}`);
+  }
+
+  for (const [title, choice] of [
+    ["Filling", "Approve"],
+    ["Crown", "Decline"],
+  ] as const) {
+    await openRequest(title);
+    await inbox.getByRole("button", { name: choice, exact: true }).click();
+    await expect(inbox.getByRole("status")).toContainText(choice === "Approve" ? "Approved." : "Declined.");
+    await inbox.getByRole("button", { name: "Done" }).click();
+  }
+  // Answering doesn't archive: both stay in the inbox, read, with their outcome; nothing unread is left.
+  await expect(inbox.getByRole("button", { name: /^New booking request, Approved/ })).toHaveCount(1);
+  await expect(inbox.getByRole("button", { name: /^New booking request, Declined/ })).toHaveCount(1);
+  await expect(rows).toHaveCount(3);
+  await expect(inboxButton(bob.page, 0)).toBeVisible();
+
+  // Archive the declined one by hand: it moves to the Bookings archive.
+  await inbox.getByRole("button", { name: /^New booking request, Declined/ }).click();
+  await inbox.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await inbox.getByRole("button", { name: "Show Archive" }).click();
+  await expect(inbox.getByRole("button", { name: /^New booking request, Declined/ })).toHaveCount(1);
+  await inbox.getByRole("button", { name: "Back to Inbox" }).click();
+
+  // A decided message opens the patient's page (the Inbox closes).
+  await inbox.getByRole("button", { name: /^New booking request, Approved/ }).click();
+  await inbox.getByRole("link", { name: "Open Patient Page" }).click();
+  await expect(bob.page).toHaveURL(new RegExp(`/patients/${filling.code}$`));
+  await expect(inbox).toHaveCount(0);
+
+  await bob.context.close();
 });
