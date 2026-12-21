@@ -20,7 +20,17 @@ import { appConfig } from "../src/config/app.config";
 import { COULD_NOT_SEND, logoutLosesChanges, SAVED_WILL_SEND, WAITING_TO_SEND, waitingToSend } from "../src/lib/form-messages";
 import type { OutboxChange } from "../src/lib/offline/types";
 import { lastChars } from "../src/lib/patients/sync-crypto";
+import { APP_ROUTES } from "../src/lib/app-routes";
+import { expectCurrentView, inboxLink, inboxPage, rowButton } from "./inbox";
 import { closeWelcome } from "./welcome";
+
+/** In the browser: the offline helper has a saved copy of this page. */
+async function savedPage({ prefix, path }: { prefix: string; path: string }): Promise<boolean> {
+  for (const name of await caches.keys()) {
+    if (name.startsWith(prefix) && (await (await caches.open(name)).match(path))) return true;
+  }
+  return false;
+}
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -314,6 +324,8 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await page.goto(coursePath);
   await expect(page.getByRole("progressbar", { name: `${procedure}: 0 of 3` })).toBeVisible();
   await page.waitForLoadState("networkidle");
+  // The warm-up saves the Inbox page too (never opened here): wait until it's on the device.
+  await expect.poll(() => page.evaluate(savedPage, { prefix: appConfig.offline.pageCachePrefix, path: APP_ROUTES.inbox }), { timeout: 30_000 }).toBe(true);
 
   await context.setOffline(true);
   await expect(page.locator("[role=status]", { hasText: /^Offline/ })).toBeVisible();
@@ -331,10 +343,12 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
 
   // 2. Approve one request and decline the other: the reply is ready (WhatsApp); each message shows
   // its answer at once. Opened offline, they stay unread (no device-only state), so the count stays.
-  await page.getByRole("button", { name: "Inbox: 2" }).click();
-  const list = page.getByRole("dialog", { name: "Inbox" });
-  await expect(list.getByRole("tab", { name: "Bookings" })).toHaveAttribute("aria-selected", "true");
-  const waitingRows = list.getByRole("button", { name: /^New booking request, Waiting/ });
+  // The Inbox page wasn't opened online: the warm-up saved it (and its messages) ahead of time.
+  await inboxLink(page, 2).click();
+  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.inbox}(\\?|$)`));
+  const list = inboxPage(page);
+  await expectCurrentView(page, "Bookings");
+  const waitingRows = rowButton(list, /^New booking request, Waiting/);
   await expect(waitingRows).toHaveCount(2);
   for (const [r, choice] of [
     [crown, "Approve"],
@@ -343,8 +357,9 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
     // Rows don't name the procedure: open each waiting one until it's this request.
     for (let i = 0; ; i++) {
       await waitingRows.nth(i).click();
-      if ((await list.locator("dd").filter({ hasText: new RegExp(`^${r.title}$`) }).count()) > 0) break;
-      await list.getByRole("button", { name: "Back to Inbox" }).click();
+      const procedure = list.locator("dd").filter({ hasText: new RegExp(`^(${crown.title}|${bridge.title})$`) });
+      await expect(procedure).toHaveCount(1);
+      if ((await procedure.textContent()) === r.title) break;
     }
     await list.getByRole("button", { name: choice, exact: true }).click();
     await expect(list.getByRole("status")).toHaveText(SAVED_WILL_SEND);
@@ -353,10 +368,9 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
     await list.getByRole("button", { name: "Done" }).click();
   }
   await expect(waitingRows).toHaveCount(0);
-  await expect(list.getByRole("button", { name: /^New booking request, Approved, .*, unread$/ })).toHaveCount(1);
-  await expect(list.getByRole("button", { name: /^New booking request, Declined, .*, unread$/ })).toHaveCount(1);
-  await list.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "Inbox: 2", exact: true })).toBeVisible();
+  await expect(rowButton(list, /^New booking request, Approved, .*, unread$/)).toHaveCount(1);
+  await expect(rowButton(list, /^New booking request, Declined, .*, unread$/)).toHaveCount(1);
+  await expect(inboxLink(page, 2)).toBeVisible();
   await expect(page.locator("[role=status]", { hasText: waitingToSend(3) })).toBeVisible();
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.
