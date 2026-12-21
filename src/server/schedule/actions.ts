@@ -23,6 +23,7 @@ import type {
   WeekTemplate,
 } from "@/lib/schedule/types";
 import { requireUser } from "@/server/auth/session";
+import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 const BAD_INPUT = "Please check the details and try again.";
@@ -105,7 +106,9 @@ export async function applyTemplate(input: ApplyTemplateInput): Promise<ActionRe
   const { data, error } = await supabase
     .rpc("apply_week_template", { p_template: parsed.data.templateId, p_from: parsed.data.from, p_to: parsed.data.to })
     .single<ApplyResult>();
-  return error ? fail(error) : { ok: true, data: { added: data.added, skipped: data.skipped } };
+  if (error) return fail(error);
+  sendPushSoon();
+  return { ok: true, data: { added: data.added, skipped: data.skipped } };
 }
 
 // --- notices ---------------------------------------------------------------------------------------
@@ -167,7 +170,9 @@ export async function openTheSame(noticeId: string): Promise<ActionResult<ApplyR
   if (!id.safeParse(noticeId).success) return { ok: false, error: BAD_INPUT };
   const supabase = await db();
   const { data, error } = await supabase.rpc("open_the_same", { p_notice: noticeId }).single<ApplyResult>();
-  return error ? fail(error) : { ok: true, data: { added: data.added, skipped: data.skipped } };
+  if (error) return fail(error);
+  sendPushSoon();
+  return { ok: true, data: { added: data.added, skipped: data.skipped } };
 }
 
 /** Remove Mine Too / Stop Showing It to <partner>: for the notice's removed times, my matching slots
@@ -177,7 +182,9 @@ export async function matchRemoval(noticeId: string): Promise<ActionResult<Extra
   if (!id.safeParse(noticeId).success) return { ok: false, error: BAD_INPUT };
   const supabase = await db();
   const { data, error } = await supabase.rpc("match_removal", { p_notice: noticeId });
-  return error ? fail(error) : { ok: true, data };
+  if (error) return fail(error);
+  sendPushSoon();
+  return { ok: true, data };
 }
 
 /** OK or Not Now: the notice moves to the archive, nothing else changes. */

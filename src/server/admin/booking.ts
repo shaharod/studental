@@ -15,6 +15,7 @@ import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import { toZonedIso } from "@/lib/booking/windows";
 import type { BookingWindow, PublicBooking, PublicRequestResult } from "@/lib/booking/types";
+import { sendPushSoon } from "@/server/admin/push-send";
 import { createAdminClient } from "@/server/admin/supabase-admin";
 
 /** A token as the database makes it: URL-safe base64 of booking.tokenBytes bytes, no padding. */
@@ -62,7 +63,10 @@ export async function requestPublicBooking(token: string, start: string): Promis
   if (!z.iso.datetime({ offset: true }).safeParse(start).success) return { ok: false, reason: "error" };
   const { data, error } = await createAdminClient().rpc("public_request_booking", { p_token: token, p_start: start });
   if (error) return { ok: false, reason: "error" };
-  if (data === "ok") return { ok: true };
+  if (data === "ok") {
+    sendPushSoon(); // the owner's devices: "New booking request"
+    return { ok: true };
+  }
   if (data === "taken" || data === "inactive") return { ok: false, reason: data };
   return { ok: false, reason: "error" };
 }

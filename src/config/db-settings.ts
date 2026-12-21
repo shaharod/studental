@@ -39,6 +39,9 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "booking.noteMaxLength": c.booking.noteMaxLength,
     "booking.savedAddressesMax": c.booking.savedAddressesMax,
     "booking.pastKeepDays": c.booking.pastKeepDays,
+    "push.maxDevicesPerUser": c.push.maxDevicesPerUser,
+    "push.queueKeepHours": c.push.queueKeepHours,
+    "push.maxTries": c.push.maxTries,
     "rateLimit.booking.maxRequests": c.rateLimit.booking.maxRequests,
     "rateLimit.booking.windowMin": c.rateLimit.booking.windowMin,
   };

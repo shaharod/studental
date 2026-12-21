@@ -143,6 +143,8 @@ export async function signOut(): Promise<void> {
 /** Ends every session of this user, on all devices. */
 export async function signOutEverywhere(): Promise<void> {
   const supabase = await createSupabaseServerClient();
+  // Every device of mine stops getting notifications (N1), while I'm still logged in to say so.
+  await supabase.rpc("delete_my_push_subscriptions");
   await supabase.auth.signOut({ scope: "global" });
   redirect(`${ROUTES.login}?reason=everywhere`);
 }

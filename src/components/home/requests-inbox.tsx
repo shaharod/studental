@@ -10,16 +10,21 @@
  * one opens the patient's page. Past is loaded when the list opens and again after a decision, not on every page.
  * Offline (O2): Approve / Decline still work; an answer waiting on this device to be sent no longer counts
  * or shows as waiting for a decision. Past reloads once the waiting answers are sent.
+ * Push (N1): the Inbox opens by itself on an address with ?inbox=1 (a tapped notification), and the
+ * param is then removed; the app icon's number follows the red count (while online: an offline copy
+ * may be older than what a push set); a push arriving while the app is open refreshes the count.
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
 import { Dialog } from "@/components/ui/dialog";
 import { ArchiveIcon, InboxIcon } from "@/components/ui/icons";
-import { patientRoute } from "@/lib/app-routes";
+import { INBOX_PARAM, patientRoute } from "@/lib/app-routes";
+import { setAppBadgeCount } from "@/lib/push/badge";
+import { PUSH_SW_MESSAGES } from "@/lib/push/types";
 import type { BookingRequest, PastBookingRequest, PastRequestOutcome } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -115,6 +120,55 @@ export function RequestsInbox({
     void seen.then(() => router.refresh());
   };
   const count = requests.length + noticeCount;
+
+  // N1: opened from a notification (?inbox=1): open the Inbox, then take the param out of the address
+  // (no history entry), so a reload or Back doesn't open it again.
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const fromNotification = searchParams.has(INBOX_PARAM);
+  const openListRef = useRef(openList);
+  useEffect(() => {
+    openListRef.current = openList;
+  });
+  useEffect(() => {
+    if (!fromNotification) return;
+    openListRef.current();
+    const rest = new URLSearchParams(window.location.search);
+    rest.delete(INBOX_PARAM);
+    const query = rest.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [fromNotification, pathname, router]);
+
+  // N1: the app icon shows the same number as the red circle (only while online, see above).
+  useEffect(() => {
+    if (online) void setAppBadgeCount(count);
+  }, [count, online]);
+
+  // N1: a push arrived while the app is open: get the fresh count. One refresh at a time; pushes
+  // during one ask for exactly one more after it. Not while offline (a failing refresh reloads the page).
+  const [refreshing, startRefresh] = useTransition();
+  const refreshingRef = useRef(false);
+  const refreshAgain = useRef(false);
+  const onlineRef = useRef(online);
+  useEffect(() => {
+    refreshingRef.current = refreshing;
+    onlineRef.current = online;
+  });
+  useEffect(() => {
+    if (refreshing || !refreshAgain.current) return;
+    refreshAgain.current = false;
+    if (online) startRefresh(() => router.refresh());
+  }, [refreshing, online, router]);
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.data?.type !== PUSH_SW_MESSAGES.arrived || !onlineRef.current) return;
+      if (refreshingRef.current) refreshAgain.current = true;
+      else startRefresh(() => router.refresh());
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [router]);
 
   return (
     <>

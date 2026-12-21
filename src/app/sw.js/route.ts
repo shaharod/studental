@@ -1,8 +1,9 @@
 // The offline helper script, served at /sw.js. Content: src/lib/pwa/service-worker.ts
 import { appConfig } from "@/config/app.config";
-import { APP_ROUTES, CALENDAR_FOCUS } from "@/lib/app-routes";
+import { APP_ROUTES, CALENDAR_FOCUS, INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
 import { ROUTES, WELCOME_PARAM } from "@/lib/auth/routes";
-import { PWA_PATHS } from "@/lib/pwa/paths";
+import { PUSH_RENEW_PATH } from "@/lib/push/types";
+import { iconPath, PWA_PATHS } from "@/lib/pwa/paths";
 import { buildServiceWorker } from "@/lib/pwa/service-worker";
 
 // A new deployment = new storage names, so phones drop the old app files and page copies.
@@ -27,11 +28,16 @@ export function GET() {
     // The logged-in app pages kept for offline (each patient's and course's page once opened).
     pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses],
     pagePrefixes: [`${APP_ROUTES.patients}/`, `${APP_ROUTES.courses}/`],
-    // One-off states (the welcome message, an appointment opened from a patient's page): not kept.
-    skipSaveParams: [WELCOME_PARAM, ...Object.values(CALENDAR_FOCUS)],
+    // One-off states (the welcome message, an appointment opened from a patient's page, the Inbox
+    // opened from a notification): not kept.
+    skipSaveParams: [WELCOME_PARAM, INBOX_PARAM, ...Object.values(CALENDAR_FOCUS)],
     loginPath: ROUTES.login,
     timeoutMs: serverTimeoutMs,
     localDbName,
+    // Push notifications (N1): the app icon in the notification; a tap opens the Inbox.
+    notificationIcon: iconPath(String(appConfig.pwa.iconSizes[0])),
+    inboxPath: inboxRoute(),
+    renewPath: PUSH_RENEW_PATH,
   });
   return new Response(script, {
     headers: {

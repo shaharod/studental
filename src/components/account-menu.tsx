@@ -15,6 +15,7 @@ import { accountSettingsRoute } from "@/lib/app-routes";
 import { logoutLosesChanges } from "@/lib/form-messages";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
+import { turnOffOnLogout } from "@/lib/push/client";
 import { signOut } from "@/server/auth/actions";
 
 const ITEM = "block w-full px-4 py-2.5 text-start text-[15px] hover:bg-zinc-100 dark:hover:bg-zinc-800";
@@ -108,7 +109,7 @@ function LogOutWindow({ onClose }: { onClose: () => void }) {
         {waitingCount > 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">{logoutLosesChanges(waitingCount)}</p>}
         <div className="flex flex-col gap-2">
           {/* The saved offline copies and the changes waiting to send go first (like names, they don't stay after logout). */}
-          <form action={async () => { await clearOutboxOnLogout(); await wipeOfflineData(); await signOut(); }}>
+          <form action={async () => { await turnOffOnLogout(); await clearOutboxOnLogout(); await wipeOfflineData(); await signOut(); }}>
             <Button type="submit" variant="primary" className="w-full">Log Out</Button>
           </form>
           <Button onClick={onClose}>Cancel</Button>

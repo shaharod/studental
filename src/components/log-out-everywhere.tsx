@@ -10,6 +10,7 @@ import { Button, Dialog } from "@/components/ui/dialog";
 import { logoutLosesChanges } from "@/lib/form-messages";
 import { clearOutboxOnLogout, countWaitingOnDevice } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
+import { turnOffOnLogout } from "@/lib/push/client";
 import { signOutEverywhere } from "@/server/auth/actions";
 
 export function LogOutEverywhere() {
@@ -39,7 +40,7 @@ export function LogOutEverywhere() {
             {waiting > 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">{logoutLosesChanges(waiting)}</p>}
             <div className="flex flex-col gap-2">
               {/* This device's saved offline copies and waiting changes go first; other devices drop their copies on their next page load. */}
-              <form action={async () => { await clearOutboxOnLogout(); await wipeOfflineData(); await signOutEverywhere(); }}>
+              <form action={async () => { await turnOffOnLogout(); await clearOutboxOnLogout(); await wipeOfflineData(); await signOutEverywhere(); }}>
                 <Button type="submit" variant="danger" className="w-full">Log out everywhere</Button>
               </form>
               <Button onClick={() => setAsking(false)}>Cancel</Button>

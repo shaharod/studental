@@ -1,0 +1,65 @@
+/**
+ * Push notifications (N1): the words a notification shows. Pure functions (unit-tested).
+ *
+ * PRIVACY: the input is only times, the notice's spans and the partner's first name. There is no
+ * field for a patient name, phone, code or procedure, so none can reach a notification (a lock screen
+ * may be seen by others; the push services carry the message).
+ *
+ * The title says who did what; the body says when (user, 2026-12-21: a general title like
+ * "Shared Slots Changed" told too little):
+ *   booking request → "New booking request" · "Tue 17 Dec, 10:00"
+ *   opened          → "Meredith opened shared slots" · "Sundays, 10:00–13:00, 1 Mar – 30 Jun"
+ *   removed         → "Meredith removed shared slots" · "Sun 12 Apr, 10:00–13:00"
+ *   both            → "Meredith changed shared slots" · "Opened Sun 12 Apr, 12:00–14:00. Removed Sun 12 Apr, 10:00–11:00"
+ *   approved        → "Meredith approved your open slots" · "Sundays, 10:00–13:00, 1 Mar – 30 Jun"
+ */
+import { DateTime } from "luxon";
+import { inboxRoute } from "@/lib/app-routes";
+import { describeSpans, type NoticeTextOptions } from "@/lib/schedule/notice-text";
+import type { Span } from "@/lib/schedule/types";
+import type { PushKind, PushPayload } from "./types";
+
+export const PUSH_TITLES = {
+  bookingRequest: "New booking request",
+  opened: (who: string) => `${who} opened shared slots`,
+  removed: (who: string) => `${who} removed shared slots`,
+  changed: (who: string) => `${who} changed shared slots`,
+  approved: (who: string) => `${who} approved your open slots`,
+} as const;
+
+/** One waiting notification, as the server takes it from the queue (only what the text needs). */
+export type PushItem =
+  | { kind: Extract<PushKind, "booking_request">; sourceKey: string; startsAt: string; badge: number }
+  | {
+      kind: Extract<PushKind, "schedule_notice">;
+      sourceKey: string;
+      noticeKind: "change" | "approved";
+      actorName: string;
+      opened: Span[];
+      removed: Span[];
+      badge: number;
+    };
+
+/** "Tue 17 Dec, 10:00" (with the year when it isn't this year). */
+export function whenText(iso: string, o: Pick<NoticeTextOptions, "timeZone" | "locale" | "now">): string {
+  const t = DateTime.fromISO(iso, { zone: o.timeZone }).setLocale(o.locale);
+  const thisYear = DateTime.fromISO(o.now, { zone: o.timeZone }).year;
+  return t.toFormat(t.year === thisYear ? "ccc d LLL, HH:mm" : "ccc d LLL yyyy, HH:mm");
+}
+
+export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
+  const url = inboxRoute();
+  if (item.kind === "booking_request") {
+    return { title: PUSH_TITLES.bookingRequest, body: whenText(item.startsAt, o), url, badge: item.badge, tag: `request-${item.sourceKey}` };
+  }
+  const who = item.actorName;
+  const opened = describeSpans(item.opened, o);
+  const removed = describeSpans(item.removed, o);
+  let title: string;
+  let body: string;
+  if (item.noticeKind === "approved") [title, body] = [PUSH_TITLES.approved(who), opened];
+  else if (opened && removed) [title, body] = [PUSH_TITLES.changed(who), `Opened ${opened}. Removed ${removed}`];
+  else if (removed) [title, body] = [PUSH_TITLES.removed(who), removed];
+  else [title, body] = [PUSH_TITLES.opened(who), opened];
+  return { title, body, url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+}
