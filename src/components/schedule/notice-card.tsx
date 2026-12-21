@@ -36,6 +36,8 @@ type NoticeProps = {
   /** A button worked (the Inbox goes back to its list). A failed one stays here with its error. */
   onAnswered: () => void;
   past?: boolean;
+  /** The open message's header already says when it arrived (the Inbox page): don't repeat it. */
+  hideArrived?: boolean;
 };
 
 export function NoticeBody({
@@ -43,6 +45,7 @@ export function NoticeBody({
   text,
   onAnswered,
   past = false,
+  hideArrived = false,
 }: NoticeProps) {
   const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState<NoticeButton | null>(null);
@@ -79,7 +82,7 @@ export function NoticeBody({
       <div className="flex items-start gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span>{noticeSentence(n, text)}</span>
-          <span className="text-xs text-zinc-500 dark:text-zinc-400">{arrivedText(n.createdAt, text)}</span>
+          {!hideArrived && <span className="text-xs text-zinc-500 dark:text-zinc-400">{arrivedText(n.createdAt, text)}</span>}
         </span>
         {past && n.outcome && (
           <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOR[n.outcome]}`}>{OUTCOME_WORD[n.outcome]}</span>
