@@ -1,7 +1,8 @@
 /**
  * Chapter 9: the booking link. Meredith sends Izzie a link from Izzie's page; Izzie (no account)
  * picks a time; the request shows in Meredith's inbox; Meredith approves; Izzie's page says Confirmed.
- * Then George gets a link too and Meredith declines his request; both show under Past Requests.
+ * The decided request opens the patient's page and goes to the archive. Then George gets a link too and
+ * Meredith deletes his request: "Decline it?" → Decline. The archive keeps Izzie's (M2-H Inbox).
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { MEREDITH, PATIENTS, VISITOR_IP, nextWeekDay, phone, savePhone, shot, tab } from "./helpers";
@@ -56,21 +57,29 @@ test("booking link", async ({ browser }) => {
   await expect(patient.getByText("Waiting", { exact: true })).toBeVisible();
   await shot(patient, "link-patient-waiting");
 
-  // Meredith: the inbox shows 1.
+  // Meredith: the Inbox, Bookings tab.
   await m.page.goto("/");
-  await expect(m.page.getByRole("button", { name: "Inbox: 1" })).toBeVisible();
-  await shot(m.page, "link-inbox-badge", m.page.getByRole("button", { name: "Inbox: 1" }));
-  await m.page.getByRole("button", { name: "Inbox: 1" }).click();
+  await m.page.getByRole("button", { name: /^Inbox: \d+$/ }).click();
   const inbox = m.page.getByRole("dialog", { name: "Inbox" });
-  await shot(m.page, "link-inbox");
-  await inbox.getByRole("button", { name: /Check-up/ }).click();
-  const request = m.page.getByRole("dialog", { name: "Booking Request · Check-up" });
-  await expect(request.getByRole("button", { name: "Approve" })).toBeVisible();
-  await shot(m.page, "link-request", request.getByRole("button", { name: "Approve" }));
-  await request.getByRole("button", { name: "Approve" }).click();
-  await expect(request.getByRole("status")).toContainText("Approved.");
-  await shot(m.page, "link-approved", request.getByRole("link", { name: "Send on WhatsApp" }));
-  await request.getByRole("button", { name: "Done" }).click();
+  await inbox.getByRole("tab", { name: "Bookings" }).click();
+  const izzieRow = inbox.getByRole("button", { name: /^New booking request, Waiting/ });
+  await expect(izzieRow).toBeVisible();
+  await shot(m.page, "link-inbox", izzieRow);
+  await izzieRow.click();
+  await expect(inbox.getByRole("button", { name: "Approve" })).toBeVisible();
+  await shot(m.page, "inbox-opened-booking", inbox.getByRole("button", { name: "Approve" }));
+  await inbox.getByRole("button", { name: "Approve" }).click();
+  await expect(inbox.getByRole("status")).toContainText("Approved.");
+  await shot(m.page, "link-approved", inbox.getByRole("link", { name: "Send on WhatsApp" }));
+  await inbox.getByRole("button", { name: "Done" }).click();
+
+  // The decided message: its outcome and the patient's page. Then it goes to the archive by hand.
+  await inbox.getByRole("button", { name: /^New booking request, Approved/ }).click();
+  await expect(inbox.getByRole("link", { name: "Open Patient Page" })).toBeVisible();
+  await shot(m.page, "inbox-decided", inbox.getByRole("link", { name: "Open Patient Page" }));
+  await inbox.getByRole("button", { name: "Archive", exact: true }).click();
+  await expect(inbox.getByText("Nothing new")).toBeVisible();
+  await inbox.getByRole("button", { name: "Close" }).click();
 
   // Izzie's page now says Confirmed.
   await patient.reload();
@@ -82,22 +91,25 @@ test("booking link", async ({ browser }) => {
   const georgeLink = await quickLink(m.page, PATIENTS.george.name, "Cleaning");
   await patientRequests(browser, georgeLink);
   await m.page.goto("/");
-  await m.page.getByRole("button", { name: "Inbox: 1" }).click();
-  await m.page.getByRole("dialog", { name: "Inbox" }).getByRole("button", { name: /Cleaning/ }).click();
-  const georgeRequest = m.page.getByRole("dialog", { name: "Booking Request · Cleaning" });
-  await georgeRequest.getByRole("button", { name: "Decline" }).click();
-  await expect(georgeRequest.getByRole("status")).toContainText("Declined.");
-  await shot(m.page, "link-declined");
-  await georgeRequest.getByRole("button", { name: "Done" }).click();
-
-  // Past Requests: the archive icon in the inbox.
+  await m.page.getByRole("button", { name: /^Inbox: \d+$/ }).click();
   const list = m.page.getByRole("dialog", { name: "Inbox" });
-  const archive = list.getByRole("button", { name: "Past requests" });
-  await shot(m.page, "link-past-closed", archive);
-  await archive.click();
-  await expect(list.getByText("Declined", { exact: true })).toBeVisible();
-  await expect(list.getByText("Approved", { exact: true })).toBeVisible();
-  await shot(m.page, "link-past", list.locator("#past-requests"));
+  await list.getByRole("tab", { name: "Bookings" }).click();
+  await list.getByRole("button", { name: /^New booking request, Waiting/ }).click();
+  // Delete on a waiting request asks first.
+  await list.getByRole("button", { name: "Delete" }).click();
+  const confirm = list.getByRole("group", { name: "Decline it?" });
+  await expect(confirm).toBeVisible();
+  await shot(m.page, "inbox-decline-confirm", confirm.getByRole("button", { name: "Decline" }));
+  await confirm.getByRole("button", { name: "Decline" }).click();
+  await expect(list.getByRole("status")).toContainText("Declined.");
+  await shot(m.page, "link-declined");
+  await list.getByRole("button", { name: "Done" }).click();
+  await expect(list.getByText("Nothing new")).toBeVisible();
+
+  // The archive: the box icon next to the tabs.
+  await list.getByRole("button", { name: "Show Archive" }).click();
+  await expect(list.getByRole("button", { name: /^New booking request, Approved/ })).toBeVisible();
+  await shot(m.page, "inbox-archive", list.getByRole("button", { name: "Back to Inbox" }));
   await list.getByRole("button", { name: "Close" }).click();
 
   await savePhone(m.context, MEREDITH);

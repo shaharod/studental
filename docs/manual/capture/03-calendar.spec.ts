@@ -160,29 +160,44 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await apply.getByRole("button", { name: "Apply" }).click();
   await expect(toast(m.page)).toContainText("4 slots added.");
 
-  // Cristina's inbox: Schedule shows what Meredith opened (newest on top). Open the Same.
+  // Cristina's Inbox (M2-H): the red count, then the Schedule tab with what Meredith opened (newest
+  // on top, bold = not opened yet).
   await c.page.goto("/");
   const cBadge = c.page.getByRole("button", { name: /^Inbox: \d+$/ });
   await expect(cBadge).toBeVisible();
-  await shot(c.page, "notice-badge", cBadge);
+  await shot(c.page, "inbox-badge", cBadge);
   await cBadge.click();
   const cInbox = c.page.getByRole("dialog", { name: "Inbox" });
-  const cSchedule = cInbox.getByRole("region", { name: /^Schedule/ });
-  const card = cSchedule.getByRole("listitem").filter({ hasText: "Sundays" }).first();
-  await expect(card).toBeVisible();
-  await shot(c.page, "notice-opened", card.getByRole("button", { name: "Open the Same" }));
-  await card.getByRole("button", { name: "Open the Same" }).click();
-  await expect(cSchedule.locator("p[role=status]")).toContainText("Opened");
-  await shot(c.page, "notice-open-same", cSchedule.locator("p[role=status]"));
+  const cUnread = cInbox.getByRole("button", { name: /^Meredith opened shared slots, .*, unread$/ });
+  await expect(cUnread.first()).toBeVisible();
+  await shot(c.page, "inbox-tabs", cInbox.getByRole("tablist", { name: "Inbox" }));
+  // The oldest one (the template's Sundays) opened: the full sentence, its buttons, and the icons on top.
+  await cUnread.last().click();
+  const openSame = cInbox.getByRole("button", { name: "Open the Same" });
+  await expect(openSame).toBeVisible();
+  await shot(c.page, "inbox-opened-schedule", [
+    cInbox.getByRole("button", { name: "Archive", exact: true }),
+    cInbox.getByRole("button", { name: "Mark as Unread" }),
+    cInbox.getByRole("button", { name: "Delete" }),
+  ]);
+  await openSame.click();
+  await expect(cInbox.locator("p[role=status]")).toContainText("Opened");
+  await shot(c.page, "notice-open-same", cInbox.locator("p[role=status]"));
+  // Back to the list: that one is read now (regular, with its outcome); the others still bold.
+  await cInbox.getByRole("button", { name: "Back to Inbox" }).click();
+  const cRead = cInbox.getByRole("button", { name: /^Meredith opened shared slots, Opened the Same, [^,]+$/ });
+  await expect(cRead).toBeVisible();
+  await shot(c.page, "inbox-unread-read", [cUnread.first(), cRead]);
   await c.page.keyboard.press("Escape");
 
-  // Meredith hears that Cristina approved. Opening the inbox clears the red number.
+  // Meredith hears that Cristina approved.
   await m.page.reload();
   await m.page.getByRole("button", { name: /^Inbox: \d+$/ }).click();
-  const mSchedule = m.page.getByRole("dialog", { name: "Inbox" }).getByRole("region", { name: /^Schedule/ });
-  const approved = mSchedule.getByRole("listitem").filter({ hasText: "approved your open slots" }).first();
-  await expect(approved).toBeVisible();
-  await shot(m.page, "notice-approved", approved);
+  const mInbox = m.page.getByRole("dialog", { name: "Inbox" });
+  await mInbox.getByRole("button", { name: /^Cristina approved your open slots/ }).first().click();
+  const okButton = mInbox.getByRole("button", { name: "OK", exact: true });
+  await expect(okButton).toBeVisible();
+  await shot(m.page, "notice-approved", mInbox.getByText(/approved your open slots:/).first());
   await m.page.keyboard.press("Escape");
   // Back to where the story was: Open Slots, the week after next.
   await openSlotsNextWeek(m.page);
