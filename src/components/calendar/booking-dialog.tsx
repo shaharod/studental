@@ -286,7 +286,6 @@ export function BookingDialog({
           date={times.date}
           from={times.from}
           to={times.to}
-          stepMin={settings.gridMin}
           onChange={(t) => {
             setTimes(t);
             setDropped(undefined);

@@ -22,7 +22,8 @@ export const defaults = {
     defaultDurationMin: 120,
     /** Length of new free time or a new appointment made on the calendar (a tap or the + button). */
     newItemDurationMin: 60,
-    /** Calendar snap grid: start/end times must be multiples of this. */
+    /** Calendar drag/resize step and where a new item starts (now, rounded up). NOT a rule:
+     *  any minute can be typed (user, 2026-12-21). */
     gridMin: 15,
     minDurationMin: 15,
     maxDurationMin: 480,
@@ -231,7 +232,7 @@ export const defaults = {
     freshSec: 30,
     /** Width of the hours column at the left (px). It stays put while the days slide. */
     axisPx: 48,
-    /** Height of one row in the grid (minutes). Times still snap to appointment.gridMin. */
+    /** Height of one row in the grid (minutes). Dragging still snaps to appointment.gridMin. */
     rowMin: 60,
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
     greetingHours: { morning: 5, afternoon: 12, evening: 17, night: 21 },
@@ -512,18 +513,6 @@ export const configSchema = z
   .refine(
     (c) => c.auth.lockout.maxAttempts <= c.auth.lockout.maxAttemptsPerIp,
     "auth.lockout.maxAttempts must be <= maxAttemptsPerIp",
-  )
-  .refine(
-    (c) =>
-      [
-        c.appointment.defaultDurationMin,
-        c.appointment.newItemDurationMin,
-        c.appointment.minDurationMin,
-        c.appointment.maxDurationMin,
-      ].every(
-        (v) => v % c.appointment.gridMin === 0,
-      ),
-    "appointment durations must be multiples of gridMin",
   )
   .refine(
     (c) =>

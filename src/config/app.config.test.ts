@@ -34,11 +34,6 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ STUDENTAL_PARTNERS_MAX: "0" })).toThrow(/partners/);
   });
 
-  it("rejects a default duration that is off the grid", () => {
-    const offGrid = defaults.appointment.defaultDurationMin + 1;
-    expect(() => loadConfig({ STUDENTAL_DEFAULT_DURATION_MIN: String(offGrid) })).toThrow(/gridMin/);
-  });
-
   it("rejects an unknown time zone", () => {
     expect(() => loadConfig({ STUDENTAL_TIME_ZONE: "Not/AZone" })).toThrow(/time zone/);
   });

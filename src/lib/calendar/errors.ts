@@ -5,7 +5,7 @@
  */
 
 export type DbError = { code?: string; message?: string };
-export type ErrorLimits = { gridMin: number; minDurationMin: number; maxDurationMin: number; titleMaxLength: number };
+export type ErrorLimits = { minDurationMin: number; maxDurationMin: number; titleMaxLength: number };
 
 /** `myName`: my display name, so a message about me says "You" instead of my own name. */
 export function friendlyError(error: DbError, limits: ErrorLimits, myName?: string): string {
@@ -60,7 +60,6 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
     if (msg.includes("too many booking windows")) return `You can offer at most ${limit} times on one link.`;
     if (msg.includes("address is too long")) return `The address can be at most ${limit} characters.`;
     if (msg.includes("note is too long")) return `The note can be at most ${limit} characters.`;
-    if (msg.includes("grid")) return `Times must be on the ${limits.gridMin}-minute grid (for example :00, :${pad(limits.gridMin)}).`;
     if (msg.includes("length")) {
       return `An appointment must be between ${limits.minDurationMin} and ${limits.maxDurationMin} minutes long.`;
     }
@@ -100,8 +99,4 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
   }
 
   return "Something went wrong. Please try again.";
-}
-
-function pad(n: number): string {
-  return String(n).padStart(2, "0");
 }

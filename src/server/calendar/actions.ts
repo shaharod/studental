@@ -25,8 +25,8 @@ const timeRange = z.object({ start: isoTime, end: isoTime });
 const BAD_INPUT = "Please check the date and times.";
 
 function fail(error: DbError | null | undefined, myName?: string): { ok: false; error: string } {
-  const { gridMin, minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin, titleMaxLength }, myName) };
+  const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }, myName) };
 }
 
 /** My display name (so error messages can say "you" instead of my own name). */

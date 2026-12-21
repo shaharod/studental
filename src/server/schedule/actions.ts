@@ -29,8 +29,8 @@ import { createSupabaseServerClient } from "@/server/supabase/server-client";
 const BAD_INPUT = "Please check the details and try again.";
 
 function fail(error: DbError | null | undefined): { ok: false; error: string } {
-  const { gridMin, minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin, titleMaxLength }) };
+  const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }) };
 }
 
 /** ISO with the calendar's offset, like every other calendar action. */

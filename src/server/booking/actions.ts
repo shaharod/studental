@@ -36,8 +36,8 @@ const isoDate = z.iso.date();
 const windowShape = z.object({ start: isoTime, end: isoTime });
 
 function fail(error: DbError | null | undefined): { ok: false; error: string } {
-  const { gridMin, minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { gridMin, minDurationMin, maxDurationMin, titleMaxLength }) };
+  const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }) };
 }
 
 /** A database time as ISO in the calendar's time zone (the same style the screens use). */

@@ -104,7 +104,7 @@ export function FreeTimeDialog({
             {partnerName} has an open slot then. Open it for you too? You can shorten the times first.
           </p>
         )}
-        <TimeFields icons date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={(t) => {
+        <TimeFields icons date={times.date} from={times.from} to={times.to} onChange={(t) => {
             setTimes(t);
             setRefused(false);
             setError(undefined);

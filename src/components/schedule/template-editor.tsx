@@ -130,8 +130,8 @@ export function TemplateEditor({
                         ))}
                       </select>
                     </label>
-                    <TimeBox label="From" value={r.from} stepMin={settings.gridMin} onChange={(v) => change(r.key, { from: v })} onLeave={resort} />
-                    <TimeBox label="To" value={r.to} stepMin={settings.gridMin} onChange={(v) => change(r.key, { to: v })} onLeave={resort} />
+                    <TimeBox label="From" value={r.from} onChange={(v) => change(r.key, { from: v })} onLeave={resort} />
+                    <TimeBox label="To" value={r.to} onChange={(v) => change(r.key, { to: v })} onLeave={resort} />
                     <button
                       type="button"
                       aria-label={`Delete ${label}`}
@@ -166,10 +166,9 @@ export function TemplateEditor({
 }
 
 /** One time box, like the slot dialog's (our own clock drawn over the browser's sign). */
-function TimeBox({ label, value, stepMin, onChange, onLeave }: {
+function TimeBox({ label, value, onChange, onLeave }: {
   label: string;
   value: string;
-  stepMin: number;
   onChange: (v: string) => void;
   onLeave: () => void;
 }) {
@@ -179,7 +178,6 @@ function TimeBox({ label, value, stepMin, onChange, onLeave }: {
       <span className="relative">
         <input
           type="time"
-          step={stepMin * 60}
           value={value}
           required
           onChange={(e) => onChange(e.target.value)}
