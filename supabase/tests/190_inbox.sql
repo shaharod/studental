@@ -110,7 +110,7 @@ select tests.reset_role();
 select id as n1 from public.schedule_notices where recipient_id = :'mer' \gset
 select tests.act_as(:'mer');
 select is((select schedule from public.inbox_counts()), 1, 'a partner notice counts in Schedule');
-select public.dismiss_notice(:'n1', 'ok');
+select public.open_the_same(:'n1');
 select ok((select not archived from public.my_inbox_notices() where id = :'n1'), 'an answered notice stays in the inbox');
 select public.mark_message_read('schedule', :'n1', true);
 select is((select schedule from public.inbox_counts()), 0, 'reading it clears the Schedule count');

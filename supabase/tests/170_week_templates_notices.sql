@@ -1,10 +1,10 @@
 -- Week templates + shared-slot notices (migration 21, M2-D).
 --   * one notice per partner per action; slots only I see notify nobody; net effect per action
---   * Open the Same, Remove Mine Too, Stop Showing It, OK, seen + count, archive cleanup
+--   * Open the Same, Remove Mine Too, Stop Showing It, seen + count, archive cleanup
 --   * templates: save rules, apply (past / booked / already-open skipped, one notice), privacy
 -- Settings come from app_settings, never literals.
 begin;
-select plan(46);
+select plan(45);
 
 -- A time n grid steps after midnight, d days from today (local).
 create or replace function tests.wslot(d integer, n integer) returns timestamptz
@@ -135,14 +135,15 @@ select is((select visible_to from public.availability where user_id = :'bo' and 
   null::uuid[], 'the rest of the slot is untouched');
 select tests.reset_role();
 
--- 9. OK (Not Now is gone, migration 26); an OK'd notice can still Open the Same.
+-- 9. No OK / Not Now any more (migration 26); an old 'ok' answer still offers Open the Same.
 select tests.act_as(:'bo');
 select id as n4 from public.my_inbox_notices() where outcome is null and opened <> '[]' and can_open_same limit 1 \gset
-select public.dismiss_notice(:'n4', 'ok');
-select is((select outcome from public.my_inbox_notices() where id = :'n4'), 'ok', 'OK is recorded');
-select ok((select can_open_same from public.my_inbox_notices() where id = :'n4'), 'an OK''d notice still offers Open the Same');
-select throws_ok(format($$select public.dismiss_notice(%L, 'not_now')$$, :'n4'), '22023', null, 'Not Now is refused');
 select tests.reset_role();
+update public.schedule_notices set outcome = 'ok', answered_at = now() where id = :'n4';
+select tests.act_as(:'bo');
+select ok((select can_open_same from public.my_inbox_notices() where id = :'n4'), 'an old OK answer still offers Open the Same');
+select tests.reset_role();
+select hasnt_function('public', 'dismiss_notice', 'OK / Not Now are gone');
 
 -- 10. Cleanup after inbox.keepDays (to the archive) + inbox.archiveKeepDays (removed).
 update public.schedule_notices set created_at = now() - make_interval(days => :keep + 1),

@@ -101,17 +101,17 @@ describe("arrivedText", () => {
 describe("noticeButtons", () => {
   const s = [span("2027-04-11", "10:00", "13:00")];
   it("opened only", () => {
-    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same", "ok"]);
-    expect(noticeButtons({ opened: s, removed: [], canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same"]);
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: false, removeChoice: null })).toEqual([]);
   });
   it("removed only", () => {
-    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "remove_mine" })).toEqual(["remove_mine", "ok"]);
-    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "stop_showing" })).toEqual(["stop_showing", "ok"]);
-    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "remove_mine" })).toEqual(["remove_mine"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "stop_showing" })).toEqual(["stop_showing"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: null })).toEqual([]);
   });
   it("both", () => {
-    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: "remove_mine" })).toEqual(["open_same", "remove_mine", "ok"]);
-    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: null })).toEqual(["open_same", "ok"]);
+    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: "remove_mine" })).toEqual(["open_same", "remove_mine"]);
+    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: null })).toEqual(["open_same"]);
   });
 });
 
@@ -127,6 +127,6 @@ describe("approved (my partner tapped Open the Same on my slots)", () => {
     expect(noticeSentence(approved, o)).toBe("Meredith approved your open slots: Sundays, 10:00–13:00, 28 Feb – 27 Jun.");
   });
   it("offers only OK", () => {
-    expect(noticeButtons({ ...approved, canOpenSame: true, removeChoice: null })).toEqual(["ok"]);
+    expect(noticeButtons({ ...approved, canOpenSame: true, removeChoice: null })).toEqual([]);
   });
 });

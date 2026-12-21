@@ -23,7 +23,7 @@ const GREY = "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
 
 /** The small word after the line, with its colors (none for an unanswered notice). */
 export function statusMark(m: InboxMessage, decidedHere?: "approve" | "decline"): { word: string; color: string } | null {
-  if (m.box === "schedule") return m.notice.outcome ? { word: OUTCOME_WORD[m.notice.outcome], color: GREY } : null;
+  if (m.box === "schedule") { const word = m.notice.outcome ? OUTCOME_WORD[m.notice.outcome] : null; return word ? { word, color: GREY } : null; }
   // An answer waiting on this device to be sent already shows as given (O2).
   const status: BookingMessageStatus = decidedHere && m.booking.status === "waiting" ? (decidedHere === "approve" ? "approved" : "declined") : m.booking.status;
   return { word: BOOKING_STATUS_WORD[status], color: STATUS_COLOR[status] };

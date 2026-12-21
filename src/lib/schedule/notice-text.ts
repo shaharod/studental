@@ -150,21 +150,21 @@ export function arrivedText(createdAt: string, o: NoticeTextOptions): string {
   return `${dayText(t, o)}, ${time}`;
 }
 
-/** The buttons a notice card offers. */
-export type NoticeButton = "open_same" | "remove_mine" | "stop_showing" | "ok";
+/** The buttons a notice offers. There is no OK (user, 2026-12-22): opening the message already
+ *  means it was read. */
+export type NoticeButton = "open_same" | "remove_mine" | "stop_showing";
 
 /**
- * opened only → Open the Same · OK; removed only → Remove Mine Too / Stop Showing It · OK;
- * both (changed hours) → those that apply, plus OK; nothing possible → OK.
+ * opened → Open the Same (while possible); removed → Remove Mine Too / Stop Showing It (while
+ * possible); both (changed hours) → those that apply; "approved" or nothing possible → none.
  */
 export function noticeButtons(
   n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice"> & Partial<Pick<ScheduleNotice, "kind">>,
 ): NoticeButton[] {
-  if (n.kind === "approved") return ["ok"];
+  if (n.kind === "approved") return [];
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);
-  out.push("ok");
   return out;
 }
 
@@ -177,15 +177,14 @@ export function buttonLabel(b: NoticeButton, actorName: string): string {
       return "Remove Mine Too";
     case "stop_showing":
       return `Stop Showing It to ${actorName}`;
-    case "ok":
-      return "OK";
   }
 }
 
-/** The outcome word (the Inbox row and the opened message, once answered). */
-export const OUTCOME_WORD: Record<NoticeOutcome, string> = {
+/** The outcome word (the Inbox row and the opened message, once answered). Old "ok" answers
+ *  (from before OK was removed) show no word. */
+export const OUTCOME_WORD: Record<NoticeOutcome, string | null> = {
   opened_same: "Opened the Same",
   removed_mine: "Removed Mine",
   stopped_showing: "Stopped Showing",
-  ok: "OK",
+  ok: null,
 };

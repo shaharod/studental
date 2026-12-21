@@ -1,9 +1,10 @@
--- M2-H redesign (user 2026-12-22): "Not Now" is gone. A Schedule notice offers Open the Same or OK
--- (removal notices: Remove Mine Too / Stop Showing It or OK).
--- - Old 'not_now' answers become 'ok'.
--- - OK now keeps what Not Now did: an OK'd change notice still offers Open the Same while some of
---   its times are still possible (the message stays in the inbox, like Gmail; nothing is lost).
--- - dismiss_notice accepts only 'ok' (same signature, so grants and callers stay).
+-- M2-H redesign (user 2026-12-22): "Not Now" AND "OK" are gone: opening a message already means it
+-- was read. A Schedule notice offers only Open the Same (removal notices: Remove Mine Too / Stop
+-- Showing It), while possible.
+-- - Old 'not_now' answers become 'ok' ('ok' stays a valid outcome for old answers and for
+--   match_removal when nothing of mine matched any more).
+-- - An 'ok' change notice still offers Open the Same while some of its times are possible.
+-- - dismiss_notice (OK / Not Now) is dropped.
 
 update public.schedule_notices set outcome = 'ok' where outcome = 'not_now';
 
@@ -98,15 +99,4 @@ begin
 end $$;
 
 
--- OK: the notice is answered; nothing else changes (Open the Same stays possible, see above).
-create or replace function public.dismiss_notice(p_notice uuid, p_outcome text) returns void
-language plpgsql security definer set search_path = ''
-as $$
-begin
-  perform private.require_member();
-  if p_outcome is distinct from 'ok' then
-    raise exception 'notice answer is not valid' using errcode = 'invalid_parameter_value';
-  end if;
-  update public.schedule_notices set outcome = 'ok', answered_at = now(), seen_at = coalesce(seen_at, now())
-  where id = p_notice and recipient_id = auth.uid() and outcome is null;
-end $$;
+drop function public.dismiss_notice(uuid, text);
