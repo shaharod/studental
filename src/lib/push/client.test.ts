@@ -137,6 +137,7 @@ describe("checkOwner", () => {
     const b = fakeBrowser({ permission: "granted", hasSub: true });
     b.store.set(KEY, "u1");
     await checkOwner("u2", KEY);
+    expect(server.subscribePush).toHaveBeenCalledWith(SUB_JSON); // moves the row to me, so I may delete it
     expect(server.unsubscribePush).toHaveBeenCalledWith(ENDPOINT);
     expect(b.sub.unsubscribe).toHaveBeenCalled();
     expect(b.store.has(KEY)).toBe(false);

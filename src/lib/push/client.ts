@@ -164,12 +164,15 @@ export async function checkOwner(userId: string, ownerKey: string): Promise<void
     if (Notification.permission !== "granted") return;
     const sub = await browserSubscription();
     if (!sub) return;
+    const input = subscriptionInput(sub);
     if (readOwner(ownerKey) !== userId) {
+      // The server row is the other person's, and I may delete only my own: saving the same
+      // endpoint moves it to me first, then turning off deletes it.
+      if (input) await subscribePush(input).catch(failed);
       await turnOff();
       forgetOwner(ownerKey);
       return;
     }
-    const input = subscriptionInput(sub);
     if (input) await subscribePush(input);
   } catch {
     // offline or the server is down: try again on the next app start
