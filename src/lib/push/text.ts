@@ -5,20 +5,26 @@
  * field for a patient name, phone, code or procedure, so none can reach a notification (a lock screen
  * may be seen by others; the push services carry the message).
  *
- *   booking request → "New Booking Request" · "Tue 17 Dec, 10:00"
- *   schedule notice → "Shared Slots Changed" · "Meredith opened Sundays, 10:00–13:00, 1 Mar – 30 Jun."
- *   approved        → "Open Slots Approved" · "Meredith approved your open slots: Sundays, 10:00–13:00, …"
+ * The title says who did what; the body says when (user, 2026-12-21: a general title like
+ * "Shared Slots Changed" told too little):
+ *   booking request → "New booking request" · "Tue 17 Dec, 10:00"
+ *   opened          → "Meredith opened shared slots" · "Sundays, 10:00–13:00, 1 Mar – 30 Jun"
+ *   removed         → "Meredith removed shared slots" · "Sun 12 Apr, 10:00–13:00"
+ *   both            → "Meredith changed shared slots" · "Opened Sun 12 Apr, 12:00–14:00. Removed Sun 12 Apr, 10:00–11:00"
+ *   approved        → "Meredith approved your open slots" · "Sundays, 10:00–13:00, 1 Mar – 30 Jun"
  */
 import { DateTime } from "luxon";
 import { inboxRoute } from "@/lib/app-routes";
-import { noticeSentence, type NoticeTextOptions } from "@/lib/schedule/notice-text";
+import { describeSpans, type NoticeTextOptions } from "@/lib/schedule/notice-text";
 import type { Span } from "@/lib/schedule/types";
 import type { PushKind, PushPayload } from "./types";
 
 export const PUSH_TITLES = {
-  bookingRequest: "New Booking Request",
-  scheduleChange: "Shared Slots Changed",
-  scheduleApproved: "Open Slots Approved",
+  bookingRequest: "New booking request",
+  opened: (who: string) => `${who} opened shared slots`,
+  removed: (who: string) => `${who} removed shared slots`,
+  changed: (who: string) => `${who} changed shared slots`,
+  approved: (who: string) => `${who} approved your open slots`,
 } as const;
 
 /** One waiting notification, as the server takes it from the queue (only what the text needs). */
@@ -46,7 +52,14 @@ export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
   if (item.kind === "booking_request") {
     return { title: PUSH_TITLES.bookingRequest, body: whenText(item.startsAt, o), url, badge: item.badge, tag: `request-${item.sourceKey}` };
   }
-  const title = item.noticeKind === "approved" ? PUSH_TITLES.scheduleApproved : PUSH_TITLES.scheduleChange;
-  const body = noticeSentence({ kind: item.noticeKind, actorName: item.actorName, opened: item.opened, removed: item.removed }, o);
+  const who = item.actorName;
+  const opened = describeSpans(item.opened, o);
+  const removed = describeSpans(item.removed, o);
+  let title: string;
+  let body: string;
+  if (item.noticeKind === "approved") [title, body] = [PUSH_TITLES.approved(who), opened];
+  else if (opened && removed) [title, body] = [PUSH_TITLES.changed(who), `Opened ${opened}. Removed ${removed}`];
+  else if (removed) [title, body] = [PUSH_TITLES.removed(who), removed];
+  else [title, body] = [PUSH_TITLES.opened(who), opened];
   return { title, body, url, badge: item.badge, tag: `notice-${item.sourceKey}` };
 }

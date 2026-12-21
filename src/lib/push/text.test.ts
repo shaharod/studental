@@ -35,8 +35,8 @@ describe("push text", () => {
       badge: 1,
     };
     const p = pushPayload(item, o);
-    expect(p.title).toBe(PUSH_TITLES.scheduleChange);
-    expect(p.body).toBe("Meredith opened Sun 20 Dec, 10:00–13:00.");
+    expect(p.title).toBe("Meredith opened shared slots");
+    expect(p.body).toBe("Sun 20 Dec, 10:00–13:00");
     expect(p.url).toBe(inboxRoute());
     expect(p.tag).toBe("notice-n1");
   });
@@ -46,8 +46,19 @@ describe("push text", () => {
       { kind: "schedule_notice", sourceKey: "n2", noticeKind: "approved", actorName: "Cristina", opened: [{ start: at("2026-12-20T10:00"), end: at("2026-12-20T13:00") }], removed: [], badge: 0 },
       o,
     );
-    expect(p.title).toBe(PUSH_TITLES.scheduleApproved);
-    expect(p.body).toMatch(/^Cristina approved your open slots/);
+    expect(p.title).toBe("Cristina approved your open slots");
+    expect(p.body).toBe("Sun 20 Dec, 10:00–13:00");
+  });
+
+  it("removed, and changed hours", () => {
+    const base = { kind: "schedule_notice" as const, sourceKey: "n3", noticeKind: "change" as const, actorName: "Meredith", badge: 1 };
+    const a = { start: at("2026-12-20T10:00"), end: at("2026-12-20T11:00") };
+    const b = { start: at("2026-12-20T12:00"), end: at("2026-12-20T14:00") };
+    expect(pushPayload({ ...base, opened: [], removed: [a] }, o)).toMatchObject({ title: "Meredith removed shared slots", body: "Sun 20 Dec, 10:00–11:00" });
+    expect(pushPayload({ ...base, opened: [b], removed: [a] }, o)).toMatchObject({
+      title: "Meredith changed shared slots",
+      body: "Opened Sun 20 Dec, 12:00–14:00. Removed Sun 20 Dec, 10:00–11:00",
+    });
   });
 
   it("never carries anything but the allowed fields (no patient, phone, code or procedure)", () => {

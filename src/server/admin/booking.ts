@@ -64,7 +64,7 @@ export async function requestPublicBooking(token: string, start: string): Promis
   const { data, error } = await createAdminClient().rpc("public_request_booking", { p_token: token, p_start: start });
   if (error) return { ok: false, reason: "error" };
   if (data === "ok") {
-    sendPushSoon(); // the owner's devices: "New Booking Request"
+    sendPushSoon(); // the owner's devices: "New booking request"
     return { ok: true };
   }
   if (data === "taken" || data === "inactive") return { ok: false, reason: data };
