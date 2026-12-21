@@ -90,6 +90,16 @@ export function TrashIcon() {
   );
 }
 
+/** A closed envelope: Mark as Unread (Inbox, M2-H). */
+export function EnvelopeIcon() {
+  return (
+    <svg {...common}>
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <path d="m22 7-10 6L2 7" />
+    </svg>
+  );
+}
+
 /** A box with an arrow up: the usual "share" sign. */
 export function ShareIcon() {
   return (
