@@ -1,0 +1,94 @@
+/**
+ * Helpers for the Inbox PAGE (M2-H redesign, /inbox): the header icon is a link with the unread count;
+ * wide screens show side bar (Schedule / Bookings / Archive) + list + open message side by side; a
+ * phone shows one part at a time (tabs Schedule | Bookings | Archive at the top, "‹" Back to Inbox).
+ * Every list row has a "⋯" (More) menu: Archive / Mark as Unread / Delete; the open message has the
+ * same menu at its top right.
+ */
+import { expect, type Locator, type Page } from "@playwright/test";
+import { APP_ROUTES } from "../src/lib/app-routes";
+
+export type MenuItem = "Archive" | "Mark as Unread" | "Delete";
+export type View = "Schedule" | "Bookings" | "Archive";
+
+/** The header's Inbox link; its name says the count ("Inbox" at 0, else "Inbox: N"). */
+export function inboxLink(page: Page, count: number): Locator {
+  return page.getByRole("banner").getByRole("link", { name: count === 0 ? "Inbox" : `Inbox: ${count}`, exact: true });
+}
+
+/** The Inbox page's own part (the layout's <main>; the header with the icon is outside it). */
+export function inboxPage(page: Page): Locator {
+  return page.getByRole("main");
+}
+
+/** Home (fresh count) → check the icon → tap it → the Inbox page. */
+export async function openInbox(page: Page, count: number): Promise<Locator> {
+  await page.goto("/");
+  await inboxLink(page, count).click();
+  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.inbox}(\\?|$)`));
+  return inboxPage(page);
+}
+
+/** The side bar entry (wide) or the tab (phone) for a view; the one on screen. */
+export function viewSwitch(page: Page, view: View): Locator {
+  const name = new RegExp(`^${view}\\b`);
+  const main = inboxPage(page);
+  return main
+    .getByRole("tab", { name })
+    .or(main.getByRole("link", { name }))
+    .or(main.getByRole("button", { name }))
+    .filter({ visible: true })
+    .first();
+}
+
+/** The view switch is the current one (a tab's aria-selected, or a link's aria-current). */
+export async function expectCurrentView(page: Page, view: View) {
+  const s = viewSwitch(page, view);
+  await expect
+    .poll(async () => (await s.getAttribute("aria-selected")) === "true" || ["page", "true"].includes((await s.getAttribute("aria-current")) ?? ""))
+    .toBe(true);
+}
+
+export async function showView(page: Page, view: View) {
+  await viewSwitch(page, view).click();
+  await expectCurrentView(page, view);
+}
+
+/** A list row (its <li>): holds the row button, whose name starts with the one-line text, and its ⋯. */
+export function row(inbox: Locator, line: string | RegExp): Locator {
+  return inbox.getByRole("listitem").filter({ has: rowButton(inbox, line) });
+}
+
+/** The row's own button (tap = open the message). */
+export function rowButton(scope: Locator, line: string | RegExp): Locator {
+  const name = typeof line === "string" ? new RegExp(`^${line}`) : line;
+  return scope.getByRole("button", { name });
+}
+
+/** A row's ⋯ menu, without opening the message, then one of its items. */
+export async function rowMenu(r: Locator, item: MenuItem) {
+  await r.getByRole("button", { name: "More", exact: true }).click();
+  await r.page().getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+/** The open message's ⋯ (the one not in a list row). */
+export function messageMore(inbox: Locator): Locator {
+  return inbox.locator('xpath=.//button[@aria-label="More"][not(ancestor::li)]');
+}
+
+/** The open message's ⋯ menu, then one of its items. */
+export async function messageMenu(inbox: Locator, item: MenuItem) {
+  await messageMore(inbox).click();
+  await inbox.page().getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+/** The row's one-line text is bold (unread). */
+export async function isBold(r: Locator, line: string): Promise<boolean> {
+  const weight = await r.getByText(line, { exact: true }).first().evaluate((el) => getComputedStyle(el).fontWeight);
+  return Number(weight) >= 600;
+}
+
+/** Rows still unread (their button's name ends with ", unread"). */
+export function unreadRows(inbox: Locator): Locator {
+  return inbox.getByRole("button", { name: /, unread$/ });
+}

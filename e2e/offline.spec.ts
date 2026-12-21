@@ -15,7 +15,7 @@ function rand() {
 }
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
 
-const MAIN_PAGES = ["/", "/calendar", "/patients", "/courses"];
+const MAIN_PAGES = ["/", "/calendar", "/patients", "/courses", "/inbox"];
 
 /** True once the offline helper controls the page (false on the dev server, where it never starts). */
 async function helperRunning(page: Page): Promise<boolean> {
@@ -98,7 +98,7 @@ test("offline: the app opens with the last copy, actions need internet, logout w
     },
     { prefix: appConfig.offline.pageCachePrefix, path: prosthoPath },
   );
-  // The warm-up saves the four main pages (with the course in them) and every course page while online.
+  // The warm-up saves the main pages (with the course in them; the Inbox page too) and every course page while online.
   await page.reload();
   await expect.poll(async () => (await savedPages(page)).sort(), { timeout: 30_000 }).toEqual(expect.arrayContaining(MAIN_PAGES));
   // The first warm-up (at sign-up) saved Courses before the course existed: wait for the fresh copy.
