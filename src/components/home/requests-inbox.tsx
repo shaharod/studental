@@ -1,62 +1,42 @@
 "use client";
 /**
- * The inbox (M2-F, two sections since M2-D): an inbox icon at the right of the greeting, on every page
- * after login, with a small red circle counting waiting booking requests + unseen schedule notices (no
- * circle when there are none; the icon always stays). Tapping it opens "Inbox" with two stacked sections:
- * Schedule (a partner's changes to shared slots, see components/schedule/notice-section.tsx; opening the
- * inbox marks them seen, so they stop counting) and Booking. Booking lists the requests (soonest first: when, procedure, the patient's name from this device or the
- * code); tapping one gives Approve | Decline and then the WhatsApp reply. Under them, an archive icon (M2-F2)
- * opens the past requests (no longer waiting), newest decision first, with the outcome word; tapping
- * one opens the patient's page. Past is loaded when the list opens and again after a decision, not on every page.
- * Offline (O2): Approve / Decline still work; an answer waiting on this device to be sent no longer counts
- * or shows as waiting for a decision. Past reloads once the waiting answers are sent.
- * Push (N1): the Inbox opens by itself on an address with ?inbox=1 (a tapped notification), and the
- * param is then removed; the app icon's number follows the red count (while online: an offline copy
+ * The Inbox button (M2-H): an inbox icon at the right of the greeting, on every page after login,
+ * with a small red circle = the unread messages in the inbox (not archived), both tabs together (no
+ * circle when there are none; the icon always stays). Tapping it opens the Inbox (InboxPanel,
+ * components/inbox/inbox-panel.tsx): two tabs, Schedule | Bookings, Gmail-like read / unread.
+ *
+ * The count comes with the page (server inboxCounts()) and, while the Inbox is open, from the panel
+ * after every load and change (read, unread, archive, delete, answer), so it follows at once. A newer
+ * page load wins again (the panel's count is kept only until the page's counts change).
+ * Push (N1): the Inbox opens by itself on an address with ?inbox=… (a tapped notification): "bookings"
+ * or "schedule" opens that tab, anything else (older notifications: "1") picks as a tap does; the
+ * param is then removed. The app icon's number follows the red count (while online: an offline copy
  * may be older than what a push set); a push arriving while the app is open refreshes the count.
  */
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { RequestActions } from "@/components/booking/request-actions";
-import { useLocalPatients } from "@/components/patients/use-local-patients";
+import { InboxPanel } from "@/components/inbox/inbox-panel";
 import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
-import { Dialog } from "@/components/ui/dialog";
-import { ArchiveIcon, InboxIcon } from "@/components/ui/icons";
-import { INBOX_PARAM, patientRoute } from "@/lib/app-routes";
+import { useConnection } from "@/components/offline/connection";
+import { InboxIcon } from "@/components/ui/icons";
+import { INBOX_PARAM } from "@/lib/app-routes";
+import type { CalendarSettings } from "@/lib/calendar/types";
+import type { InboxBox, InboxCounts } from "@/lib/inbox/types";
 import { setAppBadgeCount } from "@/lib/push/badge";
 import { PUSH_SW_MESSAGES } from "@/lib/push/types";
-import type { BookingRequest, PastBookingRequest, PastRequestOutcome } from "@/lib/booking/types";
-import { formatVisit } from "@/lib/calendar/time";
-import type { CalendarSettings } from "@/lib/calendar/types";
-import { listPastRequests } from "@/server/booking/actions";
-import { useConnection } from "@/components/offline/connection";
-import { withOfflineCopy } from "@/lib/offline/copy";
-import { useOutbox } from "@/components/offline/outbox";
-import { withoutDecided } from "@/lib/booking/waiting";
-import { OUTBOX_SENT_EVENT } from "@/lib/offline/types";
-import { ScheduleSection } from "@/components/schedule/notice-section";
-import { SectionHeading } from "@/components/schedule/notice-heading";
-import { markNoticesSeen } from "@/server/schedule/actions";
 
-const OUTCOME_WORD: Record<PastRequestOutcome, string> = {
-  approved: "Approved",
-  declined: "Declined",
-  expired: "Expired",
-};
+/** The tab a tap opens: Bookings only when nothing in Schedule is unread but something in Bookings is. */
+function tabFor(c: InboxCounts): InboxBox {
+  return c.schedule === 0 && c.bookings > 0 ? "bookings" : "schedule";
+}
 
-/** Soft colors for the outcome word (user's choice): light green, light red, light yellow. */
-const OUTCOME_COLOR: Record<PastRequestOutcome, string> = {
-  approved: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
-  declined: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  expired: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
-};
-
-/** The Past list: still loading, loaded, or failed (the rest of the dialog keeps working). */
-type PastState = { kind: "loading" } | { kind: "ok"; rows: PastBookingRequest[] } | { kind: "error"; message: string };
+/** The tab an address's ?inbox= value asks for, or null (then picked as a tap does). */
+function tabFromParam(value: string | null): InboxBox | null {
+  return value === "schedule" || value === "bookings" ? value : null;
+}
 
 export function RequestsInbox({
-  requests: fromServer,
-  noticeCount,
+  counts: fromServer,
   now,
   settings,
   userId,
@@ -67,72 +47,45 @@ export function RequestsInbox({
   iconSize: number;
   /** Above this many the circle says "<badgeMax>+" (config nav.requestBadgeMax), so it stays small. */
   badgeMax: number;
-  requests: BookingRequest[];
-  /** Schedule notices not seen yet (M2-D, server scheduleNoticeCount()). */
-  noticeCount: number;
+  /** Unread messages in the inbox per tab (server inboxCounts()). */
+  counts: InboxCounts;
   now: string;
   settings: CalendarSettings;
   userId: string;
 }) {
   const router = useRouter();
-  const [listOpen, setListOpen] = useState(false);
-  const [past, setPast] = useState<PastState>({ kind: "loading" });
-  /** Only the newest load may write (a slow older answer must not overwrite a newer one). */
-  const loadSeq = useRef(0);
-  const { online, reportCopy } = useConnection();
-  // Requests answered on this device whose answer waits to be sent are no longer waiting for me.
-  const { waiting } = useOutbox();
-  const requests = withoutDecided(fromServer, waiting);
+  /** The open Inbox and the tab it opened on; null = closed. */
+  const [openTab, setOpenTab] = useState<InboxBox | null>(null);
+  const { online } = useConnection();
 
-  // Through the device copy (O1): offline, the past requests saved earlier.
-  const loadPast = async () => {
-    const seq = ++loadSeq.current;
-    setPast((p) => (p.kind === "ok" ? p : { kind: "loading" }));
-    try {
-      const res = await withOfflineCopy(userId, "booking:past", listPastRequests);
-      if (seq !== loadSeq.current) return;
-      if (res.ok && res.savedAt !== null) reportCopy(res.savedAt);
-      setPast(res.ok ? { kind: "ok", rows: res.data } : { kind: "error", message: res.error });
-    } catch {
-      if (seq === loadSeq.current) setPast({ kind: "error", message: "Couldn't load past requests." });
-    }
-  };
-
-  // Waiting answers were sent: the past requests changed (the waiting ones come again with the page).
-  const loadPastRef = useRef(loadPast);
+  // The panel's counts, kept only while the page's counts are the ones they were reported against:
+  // a new page load (new numbers from the server) wins again.
+  const [fromPanel, setFromPanel] = useState<{ base: InboxCounts; counts: InboxCounts } | null>(null);
+  const current =
+    fromPanel && fromPanel.base.schedule === fromServer.schedule && fromPanel.base.bookings === fromServer.bookings
+      ? fromPanel.counts
+      : fromServer;
+  const count = current.schedule + current.bookings;
+  // The page's counts as of now, for a panel report that comes from an older render's callback.
+  const fromServerRef = useRef(fromServer);
   useEffect(() => {
-    loadPastRef.current = loadPast;
+    fromServerRef.current = fromServer;
   });
-  useEffect(() => {
-    if (!listOpen) return;
-    const onSent = () => void loadPastRef.current();
-    window.addEventListener(OUTBOX_SENT_EVENT, onSent);
-    return () => window.removeEventListener(OUTBOX_SENT_EVENT, onSent);
-  }, [listOpen]);
 
-  const openList = () => {
-    setListOpen(true);
-    void loadPast(); // the old rows stay until the new ones arrive
-    if (!online) return;
-    // The schedule notices I see now stop counting; then the page comes again with the new count (and
-    // the waiting requests, which may have changed elsewhere: calendar, another device, a patient).
-    const seen = noticeCount > 0 ? markNoticesSeen().catch(() => null) : Promise.resolve(null);
-    void seen.then(() => router.refresh());
-  };
-  const count = requests.length + noticeCount;
+  const openInbox = (tab?: InboxBox | null) => setOpenTab(tab ?? tabFor(current));
 
-  // N1: opened from a notification (?inbox=1): open the Inbox, then take the param out of the address
-  // (no history entry), so a reload or Back doesn't open it again.
+  // N1: opened from a notification (?inbox=…): open the Inbox on its tab, then take the param out of
+  // the address (no history entry), so a reload or Back doesn't open it again.
   const searchParams = useSearchParams();
   const pathname = usePathname();
-  const fromNotification = searchParams.has(INBOX_PARAM);
-  const openListRef = useRef(openList);
+  const fromNotification = searchParams.get(INBOX_PARAM);
+  const openInboxRef = useRef(openInbox);
   useEffect(() => {
-    openListRef.current = openList;
+    openInboxRef.current = openInbox;
   });
   useEffect(() => {
-    if (!fromNotification) return;
-    openListRef.current();
+    if (fromNotification === null) return;
+    openInboxRef.current(tabFromParam(fromNotification));
     const rest = new URLSearchParams(window.location.search);
     rest.delete(INBOX_PARAM);
     const query = rest.toString();
@@ -176,7 +129,7 @@ export function RequestsInbox({
       <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />
       <button
         type="button"
-        onClick={openList}
+        onClick={() => openInbox()}
         aria-label={count === 0 ? "Inbox" : `Inbox: ${count}`}
         title="Inbox"
         className="relative block rounded-full"
@@ -204,170 +157,17 @@ export function RequestsInbox({
           </span>
         )}
       </button>
-      {listOpen && (
+      {/* Mounted only while open: it opens the device's patient store (names), see InboxPanel. */}
+      {openTab && (
         <InboxPanel
-          requests={requests}
-          past={past}
-          onScheduleAnswered={() => router.refresh()}
-          onDecided={(queued) => {
-            if (queued) return; // it waits on this device: nothing changed on the server yet
-            router.refresh();
-            void loadPast();
-          }}
-          now={now}
           settings={settings}
           userId={userId}
-          onClose={() => setListOpen(false)}
+          now={now}
+          initialTab={openTab}
+          onCounts={(c) => setFromPanel({ base: fromServerRef.current, counts: c })}
+          onServerChanged={() => router.refresh()}
+          onClose={() => setOpenTab(null)}
         />
-      )}
-    </>
-  );
-}
-
-/** The open inbox. Mounted only while open, so the device's patient store (names) is opened here and
- *  not on every page: a second copy of it next to a page's own (e.g. the patient page) raced it. */
-function InboxPanel({
-  requests,
-  past,
-  onDecided,
-  onScheduleAnswered,
-  now,
-  settings,
-  userId,
-  onClose,
-}: {
-  requests: BookingRequest[];
-  past: PastState;
-  /** After Approve / Decline: reload the waiting and past requests (`queued`: the answer waits on this device). */
-  onDecided: (queued: boolean) => void;
-  /** A schedule notice was answered: the calendar and the count changed. */
-  onScheduleAnswered: () => void;
-  now: string;
-  settings: CalendarSettings;
-  userId: string;
-  onClose: () => void;
-}) {
-  const local = useLocalPatients(settings, userId);
-  const { timeZone, formatLocale } = settings;
-  /** The request being decided (kept after the decision, for the reply). */
-  const [chosen, setChosen] = useState<BookingRequest | null>(null);
-  /** The archive (past requests) under the waiting ones: closed until its icon is tapped. */
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const nameOf = (r: { patientId: string }) => local.byId.get(r.patientId)?.name;
-  const when = (r: { start: string; end: string }) => formatVisit(r.start, r.end, now, timeZone, formatLocale);
-
-  return (
-    <>
-      {!chosen && (
-        <Dialog title="Inbox" onClose={onClose}>
-          <div className="flex flex-col gap-6">
-            <ScheduleSection userId={userId} settings={settings} now={now} onAnswered={onScheduleAnswered} />
-            <section aria-labelledby="booking-heading" className="flex flex-col gap-2">
-              <SectionHeading id="booking-heading" title="Booking" count={requests.length} />
-              {requests.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing new</p>}
-              <ul className="flex flex-col">
-                {requests.map((r) => (
-                  <li
-                    key={r.appointmentId}
-                    className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-                  >
-                    <button type="button" onClick={() => setChosen(r)} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
-                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span className="font-medium">
-                          {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
-                        </span>
-                        <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
-                      </span>
-                      <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-2 flex flex-col items-start gap-1">
-                <button
-                  type="button"
-                  onClick={() => setArchiveOpen((o) => !o)}
-                  aria-expanded={archiveOpen}
-                  aria-controls="past-requests"
-                  aria-label="Past requests"
-                  title="Past Requests"
-                  className="-m-1 flex items-center gap-1 rounded-md p-1 text-zinc-600 dark:text-zinc-400"
-                >
-                  <ArchiveIcon />
-                  <span aria-hidden className="inline-block text-lg leading-none transition-transform" style={{ transform: archiveOpen ? "rotate(90deg)" : "none" }}>
-                    ›
-                  </span>
-                </button>
-                <p className="text-xs italic text-zinc-400 dark:text-zinc-500">Archive · saved for {settings.booking.pastKeepDays} days</p>
-              </div>
-              {archiveOpen && (
-                <section id="past-requests" aria-label="Past" className="mt-2">
-                  {past.kind === "loading" && <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
-                  {past.kind === "error" && (
-                    <p role="alert" className="py-2 text-sm text-zinc-600 dark:text-zinc-400">
-                      {past.message}
-                    </p>
-                  )}
-                  {past.kind === "ok" && past.rows.length === 0 && (
-                    <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">No past requests.</p>
-                  )}
-                  {past.kind === "ok" && past.rows.length > 0 && (
-                    <ul className="flex flex-col">
-                      {past.rows.map((r) => (
-                        <li
-                          key={r.id}
-                          className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-                        >
-                          <Link href={patientRoute(r.patientCode)} onClick={onClose} className="flex w-full items-center gap-3 py-2.5 text-left text-sm">
-                            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                              <span className="font-medium">
-                                {r.title} · {nameOf(r) || <span className="font-mono" dir="ltr">{r.patientCode}</span>}
-                              </span>
-                              <span className="text-zinc-600 dark:text-zinc-400">{when(r)}</span>
-                            </span>
-                            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOR[r.outcome]}`}>
-                              {OUTCOME_WORD[r.outcome]}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              )}
-            </section>
-          </div>
-        </Dialog>
-      )}
-
-      {chosen && (
-        <Dialog title={`Booking Request · ${chosen.title}`} onClose={() => setChosen(null)}>
-          <div className="flex flex-col gap-4 text-sm">
-            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-              <dt className="text-zinc-500 dark:text-zinc-400">When</dt>
-              <dd>{when(chosen)}</dd>
-              <dt className="text-zinc-500 dark:text-zinc-400">Patient</dt>
-              <dd>{nameOf(chosen) || <span className="font-mono" dir="ltr">{chosen.patientCode}</span>}</dd>
-              {chosen.address && (
-                <>
-                  <dt className="text-zinc-500 dark:text-zinc-400">Address</dt>
-                  <dd>{chosen.address}</dd>
-                </>
-              )}
-            </dl>
-            <RequestActions
-              appointmentId={chosen.appointmentId}
-              title={chosen.title}
-              start={chosen.start}
-              request={chosen}
-              name={nameOf(chosen)}
-              phone={local.byId.get(chosen.patientId)?.phone}
-              settings={settings}
-              onDecided={(_, queued) => onDecided(queued)}
-              onClose={() => setChosen(null)}
-            />
-          </div>
-        </Dialog>
       )}
     </>
   );

@@ -12,23 +12,21 @@ import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
 import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
-import { listBookingRequests } from "@/server/booking/actions";
-import { scheduleNoticeCount } from "@/server/schedule/actions";
+import { inboxCounts } from "@/server/inbox/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { offlineSettings } from "@/server/offline/settings";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 // Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the user guide
-// (book icon), the inbox (schedule notices + booking requests), and the page links.
+// (book icon), the Inbox (Schedule | Bookings, with the unread count), and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   sendPushSoon(); // anything still waiting to be sent (a failed try is retried on the next page load)
   const supabase = await createSupabaseServerClient();
-  const [{ data: profile }, requests, notices] = await Promise.all([
+  const [{ data: profile }, counts] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("user_id", user.id).single(),
-    listBookingRequests(),
-    scheduleNoticeCount(),
+    inboxCounts(),
   ]);
 
   const { timeZone, greetingHours } = appConfig.calendar;
@@ -52,10 +50,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             {greeting}, {firstName(profile?.display_name)}!
           </h1>
           <GuideLink size={appConfig.nav.headerIconSize} />
-          {/* The inbox icon with a red count: booking requests waiting for me (M2-F) + new schedule notices (M2-D). */}
+          {/* The Inbox icon with a red count: unread messages in the inbox, both tabs (M2-H). */}
           <RequestsInbox
-            requests={requests.ok ? requests.data : []}
-            noticeCount={notices.ok ? notices.data : 0}
+            counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}
             now={new Date().toISOString()}
             settings={calendarSettings()}
             userId={user.id}
