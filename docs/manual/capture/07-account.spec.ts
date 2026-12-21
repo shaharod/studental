@@ -1,7 +1,8 @@
 /**
  * Chapter 10: Account Settings, and a new phone. Edit Name, Remove a partner (asked, not done),
  * Log out of all devices (asked, not done), Remove this device (asked, not done). Then Meredith
- * logs in on a new phone: codes only until she adds the phone with her recovery key.
+ * logs in on a new phone: codes only until she adds the phone with her recovery key. Last: the
+ * Notifications switch on This Device, as in the installed app.
  */
 import { expect, test } from "@playwright/test";
 import { MEREDITH, PASSWORD, PATIENTS, closeWelcome, phone, readKey, shot, tab } from "./helpers";
@@ -52,4 +53,16 @@ test("account settings and a new phone", async ({ browser }) => {
   await n.page.goto("/patients");
   await expect(n.page.getByText(PATIENTS.denny.name)).toBeVisible();
   await shot(n.page, "newphone-names");
+
+  // Notifications (N1): in the installed app. The picture's phone acts as the Home Screen app.
+  const d = await phone(browser, MEREDITH);
+  // Headless Chrome answers "denied" for notifications; a real phone that hasn't been asked says "default".
+  await d.context.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { get: () => true });
+    Object.defineProperty(Notification, "permission", { get: () => "default" });
+  });
+  await d.page.goto("/account/device");
+  const notifications = d.page.getByRole("switch", { name: "Notifications" });
+  await expect(notifications).toBeVisible();
+  await shot(d.page, "device-notifications", notifications);
 });
