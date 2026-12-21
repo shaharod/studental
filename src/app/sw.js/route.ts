@@ -1,6 +1,6 @@
 // The offline helper script, served at /sw.js. Content: src/lib/pwa/service-worker.ts
 import { appConfig } from "@/config/app.config";
-import { APP_ROUTES, CALENDAR_FOCUS, INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
+import { APP_ROUTES, CALENDAR_FOCUS, INBOX_PARAM, INBOX_QUERY, inboxRoute } from "@/lib/app-routes";
 import { ROUTES, WELCOME_PARAM } from "@/lib/auth/routes";
 import { PUSH_RENEW_PATH } from "@/lib/push/types";
 import { iconPath, PWA_PATHS } from "@/lib/pwa/paths";
@@ -26,11 +26,13 @@ export function GET() {
     pageCacheName: `${pageCachePrefix}-${version}`,
     pageCachePrefix,
     // The logged-in app pages kept for offline (each patient's and course's page once opened).
-    pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses],
+    pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses, APP_ROUTES.inbox],
     pagePrefixes: [`${APP_ROUTES.patients}/`, `${APP_ROUTES.courses}/`],
-    // One-off states (the welcome message, an appointment opened from a patient's page, the Inbox
-    // opened from a notification): not kept.
-    skipSaveParams: [WELCOME_PARAM, INBOX_PARAM, ...Object.values(CALENDAR_FOCUS)],
+    // One-off states (the welcome message, an appointment opened from a patient's page, an old
+    // ?inbox= notification address, an Inbox view / open message): not kept. Copies are keyed by the
+    // path alone, so /inbox?view=…&open=… offline shows the plain saved /inbox, which reads the
+    // address itself.
+    skipSaveParams: [WELCOME_PARAM, INBOX_PARAM, ...Object.values(CALENDAR_FOCUS), ...Object.values(INBOX_QUERY)],
     loginPath: ROUTES.login,
     timeoutMs: serverTimeoutMs,
     localDbName,

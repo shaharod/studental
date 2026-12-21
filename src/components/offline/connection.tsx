@@ -27,7 +27,7 @@ const always: ConnectionState = { online: true, lastUpdated: null, reportCopy: (
 const Ctx = createContext<ConnectionState>(always);
 
 /** The pages saved ahead of time (warm-up). Each patient's or course's page is saved once opened. */
-const WARM_PAGES = [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses];
+const WARM_PAGES = [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses, APP_ROUTES.inbox];
 
 /** Warm-up runs once per app start (a full page load starts the app again). */
 let warmedFor: string | null = null;

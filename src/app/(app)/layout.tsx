@@ -53,10 +53,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             {greeting}, {firstName(profile?.display_name)}!
           </h1>
           <GuideLink size={appConfig.nav.headerIconSize} />
-          {/* The Inbox icon with a red count: unread messages in the inbox, both tabs (M2-H). */}
+          {/* The Inbox icon (a link to the Inbox page) with a red count: unread messages in the inbox (M2-H). */}
           <RequestsInbox
-            counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}
-            now={new Date().toISOString()}
             settings={calendarSettings()}
             userId={user.id}
             badgeMax={appConfig.nav.requestBadgeMax}

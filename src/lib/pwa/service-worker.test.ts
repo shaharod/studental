@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { APP_ROUTES, CALENDAR_FOCUS, INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
+import { APP_ROUTES, CALENDAR_FOCUS, INBOX_PARAM, INBOX_QUERY, inboxRoute } from "@/lib/app-routes";
 import { ROUTES, WELCOME_PARAM } from "@/lib/auth/routes";
 import { buildServiceWorker, CACHEABLE_PREFIXES, SW_MESSAGES } from "./service-worker";
 import { PUSH_RENEW_PATH, PUSH_SW_MESSAGES } from "@/lib/push/types";
@@ -14,9 +14,9 @@ const options = {
   notSavedPath: PWA_PATHS.notSaved,
   pageCacheName: `${appConfig.offline.pageCachePrefix}-test`,
   pageCachePrefix: appConfig.offline.pageCachePrefix,
-  pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses],
+  pagePaths: [APP_ROUTES.home, APP_ROUTES.calendar, APP_ROUTES.patients, APP_ROUTES.courses, APP_ROUTES.inbox],
   pagePrefixes: [`${APP_ROUTES.patients}/`, `${APP_ROUTES.courses}/`],
-  skipSaveParams: [WELCOME_PARAM, INBOX_PARAM, ...Object.values(CALENDAR_FOCUS)],
+  skipSaveParams: [WELCOME_PARAM, INBOX_PARAM, ...Object.values(CALENDAR_FOCUS), ...Object.values(INBOX_QUERY)],
   loginPath: ROUTES.login,
   timeoutMs: appConfig.offline.serverTimeoutMs,
   localDbName: appConfig.offline.localDbName,
@@ -87,6 +87,11 @@ describe("offline helper (service worker)", () => {
   it("a page opened from a notification (?inbox=1) is not saved", () => {
     expect(options.skipSaveParams).toContain(INBOX_PARAM);
     expect(script).toContain(JSON.stringify(options.skipSaveParams));
+  });
+
+  it("the Inbox page is kept, but not a copy with a view or an open message in its address", () => {
+    expect(helpers.isPage(APP_ROUTES.inbox)).toBe(true);
+    for (const p of Object.values(INBOX_QUERY)) expect(options.skipSaveParams).toContain(p);
   });
 
   it("push: reads a well-formed message, ignores anything else", () => {

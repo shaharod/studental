@@ -1,43 +1,30 @@
 "use client";
 /**
  * The Inbox button (M2-H): an inbox icon at the right of the greeting, on every page after login,
- * with a small red circle = the unread messages in the inbox (not archived), both tabs together (no
- * circle when there are none; the icon always stays). Tapping it opens the Inbox (InboxPanel,
- * components/inbox/inbox-panel.tsx): two tabs, Schedule | Bookings, Gmail-like read / unread.
+ * with a small red circle = the unread messages in the inbox (not archived), Schedule and Bookings
+ * together (no circle when there are none; the icon always stays). It is a link to the Inbox page
+ * (APP_ROUTES.inbox), which picks its view by itself.
  *
- * The count comes with the page (server inboxCounts()) and, while the Inbox is open, from the panel
- * after every load and change (read, unread, archive, delete, answer), so it follows at once. A newer
- * page load wins again (the panel's count is kept only until the page's counts change).
- * Push (N1): the Inbox opens by itself on an address with ?inbox=… (a tapped notification): "bookings"
- * or "schedule" opens that tab, anything else (older notifications: "1") picks as a tap does; the
- * param is then removed. The app icon's number follows the red count (while online: an offline copy
- * may be older than what a push set); a push arriving while the app is open refreshes the count.
+ * The count comes from InboxCountProvider (components/inbox/inbox-count.tsx): the layout's
+ * inboxCounts(), updated by the Inbox page after every load and change, so it follows at once.
+ * Push (N1): OLD notifications open an address with ?inbox=… on any page: "bookings" or "schedule"
+ * goes on to that view of the Inbox page, anything else ("1") to the Inbox page as it is (no history
+ * entry). The app icon's number follows the red count (while online: an offline copy may be older
+ * than what a push set); a push arriving while the app is open refreshes the count.
  */
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
-import { InboxPanel } from "@/components/inbox/inbox-panel";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useTransition } from "react";
+import { useInboxCounts } from "@/components/inbox/inbox-count";
 import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
 import { useConnection } from "@/components/offline/connection";
 import { InboxIcon } from "@/components/ui/icons";
-import { INBOX_PARAM } from "@/lib/app-routes";
+import { INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
-import type { InboxBox, InboxCounts } from "@/lib/inbox/types";
 import { setAppBadgeCount } from "@/lib/push/badge";
 import { PUSH_SW_MESSAGES } from "@/lib/push/types";
 
-/** The tab a tap opens: Bookings only when nothing in Schedule is unread but something in Bookings is. */
-function tabFor(c: InboxCounts): InboxBox {
-  return c.schedule === 0 && c.bookings > 0 ? "bookings" : "schedule";
-}
-
-/** The tab an address's ?inbox= value asks for, or null (then picked as a tap does). */
-function tabFromParam(value: string | null): InboxBox | null {
-  return value === "schedule" || value === "bookings" ? value : null;
-}
-
 export function RequestsInbox({
-  counts: fromServer,
-  now,
   settings,
   userId,
   badgeMax,
@@ -47,50 +34,22 @@ export function RequestsInbox({
   iconSize: number;
   /** Above this many the circle says "<badgeMax>+" (config nav.requestBadgeMax), so it stays small. */
   badgeMax: number;
-  /** Unread messages in the inbox per tab (server inboxCounts()). */
-  counts: InboxCounts;
-  now: string;
   settings: CalendarSettings;
   userId: string;
 }) {
   const router = useRouter();
-  /** The open Inbox and the tab it opened on; null = closed. */
-  const [openTab, setOpenTab] = useState<InboxBox | null>(null);
   const { online } = useConnection();
+  const counts = useInboxCounts();
+  const count = counts.schedule + counts.bookings;
 
-  // The panel's counts, kept only while the page's counts are the ones they were reported against:
-  // a new page load (new numbers from the server) wins again.
-  const [fromPanel, setFromPanel] = useState<{ base: InboxCounts; counts: InboxCounts } | null>(null);
-  const current =
-    fromPanel && fromPanel.base.schedule === fromServer.schedule && fromPanel.base.bookings === fromServer.bookings
-      ? fromPanel.counts
-      : fromServer;
-  const count = current.schedule + current.bookings;
-  // The page's counts as of now, for a panel report that comes from an older render's callback.
-  const fromServerRef = useRef(fromServer);
-  useEffect(() => {
-    fromServerRef.current = fromServer;
-  });
-
-  const openInbox = (tab?: InboxBox | null) => setOpenTab(tab ?? tabFor(current));
-
-  // N1: opened from a notification (?inbox=…): open the Inbox on its tab, then take the param out of
-  // the address (no history entry), so a reload or Back doesn't open it again.
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const fromNotification = searchParams.get(INBOX_PARAM);
-  const openInboxRef = useRef(openInbox);
-  useEffect(() => {
-    openInboxRef.current = openInbox;
-  });
+  // N1: an old notification address (?inbox=…): on to the Inbox page, replacing this address, so
+  // Back doesn't come here again.
+  const fromNotification = useSearchParams().get(INBOX_PARAM);
   useEffect(() => {
     if (fromNotification === null) return;
-    openInboxRef.current(tabFromParam(fromNotification));
-    const rest = new URLSearchParams(window.location.search);
-    rest.delete(INBOX_PARAM);
-    const query = rest.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [fromNotification, pathname, router]);
+    const box = fromNotification === "schedule" || fromNotification === "bookings" ? fromNotification : undefined;
+    router.replace(inboxRoute(box));
+  }, [fromNotification, router]);
 
   // N1: the app icon shows the same number as the red circle (only while online, see above).
   useEffect(() => {
@@ -127,9 +86,8 @@ export function RequestsInbox({
     <>
       {/* O2: patient changes waiting to be sent, counted in the sign. */}
       <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />
-      <button
-        type="button"
-        onClick={() => openInbox()}
+      <Link
+        href={inboxRoute()}
         aria-label={count === 0 ? "Inbox" : `Inbox: ${count}`}
         title="Inbox"
         className="relative block rounded-full"
@@ -156,19 +114,7 @@ export function RequestsInbox({
             {count > badgeMax ? `${badgeMax}+` : count}
           </span>
         )}
-      </button>
-      {/* Mounted only while open: it opens the device's patient store (names), see InboxPanel. */}
-      {openTab && (
-        <InboxPanel
-          settings={settings}
-          userId={userId}
-          now={now}
-          initialTab={openTab}
-          onCounts={(c) => setFromPanel({ base: fromServerRef.current, counts: c })}
-          onServerChanged={() => router.refresh()}
-          onClose={() => setOpenTab(null)}
-        />
-      )}
+      </Link>
     </>
   );
 }
