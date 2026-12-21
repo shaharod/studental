@@ -329,24 +329,34 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(`Delete logged ${procedure}`) })).toBeDisabled();
   await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
 
-  // 2. Approve one request and decline the other: the reply is ready (WhatsApp), the inbox drops them.
+  // 2. Approve one request and decline the other: the reply is ready (WhatsApp); each message shows
+  // its answer at once. Opened offline, they stay unread (no device-only state), so the count stays.
   await page.getByRole("button", { name: "Inbox: 2" }).click();
   const list = page.getByRole("dialog", { name: "Inbox" });
+  await expect(list.getByRole("tab", { name: "Bookings" })).toHaveAttribute("aria-selected", "true");
+  const waitingRows = list.getByRole("button", { name: /^New booking request, Waiting/ });
+  await expect(waitingRows).toHaveCount(2);
   for (const [r, choice] of [
     [crown, "Approve"],
     [bridge, "Decline"],
   ] as const) {
-    await list.getByRole("button", { name: new RegExp(`^${r.title} · `) }).click();
-    const box = page.getByRole("dialog", { name: `Booking Request · ${r.title}` });
-    await box.getByRole("button", { name: choice }).click();
-    await expect(box.getByRole("status")).toHaveText(SAVED_WILL_SEND);
-    await expect(box).toContainText(choice === "Approve" ? "Approved. Let the patient know:" : "Declined. Let the patient know:");
-    expect(await box.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href")).toContain(appConfig.booking.whatsappUrl);
-    await box.getByRole("button", { name: "Done" }).click();
+    // Rows don't name the procedure: open each waiting one until it's this request.
+    for (let i = 0; ; i++) {
+      await waitingRows.nth(i).click();
+      if ((await list.locator("dd").filter({ hasText: new RegExp(`^${r.title}$`) }).count()) > 0) break;
+      await list.getByRole("button", { name: "Back to Inbox" }).click();
+    }
+    await list.getByRole("button", { name: choice, exact: true }).click();
+    await expect(list.getByRole("status")).toHaveText(SAVED_WILL_SEND);
+    await expect(list).toContainText(choice === "Approve" ? "Approved. Let the patient know:" : "Declined. Let the patient know:");
+    expect(await list.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href")).toContain(appConfig.booking.whatsappUrl);
+    await list.getByRole("button", { name: "Done" }).click();
   }
-  await expect(list.getByRole("region", { name: "Booking" })).toContainText("Nothing new");
+  await expect(waitingRows).toHaveCount(0);
+  await expect(list.getByRole("button", { name: /^New booking request, Approved, .*, unread$/ })).toHaveCount(1);
+  await expect(list.getByRole("button", { name: /^New booking request, Declined, .*, unread$/ })).toHaveCount(1);
   await list.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inbox: 2", exact: true })).toBeVisible();
   await expect(page.locator("[role=status]", { hasText: waitingToSend(3) })).toBeVisible();
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.

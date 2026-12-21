@@ -168,11 +168,11 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   const decline = new URL((await inbox.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
   expect(decline.searchParams.get("text")).toContain(second.link);
   await inbox.getByRole("button", { name: "Done" }).click();
-  // Done goes back to the list: the message stays there (read) with its outcome (M2-H). The first
-  // request, approved on the calendar, was never opened here: still unread, so it still counts.
+  // Done goes back to the list: both messages stay there, read, with their outcome (M2-H). Approving
+  // on the calendar marked the first one read too, so nothing counts.
   await expect(inbox.getByRole("button", { name: /^New booking request, Declined, [^,]+$/ })).toHaveCount(1);
-  await expect(inbox.getByRole("button", { name: /^New booking request, Approved, .*, unread$/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Inbox: 1", exact: true })).toBeVisible();
+  await expect(inbox.getByRole("button", { name: /^New booking request, Approved, [^,]+$/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible(); // icon stays, no count
   await inbox.getByRole("button", { name: "Close" }).click();
 
   // 5. The declined link waits for the patient again; the trash can cancels it.
