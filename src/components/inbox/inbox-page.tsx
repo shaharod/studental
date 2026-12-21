@@ -8,11 +8,11 @@
  * Every row has a "⋯" (More) menu (Archive / Mark as Unread / Delete) that works without opening the
  * message; the open message has the same menu at its top right. Archive = one folder for both boxes.
  *
- * The address says what is shown: `view` and `open` (lib/app-routes.ts), read here with
- * useSearchParams (an offline copy of the page is saved by path only, so the server's props can't
- * know them). Opening a message adds `open` (a new history entry, so Back closes it); switching views
- * replaces `view`. Changing them with the browser's own history methods keeps the page on the client
- * (no trip to the server, works offline).
+ * The address says what is shown: `view` and `open` (lib/app-routes.ts). The page keeps them in its
+ * own state, starting from the address read with useSearchParams (an offline copy of the page is
+ * saved by path only, so the server's props can't know them), and writes them back with the browser's
+ * own history methods (no trip to the server, works offline): opening a message adds `open` (a new
+ * history entry, so Back closes it); switching views replaces `view`. Back / Forward read it again.
  *
  * Data loads in the browser: listInbox() through the device copy (O1), after each change too; only
  * the newest load writes. Fresh counts go to the header (useSetInboxCounts). Opening an unread
@@ -56,11 +56,15 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
 
   // What the address asks for. No view: picked once from the counts the page came with (it must not
   // jump while messages are read).
+  // The page's own state is the truth; it starts from the address (read on the client, so the
+  // offline copy saved by path opens the right view / message) and writes it back with the
+  // browser's history methods. Back / Forward (popstate) read the address again.
   const params = useSearchParams();
   const headerCounts = useInboxCounts();
   const [fallbackView] = useState(() => defaultView(headerCounts));
-  const view: InboxView = parseView(params.get(INBOX_QUERY.view)) ?? fallbackView;
-  const openRef = parseInboxOpen(params.get(INBOX_QUERY.open));
+  const [addr, setAddr] = useState(() => ({ view: parseView(params.get(INBOX_QUERY.view)), open: params.get(INBOX_QUERY.open) }));
+  const view: InboxView = addr.view ?? fallbackView;
+  const openRef = parseInboxOpen(addr.open);
   const openKey = openRef ? keyOf(openRef) : null;
 
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -134,7 +138,11 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   /** Whether this page added the `open` history entry (then closing goes Back to the list). */
   const pushedOpen = useRef(false);
   useEffect(() => {
-    const onPop = () => (pushedOpen.current = false);
+    const onPop = () => {
+      pushedOpen.current = false;
+      const q = new URLSearchParams(window.location.search);
+      setAddr({ view: parseView(q.get(INBOX_QUERY.view)), open: q.get(INBOX_QUERY.open) });
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -144,6 +152,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setSnapshot(m);
     setDeleteOnOpen(startDelete ? keyOf(m) : null);
     const url = inboxRoute(view, refOf(m));
+    setAddr({ view, open: keyOf(m) });
     if (openKey) window.history.replaceState(null, "", url);
     else {
       window.history.pushState(null, "", url);
@@ -156,6 +165,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setActionError(null);
     setDeleteOnOpen(null);
     if (openKey) {
+      setAddr({ view, open: null });
       if (pushedOpen.current) {
         pushedOpen.current = false;
         window.history.back();
@@ -168,6 +178,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setActionError(null);
     setDeleteOnOpen(null);
     pushedOpen.current = false;
+    setAddr({ view: v, open: null });
     window.history.replaceState(null, "", inboxRoute(v));
   };
 
