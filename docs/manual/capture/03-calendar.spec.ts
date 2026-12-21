@@ -173,19 +173,11 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await expect(cUnread.first()).toBeVisible();
   await expectCurrentView(c.page, "Schedule");
   await shot(c.page, "inbox-tabs", cInbox.getByRole("tablist"));
-  // Every row has its ⋯ (More) menu: Archive, Mark as Unread, Delete, without opening the message.
-  const firstRow = row(cInbox, /^Meredith opened shared slots/).first();
-  await firstRow.getByRole("button", { name: "More", exact: true }).click();
-  const rowMenuBox = c.page.getByRole("menu", { name: "More" });
-  await expect(rowMenuBox).toBeVisible();
-  await shot(c.page, "inbox-row-menu", rowMenuBox);
-  await c.page.keyboard.press("Escape");
-  await expect(rowMenuBox).toHaveCount(0);
-  // The oldest one (the template's Sundays) opened: the full sentence, Open the Same / OK, its own ⋯.
+  // The oldest one (the template's Sundays) opened: the full sentence, Open the Same, its own ⋯.
   await cUnread.last().click();
   const openSame = cInbox.getByRole("button", { name: "Open the Same" });
   await expect(openSame).toBeVisible();
-  await shot(c.page, "inbox-opened-schedule", [openSame, cInbox.getByRole("button", { name: "OK", exact: true })]);
+  await shot(c.page, "inbox-opened-schedule", openSame);
   // The same on a wide screen (a Mac): side bar, list and the open message side by side.
   await c.page.setViewportSize(WIDE);
   await expect(openSame).toBeVisible();
@@ -198,14 +190,22 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await expect(cRead).toBeVisible();
   await shot(c.page, "notice-open-same", cRead);
   await shot(c.page, "inbox-unread-read", [cUnread.first(), cRead]);
+  // Every row has its ⋯ (More) menu, without opening the message: Archive, Mark as Unread (only on a
+  // read row, so this one), Delete.
+  const readRow = row(cInbox, /^Meredith opened shared slots, Opened the Same, [^,]+$/);
+  await readRow.getByRole("button", { name: "More", exact: true }).click();
+  const rowMenuBox = c.page.getByRole("menu", { name: "More" });
+  await expect(rowMenuBox.getByRole("menuitem", { name: "Mark as Unread", exact: true })).toBeVisible();
+  await shot(c.page, "inbox-row-menu", rowMenuBox);
+  await c.page.keyboard.press("Escape");
+  await expect(rowMenuBox).toHaveCount(0);
 
   // Meredith hears that Cristina approved.
   await m.page.goto("/");
   await m.page.getByRole("banner").getByRole("link", { name: /^Inbox: \d+$/ }).click();
   const mInbox = inboxPage(m.page);
   await rowButton(mInbox, /^Cristina approved your open slots/).first().click();
-  const okButton = mInbox.getByRole("button", { name: "OK", exact: true });
-  await expect(okButton).toBeVisible();
+  await expect(mInbox.getByText(/approved your open slots:/).first()).toBeVisible();
   await shot(m.page, "notice-approved", mInbox.getByText(/approved your open slots:/).first());
   // Back to where the story was: Open Slots, the week after next.
   await openSlotsNextWeek(m.page);

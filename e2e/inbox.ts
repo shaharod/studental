@@ -46,16 +46,19 @@ export function viewSwitch(page: Page, view: View): Locator {
 }
 
 /** The view switch is the current one (a tab's aria-selected, or a link's aria-current). */
-export async function expectCurrentView(page: Page, view: View) {
+export async function expectCurrentView(page: Page, view: View, timeout?: number) {
   const s = viewSwitch(page, view);
   await expect
-    .poll(async () => (await s.getAttribute("aria-selected")) === "true" || ["page", "true"].includes((await s.getAttribute("aria-current")) ?? ""))
+    .poll(async () => (await s.getAttribute("aria-selected")) === "true" || ["page", "true"].includes((await s.getAttribute("aria-current")) ?? ""), { timeout })
     .toBe(true);
 }
 
+/** Switches the view. Tapped again if the first tap came before the page was ready (hydrated). */
 export async function showView(page: Page, view: View) {
-  await viewSwitch(page, view).click();
-  await expectCurrentView(page, view);
+  await expect(async () => {
+    await viewSwitch(page, view).click();
+    await expectCurrentView(page, view, 1000);
+  }).toPass();
 }
 
 /** A list row (its <li>): holds the row button, whose name starts with the one-line text, and its ⋯. */

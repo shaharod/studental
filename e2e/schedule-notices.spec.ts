@@ -130,12 +130,13 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   expect(await openFor(bob.id, from, to)).toBe(1);
   await expect(unreadRows(b)).toHaveCount(0);
 
-  // Alice hears that Bob approved her slot (not "opened"); she says OK.
+  // Alice hears that Bob approved her slot (not "opened"). Opening it reads it; it has no buttons.
   const a = await openScheduleInbox(alice.page, 1);
   await unreadRows(a).getByText("Bob approved your open slots").click();
   await expect(a).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
-  await a.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(a.getByRole("button", { name: /^Bob approved your open slots, OK,/ })).toHaveCount(1);
+  await expect(a.getByRole("button", { name: "OK", exact: true })).toHaveCount(0);
+  await expect(inboxLink(alice.page, 0)).toBeVisible();
+  await expect(unreadRows(a)).toHaveCount(0);
 
   // Alice removes her slot (tomorrow, on the open-slots screen).
   await alice.page.goto("/calendar");

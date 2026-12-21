@@ -8,7 +8,7 @@
  * Delete on it asks "Decline it?" → Decline → the request is declined (its link open again) and the
  * message gone. A message older than inbox.keepDays is in the Archive by itself (aged with SQL).
  *
- * A change notice offers Open the Same + OK (no Not Now); after OK it still offers Open the Same.
+ * A change notice offers only Open the Same (no OK, no Not Now: opening it means it was read).
  * Phone (390 px): list → message → Back to Inbox → list; the browser's Back too. An old notification
  * address (/?inbox=bookings) lands on /inbox?view=bookings.
  *
@@ -254,26 +254,25 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   for (const p of [alice, bob]) await p.context.close();
 });
 
-test("change notice: Open the Same + OK (no Not Now); after OK it still offers Open the Same", async ({ browser }) => {
+test("change notice: only Open the Same (no OK, no Not Now); opening reads it, Open the Same stays", async ({ browser }) => {
   const alice = await signUp(browser, "Alice");
   const bob = await signUp(browser, "Bob", WIDE);
   await pair(alice.id, bob.id);
   await addSlot(alice.page, 1, 3, "Bob");
   const line = "Alice opened shared slots";
 
-  const inbox = await openInbox(bob.page, 1);
+  let inbox = await openInbox(bob.page, 1);
   await rowButton(inbox, line).click();
   await expect(inbox.getByRole("button", { name: "Open the Same" })).toBeVisible();
-  await expect(inbox.getByRole("button", { name: "OK", exact: true })).toBeVisible();
+  await expect(inbox.getByRole("button", { name: "OK", exact: true })).toHaveCount(0);
   await expect(inbox.getByRole("button", { name: "Not Now" })).toHaveCount(0);
-  await inbox.getByRole("button", { name: "OK", exact: true }).click();
-  // Straight back to the list (wide: nothing open); the row says OK.
-  await expect(inbox.getByText("No message selected")).toBeVisible();
-  await expect(rowButton(inbox, new RegExp(`^${line}, OK,`))).toHaveCount(1);
-  // Reopened: Open the Same is still there (OK does what Not Now did).
+  // Opening it means it was read: the count clears, the row is regular.
+  await expect(inboxLink(bob.page, 0)).toBeVisible();
+  await expect.poll(() => isBold(row(inbox, line), line)).toBe(false);
+  // Later (a fresh load): read, and Open the Same is still offered while possible.
+  inbox = await openInbox(bob.page, 0);
   await rowButton(inbox, line).click();
   await expect(inbox.getByRole("button", { name: "Open the Same" })).toBeVisible();
-  await expect(inbox.getByRole("button", { name: "Not Now" })).toHaveCount(0);
 
   for (const p of [alice, bob]) await p.context.close();
 });

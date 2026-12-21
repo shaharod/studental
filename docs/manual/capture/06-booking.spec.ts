@@ -5,7 +5,7 @@
  * Meredith deletes his request: "Decline it?" → Decline. The archive keeps Izzie's (M2-H Inbox).
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { expectCurrentView, inboxPage, messageMenu, PHONE, row, rowButton, showView, viewSwitch, WIDE } from "../../../e2e/inbox";
+import { inboxPage, messageMenu, PHONE, row, rowButton, showView, viewSwitch, WIDE } from "../../../e2e/inbox";
 import { MEREDITH, PATIENTS, VISITOR_IP, nextWeekDay, phone, savePhone, shot, tab } from "./helpers";
 
 test("booking link", async ({ browser }) => {
@@ -100,7 +100,7 @@ test("booking link", async ({ browser }) => {
   await m.page.goto("/");
   await m.page.getByRole("banner").getByRole("link", { name: /^Inbox: \d+$/ }).click();
   const list = inboxPage(m.page);
-  await expectCurrentView(m.page, "Bookings");
+  await showView(m.page, "Bookings"); // Schedule still has unread messages: the page opens there
   // Delete on a waiting request (its row's ⋯) asks first.
   const georgeRow = row(list, /^New booking request, Waiting/);
   await georgeRow.getByRole("button", { name: "More", exact: true }).click();
