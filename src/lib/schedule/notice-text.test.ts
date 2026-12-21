@@ -46,6 +46,15 @@ describe("noticeSentence", () => {
     expect(s.match(/–13:00/g)).toHaveLength(Math.min(o.maxGroups, groups));
   });
 
+  it("a weekday whose hours change between dates: one group per hours, each with its dates", () => {
+    // The approved notice user1 got: Mondays 10:00–11:00 twice, then 09:00–11:00 three times.
+    const spans = [
+      ...weekly("2027-02-01", "2027-02-08", [1], "10:00", "11:00"),
+      ...weekly("2027-02-15", "2027-03-01", [1], "09:00", "11:00"),
+    ];
+    expect(noticeSentence(n(spans), o)).toBe("Meredith opened Mondays 10:00–11:00 (1 Feb – 8 Feb) and Mondays 09:00–11:00 (15 Feb – 1 Mar).");
+  });
+
   it("a single date", () => {
     expect(noticeSentence(n([], [span("2027-04-11", "10:00", "13:00")]), o)).toBe("Meredith removed Sun 11 Apr, 10:00–13:00.");
   });

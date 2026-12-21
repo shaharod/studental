@@ -4,6 +4,7 @@
  *
  * A notice sentence groups the spans by weekday and local hours:
  *   repeating weeks  → "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun."
+ *   hours changing   → "Meredith opened Mondays 10:00–11:00 (28 Dec – 4 Jan) and Mondays 09:00–11:00 (11 Jan – 25 Jan)."
  *   one date         → "Meredith removed Sun 12 Apr, 10:00–13:00."
  *   a few dates      → "Meredith opened Sun 12 Apr and Tue 14 Apr, 10:00–13:00."
  *   changed hours    → "Meredith changed Sun 12 Apr: opened 12:00–14:00, removed 10:00–11:00."
@@ -80,6 +81,27 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     const sameHours = unique(perDate.map((p) => p.hours)).length === 1;
     if (sameHours) return `${joinList(dates.map((d) => dayText(firstOf(d), o)), o.maxGroups)}, ${perDate[0].hours}`;
     return joinList(perDate.map((p) => `${dayText(firstOf(p.d), o)} ${p.hours}`), o.maxGroups);
+  }
+
+  // A weekday whose hours differ between its dates: one group per weekday + hours, each with its own
+  // dates ("Mondays 10:00–11:00 (28 Dec – 4 Jan) and Mondays 09:00–11:00 (11 Jan – 25 Jan)"), so two
+  // hour sets never read as if they overlapped on the same day.
+  const hoursOnDate = (d: string) => hoursOf(onDate(d)).join(", ");
+  const mixed = weekdays.some((w) => unique(dates.filter((d) => onDate(d)[0].weekday === w).map(hoursOnDate)).length > 1);
+  if (mixed) {
+    const runs: { weekday: number; hours: string; dates: string[] }[] = [];
+    for (const d of dates) {
+      const weekday = onDate(d)[0].weekday;
+      const hours = hoursOnDate(d);
+      const r = runs.find((x) => x.weekday === weekday && x.hours === hours);
+      if (r) r.dates.push(d);
+      else runs.push({ weekday, hours, dates: [d] });
+    }
+    const runText = (r: (typeof runs)[number]) =>
+      r.dates.length === 1
+        ? `${dayText(firstOf(r.dates[0]), o)} ${r.hours}`
+        : `${firstOf(r.dates[0]).toFormat("cccc")}s ${r.hours} (${rangeText(firstOf(r.dates[0]), firstOf(r.dates[r.dates.length - 1]), o)})`;
+    return joinList(runs.map(runText), o.maxGroups);
   }
 
   // Repeating: weekdays with the same hours go together ("Sundays and Thursdays, 10:00–13:00").
