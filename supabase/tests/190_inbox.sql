@@ -4,7 +4,7 @@
 -- archive after inbox.keepDays; answering doesn't archive; only my own messages.
 -- Settings come from app_settings, never literals.
 begin;
-select plan(30);
+select plan(31);
 
 create or replace function tests.islot(n integer) returns timestamptz
 language sql stable security definer set search_path = '' as $$
@@ -75,6 +75,7 @@ select throws_ok(format($$select public.delete_message('bookings', %L)$$, :'m1')
 select * from public.decline_booking_request(:'a1');
 select is((select outcome from public.my_inbox_bookings() where id = :'m1'), 'declined', 'Decline fills in the message');
 select ok(not (select waiting from public.my_inbox_bookings() where id = :'m1'), 'no longer waiting');
+select ok((select read from public.my_inbox_bookings() where id = :'m1'), 'deciding marks the message read (also when decided on the calendar)');
 select ok(not (select archived from public.my_inbox_bookings() where id = :'m1'), 'answering does not archive it');
 select lives_ok(format($$select public.delete_message('bookings', %L)$$, :'m1'), 'now it can be deleted');
 select is((select count(*) from public.my_inbox_bookings() where id = :'m1'), 0::bigint, 'a deleted message is gone from my list');
