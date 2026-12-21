@@ -169,7 +169,7 @@ const slots = (k: number) => `${k} ${k === 1 ? "slot" : "slots"}`;
  *  Stop Showing really did ("ok" = nothing of mine matched any more). */
 export function resultLine(b: NoticeButton, actorName: string, applied?: ApplyResult, matched?: NoticeOutcome): string {
   if ((b === "remove_mine" || b === "stop_showing") && matched) {
-    if (matched === "ok") return "Nothing of yours matched any more. Moved to the archive.";
+    if (matched === "ok") return "Nothing of yours matched any more.";
     b = matched === "removed_mine" ? "remove_mine" : "stop_showing";
   }
   switch (b) {
@@ -184,7 +184,7 @@ export function resultLine(b: NoticeButton, actorName: string, applied?: ApplyRe
       return `No longer shown to ${actorName}.`;
     case "not_now":
     case "ok":
-      return "Moved to the archive.";
+      return "Done.";
   }
 }
 
