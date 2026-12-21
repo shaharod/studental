@@ -1,3 +1,4 @@
+import { inboxRoute } from "@/lib/app-routes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -52,7 +53,7 @@ describe("sendWaitingPush", () => {
     await sendWaitingPush();
     expect(sendNotification).toHaveBeenCalledTimes(2);
     const payload = JSON.parse(sendNotification.mock.calls[0][1]);
-    expect(payload).toMatchObject({ title: "New booking request", badge: 2, url: "/?inbox=1" });
+    expect(payload).toMatchObject({ title: "New booking request", badge: 2, url: inboxRoute("bookings") });
     expect(doneCall()).toEqual({ p_sent: [1], p_failed: [], p_dead_endpoints: [] });
   });
 

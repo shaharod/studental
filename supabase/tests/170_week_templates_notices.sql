@@ -20,7 +20,7 @@ $$;
 grant execute on function tests.wslot(integer, integer), tests.notices_of(uuid) to authenticated;
 
 select private.setting_int('appointment.gridMin') as grid \gset
-select private.setting_int('schedule.noticeKeepDays') as keep \gset
+select private.setting_int('inbox.keepDays') + private.setting_int('inbox.archiveKeepDays') as keep \gset
 select private.setting_int('schedule.templateNameMaxLength') as namemax \gset
 select private.setting_int('schedule.maxApplyDays') as applymax \gset
 -- k grid steps = one hour (as a whole number of steps).
@@ -73,32 +73,32 @@ select is((select array[isempty(opened), isempty(removed)] from public.schedule_
 
 -- 5. Seen and count.
 select tests.act_as(:'bo');
-select is(public.schedule_notice_count(), 3, 'Bo has three new notices');
-select public.mark_notices_seen();
-select is(public.schedule_notice_count(), 0, 'opening the inbox clears the count');
-select is((select count(*) from public.my_schedule_notices() where outcome is null), 3::bigint,
+select is((select schedule from public.inbox_counts()), 3, 'Bo has three unread notices');
+select public.mark_message_read('schedule', n.id, true) from public.schedule_notices n where n.recipient_id = :'bo';
+select is((select schedule from public.inbox_counts()), 0, 'reading them clears the count');
+select is((select count(*) from public.my_inbox_notices() where outcome is null), 3::bigint,
   'the notices stay in the Schedule section until answered');
-select is((select actor_name from public.my_schedule_notices() limit 1),
+select is((select actor_name from public.my_inbox_notices() limit 1),
   (select first_name from public.profiles where user_id = :'mer'), 'a notice names who made the change');
 select tests.reset_role();
 
 -- 6. Open the Same (the notice from step 1).
 select id as n1 from public.schedule_notices where recipient_id = :'bo' and action_id not in (:'act1', :'act3') \gset
 select tests.act_as(:'bo');
-select ok((select can_open_same from public.my_schedule_notices() where id = :'n1'), 'Open the Same is offered');
+select ok((select can_open_same from public.my_inbox_notices() where id = :'n1'), 'Open the Same is offered');
 select is((select added from public.open_the_same(:'n1')), 1, 'Open the Same opens the slot');
 select is((select visible_to from public.availability where user_id = :'bo' and during @> tests.wslot(8, 10 * :k)),
   array[:'mer']::uuid[], 'visible to Meredith');
-select is((select outcome from public.my_schedule_notices() where id = :'n1'), 'opened_same', 'the notice is answered');
-select is((select count(*) from public.my_schedule_notices() where outcome is null), 2::bigint, 'and left the Schedule section');
+select is((select outcome from public.my_inbox_notices() where id = :'n1'), 'opened_same', 'the notice is answered');
+select is((select count(*) from public.my_inbox_notices() where outcome is null), 2::bigint, 'the others are still unanswered');
 select throws_ok(format($$select * from public.open_the_same(%L)$$, :'n1'), '55000', null, 'it can''t be answered twice');
 select tests.reset_role();
 select tests.act_as(:'mer');
-select is((select count(*) from public.my_schedule_notices() where actor_id = :'bo'), 1::bigint,
+select is((select count(*) from public.my_inbox_notices() where actor_id = :'bo'), 1::bigint,
   'Meredith is told that Bo opened the same');
-select ok(not (select can_open_same from public.my_schedule_notices() where actor_id = :'bo'),
+select ok(not (select can_open_same from public.my_inbox_notices() where actor_id = :'bo'),
   'but Open the Same is not offered back (already open)');
-select is((select kind from public.my_schedule_notices() where actor_id = :'bo'), 'approved',
+select is((select kind from public.my_inbox_notices() where actor_id = :'bo'), 'approved',
   'it says Bo approved, not opened');
 select tests.reset_role();
 
@@ -109,7 +109,7 @@ select tests.reset_role();
 select id as n2 from public.schedule_notices where recipient_id = :'bo' and not isempty(removed)
   and removed @> tests.wslot(8, 10 * :k) \gset
 select tests.act_as(:'bo');
-select is((select remove_choice from public.my_schedule_notices() where id = :'n2'), 'remove_mine', 'Remove Mine Too is offered');
+select is((select remove_choice from public.my_inbox_notices() where id = :'n2'), 'remove_mine', 'Remove Mine Too is offered');
 select is(public.match_removal(:'n2'), 'removed_mine', 'Remove Mine Too removes it');
 select ok(not exists (select 1 from public.availability where user_id = :'bo' and during && tstzrange(tests.wslot(8, 10 * :k), tests.wslot(8, 12 * :k))),
   'Bo''s slot is gone');
@@ -127,7 +127,7 @@ select tests.reset_role();
 select id as n3 from public.schedule_notices where recipient_id = :'bo' and actor_id = :'mer' and not isempty(removed)
   and removed @> tests.wslot(12, 10 * :k) \gset
 select tests.act_as(:'bo');
-select is((select remove_choice from public.my_schedule_notices() where id = :'n3'), 'stop_showing', 'Stop Showing It is offered');
+select is((select remove_choice from public.my_inbox_notices() where id = :'n3'), 'stop_showing', 'Stop Showing It is offered');
 select is(public.match_removal(:'n3'), 'stopped_showing', 'Stop Showing It');
 select is((select visible_to from public.availability where user_id = :'bo' and during @> tests.wslot(12, 10 * :k)),
   array[:'cy']::uuid[], 'the removed hour is now shown only to Cy');
@@ -137,16 +137,17 @@ select tests.reset_role();
 
 -- 9. OK / Not Now; a Not Now notice can still Open the Same.
 select tests.act_as(:'bo');
-select id as n4 from public.my_schedule_notices() where outcome is null and opened <> '[]' limit 1 \gset
+select id as n4 from public.my_inbox_notices() where outcome is null and opened <> '[]' limit 1 \gset
 select public.dismiss_notice(:'n4', 'not_now');
-select is((select outcome from public.my_schedule_notices() where id = :'n4'), 'not_now', 'Not Now moves it to the archive');
+select is((select outcome from public.my_inbox_notices() where id = :'n4'), 'not_now', 'Not Now is recorded');
 select throws_ok(format($$select public.dismiss_notice(%L, 'yes')$$, :'n4'), '22023', null, 'only OK / Not Now');
 select tests.reset_role();
 
--- 10. Archive cleanup after schedule.noticeKeepDays.
-update public.schedule_notices set answered_at = now() - make_interval(days => :keep + 1) where id = :'n1';
+-- 10. Cleanup after inbox.keepDays (to the archive) + inbox.archiveKeepDays (removed).
+update public.schedule_notices set created_at = now() - make_interval(days => :keep + 1),
+  answered_at = now() - make_interval(days => :keep + 1) where id = :'n1';
 select tests.act_as(:'bo');
-select ok(not exists (select 1 from public.my_schedule_notices() where id = :'n1'), 'old answered notices are removed on read');
+select ok(not exists (select 1 from public.my_inbox_notices() where id = :'n1'), 'old answered notices are removed on read');
 select tests.reset_role();
 
 -- 11. Templates: save rules.
@@ -197,7 +198,7 @@ select ok(exists (select 1 from public.availability where user_id = :'mer' and d
   'deleting a template removes no slots');
 select tests.reset_role();
 select tests.act_as_anon();
-select throws_ok($$select * from public.my_schedule_notices()$$, '42501', null, 'anon can''t read notices');
+select throws_ok($$select * from public.my_inbox_notices()$$, '42501', null, 'anon can''t read notices');
 select tests.reset_role();
 
 -- Migration 24: an unanswered notice whose times have all passed must not break the list.
@@ -207,8 +208,8 @@ values (:'bo', :'mer', gen_random_uuid(),
         tstzmultirange(tstzrange(now() - interval '6 hours', now() - interval '5 hours')),
         tstzmultirange(tstzrange(now() - interval '4 hours', now() - interval '3 hours')));
 select tests.act_as(:'bo');
-select lives_ok($$select * from public.my_schedule_notices()$$, 'a notice with only past times still lists');
-select is((select can_open_same from public.my_schedule_notices() where opened->0->>'end' is not null
+select lives_ok($$select * from public.my_inbox_notices()$$, 'a notice with only past times still lists');
+select is((select can_open_same from public.my_inbox_notices() where opened->0->>'end' is not null
            and (opened->0->>'end')::timestamptz < now()), false, 'past times: nothing to open the same');
 select tests.reset_role();
 

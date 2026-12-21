@@ -78,6 +78,8 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
   if (code === "55000" && msg.includes("nothing to open")) return "There is nothing left to open.";
 
   // 55000: a booking request whose time has passed.
+  if (code === "55000" && msg.includes("still waiting")) return "Approve or decline this request first.";
+  if (code === "42501" && msg.includes("not a message of yours")) return "This message is no longer in your inbox.";
   if (code === "55000" && msg.includes("lapsed")) return "This request's time has already passed.";
   // 55000 (O2): a request decided one way, then the other (e.g. a change sent later from another device).
   if (code === "55000" && msg.includes("already approved")) return "This request was already approved.";
