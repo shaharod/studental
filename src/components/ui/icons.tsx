@@ -101,6 +101,17 @@ export function MoreIcon() {
   );
 }
 
+/** A closed envelope with a filled dot at its top right: Mark as Unread (Inbox, M2-H). */
+export function MarkUnreadIcon() {
+  return (
+    <svg {...common}>
+      <path d="M13 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6" />
+      <path d="m2 8 10 6 4.5-2.7" />
+      <circle cx="19.5" cy="5.5" r="3" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 /** A box with an arrow up: the usual "share" sign. */
 export function ShareIcon() {
   return (
