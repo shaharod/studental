@@ -1,7 +1,7 @@
 "use client";
 /**
  * One schedule notice: the sentence, when it arrived (small grey), and its buttons.
- * Answered (`past`): the outcome word instead; a "Not Now" one still offers Open the Same while
+ * Answered (`past`): the outcome word instead; an OK'd one still offers Open the Same while
  * that is possible. Shown in the Inbox's opened message (M2-H); after an answer the Inbox goes back
  * to its list, where the row shows the outcome word (no result line here).
  */
@@ -28,7 +28,6 @@ const OUTCOME_COLOR: Record<NoticeOutcome, string> = {
   removed_mine: GREEN,
   stopped_showing: GREEN,
   ok: GREY,
-  not_now: GREY,
 };
 
 type NoticeProps = {
@@ -49,7 +48,7 @@ export function NoticeBody({
   const [busy, setBusy] = useState<NoticeButton | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const buttons: NoticeButton[] = past ? (n.outcome === "not_now" && n.canOpenSame ? ["open_same"] : []) : noticeButtons(n);
+  const buttons: NoticeButton[] = past ? (n.outcome === "ok" && n.canOpenSame ? ["open_same"] : []) : noticeButtons(n);
 
   const run = async (b: NoticeButton) => {
     setBusy(b);
@@ -64,7 +63,7 @@ export function NoticeBody({
         if (!r.ok) return setError(r.error);
         onAnswered();
       } else {
-        const r = await dismissNotice(n.id, b);
+        const r = await dismissNotice(n.id);
         if (!r.ok) return setError(r.error);
         onAnswered();
       }

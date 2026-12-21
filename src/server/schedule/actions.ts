@@ -127,10 +127,11 @@ export async function matchRemoval(noticeId: string): Promise<ActionResult<Extra
   return { ok: true, data };
 }
 
-/** OK or Not Now: the notice moves to the archive, nothing else changes. */
-export async function dismissNotice(noticeId: string, outcome: Extract<NoticeOutcome, "ok" | "not_now">): Promise<ActionResult> {
-  if (!id.safeParse(noticeId).success || !["ok", "not_now"].includes(outcome)) return { ok: false, error: BAD_INPUT };
+/** OK: the notice is answered, nothing else changes. It stays in the inbox (read), and Open the
+ *  Same stays possible while its times are (migration 26: Not Now is gone, OK does what it did). */
+export async function dismissNotice(noticeId: string): Promise<ActionResult> {
+  if (!id.safeParse(noticeId).success) return { ok: false, error: BAD_INPUT };
   const supabase = await db();
-  const { error } = await supabase.rpc("dismiss_notice", { p_notice: noticeId, p_outcome: outcome });
+  const { error } = await supabase.rpc("dismiss_notice", { p_notice: noticeId, p_outcome: "ok" });
   return error ? fail(error) : { ok: true, data: null };
 }

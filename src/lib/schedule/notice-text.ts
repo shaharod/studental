@@ -151,10 +151,10 @@ export function arrivedText(createdAt: string, o: NoticeTextOptions): string {
 }
 
 /** The buttons a notice card offers. */
-export type NoticeButton = "open_same" | "remove_mine" | "stop_showing" | "not_now" | "ok";
+export type NoticeButton = "open_same" | "remove_mine" | "stop_showing" | "ok";
 
 /**
- * opened only → Open the Same · Not Now; removed only → Remove Mine Too / Stop Showing It · OK;
+ * opened only → Open the Same · OK; removed only → Remove Mine Too / Stop Showing It · OK;
  * both (changed hours) → those that apply, plus OK; nothing possible → OK.
  */
 export function noticeButtons(
@@ -164,8 +164,7 @@ export function noticeButtons(
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);
-  const openedOnly = n.opened.length > 0 && n.removed.length === 0 && n.canOpenSame;
-  out.push(openedOnly ? "not_now" : "ok");
+  out.push("ok");
   return out;
 }
 
@@ -178,8 +177,6 @@ export function buttonLabel(b: NoticeButton, actorName: string): string {
       return "Remove Mine Too";
     case "stop_showing":
       return `Stop Showing It to ${actorName}`;
-    case "not_now":
-      return "Not Now";
     case "ok":
       return "OK";
   }
@@ -191,5 +188,4 @@ export const OUTCOME_WORD: Record<NoticeOutcome, string> = {
   removed_mine: "Removed Mine",
   stopped_showing: "Stopped Showing",
   ok: "OK",
-  not_now: "Not Now",
 };

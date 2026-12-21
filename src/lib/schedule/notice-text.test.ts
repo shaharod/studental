@@ -101,7 +101,7 @@ describe("arrivedText", () => {
 describe("noticeButtons", () => {
   const s = [span("2027-04-11", "10:00", "13:00")];
   it("opened only", () => {
-    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same", "not_now"]);
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same", "ok"]);
     expect(noticeButtons({ opened: s, removed: [], canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
   });
   it("removed only", () => {
