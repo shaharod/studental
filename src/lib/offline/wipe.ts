@@ -4,8 +4,10 @@
  * Owner: offline-engine. The names come from the ConnectionProvider (configureOfflineCopy).
  */
 import { closeDb, offlineCopySettings } from "./copy";
+import { setAppBadgeCount } from "@/lib/push/badge";
 
 export async function wipeOfflineData(): Promise<void> {
+  await setAppBadgeCount(0); // the app icon's red number (N1) goes with the rest
   const s = offlineCopySettings();
   if (!s) return;
   closeDb();
