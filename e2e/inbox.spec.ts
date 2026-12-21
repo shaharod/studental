@@ -30,6 +30,7 @@ import {
   messageMenu,
   openInbox,
   PHONE,
+  WIDE,
   row,
   rowButton,
   rowMenu,
@@ -158,7 +159,7 @@ async function letExpire(linkId: string) {
 
 test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → Decline; auto-archive", async ({ browser }) => {
   const alice = await signUp(browser, "Alice");
-  const bob = await signUp(browser, "Bob");
+  const bob = await signUp(browser, "Bob", WIDE); // wide: list and open message side by side
   await pair(alice.id, bob.id);
 
   // Alice opens a slot Bob can see: Bob has one unread Schedule message.
@@ -255,7 +256,7 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
 
 test("change notice: Open the Same + OK (no Not Now); after OK it still offers Open the Same", async ({ browser }) => {
   const alice = await signUp(browser, "Alice");
-  const bob = await signUp(browser, "Bob");
+  const bob = await signUp(browser, "Bob", WIDE);
   await pair(alice.id, bob.id);
   await addSlot(alice.page, 1, 3, "Bob");
   const line = "Alice opened shared slots";
@@ -324,7 +325,7 @@ test("an old notification address (/?inbox=bookings) lands on /inbox?view=bookin
 });
 
 test("bookings outcomes: expired, approved / declined stay in the inbox, Open Patient Page, Archive", async ({ browser }) => {
-  const bob = await signUp(browser, "Bob");
+  const bob = await signUp(browser, "Bob", WIDE); // wide: open one request after another from the list
   const filling = await bookingRequest(bob.id, "Filling", 7);
   await bookingRequest(bob.id, "Crown", 11);
   const scaling = await bookingRequest(bob.id, "Scaling", 15);
@@ -343,13 +344,17 @@ test("bookings outcomes: expired, approved / declined stay in the inbox, Open Pa
   await expect(inbox.getByRole("link", { name: "Open Patient Page" })).toBeVisible();
   await expect(inboxLink(bob.page, 2)).toBeVisible();
 
+  /** The open message's procedure. */
+  const procedure = inbox.getByRole("region", { name: "Message", exact: true }).locator("dt", { hasText: "Procedure" }).locator("xpath=following-sibling::dd[1]");
+
   /** Opens the waiting request for `title` (rows don't say which: open each, check its procedure). */
   async function openRequest(title: string) {
     const waiting = rowButton(inbox, /^New booking request, Waiting/);
     for (let i = 0; i < (await waiting.count()); i++) {
+      const before = (await procedure.count()) ? await procedure.textContent() : null;
       await waiting.nth(i).click();
-      const procedure = inbox.locator("dt", { hasText: "Procedure" }).locator("xpath=following-sibling::dd[1]");
-      await expect(procedure).toBeVisible();
+      // The address changes before the message shows: wait for this one's procedure.
+      await expect.poll(async () => ((await procedure.count()) ? await procedure.textContent() : null)).not.toBe(before);
       if ((await procedure.textContent()) === title) return;
     }
     throw new Error(`no waiting request for ${title}`);

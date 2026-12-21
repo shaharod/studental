@@ -360,6 +360,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
       const procedure = list.locator("dd").filter({ hasText: new RegExp(`^(${crown.title}|${bridge.title})$`) });
       await expect(procedure).toHaveCount(1);
       if ((await procedure.textContent()) === r.title) break;
+      await list.getByRole("button", { name: "Back to Inbox" }).click(); // phone: one part at a time
     }
     await list.getByRole("button", { name: choice, exact: true }).click();
     await expect(list.getByRole("status")).toHaveText(SAVED_WILL_SEND);

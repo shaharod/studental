@@ -60,7 +60,9 @@ export async function showView(page: Page, view: View) {
 
 /** A list row (its <li>): holds the row button, whose name starts with the one-line text, and its ⋯. */
 export function row(inbox: Locator, line: string | RegExp): Locator {
-  return inbox.getByRole("listitem").filter({ has: rowButton(inbox, line) });
+  // The `has` locator is searched inside each <li>, so it starts from the page, not from `inbox`.
+  const name = typeof line === "string" ? new RegExp(`^${line}`) : line;
+  return inbox.getByRole("listitem").filter({ has: inbox.page().getByRole("button", { name }) });
 }
 
 /** The row's own button (tap = open the message). */
