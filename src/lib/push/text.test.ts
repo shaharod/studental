@@ -17,7 +17,7 @@ const at = (s: string) => DateTime.fromISO(s, { zone: timeZone }).toISO()!;
 describe("push text", () => {
   it("a booking request says only when", () => {
     const p = pushPayload({ kind: "booking_request", sourceKey: "a1", startsAt: at("2026-12-17T10:00"), badge: 3 }, o);
-    expect(p).toEqual({ title: PUSH_TITLES.bookingRequest, body: "Thu 17 Dec, 10:00", url: inboxRoute(), badge: 3, tag: "request-a1" });
+    expect(p).toEqual({ title: PUSH_TITLES.bookingRequest, body: "Thu 17 Dec, 10:00", url: inboxRoute("bookings"), badge: 3, tag: "request-a1" });
   });
 
   it("writes the year only when it isn't this year", () => {
@@ -37,7 +37,7 @@ describe("push text", () => {
     const p = pushPayload(item, o);
     expect(p.title).toBe("Meredith opened shared slots");
     expect(p.body).toBe("Sun 20 Dec, 10:00–13:00");
-    expect(p.url).toBe(inboxRoute());
+    expect(p.url).toBe(inboxRoute("schedule"));
     expect(p.tag).toBe("notice-n1");
   });
 

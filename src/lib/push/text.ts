@@ -48,7 +48,7 @@ export function whenText(iso: string, o: Pick<NoticeTextOptions, "timeZone" | "l
 }
 
 export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
-  const url = inboxRoute();
+  const url = inboxRoute(item.kind === "booking_request" ? "bookings" : "schedule");
   if (item.kind === "booking_request") {
     return { title: PUSH_TITLES.bookingRequest, body: whenText(item.startsAt, o), url, badge: item.badge, tag: `request-${item.sourceKey}` };
   }

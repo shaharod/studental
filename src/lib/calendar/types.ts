@@ -80,6 +80,8 @@ export type CalendarSettings = {
     noticeKeepDays: number;
     noticeTextMaxGroups: number;
   };
+  /** The Inbox (M2-H): config inbox.*, sent to the browser. */
+  inbox: { keepDays: number; archiveKeepDays: number };
   /** Offline (O1): config offline.*, sent to the browser. */
   offline: import("@/lib/offline/types").OfflineSettings;
   timeZone: string;

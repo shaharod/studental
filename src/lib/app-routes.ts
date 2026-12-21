@@ -24,10 +24,12 @@ export const APP_ROUTES = {
   guide: "/guide",
 } as const;
 
-/** Web-address name that opens the Inbox when a page loads (a tapped notification opens "/?inbox=1"). */
+/** Web-address name that opens the Inbox when a page loads. A tapped notification opens its tab
+ *  ("/?inbox=bookings" or "/?inbox=schedule", M2-H); any other value (older notifications: "1")
+ *  opens the Inbox on the tab the Inbox picks itself. */
 export const INBOX_PARAM = "inbox";
-export function inboxRoute(): string {
-  return `${APP_ROUTES.home}?${new URLSearchParams({ [INBOX_PARAM]: "1" })}`;
+export function inboxRoute(box?: "schedule" | "bookings"): string {
+  return `${APP_ROUTES.home}?${new URLSearchParams({ [INBOX_PARAM]: box ?? "1" })}`;
 }
 
 /** The PUBLIC booking page a patient opens (M2-F). No login; the code in it is the only key. */
