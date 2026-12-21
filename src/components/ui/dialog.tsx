@@ -133,14 +133,12 @@ export function TimeFields({
   date,
   from,
   to,
-  stepMin,
   icons = false,
   onChange,
 }: {
   date: string;
   from: string;
   to: string;
-  stepMin: number;
   icons?: boolean;
   onChange: (v: { date: string; from: string; to: string }) => void;
 }) {
@@ -170,14 +168,14 @@ export function TimeFields({
       <label className="flex min-w-0 flex-col gap-1">
         <span className="font-medium">From<RequiredMark /></span>
         <span className="relative">
-          <input type="time" step={stepMin * 60} className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
+          <input type="time" className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1">
         <span className="font-medium">To<RequiredMark /></span>
         <span className="relative">
-          <input type="time" step={stepMin * 60} className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
+          <input type="time" className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
       </label>

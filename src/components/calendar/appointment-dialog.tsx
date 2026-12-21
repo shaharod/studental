@@ -242,7 +242,7 @@ function EditForm({
   return (
     <div className="flex flex-col gap-4 text-sm">
       <TitleField value={newTitle} maxLength={settings.titleMaxLength} onChange={setNewTitle} />
-      <TimeFields date={times.date} from={times.from} to={times.to} stepMin={settings.gridMin} onChange={setTimes} />
+      <TimeFields date={times.date} from={times.from} to={times.to} onChange={setTimes} />
 
       {a.kind === "patient" && a.patientId && (
         <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">

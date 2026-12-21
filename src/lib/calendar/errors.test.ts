@@ -19,10 +19,7 @@ describe("friendlyError", () => {
   it("explains removing free time under an appointment", () => {
     expect(friendlyError({ code: "23514", message: "you have an appointment in that time" }, limits)).toMatch(/Move or cancel/);
   });
-  it("uses the configured grid and lengths", () => {
-    expect(friendlyError({ code: "22023", message: "times must be on the 15 minute grid" }, limits)).toContain(
-      `${limits.gridMin}-minute`,
-    );
+  it("uses the configured lengths", () => {
     const text = friendlyError({ code: "22023", message: "appointment length must be between" }, limits);
     expect(text).toContain(String(limits.minDurationMin));
     expect(text).toContain(String(limits.maxDurationMin));

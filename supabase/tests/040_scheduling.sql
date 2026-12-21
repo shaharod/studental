@@ -33,9 +33,13 @@ select public.add_availability(tests.slot(0), tests.slot(10));
 select public.add_availability(tests.slot(10), tests.slot(20));
 select is((select count(*) from public.availability where user_id = :'alice'), 1::bigint,
           'touching availability blocks are merged into one');
-select throws_ok(
-  format('select public.add_availability(%L::timestamptz + interval ''1 minute'', %L)', tests.slot(30), tests.slot(31)),
-  '22023', null, 'availability off the grid is rejected');
+-- Any minute is allowed (migration 23: no grid rule any more).
+select lives_ok(
+  format('select public.add_availability(%L::timestamptz + interval ''7 minutes'', %L::timestamptz + interval ''7 minutes'')', tests.slot(30), tests.slot(31)),
+  'availability at any minute (e.g. :07) is accepted');
+select tests.reset_role();
+delete from public.availability where user_id = :'alice' and lower(during) = tests.slot(30) + interval '7 minutes';
+select tests.act_as(:'alice');
 select tests.reset_role();
 select tests.act_as(:'bob');
 select public.add_availability(tests.slot(0), tests.slot(10));
