@@ -15,7 +15,7 @@
  * After an item, an answer, or Done after a reply: back to the list.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { NoticeBody } from "@/components/schedule/notice-card";
@@ -210,6 +210,22 @@ function MoreMenu({ items, disabled, onChoose }: { items: MenuItem[]; disabled: 
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  // Where the menu sits on the screen: fixed, so the sheet's own scrolling box never cuts it off.
+  // Under the button, or above it when there isn't room below. Set on the element before it is
+  // painted (it starts hidden).
+  useLayoutEffect(() => {
+    const m = menu.current;
+    const b = button.current?.getBoundingClientRect();
+    if (!open || !m || !b) return;
+    const GAP = 4;
+    const EDGE = 8;
+    const below = b.bottom + GAP;
+    const top = below + m.offsetHeight <= window.innerHeight - EDGE ? below : Math.max(EDGE, b.top - GAP - m.offsetHeight);
+    m.style.top = `${top}px`;
+    m.style.right = `${Math.max(EDGE, window.innerWidth - b.right)}px`;
+    m.style.visibility = "visible";
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -233,13 +249,21 @@ function MoreMenu({ items, disabled, onChoose }: { items: MenuItem[]; disabled: 
       setOpen(false);
       button.current?.focus();
     };
+    // The menu is fixed to the screen: if the sheet scrolls or the window changes size, close it.
+    const onMove = (e: Event) => {
+      if (!menu.current?.contains(e.target as Node)) setOpen(false);
+    };
     document.addEventListener("pointerdown", onDown, true);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("resize", onMove);
     // The first item gets the focus (keyboard users can go on with Tab).
     box.current?.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
     return () => {
       document.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("scroll", onMove, true);
+      window.removeEventListener("resize", onMove);
     };
   }, [open]);
 
@@ -260,9 +284,11 @@ function MoreMenu({ items, disabled, onChoose }: { items: MenuItem[]; disabled: 
       </button>
       {open && (
         <div
+          ref={menu}
           role="menu"
           aria-label="More"
-          className="absolute end-0 top-full z-10 mt-1 flex min-w-44 flex-col rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+          style={{ top: 0, right: 0, visibility: "hidden" }}
+          className="fixed z-[60] flex min-w-44 flex-col rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
         >
           {items.map((it) => (
             <button
