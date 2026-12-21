@@ -4,7 +4,7 @@
 --   * templates: save rules, apply (past / booked / already-open skipped, one notice), privacy
 -- Settings come from app_settings, never literals.
 begin;
-select plan(43);
+select plan(45);
 
 -- A time n grid steps after midnight, d days from today (local).
 create or replace function tests.wslot(d integer, n integer) returns timestamptz
@@ -198,6 +198,18 @@ select ok(exists (select 1 from public.availability where user_id = :'mer' and d
 select tests.reset_role();
 select tests.act_as_anon();
 select throws_ok($$select * from public.my_schedule_notices()$$, '42501', null, 'anon can''t read notices');
+select tests.reset_role();
+
+-- Migration 24: an unanswered notice whose times have all passed must not break the list.
+select tests.reset_role();
+insert into public.schedule_notices (recipient_id, actor_id, action_id, opened, removed)
+values (:'bo', :'mer', gen_random_uuid(),
+        tstzmultirange(tstzrange(now() - interval '6 hours', now() - interval '5 hours')),
+        tstzmultirange(tstzrange(now() - interval '4 hours', now() - interval '3 hours')));
+select tests.act_as(:'bo');
+select lives_ok($$select * from public.my_schedule_notices()$$, 'a notice with only past times still lists');
+select is((select can_open_same from public.my_schedule_notices() where opened->0->>'end' is not null
+           and (opened->0->>'end')::timestamptz < now()), false, 'past times: nothing to open the same');
 select tests.reset_role();
 
 select * from finish();
