@@ -16,6 +16,7 @@ import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import { parseTstzRange } from "@/lib/calendar/range";
 import type { ActionResult, Appointment, AvailabilityBlock, CalendarData, PatientCode, Role, ShowChoice } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
+import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 const isoTime = z.iso.datetime({ offset: true });
@@ -294,7 +295,9 @@ async function rangeRpc(
   const supabase = await createSupabaseServerClient();
   const action = actionId === undefined ? {} : { p_action: actionId };
   const { error } = await supabase.rpc(fn, { p_start: start, p_end: end, ...extra, ...action });
-  return error ? fail(error) : { ok: true, data: null };
+  if (error) return fail(error);
+  sendPushSoon(); // partners who can see the change got a notice
+  return { ok: true, data: null };
 }
 
 // ---------------------------------------------------------------------------

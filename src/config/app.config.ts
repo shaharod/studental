@@ -157,6 +157,9 @@ export const defaults = {
     maxDevicesPerUser: 10,
     /** Give up on one push service's answer after this long (ms). */
     sendTimeoutMs: 5000,
+    /** On-device note (localStorage) of which user turned notifications on here: another person
+     *  logging in on this device turns them off instead of getting the first person's. */
+    deviceOwnerKey: "studental-push-owner",
   },
   /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
   booking: {
@@ -422,6 +425,7 @@ export const configSchema = z
       queueKeepHours: positiveInt,
       maxDevicesPerUser: positiveInt,
       sendTimeoutMs: positiveInt,
+      deviceOwnerKey: z.string().regex(/^[a-z][a-z0-9-]*$/),
     }),
     booking: z.object({
       maxRangeDays: positiveInt,

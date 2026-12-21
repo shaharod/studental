@@ -1,26 +1,29 @@
 "use server";
 /**
- * Push notifications (N1): turning them on and off for THIS device. The sending itself is server-only
- * (src/server/admin/push-send.ts), started after the actions that create something for the Inbox.
- *
- * STAND-INS until migration 22 is in: they only check the input and remember subscriptions in server
- * memory (lost on restart). The signatures stay the same afterwards.
+ * Push notifications (N1): turning them on and off for THIS device. The rules live in the database
+ * (migration 22): each person sees and changes only their own devices. The sending itself is
+ * server-only (src/server/admin/push-send.ts), started after the actions that create something for
+ * the Inbox. No patient data here at all.
  */
 import { z } from "@/lib/zod";
-import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
 import type { PushSubscriptionInput } from "@/lib/push/types";
 import { requireUser } from "@/server/auth/session";
+import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 const BAD_INPUT = "Please check the details and try again.";
+const FAILED = "Couldn't change notifications. Please try again.";
 
+const endpointSchema = z.url().startsWith("https://").max(2000);
 const subSchema = z.object({
-  endpoint: z.url().startsWith("https://").max(2000),
+  endpoint: endpointSchema,
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
 
-// Stand-in store (endpoint → user id). Replaced by the push_subscriptions table.
-const standIn = new Map<string, string>();
+async function db() {
+  await requireUser();
+  return createSupabaseServerClient();
+}
 
 /**
  * The server's public key for PushManager.subscribe({ applicationServerKey }).
@@ -28,7 +31,7 @@ const standIn = new Map<string, string>();
  */
 export async function pushPublicKey(): Promise<ActionResult<string | null>> {
   await requireUser();
-  return { ok: true, data: process.env.VAPID_PUBLIC_KEY || null };
+  return { ok: true, data: process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY ? process.env.VAPID_PUBLIC_KEY : null };
 }
 
 /**
@@ -37,25 +40,31 @@ export async function pushPublicKey(): Promise<ActionResult<string | null>> {
  * someone else on this device moves to me. Beyond push.maxDevicesPerUser the oldest is dropped.
  */
 export async function subscribePush(sub: PushSubscriptionInput): Promise<ActionResult> {
-  const user = await requireUser();
   const parsed = subSchema.safeParse(sub);
   if (!parsed.success) return { ok: false, error: BAD_INPUT };
-  standIn.set(parsed.data.endpoint, user.id);
-  void appConfig.push.maxDevicesPerUser;
-  return { ok: true, data: null };
+  const supabase = await db();
+  const { error } = await supabase.rpc("save_push_subscription", {
+    p_endpoint: parsed.data.endpoint,
+    p_p256dh: parsed.data.keys.p256dh,
+    p_auth: parsed.data.keys.auth,
+  });
+  return error ? { ok: false, error: FAILED } : { ok: true, data: null };
 }
 
 /** Turn notifications off for this device (the toggle, or Log out). Unknown endpoints are fine. */
 export async function unsubscribePush(endpoint: string): Promise<ActionResult> {
-  const user = await requireUser();
-  if (typeof endpoint !== "string" || endpoint.length > 2000) return { ok: false, error: BAD_INPUT };
-  if (standIn.get(endpoint) === user.id) standIn.delete(endpoint);
-  return { ok: true, data: null };
+  const parsed = endpointSchema.safeParse(endpoint);
+  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  const supabase = await db();
+  const { error } = await supabase.rpc("delete_push_subscription", { p_endpoint: parsed.data });
+  return error ? { ok: false, error: FAILED } : { ok: true, data: null };
 }
 
 /** Is this endpoint registered for me on the server? (The toggle shows On only when both agree.) */
 export async function isPushSubscribed(endpoint: string): Promise<ActionResult<boolean>> {
-  const user = await requireUser();
-  if (typeof endpoint !== "string" || endpoint.length > 2000) return { ok: false, error: BAD_INPUT };
-  return { ok: true, data: standIn.get(endpoint) === user.id };
+  const parsed = endpointSchema.safeParse(endpoint);
+  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  const supabase = await db();
+  const { data, error } = await supabase.rpc("has_push_subscription", { p_endpoint: parsed.data });
+  return error ? { ok: false, error: FAILED } : { ok: true, data: data === true };
 }

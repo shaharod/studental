@@ -15,12 +15,14 @@ import { listBookingRequests } from "@/server/booking/actions";
 import { scheduleNoticeCount } from "@/server/schedule/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { offlineSettings } from "@/server/offline/settings";
+import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 // Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the user guide
 // (book icon), the inbox (schedule notices + booking requests), and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
+  sendPushSoon(); // anything still waiting to be sent (a failed try is retried on the next page load)
   const supabase = await createSupabaseServerClient();
   const [{ data: profile }, requests, notices] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("user_id", user.id).single(),
