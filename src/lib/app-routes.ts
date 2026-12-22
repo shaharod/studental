@@ -41,11 +41,14 @@ export const INBOX_VIEWS: readonly InboxView[] = ["schedule", "bookings", "archi
  *  Back goes from the message to the list. */
 export const INBOX_QUERY = { view: "view", open: "open" } as const;
 
-/** The Inbox page; a tapped notification uses `inboxRoute(box)`. */
-export function inboxRoute(view?: InboxView, open?: { box: "schedule" | "bookings"; id: string }): string {
+/** The Inbox page; a tapped notification uses `inboxRoute(box)`. The Inbox is its own screen (like
+ *  Account Settings, user 2026-12-22): `from` = the page it was opened from, where its "‹ Back" goes
+ *  (SETTINGS_FROM; checked with settingsBackPath). */
+export function inboxRoute(view?: InboxView, open?: { box: "schedule" | "bookings"; id: string }, from?: string): string {
   const q = new URLSearchParams();
   if (view) q.set(INBOX_QUERY.view, view);
   if (open) q.set(INBOX_QUERY.open, `${open.box}.${open.id}`);
+  if (from) q.set(SETTINGS_FROM, from);
   const s = q.toString();
   return s ? `${APP_ROUTES.inbox}?${s}` : APP_ROUTES.inbox;
 }

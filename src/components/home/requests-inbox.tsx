@@ -13,7 +13,7 @@
  * than what a push set); a push arriving while the app is open refreshes the count.
  */
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import { useInboxCounts } from "@/components/inbox/inbox-count";
 import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
@@ -38,6 +38,7 @@ export function RequestsInbox({
   userId: string;
 }) {
   const router = useRouter();
+  const here = usePathname(); // the Inbox's "‹ Back" comes back here
   const { online } = useConnection();
   const counts = useInboxCounts();
   const count = counts.schedule + counts.bookings;
@@ -87,7 +88,7 @@ export function RequestsInbox({
       {/* O2: patient changes waiting to be sent, counted in the sign. */}
       <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />
       <Link
-        href={inboxRoute()}
+        href={inboxRoute(undefined, undefined, here)}
         aria-label={count === 0 ? "Inbox" : `Inbox: ${count}`}
         title="Inbox"
         className="relative block rounded-full"

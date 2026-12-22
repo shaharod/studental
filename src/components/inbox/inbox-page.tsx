@@ -23,6 +23,7 @@
  * the newest load writes. Fresh counts go to the header (useSetInboxCounts). Opening an unread
  * message marks it read (online only: offline it stays bold, no device-only state).
  */
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MessageRow } from "@/components/inbox/message-row";
@@ -33,7 +34,7 @@ import { useInboxCounts, useSetInboxCounts } from "@/components/inbox/inbox-coun
 import { useConnection } from "@/components/offline/connection";
 import { useOutbox } from "@/components/offline/outbox";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
-import { INBOX_QUERY, inboxRoute, parseInboxOpen, type InboxView } from "@/lib/app-routes";
+import { INBOX_QUERY, SETTINGS_FROM, inboxRoute, parseInboxOpen, settingsBackPath, settingsFrom, type InboxView } from "@/lib/app-routes";
 import { waitingDecisions } from "@/lib/booking/waiting";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { withRead } from "@/lib/inbox/summary";
@@ -66,6 +67,9 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   const params = useSearchParams();
   const headerCounts = useInboxCounts();
   const [fallbackView] = useState(() => defaultView(headerCounts));
+  /** The page the Inbox was opened from: "‹ Back" goes there; kept in every address written here. */
+  const [from] = useState(() => settingsFrom(params.get(SETTINGS_FROM) ?? undefined));
+  const route = (v: InboxView, o?: MessageRef) => inboxRoute(v, o, from);
   const [addr, setAddr] = useState(() => ({ view: parseView(params.get(INBOX_QUERY.view)), open: params.get(INBOX_QUERY.open) }));
   const view: InboxView = addr.view ?? fallbackView;
   const openRef = parseInboxOpen(addr.open);
@@ -155,7 +159,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setActionError(null);
     setSnapshot(m);
     setDeleteOnOpen(startDelete ? keyOf(m) : null);
-    const url = inboxRoute(view, refOf(m));
+    const url = route(view, refOf(m));
     setAddr({ view, open: keyOf(m) });
     if (openKey) window.history.replaceState(null, "", url);
     else {
@@ -173,7 +177,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
       if (pushedOpen.current) {
         pushedOpen.current = false;
         window.history.back();
-      } else window.history.replaceState(null, "", inboxRoute(view));
+      } else window.history.replaceState(null, "", route(view));
     }
     void loadRef.current();
   };
@@ -183,7 +187,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setDeleteOnOpen(null);
     pushedOpen.current = false;
     setAddr({ view: v, open: null });
-    window.history.replaceState(null, "", inboxRoute(v));
+    window.history.replaceState(null, "", route(v));
   };
 
   // ----- Actions -----
@@ -230,6 +234,18 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   const missing = openKey && !opened && inbox !== null;
 
   return (
+    <div className="flex flex-1 flex-col gap-4">
+    {/* Its own screen, like Account Settings (user 2026-12-22): "‹ Back" to the page it was opened
+        from, and the title. On the phone, an open message has its own "‹" back to the list instead. */}
+    <div className={`flex-col gap-2 ${openKey ? "hidden md:flex" : "flex"}`}>
+      <Link
+        href={settingsBackPath(from)}
+        className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+      >
+        <span aria-hidden className="text-lg leading-none">‹</span> Back
+      </Link>
+      <h1 className="text-xl font-semibold">Inbox</h1>
+    </div>
     <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[11rem_minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6">
       <InboxSidebar value={view} counts={counts} onChange={switchView} className="hidden md:sticky md:top-4 md:flex" />
 
@@ -322,6 +338,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
           </div>
         )}
       </section>
+    </div>
     </div>
   );
 }
