@@ -48,6 +48,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`page-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 

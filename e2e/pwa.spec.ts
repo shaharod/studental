@@ -45,6 +45,7 @@ test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`ida-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
 

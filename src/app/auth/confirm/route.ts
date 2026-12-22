@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
 import { afterEmailLink, emailLinkType } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
+import { auditEvent } from "@/server/admin/audit";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 export async function GET(request: NextRequest) {
@@ -25,6 +26,11 @@ export async function GET(request: NextRequest) {
   } else if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     ok = !error;
+  }
+
+  if (ok && type === "email_change") {
+    const { data } = await supabase.auth.getClaims();
+    await auditEvent("email_change", { userId: data?.claims?.sub });
   }
 
   // redirect() (not a new response) keeps the login cookies set above.

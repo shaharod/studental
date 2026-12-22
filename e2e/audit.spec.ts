@@ -46,7 +46,7 @@ async function logIn(context: BrowserContext, email: string, password: string) {
 test("logins, failed logins and logout of all devices are in the audit log", async ({ browser }) => {
   const email = `audit-${Date.now()}-${Math.floor(Math.random() * 1e6)}@test.local`;
   const { data, error } = await db().auth.admin.createUser({
-    email, password: PASSWORD, email_confirm: true, user_metadata: { first_name: "Miranda", last_name: "Bailey" },
+    email, password: PASSWORD, email_confirm: true, user_metadata: { first_name: "Miranda", last_name: "Bailey", legal_version: appConfig.legal.version },
   });
   if (error) throw error;
   const userId = data.user.id;

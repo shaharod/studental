@@ -60,6 +60,7 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`dup-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
   await page.getByRole("button", { name: "Open Slots", exact: true }).click();

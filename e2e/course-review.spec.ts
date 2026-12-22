@@ -59,6 +59,7 @@ test("past appointments wait for review under a course: count, skip, other proce
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`review-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 
   // Two courses, each with a requirement.

@@ -39,7 +39,7 @@ const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in
  * "New login to your account" (L2). The email goes out after the page has answered.
  */
 async function loginFinished(userId: string, email: string, meta: Record<string, unknown> | undefined): Promise<void> {
-  const { newDevice } = await auditLogin(userId);
+  const { newDevice } = await auditLogin(userId, { step: "password" });
   if (!newDevice || !appConfig.email.newLoginOn || !email) return;
   const userAgent = (await headers()).get("user-agent");
   const origin = await siteOrigin();
@@ -107,19 +107,22 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const { email, password } = parsed.data;
 
   const ip = await clientIp();
-  if (await isLockedOut(email, ip)) return { error: LOCKED_MESSAGE };
+  if (await isLockedOut(email, ip)) {
+    await auditEvent("login_failed", { email, extra: { step: "password", reason: "locked" } });
+    return { error: LOCKED_MESSAGE };
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   await recordAttempt(email, ip, "password", !error);
   if (error) {
-    await auditEvent("login_failed", { email });
+    await auditEvent("login_failed", { email, extra: { step: "password" } });
     // Email confirmation on (online): the account exists but its email isn't confirmed yet.
     if (error.code === "email_not_confirmed") return { error: NOT_CONFIRMED_MESSAGE };
     return { error: "Wrong email or password." };
   }
-  // With 2FA required, the login is finished (and told about) after the code.
-  if (!appConfig.auth.requireMfa) await loginFinished(data.user.id, email, data.user.user_metadata);
+  // The password was right: logged (L4), and a new device is told about by email (L2), also with 2FA on.
+  await loginFinished(data.user.id, email, data.user.user_metadata);
 
   // The proxy sends the user on to 2FA (if required) or into the app, where Home shows the welcome message.
   redirect(joinTarget(form) ?? ROUTES.homeAfterLogin);
@@ -163,6 +166,7 @@ export async function verifyTotp(prev: EnrollState, form: FormData): Promise<Enr
 
   const ip = await clientIp();
   if (await isLockedOut(email, ip)) {
+    await auditEvent("login_failed", { userId: claimsData?.claims?.sub, extra: { step: "totp", reason: "locked" } });
     await supabase.auth.signOut({ scope: "local" });
     return { error: LOCKED_MESSAGE };
   }
@@ -177,10 +181,9 @@ export async function verifyTotp(prev: EnrollState, form: FormData): Promise<Enr
 
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: parsed.data.code });
   await recordAttempt(email, ip, "totp", !error);
-  if (error) return { ...prev, error: "That code didn't work. Check the time on your phone and try again." };
-  const finishingLogin = !form.get("factorId"); // setup passes the new factor's id
-  if (finishingLogin && claimsData?.claims?.sub) {
-    await loginFinished(String(claimsData.claims.sub), email, claimsData.claims.user_metadata as Record<string, unknown> | undefined);
+  if (error) {
+    await auditEvent("login_failed", { userId: claimsData?.claims?.sub, extra: { step: "totp" } });
+    return { ...prev, error: "That code didn't work. Check the time on your phone and try again." };
   }
 
   // With 2FA on, the welcome message waits until here (the proxy dropped it on the way to the code page).

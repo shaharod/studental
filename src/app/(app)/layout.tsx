@@ -5,10 +5,12 @@ import { GuideLink } from "@/components/guide-link";
 import { OfflineBar } from "@/components/offline/offline-bar";
 import { RequestsInbox } from "@/components/home/requests-inbox";
 import { AppProviders } from "@/components/app-providers";
+import { ConsentGate } from "@/components/legal/consent-gate";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
+import { ROUTES } from "@/lib/auth/routes";
 import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
 import { inboxCounts } from "@/server/inbox/actions";
@@ -23,10 +25,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   sendPushSoon(); // anything still waiting to be sent (a failed try is retried on the next page load)
   const supabase = await createSupabaseServerClient();
-  const [{ data: profile }, counts] = await Promise.all([
+  const [{ data: profile }, counts, consent] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("user_id", user.id).single(),
     inboxCounts(),
+    // L3: has this person accepted the current Privacy Policy + Terms? (If the check fails, don't ask.)
+    supabase.rpc("legal_accepted"),
   ]);
+  const mustAccept = consent.data === false;
 
   const { timeZone, greetingHours } = appConfig.calendar;
   const greeting = greetingFor(DateTime.now().setZone(timeZone).hour, greetingHours);
@@ -38,6 +43,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // the Inbox's unread counts (M2-H).
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
+      {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} />}
       <header className="flex flex-col gap-4">
         <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
         <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />

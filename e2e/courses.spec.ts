@@ -18,6 +18,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`courses-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("link", { name: "Courses", exact: true })).toBeVisible();
 }
