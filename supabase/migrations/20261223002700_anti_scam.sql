@@ -156,7 +156,7 @@ end $$;
 -- 2. Sign-up: the same name rules (the app checks first; this stops anyone calling the auth API
 --    directly with a made-up name). A single display_name (older clients, test helpers) is still
 --    split at the first space, under the same rules. No name at all (accounts made in the
---    dashboard) -> "Student" (never the email's first part any more: it may have digits or dots).
+--    dashboard) -> text.defaultFirstName (never the email's first part any more: it may have digits or dots).
 -- -----------------------------------------------------------------------------
 create or replace function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = ''
@@ -175,7 +175,7 @@ begin
   v_first := private.clean_name(v_first, false);
   v_last := private.clean_name(v_last, false);
   if v_first = '' then
-    v_first := 'Student';
+    v_first := private.setting_text('text.defaultFirstName');
   end if;
 
   insert into public.profiles (user_id, first_name, last_name) values (new.id, v_first, v_last);

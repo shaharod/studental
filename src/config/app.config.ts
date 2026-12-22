@@ -212,6 +212,8 @@ export const defaults = {
      *  (straight and curly), Hebrew geresh and maqaf. No digits, dots or other signs, so a name
      *  can't carry a web address or a phone number. */
     nameSeparators: " -'\u2019\u05F3\u05BE",
+    /** First name given to an account made with no name at all (e.g. in the Supabase dashboard). */
+    defaultFirstName: "Student",
     /** Endings that make "word.ending" count as a web address (procedure names, the booking link's
      *  note and address are seen by partners or patients, so links are refused there). Anything
      *  with http://, https:// or www. counts too, and "word.word/…". */
@@ -509,6 +511,7 @@ export const configSchema = z
     text: z.object({
       nameSeparators: z.string().min(1).refine((v) => !/[\p{L}\p{N}|]/u.test(v), "separators only"),
       linkTlds: z.array(z.string().regex(/^[a-z]{2,}$/)).min(1),
+      defaultFirstName: z.string().regex(/^\p{L}+$/u, "letters only (it must pass the name rules)"),
     }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),

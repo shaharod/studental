@@ -47,6 +47,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "push.queueKeepHours": c.push.queueKeepHours,
     "push.maxTries": c.push.maxTries,
     "text.nameSeparators": c.text.nameSeparators,
+    "text.defaultFirstName": c.text.defaultFirstName,
     "text.linkTlds": c.text.linkTlds.join("|"),
     "rateLimit.booking.maxRequests": c.rateLimit.booking.maxRequests,
     "rateLimit.booking.windowMin": c.rateLimit.booking.windowMin,
