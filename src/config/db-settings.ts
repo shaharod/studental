@@ -41,6 +41,8 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "booking.pastKeepDays": c.booking.pastKeepDays,
     "inbox.keepDays": c.inbox.keepDays,
     "inbox.archiveKeepDays": c.inbox.archiveKeepDays,
+    "audit.keepMonths": c.audit.keepMonths,
+    "audit.purgeEveryHours": c.audit.purgeEveryHours,
     "push.maxDevicesPerUser": c.push.maxDevicesPerUser,
     "push.queueKeepHours": c.push.queueKeepHours,
     "push.maxTries": c.push.maxTries,

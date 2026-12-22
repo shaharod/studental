@@ -206,6 +206,29 @@ export const defaults = {
       verifyTimeoutMs: 5000,
     },
   },
+  /** Audit log (L4): who logged in, failed, changed a password… (Data Security Regulations, medium level). */
+  audit: {
+    /** Rows older than this are removed (also old login attempts). */
+    keepMonths: 24,
+    /** The removal runs at most this often, from inside an audit write (no cron on the free plan). */
+    purgeEveryHours: 24,
+    /** A random id per browser, so a login from a new device can be told apart. Only its hash is logged. */
+    deviceCookie: "sd_device",
+    /** How long that cookie lives (browsers cap it at 400 days). */
+    deviceCookieDays: 400,
+    /** The browser description kept with a login is cut to this many characters. */
+    userAgentMaxLength: 200,
+  },
+  /** Nightly database backup + "keep awake" ping (GitHub Actions; L4). The workflow files repeat
+   *  these values (GitHub reads only literals there); a test checks they match. */
+  backup: {
+    /** Days GitHub keeps each backup (public repos allow at most 90). */
+    keepDays: 30,
+    /** When the backup runs, in UTC (cron). 01:30 UTC = 03:30/04:30 in Israel. */
+    cronUtc: "30 1 * * *",
+    /** The free plan pauses a database after 7 quiet days: ping it twice a week (Mon + Thu, UTC). */
+    keepAwakeCronUtc: "0 6 * * 1,4",
+  },
   rateLimit: {
     booking: {
       /** Max booking requests per IP address within windowMin. */
@@ -348,6 +371,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_IDLE_TOUCH_MIN: ["auth", "idleTouchMin"],
   STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
+  STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
 // ---------------------------------------------------------------------------
@@ -428,6 +452,18 @@ export const configSchema = z
       noticeTextMaxGroups: positiveInt,
     }),
     inbox: z.object({ keepDays: positiveInt, archiveKeepDays: positiveInt }),
+    audit: z.object({
+      keepMonths: positiveInt,
+      purgeEveryHours: positiveInt,
+      deviceCookie: z.string().regex(/^[a-z][a-z0-9_]*$/),
+      deviceCookieDays: positiveInt.max(400),
+      userAgentMaxLength: positiveInt,
+    }),
+    backup: z.object({
+      keepDays: positiveInt.max(90),
+      cronUtc: z.string().regex(/^(\S+ ){4}\S+$/, "must be a 5-field cron"),
+      keepAwakeCronUtc: z.string().regex(/^(\S+ ){4}\S+$/, "must be a 5-field cron"),
+    }),
     push: z.object({
       subject: z.string().regex(/^(https:\/\/|mailto:)/),
       ttlSec: positiveInt,
