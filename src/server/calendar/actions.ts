@@ -10,6 +10,7 @@
  * PRIVACY: none of these functions accepts a patient name or phone. They only
  * ever see patient ids and codes.
  */
+import { FORMER_PARTNER, participantId } from "@/lib/partners/former";
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
@@ -114,24 +115,28 @@ async function loadRange(
   // People in my appointments who aren't my partners now (a former partner, on past ones).
   const otherIds = [
     ...new Set(
-      (appointments.data as unknown as { appointment_participants: { user_id: string }[] }[])
-        .flatMap((a) => a.appointment_participants.map((p) => p.user_id))
+      (appointments.data as unknown as { appointment_participants: { user_id: string | null }[] }[])
+        .flatMap((a) => a.appointment_participants.map((p) => participantId(p.user_id)))
         .filter((id) => !ids.includes(id)),
     ),
   ];
   // Only for a former partner on an old appointment (rare): a second, small question.
   let others: Profile[] = [];
   if (otherIds.length > 0) {
-    const { data, error } = await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", otherIds);
+    const realIds = otherIds.filter((id) => id !== FORMER_PARTNER.id);
+    const { data, error } = realIds.length
+      ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", realIds)
+      : { data: [], error: null };
     if (error) return fail(error);
     others = data as Profile[];
   }
   const profiles = [me.data as Profile, ...partnerRows, ...others];
   const profileOf = (id: string) => profiles.find((p) => p.user_id === id);
-  const nameOf = (id: string) => (profileOf(id)?.first_name as string | undefined) ?? "";
+  // A partner who deleted their account (L3): no profile any more.
+  const nameOf = (id: string) => (id === FORMER_PARTNER.id ? FORMER_PARTNER.name : ((profileOf(id)?.first_name as string | undefined) ?? ""));
   const person = (id: string) => {
     const p = profileOf(id);
-    return { id, name: nameOf(id), fullName: p ? `${p.first_name} ${p.last_name}`.trim() : "" };
+    return { id, name: nameOf(id), fullName: p ? `${p.first_name} ${p.last_name}`.trim() : nameOf(id) };
   };
 
   type Row = {
@@ -143,7 +148,7 @@ async function loadRange(
     ends_at: string;
     status: "scheduled" | "requested";
     patients: { code: string } | null;
-    appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
+    appointment_participants: { user_id: string | null; workspace_roles: { key: string } | null }[];
   };
   const nowMs = Date.now();
   const rows = (appointments.data as unknown as Row[]).filter(
@@ -179,7 +184,7 @@ async function loadRange(
           end: r.ends_at,
           status: r.status,
           participants: r.appointment_participants.map((p) => ({
-            userId: p.user_id,
+            userId: participantId(p.user_id),
             role: (p.workspace_roles?.key === "assistant" ? "assistant" : "main") as Role,
           })),
         };

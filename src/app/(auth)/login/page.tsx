@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal/legal-links";
+import { ACCOUNT_NOTICES } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
 import { JOIN_PARAM, isInviteToken, withJoinParam } from "@/lib/partners/invite";
 import { NeverAskNote } from "@/components/security/never-ask-note";
@@ -7,6 +9,7 @@ import { LoginForm } from "./login-form";
 const NOTICES: Record<string, string> = {
   idle: "You were logged out after a period of inactivity.",
   everywhere: "You were logged out on all devices.",
+  ...ACCOUNT_NOTICES,
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -24,6 +27,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       )}
       <LoginForm joinToken={joinToken} />
+      <p className="-mt-2 text-center text-sm">
+        <Link href={ROUTES.forgotPassword} className="underline">Forgot password?</Link>
+      </p>
       <p className="text-center text-sm">
         No account yet?{" "}
         <Link href={withJoinParam(ROUTES.signup, joinToken ?? null)} className="underline">
@@ -31,6 +37,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </Link>
       </p>
       <NeverAskNote className="text-center" />
+      <LegalLinks />
     </>
   );
 }

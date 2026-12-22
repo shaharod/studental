@@ -51,6 +51,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "text.linkTlds": c.text.linkTlds.join("|"),
     "rateLimit.booking.maxRequests": c.rateLimit.booking.maxRequests,
     "rateLimit.booking.windowMin": c.rateLimit.booking.windowMin,
+    "legal.version": c.legal.version,
   };
 }
 

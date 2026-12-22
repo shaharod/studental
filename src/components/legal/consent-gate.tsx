@@ -1,0 +1,47 @@
+"use client";
+/**
+ * A new version of the Privacy Policy and Terms (L3): shown over the app until accepted (the
+ * acceptance is saved with the version and the time). Accounts made before consent existed see it once.
+ * It can't be closed without answering: the other choice is to log out.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button, Dialog } from "@/components/ui/dialog";
+import { FormError } from "@/components/ui/form";
+import { acceptLegal } from "@/server/auth/account-actions";
+import { signOut } from "@/server/auth/actions";
+
+export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; termsHref: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  if (!open) return null;
+  const accept = async () => {
+    setBusy(true);
+    const result = await acceptLegal();
+    setBusy(false);
+    if (!result.ok) return setError(result.error);
+    setOpen(false);
+    router.refresh();
+  };
+  return (
+    <Dialog title="Privacy Policy and Terms" onClose={() => {}} narrow>
+      <div className="flex flex-col gap-4">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          To keep using Studental, please read and accept our{" "}
+          <Link href={privacyHref} target="_blank" className="underline">Privacy Policy</Link> and{" "}
+          <Link href={termsHref} target="_blank" className="underline">Terms</Link>.
+        </p>
+        <FormError message={error} />
+        <div className="flex flex-col gap-2">
+          <Button variant="primary" onClick={accept} disabled={busy}>{busy ? "…" : "I Accept"}</Button>
+          <form action={signOut}>
+            <Button type="submit" className="w-full">Log Out</Button>
+          </form>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

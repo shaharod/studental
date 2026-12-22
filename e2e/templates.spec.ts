@@ -36,6 +36,7 @@ async function signUp(page: Page) {
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Tess!$/ })).toBeVisible();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();

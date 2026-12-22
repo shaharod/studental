@@ -57,6 +57,7 @@ test("turning on sync: recovery key, warning, check, locked uploads", async ({ p
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
 
@@ -247,6 +248,7 @@ test("Account rechecks sync: turned on from another device meanwhile → Add thi
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await openAccountSettings(page);
   await expect(page.getByRole("link", { name: "Sync Across My Devices" })).toContainText("Off");

@@ -48,6 +48,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`offline-write-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
 }
@@ -261,7 +262,7 @@ async function userWithRequests(titles: string[]) {
   const duration = appConfig.appointment.defaultDurationMin;
   const admin = db();
   const email = `offline-write-${Date.now()}-${rand()}@test.local`;
-  const { data: created, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { display_name: "Zola Tester" } });
+  const { data: created, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { display_name: "Zola Tester", legal_version: appConfig.legal.version } });
   if (error) throw error;
   const userId = created.user.id;
   const { data: ws } = await admin.from("workspaces").select("id").eq("owner_user_id", userId).single();

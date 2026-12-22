@@ -45,6 +45,7 @@ async function signUp(browser: Browser, name: string) {
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
@@ -381,6 +382,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
   // The whole day is shown, but only the hours scroll: the page doesn't, so the greeting, the

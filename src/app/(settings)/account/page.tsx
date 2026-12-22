@@ -1,8 +1,11 @@
 import { LogOutEverywhere } from "@/components/log-out-everywhere";
+import { DeleteMyAccount } from "@/components/settings/delete-my-account";
+import { DownloadMyData } from "@/components/settings/download-my-data";
 import { SettingsHeader, SettingsList, SettingsRow } from "@/components/settings/settings-parts";
 import { MyName } from "@/components/settings/my-name";
 import { SyncStatus } from "@/components/settings/sync-status";
 import { appConfig } from "@/config/app.config";
+import { ROUTES } from "@/lib/auth/routes";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { getPartnerState } from "@/server/partners/actions";
@@ -10,7 +13,7 @@ import { getMyName } from "@/server/profile/actions";
 
 // Account Settings: its own screen, opened from the Account menu (the person icon).
 // A short list (like a phone's Settings app): each row opens its own screen with "‹ Account Settings".
-// "‹ Back" returns to the page it was opened from. Log Out lives in the menu; "Log out of all devices" is last here.
+// "‹ Back" returns to the page it was opened from. Log Out lives in the menu; "Log out of all devices" and "Delete My Account" (L3) are last here.
 export default async function AccountSettingsPage({ searchParams }: PageProps<"/account">) {
   const user = await requireUser();
   const fromParam = (await searchParams)[SETTINGS_FROM];
@@ -32,8 +35,19 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
           status={<SyncStatus dbName={appConfig.patients.localDbName} userId={user.id} />}
         />
         <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} label="This Device" />
+        <DownloadMyData
+          userId={user.id}
+          patientsDbName={appConfig.patients.localDbName}
+          filePrefix={appConfig.legal.exportFilePrefix}
+          timeZone={appConfig.calendar.timeZone}
+        />
+      </SettingsList>
+      <SettingsList>
+        <SettingsRow href={ROUTES.privacy} label="Privacy Policy" />
+        <SettingsRow href={ROUTES.terms} label="Terms" />
       </SettingsList>
       <LogOutEverywhere />
+      <DeleteMyAccount userId={user.id} patientsDbName={appConfig.patients.localDbName} loginHref={`${ROUTES.login}?reason=deleted`} />
     </div>
   );
 }

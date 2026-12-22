@@ -318,6 +318,34 @@ export const defaults = {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
     version: "1",
   },
+  /** Privacy Policy + Terms (L3). */
+  legal: {
+    /** Version of the Privacy Policy and Terms together. Bump it when either text changes: everyone is
+     *  asked to accept again at their next visit (sign-up saves the version + time). Also read by the database. */
+    version: "1",
+    /** Public pages (no login needed). */
+    privacyPath: "/privacy",
+    termsPath: "/terms",
+    /** Start of the Download My Data file name; the date is appended. */
+    exportFilePrefix: "Studental my data",
+    /** Where people write about privacy, their data, or deleting it (the app's own address, shown on
+     *  the Privacy Policy). Also the sender of the app's emails online. */
+    contactEmail: "app.studental@gmail.com",
+    /** Date shown as "Last updated" on both pages (change with version). */
+    updatedOn: "2026-12-22",
+  },
+  /** Emails (L2): sign-up confirmation and password reset come from Supabase Auth (its SMTP settings);
+   *  the "New login to your account" email comes from the app's own SMTP settings (env, see docs/configuration.md). */
+  email: {
+    /** Send "New login to your account" when someone logs in from a device not seen before (the audit log knows the devices, L4). */
+    newLoginOn: true,
+    /** Give up sending an email after this long (the login itself never waits longer). */
+    sendTimeoutMs: 8000,
+    /** The sender's display name ("Studental <app address>"). */
+    fromName: "Studental",
+    /** Where email links land (sign-up confirmation, password reset); the page logs the person in. */
+    confirmPath: "/auth/confirm",
+  },
   pwa: {
     /** The installed app's name (under the home-screen icon: shortName). */
     name: "Studental",
@@ -388,6 +416,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_IDLE_TOUCH_MIN: ["auth", "idleTouchMin"],
   STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
+  STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
@@ -548,6 +577,20 @@ export const configSchema = z
       formatLocale: z.object({ he: z.string().min(2), en: z.string().min(2) }),
     }),
     consent: z.object({ version: z.string().min(1) }),
+    legal: z.object({
+      version: z.string().regex(/^[\w.-]{1,20}$/),
+      privacyPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
+      termsPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
+      exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
+      contactEmail: z.email(),
+      updatedOn: z.iso.date(),
+    }),
+    email: z.object({
+      newLoginOn: booleanFlag,
+      sendTimeoutMs: positiveInt,
+      fromName: z.string().min(1),
+      confirmPath: z.string().regex(/^(\/[a-z][a-z0-9-]*)+$/),
+    }),
     pwa: z.object({
       name: z.string().min(1),
       shortName: z.string().min(1).max(12), // longer names get cut off under the icon
