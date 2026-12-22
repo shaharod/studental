@@ -206,6 +206,9 @@ test("offline changes: Log out of all devices warns too, and logging out deletes
   const all = page.getByRole("dialog", { name: "Log out of all devices?" });
   await expect(all).toContainText(logoutLosesChanges(1));
   await context.unroute("**/*");
+  // Let the page settle (the waiting change may be sent now): logging out in the middle of that
+  // crashed the page in Chromium now and then (2026-12-22).
+  await page.waitForLoadState("networkidle");
   await all.getByRole("button", { name: "Log out everywhere" }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(await itemsOnDevice(page)).toBe(0);
