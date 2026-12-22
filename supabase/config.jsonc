@@ -19,6 +19,19 @@
         "email": {
           "enable_confirmations": true
         }
+      },
+      // Online pool sizes stay as Supabase set them (keeps `config push` from changing them).
+      "db": {
+        "pooler": {
+          "default_pool_size": 15,
+          "max_client_conn": 200
+        }
+      },
+      // Online the vector store stays off (not used; keeps `config push` from switching it on).
+      "storage": {
+        "vector": {
+          "enabled": false
+        }
       }
     }
   },
