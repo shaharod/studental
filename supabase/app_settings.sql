@@ -38,5 +38,6 @@ insert into private.app_settings (key, value) values
   ('push.queueKeepHours', '48'::jsonb),
   ('push.maxTries', '5'::jsonb),
   ('rateLimit.booking.maxRequests', '5'::jsonb),
-  ('rateLimit.booking.windowMin', '10'::jsonb)
+  ('rateLimit.booking.windowMin', '10'::jsonb),
+  ('legal.version', '"1"'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();
