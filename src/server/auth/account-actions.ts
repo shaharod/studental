@@ -20,7 +20,7 @@ import { siteOrigin } from "@/server/auth/origin";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-export type FormState = { error?: string } | undefined;
+type FormState = { error?: string } | undefined;
 
 const FAILED = "Couldn't reach the server. Please try again.";
 
@@ -87,7 +87,7 @@ export async function getMyDataExport(): Promise<ActionResult<Record<string, unk
 // ---------------------------------------------------------------------------
 // Delete My Account
 // ---------------------------------------------------------------------------
-export const WRONG_PASSWORD = "That password is not right.";
+const WRONG_PASSWORD = "That password is not right.";
 
 /**
  * Checks the password again (without touching this device's login), then removes everything:
