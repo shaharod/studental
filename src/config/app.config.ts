@@ -140,6 +140,15 @@ export const defaults = {
     /** A notice sentence lists at most this many weekday / date groups, then ends with "and more". */
     noticeTextMaxGroups: 3,
   },
+  /** The Inbox (M2-H): Schedule | Bookings, read / unread like Gmail. */
+  inbox: {
+    /** A message stays in the inbox this many days after its last change (arrived, answered,
+     *  decided), then moves to the archive by itself. A booking request still waiting for
+     *  Approve / Decline stays until decided or its time passes. */
+    keepDays: 7,
+    /** The archive keeps a message this many days after it got there, then it is removed. */
+    archiveKeepDays: 30,
+  },
   /** Push notifications + app badge (N1). Turned on per device (Account Settings → This Device).
    *  A notification never has a patient name, phone or procedure. Keys: env VAPID_PUBLIC_KEY /
    *  VAPID_PRIVATE_KEY (server only); without them push is simply unavailable. */
@@ -418,6 +427,7 @@ export const configSchema = z
       noticeKeepDays: positiveInt,
       noticeTextMaxGroups: positiveInt,
     }),
+    inbox: z.object({ keepDays: positiveInt, archiveKeepDays: positiveInt }),
     push: z.object({
       subject: z.string().regex(/^(https:\/\/|mailto:)/),
       ttlSec: positiveInt,

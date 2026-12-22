@@ -8,7 +8,6 @@
  */
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
-import { toZonedIso } from "@/lib/booking/windows";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import type { ActionResult } from "@/lib/calendar/types";
 import type {
@@ -16,9 +15,6 @@ import type {
   ApplyTemplateInput,
   NoticeOutcome,
   SaveTemplateInput,
-  ScheduleNotice,
-  ScheduleNotices,
-  Span,
   TemplateRow,
   WeekTemplate,
 } from "@/lib/schedule/types";
@@ -31,11 +27,6 @@ const BAD_INPUT = "Please check the details and try again.";
 function fail(error: DbError | null | undefined): { ok: false; error: string } {
   const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
   return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }) };
-}
-
-/** ISO with the calendar's offset, like every other calendar action. */
-function local(ts: string): string {
-  return toZonedIso(Date.parse(ts), appConfig.calendar.timeZone);
 }
 
 async function db() {
@@ -113,57 +104,6 @@ export async function applyTemplate(input: ApplyTemplateInput): Promise<ActionRe
 
 // --- notices ---------------------------------------------------------------------------------------
 
-type NoticeRow = {
-  id: string;
-  actor_id: string;
-  actor_name: string | null;
-  created_at: string;
-  opened: Span[];
-  removed: Span[];
-  seen: boolean;
-  outcome: NoticeOutcome | null;
-  can_open_same: boolean;
-  remove_choice: ScheduleNotice["removeChoice"];
-  kind: ScheduleNotice["kind"];
-};
-
-const spans = (list: Span[]) => list.map((s) => ({ start: local(s.start), end: local(s.end) }));
-
-/** The Schedule section + the archive. */
-export async function listScheduleNotices(): Promise<ActionResult<ScheduleNotices>> {
-  const supabase = await db();
-  const { data, error } = await supabase.rpc("my_schedule_notices");
-  if (error) return fail(error);
-  const all: ScheduleNotice[] = ((data ?? []) as NoticeRow[]).map((n) => ({
-    id: n.id,
-    kind: n.kind,
-    actorId: n.actor_id,
-    actorName: n.actor_name ?? "",
-    createdAt: local(n.created_at),
-    opened: spans(n.opened),
-    removed: spans(n.removed),
-    seen: n.seen,
-    outcome: n.outcome,
-    canOpenSame: n.can_open_same,
-    removeChoice: n.remove_choice,
-  }));
-  return { ok: true, data: { current: all.filter((n) => !n.outcome), past: all.filter((n) => n.outcome) } };
-}
-
-/** How many notices count on the inbox icon (not seen and not answered). Cheap: for the layout. */
-export async function scheduleNoticeCount(): Promise<ActionResult<number>> {
-  const supabase = await db();
-  const { data, error } = await supabase.rpc("schedule_notice_count");
-  return error ? fail(error) : { ok: true, data: (data as number) ?? 0 };
-}
-
-/** The inbox was opened: every notice I have now stops counting (they stay in the Schedule section). */
-export async function markNoticesSeen(): Promise<ActionResult> {
-  const supabase = await db();
-  const { error } = await supabase.rpc("mark_notices_seen");
-  return error ? fail(error) : { ok: true, data: null };
-}
-
 /** Open the Same: open the notice's still-future opened times for me too, visible to the partner
  *  (times I'm booked skipped). The partner then gets a notice of their own. */
 export async function openTheSame(noticeId: string): Promise<ActionResult<ApplyResult>> {
@@ -187,10 +127,3 @@ export async function matchRemoval(noticeId: string): Promise<ActionResult<Extra
   return { ok: true, data };
 }
 
-/** OK or Not Now: the notice moves to the archive, nothing else changes. */
-export async function dismissNotice(noticeId: string, outcome: Extract<NoticeOutcome, "ok" | "not_now">): Promise<ActionResult> {
-  if (!id.safeParse(noticeId).success || !["ok", "not_now"].includes(outcome)) return { ok: false, error: BAD_INPUT };
-  const supabase = await db();
-  const { error } = await supabase.rpc("dismiss_notice", { p_notice: noticeId, p_outcome: outcome });
-  return error ? fail(error) : { ok: true, data: null };
-}

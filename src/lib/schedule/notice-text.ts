@@ -4,6 +4,7 @@
  *
  * A notice sentence groups the spans by weekday and local hours:
  *   repeating weeks  → "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun."
+ *   hours changing   → "Meredith opened Mondays 10:00–11:00 (28 Dec – 4 Jan) and Mondays 09:00–11:00 (11 Jan – 25 Jan)."
  *   one date         → "Meredith removed Sun 12 Apr, 10:00–13:00."
  *   a few dates      → "Meredith opened Sun 12 Apr and Tue 14 Apr, 10:00–13:00."
  *   changed hours    → "Meredith changed Sun 12 Apr: opened 12:00–14:00, removed 10:00–11:00."
@@ -12,7 +13,7 @@
  * Past `maxGroups` groups (weekday groups or dates) it ends with "and more".
  */
 import { DateTime } from "luxon";
-import type { ApplyResult, NoticeOutcome, ScheduleNotice, Span } from "./types";
+import type { NoticeOutcome, ScheduleNotice, Span } from "./types";
 
 export type NoticeTextOptions = {
   timeZone: string;
@@ -82,6 +83,27 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     return joinList(perDate.map((p) => `${dayText(firstOf(p.d), o)} ${p.hours}`), o.maxGroups);
   }
 
+  // A weekday whose hours differ between its dates: one group per weekday + hours, each with its own
+  // dates ("Mondays 10:00–11:00 (28 Dec – 4 Jan) and Mondays 09:00–11:00 (11 Jan – 25 Jan)"), so two
+  // hour sets never read as if they overlapped on the same day.
+  const hoursOnDate = (d: string) => hoursOf(onDate(d)).join(", ");
+  const mixed = weekdays.some((w) => unique(dates.filter((d) => onDate(d)[0].weekday === w).map(hoursOnDate)).length > 1);
+  if (mixed) {
+    const runs: { weekday: number; hours: string; dates: string[] }[] = [];
+    for (const d of dates) {
+      const weekday = onDate(d)[0].weekday;
+      const hours = hoursOnDate(d);
+      const r = runs.find((x) => x.weekday === weekday && x.hours === hours);
+      if (r) r.dates.push(d);
+      else runs.push({ weekday, hours, dates: [d] });
+    }
+    const runText = (r: (typeof runs)[number]) =>
+      r.dates.length === 1
+        ? `${dayText(firstOf(r.dates[0]), o)} ${r.hours}`
+        : `${firstOf(r.dates[0]).toFormat("cccc")}s ${r.hours} (${rangeText(firstOf(r.dates[0]), firstOf(r.dates[r.dates.length - 1]), o)})`;
+    return joinList(runs.map(runText), o.maxGroups);
+  }
+
   // Repeating: weekdays with the same hours go together ("Sundays and Thursdays, 10:00–13:00").
   const groups: { weekdays: number[]; hours: string }[] = [];
   for (const w of [...weekdays].sort((a, b) => a - b)) {
@@ -128,22 +150,21 @@ export function arrivedText(createdAt: string, o: NoticeTextOptions): string {
   return `${dayText(t, o)}, ${time}`;
 }
 
-/** The buttons a notice card offers. */
-export type NoticeButton = "open_same" | "remove_mine" | "stop_showing" | "not_now" | "ok";
+/** The buttons a notice offers. There is no OK (user, 2026-12-22): opening the message already
+ *  means it was read. */
+export type NoticeButton = "open_same" | "remove_mine" | "stop_showing";
 
 /**
- * opened only → Open the Same · Not Now; removed only → Remove Mine Too / Stop Showing It · OK;
- * both (changed hours) → those that apply, plus OK; nothing possible → OK.
+ * opened → Open the Same (while possible); removed → Remove Mine Too / Stop Showing It (while
+ * possible); both (changed hours) → those that apply; "approved" or nothing possible → none.
  */
 export function noticeButtons(
   n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice"> & Partial<Pick<ScheduleNotice, "kind">>,
 ): NoticeButton[] {
-  if (n.kind === "approved") return ["ok"];
+  if (n.kind === "approved") return [];
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);
-  const openedOnly = n.opened.length > 0 && n.removed.length === 0 && n.canOpenSame;
-  out.push(openedOnly ? "not_now" : "ok");
   return out;
 }
 
@@ -156,43 +177,14 @@ export function buttonLabel(b: NoticeButton, actorName: string): string {
       return "Remove Mine Too";
     case "stop_showing":
       return `Stop Showing It to ${actorName}`;
-    case "not_now":
-      return "Not Now";
-    case "ok":
-      return "OK";
   }
 }
 
-const slots = (k: number) => `${k} ${k === 1 ? "slot" : "slots"}`;
-
-/** The line after a button worked. `applied`: Open the Same's counts. `matched`: what Remove Mine Too /
- *  Stop Showing really did ("ok" = nothing of mine matched any more). */
-export function resultLine(b: NoticeButton, actorName: string, applied?: ApplyResult, matched?: NoticeOutcome): string {
-  if ((b === "remove_mine" || b === "stop_showing") && matched) {
-    if (matched === "ok") return "Nothing of yours matched any more. Moved to the archive.";
-    b = matched === "removed_mine" ? "remove_mine" : "stop_showing";
-  }
-  switch (b) {
-    case "open_same": {
-      const a = applied ?? { added: 0, skipped: 0 };
-      if (a.added === 0) return "Nothing new to open.";
-      return a.skipped > 0 ? `Opened ${slots(a.added)}. ${a.skipped} skipped (booked).` : `Opened ${slots(a.added)}.`;
-    }
-    case "remove_mine":
-      return "Removed.";
-    case "stop_showing":
-      return `No longer shown to ${actorName}.`;
-    case "not_now":
-    case "ok":
-      return "Moved to the archive.";
-  }
-}
-
-/** The outcome word in the archive. */
-export const OUTCOME_WORD: Record<NoticeOutcome, string> = {
+/** The outcome word (the Inbox row and the opened message, once answered). Old "ok" answers
+ *  (from before OK was removed) show no word. */
+export const OUTCOME_WORD: Record<NoticeOutcome, string | null> = {
   opened_same: "Opened the Same",
   removed_mine: "Removed Mine",
   stopped_showing: "Stopped Showing",
-  ok: "OK",
-  not_now: "Not Now",
+  ok: null,
 };

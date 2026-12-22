@@ -1,15 +1,16 @@
 /**
  * Shared-slot notices (M2-D), from three real browsers: Alice and her partners Bob and Carol.
- * Alice opens a slot visible only to Bob → Bob's inbox counts it, the Schedule section says
+ * Alice opens a slot visible only to Bob → Bob's Inbox counts it, the Schedule list says
  * "Alice opened …"; Open the Same opens it for Bob too (and Alice hears about that). Alice removes it →
  * Bob sees "Alice removed …" → Remove Mine Too removes his. Carol, who can't see the slot, and a slot
- * only Alice sees notify nobody. Answered notices move to the archive with their outcome.
+ * only Alice sees notify nobody. Answered notices stay in the Inbox (read) with their outcome word (M2-H).
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { formatDay } from "../src/lib/calendar/time";
+import { expectCurrentView, expectUnread, openInbox, unreadRows } from "./inbox";
 
 process.loadEnvFile(".env.local");
 
@@ -81,12 +82,11 @@ async function addSlot(page: Page, from: number, to: number, visibleTo: string[]
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
 }
 
-/** Opens the inbox from Home (fresh count) after checking the icon's label. */
-async function openInbox(page: Page, count: number) {
-  await page.goto("/");
-  await page.getByRole("button", { name: count === 0 ? "Inbox" : `Inbox: ${count}`, exact: true }).click();
-  const inbox = page.getByRole("dialog", { name: "Inbox" });
-  return { inbox, schedule: inbox.getByRole("region", { name: /^Schedule/ }) };
+/** Opens the Inbox page from Home (fresh count) after checking the icon's label, on Schedule. */
+async function openScheduleInbox(page: Page, count: number) {
+  const inbox = await openInbox(page, count);
+  await expectCurrentView(page, "Schedule");
+  return inbox;
 }
 
 /** Bob's open slots overlapping [from, to) (admin check). */
@@ -115,31 +115,29 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   const hours = `${at(from).time}–${at(to).time}`;
 
   // Carol can't see either slot: nothing new for her.
-  const c = await openInbox(carol.page, 0);
-  await expect(c.schedule).toContainText("Nothing new");
+  const c = await openScheduleInbox(carol.page, 0);
+  await expect(c.getByText("Nothing new")).toBeVisible();
 
-  // Bob: one notice (the slot only Alice sees made none). Opening the inbox marks it seen.
-  const b = await openInbox(bob.page, 1);
-  const card = b.schedule.getByRole("listitem");
-  await expect(card).toHaveCount(1);
-  await expect(card).toContainText(`Alice opened ${day}, ${hours}.`);
-  await expect(bob.page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible(); // count cleared
-  await card.getByRole("button", { name: "Open the Same" }).click();
-  await expect(b.schedule.locator("p[role=status]")).toHaveText("Opened 1 slot.");
-  await expect(b.schedule.getByText("Nothing new")).toBeVisible();
+  // Bob: one notice (the slot only Alice sees made none). Opening it marks it read.
+  const b = await openScheduleInbox(bob.page, 1);
+  await expect(unreadRows(b)).toHaveCount(1);
+  await unreadRows(b).getByText("Alice opened shared slots").click();
+  await expect(b).toContainText(`Alice opened ${day}, ${hours}.`);
+  await b.getByRole("button", { name: "Open the Same" }).click();
+  // Back to the list at once: it stays in the inbox, read, with its outcome; nothing counts.
+  await expect(b.getByRole("button", { name: /^Alice opened shared slots, Opened the Same/ })).toHaveCount(1);
+  await expectUnread(bob.page, 0);
   expect(await openFor(bob.id, from, to)).toBe(1);
-  // In the archive with its outcome.
-  await b.schedule.getByRole("button", { name: "Past schedule notices" }).click();
-  const past = b.inbox.getByRole("region", { name: "Past schedule notices" });
-  await expect(past.getByRole("listitem").first()).toContainText("Opened the Same");
-  await b.inbox.getByRole("button", { name: "Close" }).click();
+  await expect(unreadRows(b)).toHaveCount(0);
 
-  // Alice hears that Bob approved her slot (not "opened"); she says OK.
-  const a = await openInbox(alice.page, 1);
-  await expect(a.schedule.getByRole("listitem")).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
-  await a.schedule.getByRole("button", { name: "OK", exact: true }).click();
-  await expect(a.schedule.locator("p[role=status]")).toHaveText("Moved to the archive.");
-  await a.inbox.getByRole("button", { name: "Close" }).click();
+  // Alice hears that Bob approved her slot (not "opened"). Opening it reads it; it has no buttons.
+  const a = await openScheduleInbox(alice.page, 1);
+  await unreadRows(a).getByText("Bob approved your open slots").click();
+  await expect(a).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
+  await expect(a.getByRole("button", { name: "OK", exact: true })).toHaveCount(0);
+  await a.getByRole("button", { name: "Back to Inbox" }).click(); // phone: the list has the counts
+  await expectUnread(alice.page, 0);
+  await expect(unreadRows(a)).toHaveCount(0);
 
   // Alice removes her slot (tomorrow, on the open-slots screen).
   await alice.page.goto("/calendar");
@@ -152,16 +150,16 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await expect(alice.page.locator("p[role=status]")).toContainText(/removed/i);
 
   // Bob: "Alice removed …" → Remove Mine Too: his matching slot goes.
-  const b2 = await openInbox(bob.page, 1);
-  const removed = b2.schedule.getByRole("listitem");
-  await expect(removed).toHaveCount(1);
-  await expect(removed).toContainText(`Alice removed ${day}, ${hours}.`);
-  await removed.getByRole("button", { name: "Remove Mine Too" }).click();
-  await expect(b2.schedule.locator("p[role=status]")).toHaveText("Removed.");
+  const b2 = await openScheduleInbox(bob.page, 1);
+  await expect(unreadRows(b2)).toHaveCount(1);
+  await unreadRows(b2).getByText("Alice removed shared slots").click();
+  await expect(b2).toContainText(`Alice removed ${day}, ${hours}.`);
+  await b2.getByRole("button", { name: "Remove Mine Too" }).click();
+  await expect(b2.getByRole("button", { name: /^Alice removed shared slots, Removed Mine,/ })).toHaveCount(1);
   expect(await openFor(bob.id, from, to)).toBe(0);
 
   // Carol still heard nothing.
-  await openInbox(carol.page, 0);
+  await openScheduleInbox(carol.page, 0);
 
   for (const p of [alice, bob, carol]) await p.context.close();
 });

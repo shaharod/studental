@@ -5,6 +5,7 @@
  * Also: the two "can't book here" windows, Copy Last Week, an appointment's box and its Edit.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { expectCurrentView, inboxBack, inboxPage, PHONE, row, rowButton, WIDE } from "../../../e2e/inbox";
 import type { DateTime } from "luxon";
 import {
   CRISTINA,
@@ -160,31 +161,55 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await apply.getByRole("button", { name: "Apply" }).click();
   await expect(toast(m.page)).toContainText("4 slots added.");
 
-  // Cristina's inbox: Schedule shows what Meredith opened (newest on top). Open the Same.
+  // Cristina's Inbox (M2-H): the red count, then the Inbox page on Schedule with what Meredith opened
+  // (newest on top, bold = not opened yet).
   await c.page.goto("/");
-  const cBadge = c.page.getByRole("button", { name: /^Inbox: \d+$/ });
+  const cBadge = c.page.getByRole("banner").getByRole("link", { name: /^Inbox: \d+$/ });
   await expect(cBadge).toBeVisible();
-  await shot(c.page, "notice-badge", cBadge);
+  await shot(c.page, "inbox-badge", cBadge);
   await cBadge.click();
-  const cInbox = c.page.getByRole("dialog", { name: "Inbox" });
-  const cSchedule = cInbox.getByRole("region", { name: /^Schedule/ });
-  const card = cSchedule.getByRole("listitem").filter({ hasText: "Sundays" }).first();
-  await expect(card).toBeVisible();
-  await shot(c.page, "notice-opened", card.getByRole("button", { name: "Open the Same" }));
-  await card.getByRole("button", { name: "Open the Same" }).click();
-  await expect(cSchedule.locator("p[role=status]")).toContainText("Opened");
-  await shot(c.page, "notice-open-same", cSchedule.locator("p[role=status]"));
+  const cInbox = inboxPage(c.page);
+  const cUnread = rowButton(cInbox, /^Meredith opened shared slots, .*, unread$/);
+  await expect(cUnread.first()).toBeVisible();
+  await expectCurrentView(c.page, "Schedule");
+  await shot(c.page, "inbox-tabs", cInbox.getByRole("tablist"));
+  // The oldest one (the template's Sundays) opened: the full sentence, Open the Same, its own ⋯.
+  await cUnread.last().click();
+  const openSame = cInbox.getByRole("button", { name: "Open the Same" });
+  await expect(openSame).toBeVisible();
+  await shot(c.page, "inbox-opened-schedule", openSame);
+  // The same on a wide screen (a Mac): side bar, list and the open message side by side.
+  await c.page.setViewportSize(WIDE);
+  await expect(openSame).toBeVisible();
+  await shot(c.page, "inbox-wide");
+  await c.page.setViewportSize(PHONE);
+  await expect(openSame).toBeVisible();
+  await openSame.click();
+  // Back to the list at once: that one is read now (regular, with its outcome); the others still bold.
+  const cRead = rowButton(cInbox, /^Meredith opened shared slots, Opened the Same, [^,]+$/);
+  await expect(cRead).toBeVisible();
+  await shot(c.page, "notice-open-same", cRead);
+  await shot(c.page, "inbox-unread-read", [cUnread.first(), cRead]);
+  // Every row has its ⋯ (More) menu, without opening the message: Archive, Mark as Unread (only on a
+  // read row, so this one), Delete.
+  const readRow = row(cInbox, /^Meredith opened shared slots, Opened the Same, [^,]+$/);
+  await readRow.getByRole("button", { name: "More", exact: true }).click();
+  const rowMenuBox = c.page.getByRole("menu", { name: "More" });
+  await expect(rowMenuBox.getByRole("menuitem", { name: "Mark as Unread", exact: true })).toBeVisible();
+  await shot(c.page, "inbox-row-menu", rowMenuBox);
   await c.page.keyboard.press("Escape");
+  await expect(rowMenuBox).toHaveCount(0);
 
-  // Meredith hears that Cristina approved. Opening the inbox clears the red number.
-  await m.page.reload();
-  await m.page.getByRole("button", { name: /^Inbox: \d+$/ }).click();
-  const mSchedule = m.page.getByRole("dialog", { name: "Inbox" }).getByRole("region", { name: /^Schedule/ });
-  const approved = mSchedule.getByRole("listitem").filter({ hasText: "approved your open slots" }).first();
-  await expect(approved).toBeVisible();
-  await shot(m.page, "notice-approved", approved);
-  await m.page.keyboard.press("Escape");
-  // Back to where the story was: Open Slots, the week after next.
+  // Meredith hears that Cristina approved.
+  await m.page.goto("/");
+  await m.page.getByRole("banner").getByRole("link", { name: /^Inbox: \d+$/ }).click();
+  const mInbox = inboxPage(m.page);
+  await rowButton(mInbox, /^Cristina approved your open slots/).first().click();
+  await expect(mInbox.getByText(/approved your open slots:/).first()).toBeVisible();
+  await shot(m.page, "notice-approved", mInbox.getByText(/approved your open slots:/).first());
+  // Back to where the story was (the Inbox is its own screen: "‹ Back" first), Open Slots, the week after next.
+  await mInbox.getByRole("button", { name: "Back to Inbox" }).click();
+  await inboxBack(m.page).click();
   await openSlotsNextWeek(m.page);
   await m.page.getByRole("button", { name: "Next" }).click();
   await m.page.waitForTimeout(800);

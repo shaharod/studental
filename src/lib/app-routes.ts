@@ -22,12 +22,41 @@ export const APP_ROUTES = {
   accountPartnersJoin: "/account/partners/join",
   /** The user guide (book icon in the header). */
   guide: "/guide",
+  /** The Inbox page (M2-H redesign: like Gmail; header icon with the red count). */
+  inbox: "/inbox",
 } as const;
 
-/** Web-address name that opens the Inbox when a page loads (a tapped notification opens "/?inbox=1"). */
+/** OLD web-address name (N1 notifications, before the Inbox page): "/?inbox=bookings",
+ *  "/?inbox=schedule" or "/?inbox=1". A page that gets it moves on to `inboxRoute(...)` (the value
+ *  "bookings" / "schedule" picks that part; anything else lets the Inbox pick). */
 export const INBOX_PARAM = "inbox";
-export function inboxRoute(): string {
-  return `${APP_ROUTES.home}?${new URLSearchParams({ [INBOX_PARAM]: "1" })}`;
+
+/** What the Inbox page shows: one of the two boxes, or the Archive (both boxes together). */
+export type InboxView = "schedule" | "bookings" | "archive";
+export const INBOX_VIEWS: readonly InboxView[] = ["schedule", "bookings", "archive"];
+
+/** Web-address names the Inbox page reads: `view` = InboxView (missing or unknown: the Inbox picks
+ *  "bookings" if only Bookings has unread messages, else "schedule"); `open` = the open message as
+ *  "<box>.<id>" (e.g. "bookings.3f2c…"). On the phone, open = the message screen, so the browser's
+ *  Back goes from the message to the list. */
+export const INBOX_QUERY = { view: "view", open: "open" } as const;
+
+/** The Inbox page; a tapped notification uses `inboxRoute(box)`. The Inbox is its own screen (like
+ *  Account Settings, user 2026-12-22): `from` = the page it was opened from, where its "‹ Back" goes
+ *  (SETTINGS_FROM; checked with settingsBackPath). */
+export function inboxRoute(view?: InboxView, open?: { box: "schedule" | "bookings"; id: string }, from?: string): string {
+  const q = new URLSearchParams();
+  if (view) q.set(INBOX_QUERY.view, view);
+  if (open) q.set(INBOX_QUERY.open, `${open.box}.${open.id}`);
+  if (from) q.set(SETTINGS_FROM, from);
+  const s = q.toString();
+  return s ? `${APP_ROUTES.inbox}?${s}` : APP_ROUTES.inbox;
+}
+
+/** Reads `open` back ("bookings.<id>"); null if it isn't one. */
+export function parseInboxOpen(value: string | null | undefined): { box: "schedule" | "bookings"; id: string } | null {
+  const m = /^(schedule|bookings)\.([0-9a-f-]{36})$/i.exec(value ?? "");
+  return m ? { box: m[1] as "schedule" | "bookings", id: m[2] } : null;
 }
 
 /** The PUBLIC booking page a patient opens (M2-F). No login; the code in it is the only key. */

@@ -1,6 +1,7 @@
--- Past booking requests (migration 19, M2-F2): approve / decline / calendar-cancel / lapse each
--- leave one history row; lapsed requests are recorded once; rows older than booking.pastKeepDays
--- go; nobody else reads them; deleting or merging a patient; who may call the function.
+-- Booking messages (migration 19, M2-F2; since migration 25 M2-H, read through my_inbox_bookings):
+-- a request makes one row, approve / decline / calendar-cancel / lapse fill it in; lapsed requests
+-- are settled once; rows archived longer than inbox.archiveKeepDays go; nobody else reads them;
+-- deleting or merging a patient; who may call the function.
 -- Settings come from app_settings, never literals.
 begin;
 select plan(25);
@@ -14,10 +15,10 @@ $$;
 grant execute on function tests.pslot(integer) to authenticated, service_role;
 grant usage on schema tests to service_role;   -- rolled back with the rest
 
--- k = grid slots in one window; dur = its minutes; keep = booking.pastKeepDays.
+-- k = grid slots in one window; dur = its minutes; keep = inbox.archiveKeepDays.
 select private.setting_int('appointment.minDurationMin') / private.setting_int('appointment.gridMin') as k \gset
 select private.setting_int('appointment.minDurationMin') as dur \gset
-select private.setting_int('booking.pastKeepDays') as keep \gset
+select private.setting_int('inbox.archiveKeepDays') as keep \gset
 select private.local_today() + 7 as day \gset
 
 select tests.create_user('mer@test.local') as mer \gset
@@ -55,7 +56,7 @@ select id as a3 from public.appointments where patient_id = :'p3' \gset
 select id as a4 from public.appointments where patient_id = :'p4' \gset
 select id as a5 from public.appointments where patient_id = :'p5' \gset
 
--- Lapse: a4 ended a day ago; a5 ended longer ago than booking.pastKeepDays.
+-- Lapse: a4 ended a day ago; a5 ended longer ago than inbox.archiveKeepDays.
 update public.appointments set starts_at = starts_at - interval '8 days', ends_at = ends_at - interval '8 days'
 where id = :'a4';
 update public.appointments set starts_at = starts_at - make_interval(days => 9 + :keep),
@@ -74,43 +75,43 @@ select is((select outcome from public.booking_request_history where appointment_
   'a waiting request cancelled on the calendar counts as declined');
 select is((select count(*) from public.booking_request_history where appointment_id in (:'a1', :'a2', :'a3')), 3::bigint,
   'one row each');
-select is((select count(*) from public.booking_request_history where appointment_id = :'a4'), 0::bigint,
-  'a lapsed request is not recorded before anyone reads');
+select is((select outcome from public.booking_request_history where appointment_id = :'a4'), null,
+  'a lapsed request is still undecided before anyone reads');
 select is((select title from public.booking_request_history where appointment_id = :'a2'), 'Crown',
   'the row keeps the procedure after the appointment is gone');
 
--- 2. Reading records the lapsed request, once; one too old for the keep time is not recorded.
+-- 2. Reading settles the lapsed requests, once.
 select tests.act_as(:'mer');
-select is((select count(*) from public.my_past_booking_requests()), 4::bigint, 'I see four past requests');
-select is((select count(*) from public.my_past_booking_requests()), 4::bigint, 'still four on a second read');
-select is((select outcome from public.my_past_booking_requests() where patient_id = :'p4'), 'expired', 'the lapsed one is expired');
-select is((select decided_at from public.my_past_booking_requests() where patient_id = :'p4'),
+select is((select count(*) from public.my_inbox_bookings()), 5::bigint, 'I see all five requests');
+select is((select count(*) from public.my_inbox_bookings()), 5::bigint, 'still five on a second read');
+select is((select outcome from public.my_inbox_bookings() where patient_id = :'p4'), 'expired', 'the lapsed one is expired');
+select is((select decided_at from public.my_inbox_bookings() where patient_id = :'p4'),
   (select ends_at from public.appointments where id = :'a4'), 'an expired request is decided at its end');
-select is((select count(*) from public.my_past_booking_requests() where patient_id = :'p5'), 0::bigint,
-  'a request that lapsed before booking.pastKeepDays is not shown');
-select is((select outcome from public.my_past_booking_requests() offset 3 limit 1), 'expired', 'newest decision first');
-select is((select patient_code from public.my_past_booking_requests() where patient_id = :'p1'),
+select is((select outcome from public.my_inbox_bookings() where patient_id = :'p5'), 'expired',
+  'a request that lapsed long ago is expired too (it arrived just now, so it is still in the inbox)');
+select is((select count(*) from public.my_inbox_bookings() where waiting), 0::bigint, 'none is waiting any more');
+select is((select patient_code from public.my_inbox_bookings() where patient_id = :'p1'),
   (select code from public.patients where id = :'p1'), 'rows carry the patient code');
 select tests.reset_role();
 select is((select count(*) from public.booking_request_history where appointment_id = :'a4'), 1::bigint,
   'the lapsed request is recorded once');
 select is((select status::text from public.appointments where id = :'a4'), 'requested', 'the lapsed appointment is left as it is');
 
--- 3. Rows older than booking.pastKeepDays vanish on the next read.
-update public.booking_request_history set decided_at = now() - make_interval(days => :keep + 1) where appointment_id = :'a1';
+-- 3. Rows archived longer than inbox.archiveKeepDays ago vanish on the next read.
+update public.booking_request_history set archived_at = now() - make_interval(days => :keep + 1) where appointment_id = :'a1';
 select tests.act_as(:'pat');
-select public.my_past_booking_requests();   -- anyone's read cleans up
+select public.my_inbox_bookings();   -- anyone's read cleans up
 select tests.reset_role();
 select is((select count(*) from public.booking_request_history where appointment_id = :'a1'), 0::bigint,
-  'a row older than booking.pastKeepDays is removed');
+  'a row archived longer than inbox.archiveKeepDays ago is removed');
 
 -- 4. Nobody else reads my rows; nobody writes directly.
 select tests.act_as(:'pat');
-select is((select count(*) from public.my_past_booking_requests()), 0::bigint, 'my partner gets none of my past requests');
+select is((select count(*) from public.my_inbox_bookings()), 0::bigint, 'my partner gets none of my past requests');
 select is(tests.visible_rows('public.booking_request_history'), 0::bigint, 'my partner reads no rows in the table');
 select tests.reset_role();
 select tests.act_as(:'stranger');
-select is((select count(*) from public.my_past_booking_requests()), 0::bigint, 'a stranger gets none');
+select is((select count(*) from public.my_inbox_bookings()), 0::bigint, 'a stranger gets none');
 select is(tests.visible_rows('public.booking_request_history'), 0::bigint, 'a stranger reads no rows in the table');
 select tests.reset_role();
 select tests.act_as(:'mer');
@@ -130,7 +131,7 @@ select is((select count(*) from public.booking_request_history where patient_id 
 
 -- 6. Visitors cannot call it.
 select tests.act_as_anon();
-select throws_ok('select public.my_past_booking_requests()', '42501', null, 'anon cannot read past requests');
+select throws_ok('select public.my_inbox_bookings()', '42501', null, 'anon cannot read past requests');
 select tests.reset_role();
 
 select * from finish();

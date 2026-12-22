@@ -32,6 +32,8 @@ insert into private.app_settings (key, value) values
   ('booking.noteMaxLength', '300'::jsonb),
   ('booking.savedAddressesMax', '10'::jsonb),
   ('booking.pastKeepDays', '30'::jsonb),
+  ('inbox.keepDays', '7'::jsonb),
+  ('inbox.archiveKeepDays', '30'::jsonb),
   ('push.maxDevicesPerUser', '10'::jsonb),
   ('push.queueKeepHours', '48'::jsonb),
   ('push.maxTries', '5'::jsonb),

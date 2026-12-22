@@ -5,7 +5,7 @@
  *    browser push subscription = one row on the server, tied to the person logged in there.
  *  - A notification NEVER has a patient name, phone or procedure: only what happened, when, and the
  *    partner's display name. Built only on the server (src/lib/push/text.ts), never from client input.
- *  - Tapping it opens the Inbox (INBOX_PARAM on the Home address).
+ *  - Tapping it opens the Inbox page on its box (`inboxRoute(box)`, M2-H).
  *  - `badge` = the Inbox's red count at send time (waiting booking requests + unseen schedule notices).
  */
 

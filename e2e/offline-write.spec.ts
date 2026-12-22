@@ -20,7 +20,17 @@ import { appConfig } from "../src/config/app.config";
 import { COULD_NOT_SEND, logoutLosesChanges, SAVED_WILL_SEND, WAITING_TO_SEND, waitingToSend } from "../src/lib/form-messages";
 import type { OutboxChange } from "../src/lib/offline/types";
 import { lastChars } from "../src/lib/patients/sync-crypto";
+import { APP_ROUTES } from "../src/lib/app-routes";
+import { expectCurrentView, expectUnread, inboxLink, inboxPage, rowButton } from "./inbox";
 import { closeWelcome } from "./welcome";
+
+/** In the browser: the offline helper has a saved copy of this page. */
+async function savedPage({ prefix, path }: { prefix: string; path: string }): Promise<boolean> {
+  for (const name of await caches.keys()) {
+    if (name.startsWith(prefix) && (await (await caches.open(name)).match(path))) return true;
+  }
+  return false;
+}
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -196,6 +206,9 @@ test("offline changes: Log out of all devices warns too, and logging out deletes
   const all = page.getByRole("dialog", { name: "Log out of all devices?" });
   await expect(all).toContainText(logoutLosesChanges(1));
   await context.unroute("**/*");
+  // Let the page settle (the waiting change may be sent now): logging out in the middle of that
+  // crashed the page in Chromium now and then (2026-12-22).
+  await page.waitForLoadState("networkidle");
   await all.getByRole("button", { name: "Log out everywhere" }).click();
   await expect(page).toHaveURL(/\/login/);
   expect(await itemsOnDevice(page)).toBe(0);
@@ -314,6 +327,8 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await page.goto(coursePath);
   await expect(page.getByRole("progressbar", { name: `${procedure}: 0 of 3` })).toBeVisible();
   await page.waitForLoadState("networkidle");
+  // The warm-up saves the Inbox page too (never opened here): wait until it's on the device.
+  await expect.poll(() => page.evaluate(savedPage, { prefix: appConfig.offline.pageCachePrefix, path: APP_ROUTES.inbox }), { timeout: 30_000 }).toBe(true);
 
   await context.setOffline(true);
   await expect(page.locator("[role=status]", { hasText: /^Offline/ })).toBeVisible();
@@ -329,24 +344,37 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(`Delete logged ${procedure}`) })).toBeDisabled();
   await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
 
-  // 2. Approve one request and decline the other: the reply is ready (WhatsApp), the inbox drops them.
-  await page.getByRole("button", { name: "Inbox: 2" }).click();
-  const list = page.getByRole("dialog", { name: "Inbox" });
+  // 2. Approve one request and decline the other: the reply is ready (WhatsApp); each message shows
+  // its answer at once. Opened offline, they stay unread (no device-only state), so the count stays.
+  // The Inbox page wasn't opened online: the warm-up saved it (and its messages) ahead of time.
+  await inboxLink(page, 2).click();
+  await expect(page).toHaveURL(new RegExp(`${APP_ROUTES.inbox}(\\?|$)`));
+  const list = inboxPage(page);
+  await expectCurrentView(page, "Bookings");
+  const waitingRows = rowButton(list, /^New booking request, Waiting/);
+  await expect(waitingRows).toHaveCount(2);
   for (const [r, choice] of [
     [crown, "Approve"],
     [bridge, "Decline"],
   ] as const) {
-    await list.getByRole("button", { name: new RegExp(`^${r.title} · `) }).click();
-    const box = page.getByRole("dialog", { name: `Booking Request · ${r.title}` });
-    await box.getByRole("button", { name: choice }).click();
-    await expect(box.getByRole("status")).toHaveText(SAVED_WILL_SEND);
-    await expect(box).toContainText(choice === "Approve" ? "Approved. Let the patient know:" : "Declined. Let the patient know:");
-    expect(await box.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href")).toContain(appConfig.booking.whatsappUrl);
-    await box.getByRole("button", { name: "Done" }).click();
+    // Rows don't name the procedure: open each waiting one until it's this request.
+    for (let i = 0; ; i++) {
+      await waitingRows.nth(i).click();
+      const procedure = list.locator("dd").filter({ hasText: new RegExp(`^(${crown.title}|${bridge.title})$`) });
+      await expect(procedure).toHaveCount(1);
+      if ((await procedure.textContent()) === r.title) break;
+      await list.getByRole("button", { name: "Back to Inbox" }).click(); // phone: one part at a time
+    }
+    await list.getByRole("button", { name: choice, exact: true }).click();
+    await expect(list.getByRole("status")).toHaveText(SAVED_WILL_SEND);
+    await expect(list).toContainText(choice === "Approve" ? "Approved. Let the patient know:" : "Declined. Let the patient know:");
+    expect(await list.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href")).toContain(appConfig.booking.whatsappUrl);
+    await list.getByRole("button", { name: "Done" }).click();
   }
-  await expect(list.getByRole("region", { name: "Booking" })).toContainText("Nothing new");
-  await list.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("button", { name: "Inbox", exact: true })).toBeVisible();
+  await expect(waitingRows).toHaveCount(0);
+  await expect(rowButton(list, /^New booking request, Approved, .*, unread$/)).toHaveCount(1);
+  await expect(rowButton(list, /^New booking request, Declined, .*, unread$/)).toHaveCount(1);
+  await expectUnread(page, 2);
   await expect(page.locator("[role=status]", { hasText: waitingToSend(3) })).toBeVisible();
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.

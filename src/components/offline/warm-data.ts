@@ -1,7 +1,7 @@
 /**
  * Offline (O1): fills the device's saved data while online, so the screens work offline even if
  * not opened: the calendar weeks weeksBack..weeksAhead (one server request, saved per week) and
- * the patients list; and it lists every patient and course page for the engine to save. The same keys as the screens. Quiet: errors are ignored.
+ * the patients list and the Inbox (M2-H: Approve / Decline offline without opening it first); and it lists every patient and course page for the engine to save. The same keys as the screens. Quiet: errors are ignored.
  * Owner: offline-screens. Called by offline-engine (ConnectionProvider, with its settings) once per app start while online.
  */
 import { loadWeeks, weeksToKeep } from "@/components/calendar/offline-weeks";
@@ -12,6 +12,7 @@ import type { OfflineSettings } from "@/lib/offline/types";
 import { fetchCalendar, listPatientCodes } from "@/server/calendar/actions";
 import { getCoursesData } from "@/server/courses/actions";
 import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
+import { listInbox } from "@/server/inbox/actions";
 
 /**
  * Also returns the single pages to save for offline (every one of my patients' pages and every
@@ -23,6 +24,7 @@ export async function warmOfflineData(userId: string, settings: OfflineSettings)
   const steps = [
     () => loadWeeks(userId, weeksToKeep(Date.now(), settings), settings.timeZone, fetchCalendar),
     () => withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes),
+    () => withOfflineCopy(userId, "inbox", listInbox),
     async () => {
       const r = await withOfflineCopy(userId, PATIENT_COPIES.visits, listMyPatientsWithVisits);
       if (r.ok && r.savedAt === null) pages.push(...r.data.map((p) => patientRoute(p.code)));

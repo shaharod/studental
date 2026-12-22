@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { arrivedText, buttonLabel, describeSpans, noticeButtons, noticeSentence, resultLine, type NoticeTextOptions } from "./notice-text";
+import { arrivedText, buttonLabel, describeSpans, noticeButtons, noticeSentence, type NoticeTextOptions } from "./notice-text";
 import type { Span } from "./types";
 
 const timeZone = appConfig.calendar.timeZone;
@@ -44,6 +44,15 @@ describe("noticeSentence", () => {
     const s = noticeSentence(n(opened), o);
     expect(s).toMatch(/^Meredith opened Sundays 06:00–13:00, .* and more, 28 Feb – 1[0-3] Mar\.$/);
     expect(s.match(/–13:00/g)).toHaveLength(Math.min(o.maxGroups, groups));
+  });
+
+  it("a weekday whose hours change between dates: one group per hours, each with its dates", () => {
+    // The approved notice user1 got: Mondays 10:00–11:00 twice, then 09:00–11:00 three times.
+    const spans = [
+      ...weekly("2027-02-01", "2027-02-08", [1], "10:00", "11:00"),
+      ...weekly("2027-02-15", "2027-03-01", [1], "09:00", "11:00"),
+    ];
+    expect(noticeSentence(n(spans), o)).toBe("Meredith opened Mondays 10:00–11:00 (1 Feb – 8 Feb) and Mondays 09:00–11:00 (15 Feb – 1 Mar).");
   });
 
   it("a single date", () => {
@@ -92,28 +101,23 @@ describe("arrivedText", () => {
 describe("noticeButtons", () => {
   const s = [span("2027-04-11", "10:00", "13:00")];
   it("opened only", () => {
-    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same", "not_now"]);
-    expect(noticeButtons({ opened: s, removed: [], canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: true, removeChoice: null })).toEqual(["open_same"]);
+    expect(noticeButtons({ opened: s, removed: [], canOpenSame: false, removeChoice: null })).toEqual([]);
   });
   it("removed only", () => {
-    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "remove_mine" })).toEqual(["remove_mine", "ok"]);
-    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "stop_showing" })).toEqual(["stop_showing", "ok"]);
-    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: null })).toEqual(["ok"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "remove_mine" })).toEqual(["remove_mine"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: "stop_showing" })).toEqual(["stop_showing"]);
+    expect(noticeButtons({ opened: [], removed: s, canOpenSame: false, removeChoice: null })).toEqual([]);
   });
   it("both", () => {
-    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: "remove_mine" })).toEqual(["open_same", "remove_mine", "ok"]);
-    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: null })).toEqual(["open_same", "ok"]);
+    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: "remove_mine" })).toEqual(["open_same", "remove_mine"]);
+    expect(noticeButtons({ opened: s, removed: s, canOpenSame: true, removeChoice: null })).toEqual(["open_same"]);
   });
 });
 
-describe("labels and result lines", () => {
+describe("labels", () => {
   it("words", () => {
     expect(buttonLabel("stop_showing", "Meredith")).toBe("Stop Showing It to Meredith");
-    expect(resultLine("open_same", "Meredith", { added: 4, skipped: 0 })).toBe("Opened 4 slots.");
-    expect(resultLine("open_same", "Meredith", { added: 1, skipped: 2 })).toBe("Opened 1 slot. 2 skipped (booked).");
-    expect(resultLine("stop_showing", "Meredith")).toBe("No longer shown to Meredith.");
-    expect(resultLine("remove_mine", "Meredith", undefined, "stopped_showing")).toBe("No longer shown to Meredith.");
-    expect(resultLine("stop_showing", "Meredith", undefined, "ok")).toBe("Nothing of yours matched any more. Moved to the archive.");
   });
 });
 
@@ -123,6 +127,6 @@ describe("approved (my partner tapped Open the Same on my slots)", () => {
     expect(noticeSentence(approved, o)).toBe("Meredith approved your open slots: Sundays, 10:00–13:00, 28 Feb – 27 Jun.");
   });
   it("offers only OK", () => {
-    expect(noticeButtons({ ...approved, canOpenSame: true, removeChoice: null })).toEqual(["ok"]);
+    expect(noticeButtons({ ...approved, canOpenSame: true, removeChoice: null })).toEqual([]);
   });
 });

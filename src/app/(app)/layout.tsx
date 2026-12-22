@@ -2,33 +2,30 @@ import { DateTime } from "luxon";
 import { AccountMenu } from "@/components/account-menu";
 import { AppNav } from "@/components/app-nav";
 import { GuideLink } from "@/components/guide-link";
-import { ConnectionProvider } from "@/components/offline/connection";
 import { OfflineBar } from "@/components/offline/offline-bar";
-import { OutboxProvider } from "@/components/offline/outbox";
 import { RequestsInbox } from "@/components/home/requests-inbox";
+import { AppProviders } from "@/components/app-providers";
 import { TabSlide } from "@/components/tab-slide";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
 import { greetingFor } from "@/lib/greeting";
 import { requireUser } from "@/server/auth/session";
-import { listBookingRequests } from "@/server/booking/actions";
-import { scheduleNoticeCount } from "@/server/schedule/actions";
+import { inboxCounts } from "@/server/inbox/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { offlineSettings } from "@/server/offline/settings";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 // Frame around every page after login: the Account menu (person icon), a greeting (by the local hour), the user guide
-// (book icon), the inbox (schedule notices + booking requests), and the page links.
+// (book icon), the Inbox (Schedule | Bookings, with the unread count), and the page links.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   sendPushSoon(); // anything still waiting to be sent (a failed try is retried on the next page load)
   const supabase = await createSupabaseServerClient();
-  const [{ data: profile }, requests, notices] = await Promise.all([
+  const [{ data: profile }, counts] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("user_id", user.id).single(),
-    listBookingRequests(),
-    scheduleNoticeCount(),
+    inboxCounts(),
   ]);
 
   const { timeZone, greetingHours } = appConfig.calendar;
@@ -37,11 +34,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const offline = offlineSettings();
 
   return (
-    // Offline (O1): knows whether the app is online; while offline, the bar under the greeting.
-    // eslint-disable-next-line react-hooks/purity -- the time this page was made (a copy shown offline keeps it)
-    <ConnectionProvider renderedAt={Date.now()} userId={user.id} settings={offline}>
-    {/* Offline changes (O2): changes made offline wait on the device and are sent when back online. */}
-    <OutboxProvider userId={user.id} settings={offline}>
+    // Online or not (O1; while offline, the bar under the greeting), changes waiting on the device (O2),
+    // the Inbox's unread counts (M2-H).
+    <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
     <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
       <header className="flex flex-col gap-4">
         <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
@@ -52,11 +47,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             {greeting}, {firstName(profile?.display_name)}!
           </h1>
           <GuideLink size={appConfig.nav.headerIconSize} />
-          {/* The inbox icon with a red count: booking requests waiting for me (M2-F) + new schedule notices (M2-D). */}
+          {/* The Inbox icon (a link to the Inbox page) with a red count: unread messages in the inbox (M2-H). */}
           <RequestsInbox
-            requests={requests.ok ? requests.data : []}
-            noticeCount={notices.ok ? notices.data : 0}
-            now={new Date().toISOString()}
             settings={calendarSettings()}
             userId={user.id}
             badgeMax={appConfig.nav.requestBadgeMax}
@@ -70,8 +62,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <TabSlide slideMs={tabSlideMs}>{children}</TabSlide>
       </main>
     </div>
-    </OutboxProvider>
-    </ConnectionProvider>
+    </AppProviders>
   );
 }
 

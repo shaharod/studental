@@ -31,7 +31,8 @@ export type ApplyResult = { added: number; skipped: number };
 export type Span = { start: string; end: string };
 
 /** What I did with a schedule notice. null = not answered yet (it is in the Schedule section). */
-export type NoticeOutcome = "opened_same" | "removed_mine" | "stopped_showing" | "ok" | "not_now";
+export type NoticeOutcome = "opened_same" | "removed_mine" | "stopped_showing" | "ok";
+// ("not_now" is gone since migration 26: Not Now was removed, old answers became "ok".)
 
 /**
  * One partner action on slots shared with me (never one per slot). A single action can both open
