@@ -20,6 +20,9 @@ const { minNoticeHours } = appConfig.booking;
 const DURATION = appConfig.appointment.defaultDurationMin;
 const WINDOWS = 2;
 
+/** A random letters-only word (unique enough for a test user's name). */
+const letters = () => Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+
 function rand() {
   return Math.floor(Math.random() * 250) + 1;
 }
@@ -35,7 +38,7 @@ function slotStart() {
 }
 
 async function signUp(page: Page) {
-  const first = `Booker${Date.now()}${rand()}`;
+  const first = `Booker${letters()}`; // names are letters only (migration 27)
   const email = `booking-${Date.now()}-${rand()}@test.local`;
   await page.goto("/signup");
   await page.getByLabel("First name").fill(first);

@@ -61,6 +61,8 @@ describe("noticeLine", () => {
   it("opened only", () => expect(noticeLine(notice({ opened: [span] }))).toBe("Cristina opened shared slots"));
   it("removed only", () => expect(noticeLine(notice({ removed: [span] }))).toBe("Cristina removed shared slots"));
   it("both", () => expect(noticeLine(notice({ opened: [span], removed: [span] }))).toBe("Cristina changed shared slots"));
+  it("name change", () =>
+    expect(noticeLine(notice({ kind: "name_change", names: { old: "Cristina Yang", new: "Cristina Shepherd" } }))).toBe("Cristina Yang changed their name"));
   it("approved", () => expect(noticeLine(notice({ kind: "approved", opened: [span] }))).toBe("Cristina approved your open slots"));
 });
 

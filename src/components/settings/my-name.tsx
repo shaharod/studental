@@ -69,7 +69,7 @@ export function MyName({ name, maxLength }: { name: Name; maxLength: number }) {
               </span>
               <input value={last} onChange={(e) => setLast(e.target.value)} required maxLength={maxLength} autoComplete="family-name" className={input} />
             </label>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">Your partner sees your first name.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Your partner sees your first name. When you change it, your partners are told your old and new name.</p>
             {(check.message ?? error) && <p role="alert" className="text-red-700 dark:text-red-300">{check.message ?? error}</p>}
             <div className="mt-1 flex justify-end gap-2">
               <Button onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>

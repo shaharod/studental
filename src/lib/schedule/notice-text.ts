@@ -120,10 +120,12 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
 
 /** The notice's sentence: "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun." */
 export function noticeSentence(
-  n: Pick<ScheduleNotice, "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "kind">>,
+  n: Pick<ScheduleNotice, "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "kind" | "names">>,
   o: NoticeTextOptions,
 ): string {
   const who = n.actorName;
+  // A fixed sentence, so a partner always sees who someone was before a rename (anti-scam, M5).
+  if (n.kind === "name_change") return nameChangeSentence(n.names, who);
   if (n.kind === "approved") return `${who} approved your open slots: ${describeSpans(n.opened, o)}.`;
   if (n.opened.length > 0 && n.removed.length > 0) {
     const all = [...n.opened, ...n.removed].map((s) => toLocal(s, o));
@@ -137,6 +139,11 @@ export function noticeSentence(
   if (n.opened.length > 0) return `${who} opened ${describeSpans(n.opened, o)}.`;
   if (n.removed.length > 0) return `${who} removed ${describeSpans(n.removed, o)}.`;
   return `${who} changed shared slots.`;
+}
+
+/** "Cristina Yang changed their name to Cristina Shepherd." (the partner's full names). */
+export function nameChangeSentence(names: ScheduleNotice["names"], fallback: string): string {
+  return names ? `${names.old} changed their name to ${names.new}.` : `${fallback} changed their name.`;
 }
 
 /** When the notice arrived, short: "Today, 08:15", "Yesterday, 18:40", "Thu 17 Dec, 09:00". */
@@ -161,7 +168,7 @@ export type NoticeButton = "open_same" | "remove_mine" | "stop_showing";
 export function noticeButtons(
   n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice"> & Partial<Pick<ScheduleNotice, "kind">>,
 ): NoticeButton[] {
-  if (n.kind === "approved") return [];
+  if (n.kind === "approved" || n.kind === "name_change") return [];
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);

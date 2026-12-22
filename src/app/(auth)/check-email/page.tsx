@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ROUTES } from "@/lib/auth/routes";
-import { NEVER_ASKS } from "@/lib/email/wording";
+import { NeverAskNote } from "@/components/security/never-ask-note";
 
 export const metadata: Metadata = { title: "Check Your Email" };
 
@@ -21,7 +21,7 @@ export default async function CheckEmailPage({ searchParams }: PageProps<"/check
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         Nothing there? Check the spam folder. The email comes from Studental.
       </p>
-      <p className="text-xs text-zinc-500 dark:text-zinc-400">{NEVER_ASKS}</p>
+      <NeverAskNote />
       <p className="text-center text-sm">
         <Link href={ROUTES.login} className="underline">Back to Log In</Link>
       </p>

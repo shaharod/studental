@@ -3,6 +3,7 @@ import { LegalLinks } from "@/components/legal/legal-links";
 import { ACCOUNT_NOTICES } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
 import { JOIN_PARAM, isInviteToken, withJoinParam } from "@/lib/partners/invite";
+import { NeverAskNote } from "@/components/security/never-ask-note";
 import { LoginForm } from "./login-form";
 
 const NOTICES: Record<string, string> = {
@@ -35,6 +36,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           Sign up
         </Link>
       </p>
+      <NeverAskNote className="text-center" />
       <LegalLinks />
     </>
   );

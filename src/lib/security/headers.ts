@@ -96,7 +96,9 @@ export function staticFilesCsp(): string {
 export function baseSecurityHeaders({ isProd, hstsMaxAgeSec }: { isProd: boolean; hstsMaxAgeSec: number }) {
   const headers: { key: string; value: string }[] = [
     { key: "X-Content-Type-Options", value: "nosniff" },
-    { key: "Referrer-Policy", value: "no-referrer" },
+    // same-origin, not no-referrer: with no-referrer Safari sends "Origin: null" on a form POST made before
+    // the page's code loads, and Next.js refuses the action. Other sites still get no Referer at all.
+    { key: "Referrer-Policy", value: "same-origin" },
     // Old-browser twin of CSP frame-ancestors 'none'.
     { key: "X-Frame-Options", value: "DENY" },
     // A page opened from ours (e.g. WhatsApp) can't reach back into our window.

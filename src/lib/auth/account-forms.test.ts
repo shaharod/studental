@@ -10,6 +10,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "./account-forms";
+import { NEVER_ASK } from "@/lib/security/never-ask";
 import { isPublicPath, redirectFor, ROUTES } from "./routes";
 
 const good = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -54,11 +55,13 @@ describe("email links", () => {
     expect(existsSync(`src/app${appConfig.email.confirmPath}/route.ts`)).toBe(true);
   });
   it("every email template links to the landing page and says we never ask for passwords", () => {
+    const said = NEVER_ASK.replaceAll("'", "&#39;");
     for (const name of ["confirmation", "recovery", "email_change"]) {
       const html = readFileSync(`supabase/templates/${name}.html`, "utf8");
       expect(html).toContain(`{{ .SiteURL }}${appConfig.email.confirmPath}?token_hash={{ .TokenHash }}`);
-      expect(html).toContain("never ask for your password");
+      expect(html).toContain(said);
     }
+    expect(readFileSync("supabase/templates/password_changed_notification.html", "utf8")).toContain(said);
   });
 });
 

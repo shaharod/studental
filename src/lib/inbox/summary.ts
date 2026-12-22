@@ -10,9 +10,12 @@ import type { BookingMessageStatus, InboxBox, InboxMessage } from "@/lib/inbox/t
 import type { ScheduleNotice } from "@/lib/schedule/types";
 
 /** The one line of a schedule notice: "Cristina opened shared slots", "… removed …", "… changed …",
- *  "Cristina approved your open slots". */
-export function noticeLine(n: Pick<ScheduleNotice, "kind" | "actorName" | "opened" | "removed">): string {
+ *  "Cristina approved your open slots", "Cristina Yang changed their name". */
+export function noticeLine(
+  n: Pick<ScheduleNotice, "kind" | "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "names">>,
+): string {
   const who = n.actorName;
+  if (n.kind === "name_change") return `${n.names?.old || who} changed their name`;
   if (n.kind === "approved") return `${who} approved your open slots`;
   if (n.opened.length > 0 && n.removed.length === 0) return `${who} opened shared slots`;
   if (n.removed.length > 0 && n.opened.length === 0) return `${who} removed shared slots`;

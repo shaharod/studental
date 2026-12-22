@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { Field, FormError } from "@/components/ui/form";
 import type { LocalPatients } from "./use-local-patients";
+import { NeverAskNote } from "@/components/security/never-ask-note";
 
 export function AddDeviceDialog({
   local,
@@ -52,6 +53,7 @@ export function AddDeviceDialog({
           placeholder="XXXX-XXXX-…"
           dir="ltr"
         />
+        <NeverAskNote />
         <FormError message={error} />
         <Button variant="primary" disabled={busy || !typed.trim()} onClick={add}>
           Add this device

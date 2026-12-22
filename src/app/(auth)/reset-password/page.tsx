@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NeverAskNote } from "@/components/security/never-ask-note";
 import { appConfig } from "@/config/app.config";
 import { requireUser } from "@/server/auth/session";
 import { ResetPasswordForm } from "./reset-password-form";
@@ -13,6 +14,7 @@ export default async function ResetPasswordPage() {
       <h2 className="text-xl font-semibold">Choose a New Password</h2>
       <p className="text-sm text-zinc-600 dark:text-zinc-400" dir="ltr">{user.email}</p>
       <ResetPasswordForm passwordMinLength={appConfig.auth.passwordMinLength} />
+      <NeverAskNote />
     </>
   );
 }
