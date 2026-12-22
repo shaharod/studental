@@ -32,6 +32,7 @@ function joinTarget(form: FormData): string | null {
 }
 
 const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
+const SIGNUP_SERVER_ERROR = "Something went wrong on our side, so the account wasn't created. Please try again later.";
 const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in the email we sent you (check the spam folder too).";
 
 /**
@@ -89,6 +90,8 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
       emailRedirectTo: `${origin}${ROUTES.authConfirm}`,
     },
   });
+  // A server-side failure (e.g. the confirmation email couldn't be sent) is not the person's fault.
+  if (error && (error.status ?? 0) >= 500) return { error: SIGNUP_SERVER_ERROR };
   if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
   if (data.user) await auditEvent("sign_up", { userId: data.user.id });
 
