@@ -32,7 +32,7 @@ function joinTarget(form: FormData): string | null {
 }
 
 const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
-const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in the email we sent you.";
+const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in the email we sent you (check the spam folder too).";
 
 /**
  * A login is complete: write it to the audit log (L4) and, from a device not seen before, send
