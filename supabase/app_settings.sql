@@ -39,6 +39,8 @@ insert into private.app_settings (key, value) values
   ('push.maxDevicesPerUser', '10'::jsonb),
   ('push.queueKeepHours', '48'::jsonb),
   ('push.maxTries', '5'::jsonb),
+  ('text.nameSeparators', '" -''’׳־"'::jsonb),
+  ('text.linkTlds', '"com|net|org|info|biz|io|co|me|ly|to|gl|gg|app|dev|page|site|online|link|click|top|xyz|live|shop|store|club|vip|ai|tv|cc|ws|sh|tk|ml|ga|cf|ru|cn|uk|us|de|fr|in|il"'::jsonb),
   ('rateLimit.booking.maxRequests', '5'::jsonb),
   ('rateLimit.booking.windowMin', '10'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();

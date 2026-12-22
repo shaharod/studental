@@ -206,6 +206,21 @@ export const defaults = {
       verifyTimeoutMs: 5000,
     },
   },
+  /** Anti-scam text rules (M5 L1). */
+  text: {
+    /** Besides letters (any language), a name may have only these: space, hyphen, apostrophe
+     *  (straight and curly), Hebrew geresh and maqaf. No digits, dots or other signs, so a name
+     *  can't carry a web address or a phone number. */
+    nameSeparators: " -'\u2019\u05F3\u05BE",
+    /** Endings that make "word.ending" count as a web address (procedure names, the booking link's
+     *  note and address are seen by partners or patients, so links are refused there). Anything
+     *  with http://, https:// or www. counts too, and "word.word/…". */
+    linkTlds: [
+      "com", "net", "org", "info", "biz", "io", "co", "me", "ly", "to", "gl", "gg", "app", "dev", "page",
+      "site", "online", "link", "click", "top", "xyz", "live", "shop", "store", "club", "vip", "ai", "tv",
+      "cc", "ws", "sh", "tk", "ml", "ga", "cf", "ru", "cn", "uk", "us", "de", "fr", "in", "il",
+    ],
+  },
   /** Audit log (L4): who logged in, failed, changed a password… (Data Security Regulations, medium level). */
   audit: {
     /** Rows older than this are removed (also old login attempts). */
@@ -490,6 +505,10 @@ export const configSchema = z
       turnstileOn: booleanFlag,
       hstsMaxAgeSec: positiveInt,
       turnstile: z.object({ scriptUrl: z.url(), verifyUrl: z.url(), verifyTimeoutMs: positiveInt }),
+    }),
+    text: z.object({
+      nameSeparators: z.string().min(1).refine((v) => !/[\p{L}\p{N}|]/u.test(v), "separators only"),
+      linkTlds: z.array(z.string().regex(/^[a-z]{2,}$/)).min(1),
     }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),

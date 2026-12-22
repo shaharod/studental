@@ -3,6 +3,7 @@
  * The database explains itself with an error code (e.g. 23P01) and a short
  * English message; see supabase/migrations/20261210000300_scheduling.sql.
  */
+import { NO_LINKS_MESSAGE } from "@/lib/text/no-links";
 
 export type DbError = { code?: string; message?: string };
 export type ErrorLimits = { minDurationMin: number; maxDurationMin: number; titleMaxLength: number };
@@ -40,6 +41,8 @@ export function friendlyError(error: DbError, limits: ErrorLimits, myName?: stri
 
   // 22023: bad input.
   if (code === "22023") {
+    // Anti-scam (migration 27): links refused in procedure names, the booking address and note.
+    if (msg.includes("web addresses are not allowed")) return NO_LINKS_MESSAGE;
     // Booking links (migration 17). The limit is the number in the database's message.
     const limit = msg.match(/\d+/)?.[0] ?? "";
     if (msg.includes("booking dates span more than")) return `A booking link can cover at most ${limit} days.`;

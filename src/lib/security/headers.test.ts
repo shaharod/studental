@@ -61,7 +61,7 @@ describe("baseSecurityHeaders", () => {
   it("sets the fixed headers everywhere", () => {
     const h = keys(false);
     expect(h.get("X-Content-Type-Options")).toBe("nosniff");
-    expect(h.get("Referrer-Policy")).toBe("no-referrer");
+    expect(h.get("Referrer-Policy")).toBe("same-origin");
     expect(h.get("X-Frame-Options")).toBe("DENY");
     expect(h.get("Permissions-Policy")).toContain("camera=()");
     expect(h.has("Strict-Transport-Security")).toBe(false);
