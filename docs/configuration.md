@@ -9,3 +9,5 @@ All tunable values live in one file: `src/config/app.config.ts`.
 - **Tests** must derive their inputs from `defaults`, so changing a default never breaks a test.
 
 Database-side values (member limit, time grid, retention) are copied into the `private.app_settings` table. After changing them, run `npm run config:sync-db`: it rewrites `supabase/app_settings.sql`, which is applied on `npm run db:reset` (and in production as a deploy step). A test fails if you forget.
+
+Workflow files can't read the config: the backup templates in `scripts/backup/workflows/` repeat `backup.cronUtc`, `backup.keepAwakeCronUtc` and `backup.keepDays` as literals, and a unit test checks that they match (see `docs/backup-restore.md`).
