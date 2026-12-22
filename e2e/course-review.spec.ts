@@ -16,6 +16,9 @@ const { timeZone, openAt } = appConfig.calendar;
 const { gridMin } = appConfig.appointment;
 const HOUR = Math.max(1, Math.round(60 / gridMin));
 
+/** A random letters-only word (unique enough for a test user's name). */
+const letters = () => Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+
 function rand() {
   return Math.floor(Math.random() * 250) + 1;
 }
@@ -53,7 +56,7 @@ async function book(page: Page, from: number, procedure: string, course?: string
 }
 
 test("past appointments wait for review under a course: count, skip, other procedures, this week", async ({ page }) => {
-  const name = `Reviewer${Date.now()}${rand()}`;
+  const name = `Reviewer${letters()}`; // names are letters only (migration 27)
   await page.goto("/signup");
   await page.getByLabel("First name").fill(name);
   await page.getByLabel("Last name").fill("Tester");

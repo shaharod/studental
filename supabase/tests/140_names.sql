@@ -25,7 +25,8 @@ select is((select first_name || '|' || last_name from public.profiles where user
 select is((select display_name from public.profiles where user_id = :'mer'), 'Meredith', 'display_name is the first name');
 select is((select first_name || '|' || last_name from public.profiles where user_id = :'old'), 'Addison|Forbes Montgomery',
   'an old single name is split at the first space');
-select is((select first_name || '|' || last_name from public.profiles where user_id = :'none'), 'none|', 'no name: the email''s first part');
+select is((select first_name || '|' || last_name from public.profiles where user_id = :'none'), 'Student|',
+  'no name: "Student" (migration 27; the email''s first part may have digits or dots)');
 
 -- Changing my name.
 select tests.act_as(:'mer');

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { nameSchema, passwordSchema, signInSchema, signUpSchema, totpCodeSchema } from "./validation";
+import { NAME_LETTERS_ONLY, nameRegex, nameSchema, passwordSchema, signInSchema, signUpSchema, totpCodeSchema } from "./validation";
 
 const minLen = appConfig.auth.passwordMinLength;
 /** A valid password of exactly n characters. */
@@ -47,6 +47,24 @@ describe("sign-up and sign-in", () => {
     const max = appConfig.profile.nameMaxLength;
     expect(nameSchema.safeParse({ firstName: "a".repeat(max), lastName: "b" }).success).toBe(true);
     expect(nameSchema.safeParse({ firstName: "a".repeat(max + 1), lastName: "b" }).success).toBe(false);
+  });
+});
+
+describe("names: letters only (anti-scam, M5)", () => {
+  const ok = ["Meredith", "Mary-Jane", "O'Brien", "O\u2019Brien", "Jo Ann", "José", "Zoë", "שָׁלוֹם", "ג׳ורג׳", "محمد", "नमस्ते", "Łukasz"];
+  const bad = ["user1", "www.x.com", "a.b", "@cristina", "-Bob", "Bo$", "call 0501234567", "Bob/Ann", "Ann_Lee"];
+  it.each(ok)("accepts %s", (n) => expect(nameSchema.safeParse({ firstName: n, lastName: n }).success).toBe(true));
+  it.each(bad)("refuses %s with a clear message", (n) => {
+    const r = nameSchema.safeParse({ firstName: n, lastName: "Grey" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0]?.message).toBe(NAME_LETTERS_ONLY);
+  });
+  it("sign-up uses the same rule", () => {
+    expect(signUpSchema.safeParse({ firstName: "Mer1", lastName: "Grey", email: "m@test.local", password: "Aa1" + "x".repeat(20) }).success).toBe(false);
+  });
+  it("the separators come from config (text.nameSeparators)", () => {
+    expect(nameRegex(" ").test("Mary-Jane")).toBe(false);
+    expect(nameRegex(appConfig.text.nameSeparators).test("Mary-Jane")).toBe(true);
   });
 });
 

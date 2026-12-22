@@ -28,6 +28,7 @@ import { createBookingLink, fetchWindowCandidates, listSavedAddresses } from "@/
 import { WindowList, windowKey } from "./window-list";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { NEEDS_INTERNET } from "@/lib/form-messages";
+import { NO_LINKS_MESSAGE, hasWebAddress } from "@/lib/text/no-links";
 
 const NO_PARTNER = "";
 const input =
@@ -125,6 +126,8 @@ export function SendLinkDialog({
     if (patientNameIn(title, patientNames, settings.nameCheckMinLetters)) {
       return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
     }
+    // Anti-scam (M5): no links in what the patient sees (the database refuses them too).
+    if ([title, address, note].some((t) => hasWebAddress(t))) return setError(NO_LINKS_MESSAGE);
     const chosen = (windows ?? []).filter((w) => ticked.has(windowKey(w)));
     if (chosen.length === 0) return setError("Please tick at least one time.");
     setBusy(true);
@@ -230,7 +233,7 @@ export function SendLinkDialog({
           <span className="font-medium">Note for the Patient (optional)</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={b.noteMaxLength} rows={2}
             placeholder="e.g. Bring your X-rays" className={input} />
-          <span className="text-xs text-zinc-600 dark:text-zinc-400">The patient sees the address and note. Don&apos;t write names or phone numbers.</span>
+          <span className="text-xs text-zinc-600 dark:text-zinc-400">The patient sees the address and note. Don&apos;t write names, phone numbers or links.</span>
         </label>
 
         <FormError message={error} />

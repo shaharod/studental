@@ -41,8 +41,11 @@ export type NoticeOutcome = "opened_same" | "removed_mine" | "stopped_showing" |
 export type ScheduleNotice = {
   id: string;
   /** "change" = the partner changed slots shared with me; "approved" = the partner tapped Open the
-   *  Same on my notice ("<name> approved your open slots …", only OK). */
-  kind: "change" | "approved";
+   *  Same on my notice ("<name> approved your open slots …", only OK); "name_change" = the partner
+   *  changed their name (M5 anti-scam: "<old> changed their name to <new>.", no times, no buttons). */
+  kind: "change" | "approved" | "name_change";
+  /** For "name_change": the partner's full name before and after (null for other kinds). */
+  names?: { old: string; new: string } | null;
   actorId: string;
   /** The partner's first name ("Meredith"). */
   actorName: string;

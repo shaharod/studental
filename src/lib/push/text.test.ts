@@ -41,6 +41,16 @@ describe("push text", () => {
     expect(p.tag).toBe("notice-n1");
   });
 
+  it("a name change says the old and the new full name (anti-scam)", () => {
+    const p = pushPayload(
+      { kind: "schedule_notice", sourceKey: "n3", noticeKind: "name_change", actorName: "Cristina", names: { old: "Cristina Yang", new: "Cristina Shepherd" }, opened: [], removed: [], badge: 1 },
+      o,
+    );
+    expect(p.title).toBe("Cristina Yang changed their name");
+    expect(p.body).toBe("Cristina Yang changed their name to Cristina Shepherd.");
+    expect(p.url).toBe(inboxRoute("schedule"));
+  });
+
   it("an approval has its own title", () => {
     const p = pushPayload(
       { kind: "schedule_notice", sourceKey: "n2", noticeKind: "approved", actorName: "Cristina", opened: [{ start: at("2026-12-20T10:00"), end: at("2026-12-20T13:00") }], removed: [], badge: 0 },
