@@ -43,7 +43,7 @@ describe("sign-up and sign-in", () => {
     expect(signUpSchema.safeParse({ ...ok, lastName: "" }).success).toBe(false);
   });
   it("tidies spaces and limits the length of a name", () => {
-    expect(nameSchema.parse({ firstName: "  Meredith  ", lastName: "Grey   Sloan " })).toEqual({ firstName: "Meredith", lastName: "Grey Sloan" });
+    expect(nameSchema.parse({ firstName: "  Mer  ", lastName: "Grey   Sloan " })).toEqual({ firstName: "Mer", lastName: "Grey Sloan" });
     const max = appConfig.profile.nameMaxLength;
     expect(nameSchema.safeParse({ firstName: "a".repeat(max), lastName: "b" }).success).toBe(true);
     expect(nameSchema.safeParse({ firstName: "a".repeat(max + 1), lastName: "b" }).success).toBe(false);

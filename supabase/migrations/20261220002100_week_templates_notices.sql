@@ -1,5 +1,5 @@
 -- =============================================================================
--- Studental migration 21 (M2-D, Meredith's request + user's design 2026-12-20):
+-- Studental migration 21 (M2-D, the pilot client's request + user's design 2026-12-20):
 -- week templates and shared-slot notices.
 --
 --   * Week templates: personal, named weeks of rows (weekday · from–to · visible to).

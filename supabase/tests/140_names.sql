@@ -29,10 +29,10 @@ select is((select first_name || '|' || last_name from public.profiles where user
 
 -- Changing my name.
 select tests.act_as(:'mer');
-select lives_ok($$select public.set_my_name('  Meredith  ', 'Grey   Sloan')$$, 'I can change my name');
+select lives_ok($$select public.set_my_name('  Mer  ', 'Grey   Sloan')$$, 'I can change my name');
 select tests.reset_role();
 select is((select first_name || '|' || last_name || '|' || display_name from public.profiles where user_id = :'mer'),
-  'Meredith|Grey Sloan|Meredith', 'spaces tidied; display_name follows');
+  'Mer|Grey Sloan|Mer', 'spaces tidied; display_name follows');
 
 select tests.act_as(:'mer');
 select throws_ok($$select public.set_my_name('   ', 'Grey')$$, '22023', null, 'a first name is required');

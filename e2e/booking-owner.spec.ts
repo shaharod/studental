@@ -1,5 +1,5 @@
 /**
- * Booking links, Meredith's side (M2-F, F2 + F4): Send Booking Link on a patient's page (the times to
+ * Booking links, the main's side (M2-F, F2 + F4): Send Booking Link on a patient's page (the times to
  * offer, WhatsApp to the patient's number), the patient's request as a dashed "Waiting" block on
  * the calendar, Approve there, a second link declined from Home (same link again), and the trash
  * can. The patient's own page is booking-patient's test; here the request is made straight

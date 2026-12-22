@@ -68,7 +68,6 @@ The point of the app: the two partners plan their patients **together**, in time
 ## Coming next
 
 - **Account:** a backup and restore for what lives only on your devices, and adding a device by scanning a QR code.
-- **Feedback from the first real user** (a dental student, with her clinic partner), which decides personal events, what the partner's own appointments look like, and more.
 - **Partner invites** with a single-use code the owner approves, and a codes-only view on the computer.
 - **Booking links:** the student enters the patient's details on their own device and sends a link; the patient only picks a time.
 - **Month and year views**, and **Hebrew** (right-to-left) as a language option.

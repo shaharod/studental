@@ -3,7 +3,7 @@
  * sessions (see docs/booking-contract.md). Change it only through booking-lead.
  *
  * PRIVACY: nothing here carries a patient name or phone. Patients are ids and codes; the name
- * and phone are read on Meredith's device only (to build the WhatsApp message).
+ * and phone are read on the main's device only (to build the WhatsApp message).
  */
 
 /** One time window: an ISO start and end with offset, e.g. "2026-12-20T08:00:00+02:00". */
@@ -23,7 +23,7 @@ export type CreateBookingLinkInput = {
   durationMin: number;
   /** A partner who assists (optional). Windows are then times we are both open. */
   partnerId: string | null;
-  /** One of Meredith's courses (optional), like Add Course on New Appointment. */
+  /** One of the main's courses (optional), like Add Course on New Appointment. */
   courseId: string | null;
   /** Calendar dates "YYYY-MM-DD" in Asia/Jerusalem, both included. */
   dateFrom: string;
@@ -85,7 +85,7 @@ export type PastBookingRequest = {
   decidedAt: string;
 };
 
-/** What Approve / Decline hand back, so Meredith's device can write the WhatsApp message. */
+/** What Approve / Decline hand back, so the main's device can write the WhatsApp message. */
 export type BookingDecision = {
   patientId: string;
   start: string;

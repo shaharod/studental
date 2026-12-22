@@ -1,5 +1,5 @@
 -- =============================================================================
--- Studental migration 17 (M2-F, user + Meredith, 2026-12-16): booking links.
+-- Studental migration 17 (M2-F, user + the pilot client, 2026-12-16): booking links.
 --
 -- Meredith (the main) sends a patient a link; the patient picks one of the windows she offers and
 -- requests it; she approves. See "M2-F – Booking link: design" in docs/PLAN.md and

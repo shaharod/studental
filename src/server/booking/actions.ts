@@ -1,6 +1,6 @@
 "use server";
 /**
- * Booking links (M2-F), Meredith's side: server actions the app calls as the logged-in user.
+ * Booking links (M2-F), the main's side: server actions the app calls as the logged-in user.
  * Every change goes through the database functions in migration 17
  * (supabase/migrations/20261216001700_booking_links.sql), which enforce all the rules;
  * here we only check the input's shape and translate errors.

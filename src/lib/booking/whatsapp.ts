@@ -1,6 +1,6 @@
 /**
  * WhatsApp links for booking (M2-F). Built in the browser, from the name and phone stored on
- * this device: they go into the link that opens WhatsApp on Meredith's phone and never reach our server.
+ * this device: they go into the link that opens WhatsApp on the main's phone and never reach our server.
  *
  * A wa.me link needs the number in international form, digits only: an Israeli "050-123 4567"
  * becomes "972501234567" (the leading 0 dropped, the country code put in front).
