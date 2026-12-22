@@ -21,7 +21,7 @@ import { COULD_NOT_SEND, logoutLosesChanges, SAVED_WILL_SEND, WAITING_TO_SEND, w
 import type { OutboxChange } from "../src/lib/offline/types";
 import { lastChars } from "../src/lib/patients/sync-crypto";
 import { APP_ROUTES } from "../src/lib/app-routes";
-import { expectCurrentView, inboxLink, inboxPage, rowButton } from "./inbox";
+import { expectCurrentView, expectUnread, inboxLink, inboxPage, rowButton } from "./inbox";
 import { closeWelcome } from "./welcome";
 
 /** In the browser: the offline helper has a saved copy of this page. */
@@ -371,7 +371,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await expect(waitingRows).toHaveCount(0);
   await expect(rowButton(list, /^New booking request, Approved, .*, unread$/)).toHaveCount(1);
   await expect(rowButton(list, /^New booking request, Declined, .*, unread$/)).toHaveCount(1);
-  await expect(inboxLink(page, 2)).toBeVisible();
+  await expectUnread(page, 2);
   await expect(page.locator("[role=status]", { hasText: waitingToSend(3) })).toBeVisible();
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.

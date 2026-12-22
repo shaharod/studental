@@ -1,5 +1,6 @@
 /**
  * Helpers for the Inbox PAGE (M2-H redesign, /inbox): the header icon is a link with the unread count;
+ * the Inbox is its own screen (no header, no page links): "‹ Back" to the page it was opened from;
  * wide screens show side bar (Schedule / Bookings / Archive) + list + open message side by side; a
  * phone shows one part at a time (tabs Schedule | Bookings | Archive at the top, "‹" Back to Inbox).
  * Every list row has a "⋯" (More) menu: Archive / Mark as Unread / Delete; the open message has the
@@ -20,7 +21,7 @@ export function inboxLink(page: Page, count: number): Locator {
   return page.getByRole("banner").getByRole("link", { name: count === 0 ? "Inbox" : `Inbox: ${count}`, exact: true });
 }
 
-/** The Inbox page's own part (the layout's <main>; the header with the icon is outside it). */
+/** The Inbox screen's own part (its layout's <main>; the screen has no header: its own "‹ Back" + title). */
 export function inboxPage(page: Page): Locator {
   return page.getByRole("main");
 }
@@ -100,4 +101,22 @@ export async function isBold(r: Locator, line: string): Promise<boolean> {
 /** Rows still unread (their button's name ends with ", unread"). */
 export function unreadRows(inbox: Locator): Locator {
   return inbox.getByRole("button", { name: /, unread$/ });
+}
+
+/** A view's unread count as its side bar entry / tab shows it (no number = 0). */
+export async function viewCount(page: Page, view: Exclude<View, "Archive">): Promise<number> {
+  const text = (await viewSwitch(page, view).textContent()) ?? "";
+  const n = text.replace(view, "").trim();
+  return n ? Number(n) : 0;
+}
+
+/** On the Inbox screen (no header icon there): the unread count, Schedule + Bookings together. On a
+ *  phone the tabs show only with the list (not while a message is open). */
+export async function expectUnread(page: Page, count: number) {
+  await expect.poll(async () => (await viewCount(page, "Schedule")) + (await viewCount(page, "Bookings"))).toBe(count);
+}
+
+/** The Inbox screen's "‹ Back" (to the page it was opened from). */
+export function inboxBack(page: Page): Locator {
+  return inboxPage(page).getByRole("link", { name: /^‹?\s*Back$/ });
 }

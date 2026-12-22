@@ -10,7 +10,7 @@ import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { formatDay } from "../src/lib/calendar/time";
-import { expectCurrentView, inboxLink, openInbox, unreadRows } from "./inbox";
+import { expectCurrentView, expectUnread, openInbox, unreadRows } from "./inbox";
 
 process.loadEnvFile(".env.local");
 
@@ -123,10 +123,10 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await expect(unreadRows(b)).toHaveCount(1);
   await unreadRows(b).getByText("Alice opened shared slots").click();
   await expect(b).toContainText(`Alice opened ${day}, ${hours}.`);
-  await expect(inboxLink(bob.page, 0)).toBeVisible(); // count cleared at once
   await b.getByRole("button", { name: "Open the Same" }).click();
-  // Back to the list at once: it stays in the inbox, read, with its outcome.
+  // Back to the list at once: it stays in the inbox, read, with its outcome; nothing counts.
   await expect(b.getByRole("button", { name: /^Alice opened shared slots, Opened the Same/ })).toHaveCount(1);
+  await expectUnread(bob.page, 0);
   expect(await openFor(bob.id, from, to)).toBe(1);
   await expect(unreadRows(b)).toHaveCount(0);
 
@@ -135,7 +135,8 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await unreadRows(a).getByText("Bob approved your open slots").click();
   await expect(a).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
   await expect(a.getByRole("button", { name: "OK", exact: true })).toHaveCount(0);
-  await expect(inboxLink(alice.page, 0)).toBeVisible();
+  await a.getByRole("button", { name: "Back to Inbox" }).click(); // phone: the list has the counts
+  await expectUnread(alice.page, 0);
   await expect(unreadRows(a)).toHaveCount(0);
 
   // Alice removes her slot (tomorrow, on the open-slots screen).

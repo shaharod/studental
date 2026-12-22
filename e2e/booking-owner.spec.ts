@@ -12,7 +12,7 @@ import { appConfig } from "../src/config/app.config";
 import { LINK_STATUS_LABEL } from "../src/lib/booking/messages";
 import { whatsappNumber } from "../src/lib/booking/whatsapp";
 import { addNewPatient, randomPatientName, randomPhone } from "./booking";
-import { expectCurrentView, inboxLink, inboxPage, rowButton } from "./inbox";
+import { expectCurrentView, expectUnread, inboxBack, inboxLink, inboxPage, rowButton } from "./inbox";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -173,7 +173,10 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   // on the calendar marked the first one read too, so nothing counts.
   await expect(rowButton(inbox, /^New booking request, Declined, [^,]+$/)).toHaveCount(1);
   await expect(rowButton(inbox, /^New booking request, Approved, [^,]+$/)).toHaveCount(1);
-  await expect(inboxLink(page, 0)).toBeVisible(); // icon stays, no count
+  await expectUnread(page, 0);
+  // "‹ Back" to Home, where it was opened: the icon stays, no count.
+  await inboxBack(page).click();
+  await expect(inboxLink(page, 0)).toBeVisible();
 
   // 5. The declined link waits for the patient again; the trash can cancels it.
   await openPatient(page, code, name);

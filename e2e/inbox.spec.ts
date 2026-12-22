@@ -24,6 +24,8 @@ import { APP_ROUTES, INBOX_QUERY } from "../src/lib/app-routes";
 import { db, rand, visitorIp } from "./booking-link-setup";
 import {
   expectCurrentView,
+  expectUnread,
+  inboxBack,
   inboxLink,
   inboxPage,
   isBold,
@@ -177,13 +179,13 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   await rowButton(inbox, line).click();
   await expect(bob.page).toHaveURL(new RegExp(`[?&]${INBOX_QUERY.open}=schedule\\.`));
   await expect(inbox).toContainText("Alice opened");
-  await expect(inboxLink(bob.page, 0)).toBeVisible();
+  await expectUnread(bob.page, 0);
   await expect.poll(() => isBold(notice, line)).toBe(false);
 
   // The row's ⋯ → Mark as Unread (without opening anything): bold again, count 1.
   await rowMenu(notice, "Mark as Unread");
   await expect.poll(() => isBold(notice, line)).toBe(true);
-  await expect(inboxLink(bob.page, 1)).toBeVisible();
+  await expectUnread(bob.page, 1);
   // Mark as Unread is only for read rows.
   await notice.getByRole("button", { name: "More", exact: true }).click();
   await expect(bob.page.getByRole("menuitem", { name: "Mark as Unread", exact: true })).toHaveCount(0);
@@ -202,7 +204,7 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   await row(inbox, line).getByRole("button", { name: "More", exact: true }).click();
   await expect(bob.page.getByRole("menuitem", { name: "Archive", exact: true })).toHaveCount(0);
   await bob.page.keyboard.press("Escape");
-  await expect(inboxLink(bob.page, 0)).toBeVisible();
+  await expectUnread(bob.page, 0);
 
   // A booking request: only Bookings has unread, so the page opens there.
   const { linkId } = await bookingRequest(bob.id, "Filling");
@@ -223,6 +225,10 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   await expect(done).toBeVisible();
   await done.click();
   await expect(row(inbox, "New booking request")).toHaveCount(0);
+  await expectUnread(bob.page, 0);
+  // "‹ Back" to Home (where it was opened): the header icon shows no count.
+  await inboxBack(bob.page).click();
+  await expect(bob.page).toHaveURL(/\/$/);
   await expect(inboxLink(bob.page, 0)).toBeVisible();
   const { data: link } = await db().from("booking_links").select("status").eq("id", linkId).single();
   expect(link!.status).toBe("open"); // the patient can pick another time from the same link
@@ -266,9 +272,11 @@ test("change notice: only Open the Same (no OK, no Not Now); opening reads it, O
   await expect(inbox.getByRole("button", { name: "Open the Same" })).toBeVisible();
   await expect(inbox.getByRole("button", { name: "OK", exact: true })).toHaveCount(0);
   await expect(inbox.getByRole("button", { name: "Not Now" })).toHaveCount(0);
-  // Opening it means it was read: the count clears, the row is regular.
-  await expect(inboxLink(bob.page, 0)).toBeVisible();
+  // Opening it means it was read: the count clears, the row is regular; Home's icon too.
+  await expectUnread(bob.page, 0);
   await expect.poll(() => isBold(row(inbox, line), line)).toBe(false);
+  await inboxBack(bob.page).click();
+  await expect(inboxLink(bob.page, 0)).toBeVisible();
   // Later (a fresh load): read, and Open the Same is still offered while possible.
   inbox = await openInbox(bob.page, 0);
   await rowButton(inbox, line).click();
@@ -323,6 +331,22 @@ test("an old notification address (/?inbox=bookings) lands on /inbox?view=bookin
   await bob.context.close();
 });
 
+test("its own screen: opened from the Calendar, no page links, no header; ‹ Back lands on the Calendar", async ({ browser }) => {
+  const bob = await signUp(browser, "Bob", WIDE);
+  await bob.page.goto(APP_ROUTES.calendar);
+  await inboxLink(bob.page, 0).click();
+  await expect(bob.page).toHaveURL(new RegExp(`${APP_ROUTES.inbox}\\?`));
+  await expect(inboxPage(bob.page).getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
+  // Like Account Settings: no banner (so no Inbox icon) and no page links.
+  await expect(bob.page.getByRole("banner")).toHaveCount(0);
+  await expect(bob.page.getByRole("link", { name: /^Inbox/ })).toHaveCount(0);
+  for (const name of ["Home", "Calendar", "My Patients"]) await expect(bob.page.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await inboxBack(bob.page).click();
+  await expect(bob.page).toHaveURL(new RegExp(`${APP_ROUTES.calendar}$`));
+  await expect(inboxLink(bob.page, 0)).toBeVisible();
+  await bob.context.close();
+});
+
 test("bookings outcomes: expired, approved / declined stay in the inbox, Open Patient Page, Archive", async ({ browser }) => {
   const bob = await signUp(browser, "Bob", WIDE); // wide: open one request after another from the list
   const filling = await bookingRequest(bob.id, "Filling", 7);
@@ -341,7 +365,7 @@ test("bookings outcomes: expired, approved / declined stay in the inbox, Open Pa
   await rowButton(inbox, /^New booking request, Expired/).click();
   await expect(inbox.getByRole("button", { name: "Approve" })).toHaveCount(0);
   await expect(inbox.getByRole("link", { name: "Open Patient Page" })).toBeVisible();
-  await expect(inboxLink(bob.page, 2)).toBeVisible();
+  await expectUnread(bob.page, 2);
 
   /** The open message's procedure. */
   const procedure = inbox.getByRole("region", { name: "Message", exact: true }).locator("dt", { hasText: "Procedure" }).locator("xpath=following-sibling::dd[1]");
@@ -373,7 +397,7 @@ test("bookings outcomes: expired, approved / declined stay in the inbox, Open Pa
   await expect(rowButton(inbox, /^New booking request, Approved/)).toHaveCount(1);
   await expect(rowButton(inbox, /^New booking request, Declined/)).toHaveCount(1);
   await expect(rows).toHaveCount(3);
-  await expect(inboxLink(bob.page, 0)).toBeVisible();
+  await expectUnread(bob.page, 0);
 
   // Archive the declined one from its row: it moves to the Archive, labelled "Bookings".
   await rowMenu(row(inbox, /^New booking request, Declined/), "Archive");
