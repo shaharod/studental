@@ -17,6 +17,7 @@ test("Home: my courses with progress and what's still needed", async ({ page }) 
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(`home-${Date.now()}-${rand()}@test.local`);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 
   const courses = page.getByRole("region", { name: "My Courses" });

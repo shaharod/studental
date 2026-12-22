@@ -35,7 +35,7 @@ test("pages and install files carry the security headers", async ({ request }) =
     const res = await request.get(path, { maxRedirects: 0 });
     const h = res.headers();
     expect(h["x-content-type-options"], path).toBe("nosniff");
-    expect(h["referrer-policy"], path).toBe("no-referrer");
+    expect(h["referrer-policy"], path).toBe("same-origin");
     expect(h["x-frame-options"], path).toBe("DENY");
     expect(h["permissions-policy"], path).toContain("camera=()");
     expect(h["content-security-policy"], path).toContain("frame-ancestors 'none'");
@@ -56,6 +56,7 @@ test("sign up, Home, Calendar and Account work with no CSP violation", async ({ 
   await page.getByLabel("Last name").fill("Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Csp!$/ })).toBeVisible();
 

@@ -13,6 +13,7 @@ import type { ActionResult } from "@/lib/calendar/types";
 import type { Course, CoursesData, LogEntry, LoggedAppointment, Requirement, ReviewItem } from "@/lib/courses/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
+import { NO_LINKS_MESSAGE } from "@/lib/text/no-links";
 
 const FAILED = "Couldn't reach the server. Please try again.";
 const GONE = "This was deleted (maybe on another device). Reload the page.";
@@ -28,6 +29,7 @@ function fail(error: DbError | null | undefined): { ok: false; error: string } {
     if (msg.includes("course name is required")) return { ok: false, error: REQUIRED_MISSING };
     if (msg.includes("course name is too long")) return { ok: false, error: `The course name can be at most ${nameMaxLength} characters.` };
     if (msg.includes("procedure is required")) return { ok: false, error: REQUIRED_MISSING };
+    if (msg.includes("web addresses are not allowed")) return { ok: false, error: NO_LINKS_MESSAGE };
     if (msg.includes("procedure is too long")) return { ok: false, error: `The procedure can be at most ${titleMaxLength} characters.` };
     if (msg.includes("count can be at most")) return { ok: false, error: `The number can be at most ${maxRequiredCount}.` };
     if (msg.includes("future")) return { ok: false, error: "The date can't be in the future." };

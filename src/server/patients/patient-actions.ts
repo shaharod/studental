@@ -5,6 +5,7 @@
  * PRIVACY: codes, times and procedures only. Names and phones never come here; the
  * browser adds them from this device (or the locked synced copy).
  */
+import { FORMER_PARTNER } from "@/lib/partners/former";
 import { z } from "@/lib/zod";
 import type { ActionResult, Role } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
@@ -102,23 +103,25 @@ async function visitsOf(
     starts_at: string;
     ends_at: string;
     created_at: string;
-    created_by: string;
+    created_by: string | null;
     owner_user_id: string;
-    appointment_participants: { user_id: string; workspace_roles: { key: string } | null }[];
+    appointment_participants: { user_id: string | null; workspace_roles: { key: string } | null }[];
   };
   const rows = appointments.data as unknown as Row[];
 
   const partnerIds = [
     ...new Set(rows.flatMap((r) => [r.created_by, ...r.appointment_participants.map((p) => p.user_id)])),
-  ].filter((id) => id !== meId);
+  ].filter((id): id is string => id !== null && id !== meId);
   const { data: profiles } = partnerIds.length
     ? await supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", partnerIds)
     : { data: [] };
   const profileOf = (id: string) => (profiles ?? []).find((p) => p.user_id === id);
-  const nameOf = (id: string) => (profileOf(id)?.first_name as string | undefined) ?? "";
-  const fullNameOf = (id: string) => {
-    const p = profileOf(id);
-    return p ? `${p.first_name} ${p.last_name}`.trim() : "";
+  // null = a partner who deleted their account (L3): "A former partner".
+  const nameOf = (id: string | null) =>
+    id === null ? FORMER_PARTNER.name : ((profileOf(id)?.first_name as string | undefined) ?? "");
+  const fullNameOf = (id: string | null) => {
+    const p = id === null ? undefined : profileOf(id);
+    return p ? `${p.first_name} ${p.last_name}`.trim() : nameOf(id);
   };
 
   for (const r of rows) {

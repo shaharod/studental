@@ -13,7 +13,25 @@
       "project_id": "pqfissipasarlqloiacm",
       "auth": {
         "site_url": "https://studental.vercel.app",
-        "additional_redirect_urls": ["https://studental.vercel.app"]
+        "additional_redirect_urls": ["https://studental.vercel.app"],
+        // Online only (L2): a new account must confirm its email first. Locally it stays off, so the
+        // e2e tests can sign up and go straight in.
+        "email": {
+          "enable_confirmations": true
+        }
+      },
+      // Online pool sizes stay as Supabase set them (keeps `config push` from changing them).
+      "db": {
+        "pooler": {
+          "default_pool_size": 15,
+          "max_client_conn": 200
+        }
+      },
+      // Online the vector store stays off (not used; keeps `config push` from switching it on).
+      "storage": {
+        "vector": {
+          "enabled": false
+        }
       }
     }
   },
@@ -294,22 +312,31 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Studental's own emails (L2). Links land on /auth/confirm (email.confirmPath in app.config.ts),
+      // which logs the person in. Locally they arrive in Mailpit (http://127.0.0.1:54324) after a
+      // supabase stop/start; hosted: `npx supabase config push` (needs the user's OK).
+      "template": {
+        "confirmation": {
+          "subject": "Confirm your Studental email",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your Studental password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirm your new Studental email",
+          "content_path": "./supabase/templates/email_change.html"
+        }
+      },
 
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "notification": {
+        "password_changed": {
+          "enabled": true,
+          "subject": "Your Studental password was changed",
+          "content_path": "./supabase/templates/password_changed_notification.html"
+        }
+      },
     },
 
     "sms": {

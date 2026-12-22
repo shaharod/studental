@@ -15,7 +15,7 @@
  */
 import { DateTime } from "luxon";
 import { inboxRoute } from "@/lib/app-routes";
-import { describeSpans, type NoticeTextOptions } from "@/lib/schedule/notice-text";
+import { describeSpans, nameChangeSentence, type NoticeTextOptions } from "@/lib/schedule/notice-text";
 import type { Span } from "@/lib/schedule/types";
 import type { PushKind, PushPayload } from "./types";
 
@@ -25,6 +25,7 @@ export const PUSH_TITLES = {
   removed: (who: string) => `${who} removed shared slots`,
   changed: (who: string) => `${who} changed shared slots`,
   approved: (who: string) => `${who} approved your open slots`,
+  nameChange: (oldName: string) => `${oldName} changed their name`,
 } as const;
 
 /** One waiting notification, as the server takes it from the queue (only what the text needs). */
@@ -33,8 +34,10 @@ export type PushItem =
   | {
       kind: Extract<PushKind, "schedule_notice">;
       sourceKey: string;
-      noticeKind: "change" | "approved";
+      noticeKind: "change" | "approved" | "name_change";
       actorName: string;
+      /** For "name_change": full names before and after. */
+      names?: { old: string; new: string } | null;
       opened: Span[];
       removed: Span[];
       badge: number;
@@ -57,6 +60,10 @@ export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
   const removed = describeSpans(item.removed, o);
   let title: string;
   let body: string;
+  if (item.noticeKind === "name_change") {
+    const old = item.names?.old || who;
+    return { title: PUSH_TITLES.nameChange(old), body: nameChangeSentence(item.names ?? null, who), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+  }
   if (item.noticeKind === "approved") [title, body] = [PUSH_TITLES.approved(who), opened];
   else if (opened && removed) [title, body] = [PUSH_TITLES.changed(who), `Opened ${opened}. Removed ${removed}`];
   else if (removed) [title, body] = [PUSH_TITLES.removed(who), removed];

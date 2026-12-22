@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { JOIN_PARAM, isInviteToken, withJoinParam } from "@/lib/partners/invite";
@@ -15,6 +16,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
         passwordMinLength={appConfig.auth.passwordMinLength}
         nameMaxLength={appConfig.profile.nameMaxLength}
         joinToken={joinToken}
+        legalHrefs={{ privacy: ROUTES.privacy, terms: ROUTES.terms }}
       />
       <p className="text-center text-sm">
         Already have an account?{" "}
@@ -22,6 +24,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
           Log in
         </Link>
       </p>
+      <LegalLinks />
     </>
   );
 }

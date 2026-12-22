@@ -206,6 +206,46 @@ export const defaults = {
       verifyTimeoutMs: 5000,
     },
   },
+  /** Anti-scam text rules (M5 L1). */
+  text: {
+    /** Besides letters (any language), a name may have only these: space, hyphen, apostrophe
+     *  (straight and curly), Hebrew geresh and maqaf. No digits, dots or other signs, so a name
+     *  can't carry a web address or a phone number. */
+    nameSeparators: " -'\u2019\u05F3\u05BE",
+    /** First name given to an account made with no name at all (e.g. in the Supabase dashboard). */
+    defaultFirstName: "Student",
+    /** Endings that make "word.ending" count as a web address (procedure names, the booking link's
+     *  note and address are seen by partners or patients, so links are refused there). Anything
+     *  with http://, https:// or www. counts too, and "word.word/…". */
+    linkTlds: [
+      "com", "net", "org", "info", "biz", "io", "co", "me", "ly", "to", "gl", "gg", "app", "dev", "page",
+      "site", "online", "link", "click", "top", "xyz", "live", "shop", "store", "club", "vip", "ai", "tv",
+      "cc", "ws", "sh", "tk", "ml", "ga", "cf", "ru", "cn", "uk", "us", "de", "fr", "in", "il",
+    ],
+  },
+  /** Audit log (L4): who logged in, failed, changed a password… (Data Security Regulations, medium level). */
+  audit: {
+    /** Rows older than this are removed (also old login attempts). */
+    keepMonths: 24,
+    /** The removal runs at most this often, from inside an audit write (no cron on the free plan). */
+    purgeEveryHours: 24,
+    /** A random id per browser, so a login from a new device can be told apart. Only its hash is logged. */
+    deviceCookie: "sd_device",
+    /** How long that cookie lives (browsers cap it at 400 days). */
+    deviceCookieDays: 400,
+    /** The browser description kept with a login is cut to this many characters. */
+    userAgentMaxLength: 200,
+  },
+  /** Nightly database backup + "keep awake" ping (GitHub Actions; L4). The workflow files repeat
+   *  these values (GitHub reads only literals there); a test checks they match. */
+  backup: {
+    /** Days GitHub keeps each backup (public repos allow at most 90). */
+    keepDays: 30,
+    /** When the backup runs, in UTC (cron). 01:30 UTC = 03:30/04:30 in Israel. */
+    cronUtc: "30 1 * * *",
+    /** The free plan pauses a database after 7 quiet days: ping it twice a week (Mon + Thu, UTC). */
+    keepAwakeCronUtc: "0 6 * * 1,4",
+  },
   rateLimit: {
     booking: {
       /** Max booking requests per IP address within windowMin. */
@@ -278,6 +318,34 @@ export const defaults = {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
     version: "1",
   },
+  /** Privacy Policy + Terms (L3). */
+  legal: {
+    /** Version of the Privacy Policy and Terms together. Bump it when either text changes: everyone is
+     *  asked to accept again at their next visit (sign-up saves the version + time). Also read by the database. */
+    version: "1",
+    /** Public pages (no login needed). */
+    privacyPath: "/privacy",
+    termsPath: "/terms",
+    /** Start of the Download My Data file name; the date is appended. */
+    exportFilePrefix: "Studental my data",
+    /** Where people write about privacy, their data, or deleting it (the app's own address, shown on
+     *  the Privacy Policy). Also the sender of the app's emails online. */
+    contactEmail: "app.studental@gmail.com",
+    /** Date shown as "Last updated" on both pages (change with version). */
+    updatedOn: "2026-12-22",
+  },
+  /** Emails (L2): sign-up confirmation and password reset come from Supabase Auth (its SMTP settings);
+   *  the "New login to your account" email comes from the app's own SMTP settings (env, see docs/configuration.md). */
+  email: {
+    /** Send "New login to your account" when someone logs in from a device not seen before (the audit log knows the devices, L4). */
+    newLoginOn: true,
+    /** Give up sending an email after this long (the login itself never waits longer). */
+    sendTimeoutMs: 8000,
+    /** The sender's display name ("Studental <app address>"). */
+    fromName: "Studental",
+    /** Where email links land (sign-up confirmation, password reset); the page logs the person in. */
+    confirmPath: "/auth/confirm",
+  },
   pwa: {
     /** The installed app's name (under the home-screen icon: shortName). */
     name: "Studental",
@@ -348,6 +416,8 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_IDLE_TOUCH_MIN: ["auth", "idleTouchMin"],
   STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
+  STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
+  STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
 // ---------------------------------------------------------------------------
@@ -428,6 +498,18 @@ export const configSchema = z
       noticeTextMaxGroups: positiveInt,
     }),
     inbox: z.object({ keepDays: positiveInt, archiveKeepDays: positiveInt }),
+    audit: z.object({
+      keepMonths: positiveInt,
+      purgeEveryHours: positiveInt,
+      deviceCookie: z.string().regex(/^[a-z][a-z0-9_]*$/),
+      deviceCookieDays: positiveInt.max(400),
+      userAgentMaxLength: positiveInt,
+    }),
+    backup: z.object({
+      keepDays: positiveInt.max(90),
+      cronUtc: z.string().regex(/^(\S+ ){4}\S+$/, "must be a 5-field cron"),
+      keepAwakeCronUtc: z.string().regex(/^(\S+ ){4}\S+$/, "must be a 5-field cron"),
+    }),
     push: z.object({
       subject: z.string().regex(/^(https:\/\/|mailto:)/),
       ttlSec: positiveInt,
@@ -454,6 +536,11 @@ export const configSchema = z
       turnstileOn: booleanFlag,
       hstsMaxAgeSec: positiveInt,
       turnstile: z.object({ scriptUrl: z.url(), verifyUrl: z.url(), verifyTimeoutMs: positiveInt }),
+    }),
+    text: z.object({
+      nameSeparators: z.string().min(1).refine((v) => !/[\p{L}\p{N}|]/u.test(v), "separators only"),
+      linkTlds: z.array(z.string().regex(/^[a-z]{2,}$/)).min(1),
+      defaultFirstName: z.string().regex(/^\p{L}+$/u, "letters only (it must pass the name rules)"),
     }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),
@@ -490,6 +577,20 @@ export const configSchema = z
       formatLocale: z.object({ he: z.string().min(2), en: z.string().min(2) }),
     }),
     consent: z.object({ version: z.string().min(1) }),
+    legal: z.object({
+      version: z.string().regex(/^[\w.-]{1,20}$/),
+      privacyPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
+      termsPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
+      exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
+      contactEmail: z.email(),
+      updatedOn: z.iso.date(),
+    }),
+    email: z.object({
+      newLoginOn: booleanFlag,
+      sendTimeoutMs: positiveInt,
+      fromName: z.string().min(1),
+      confirmPath: z.string().regex(/^(\/[a-z][a-z0-9-]*)+$/),
+    }),
     pwa: z.object({
       name: z.string().min(1),
       shortName: z.string().min(1).max(12), // longer names get cut off under the icon

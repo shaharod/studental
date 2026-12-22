@@ -7,8 +7,16 @@
  * Error messages are deliberately vague ("Wrong email or password") so an
  * attacker can't learn which accounts exist.
  */
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { appConfig } from "@/config/app.config";
+import { CONSENT_FIELD, CONSENT_MISSING, consentGiven } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
+import { describeDevice, newLoginEmail } from "@/lib/email/new-login";
+import { auditEvent, auditLogin } from "@/server/admin/audit";
+import { siteOrigin } from "@/server/auth/origin";
+import { sendEmail } from "@/server/email/send";
 import { JOIN_PARAM, isInviteToken, joinRoute } from "@/lib/partners/invite";
 import { signInSchema, signUpSchema, totpCodeSchema } from "@/lib/auth/validation";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
@@ -24,6 +32,29 @@ function joinTarget(form: FormData): string | null {
 }
 
 const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
+const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in the email we sent you (check the spam folder too).";
+
+/**
+ * A login is complete: write it to the audit log (L4) and, from a device not seen before, send
+ * "New login to your account" (L2). The email goes out after the page has answered.
+ */
+async function loginFinished(userId: string, email: string, meta: Record<string, unknown> | undefined): Promise<void> {
+  const { newDevice } = await auditLogin(userId, { step: "password" });
+  if (!newDevice || !appConfig.email.newLoginOn || !email) return;
+  const userAgent = (await headers()).get("user-agent");
+  const origin = await siteOrigin();
+  const { calendar, i18n } = appConfig;
+  const message = newLoginEmail({
+    firstName: typeof meta?.first_name === "string" ? meta.first_name : "",
+    when: new Date(),
+    device: describeDevice(userAgent),
+    timeZone: calendar.timeZone,
+    formatLocale: i18n.formatLocale[i18n.defaultLocale],
+    forgotUrl: `${origin}${ROUTES.forgotPassword}`,
+    accountUrl: `${origin}/account`,
+  });
+  after(() => sendEmail({ to: email, ...message }));
+}
 
 function firstIssue(error: { issues: { message: string }[] }): string {
   return error.issues[0]?.message ?? "Please check the form.";
@@ -40,15 +71,29 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     password: form.get("password"),
   });
   if (!parsed.success) return { error: firstIssue(parsed.error) };
+  // L3: the Privacy Policy and Terms box; its version is saved with the time (migration 28).
+  if (!consentGiven(form.get(CONSENT_FIELD))) return { error: CONSENT_MISSING };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signUp({
+  const origin = await siteOrigin();
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { first_name: parsed.data.firstName, last_name: parsed.data.lastName } },
+    options: {
+      data: {
+        first_name: parsed.data.firstName,
+        last_name: parsed.data.lastName,
+        legal_version: appConfig.legal.version,
+      },
+      // With email confirmation on (online): the link in the email comes back here.
+      emailRedirectTo: `${origin}${ROUTES.authConfirm}`,
+    },
   });
   if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
+  if (data.user) await auditEvent("sign_up", { userId: data.user.id });
 
+  // Email confirmation on: no login yet; the person confirms from the email first.
+  if (!data.session) redirect(`${ROUTES.checkEmail}?for=signup`);
   // The proxy sends the user to 2FA setup if 2FA is required, otherwise to the app.
   redirect(joinTarget(form) ?? ROUTES.home);
 }
@@ -62,12 +107,22 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const { email, password } = parsed.data;
 
   const ip = await clientIp();
-  if (await isLockedOut(email, ip)) return { error: LOCKED_MESSAGE };
+  if (await isLockedOut(email, ip)) {
+    await auditEvent("login_failed", { email, extra: { step: "password", reason: "locked" } });
+    return { error: LOCKED_MESSAGE };
+  }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   await recordAttempt(email, ip, "password", !error);
-  if (error) return { error: "Wrong email or password." };
+  if (error) {
+    await auditEvent("login_failed", { email, extra: { step: "password" } });
+    // Email confirmation on (online): the account exists but its email isn't confirmed yet.
+    if (error.code === "email_not_confirmed") return { error: NOT_CONFIRMED_MESSAGE };
+    return { error: "Wrong email or password." };
+  }
+  // The password was right: logged (L4), and a new device is told about by email (L2), also with 2FA on.
+  await loginFinished(data.user.id, email, data.user.user_metadata);
 
   // The proxy sends the user on to 2FA (if required) or into the app, where Home shows the welcome message.
   redirect(joinTarget(form) ?? ROUTES.homeAfterLogin);
@@ -111,6 +166,7 @@ export async function verifyTotp(prev: EnrollState, form: FormData): Promise<Enr
 
   const ip = await clientIp();
   if (await isLockedOut(email, ip)) {
+    await auditEvent("login_failed", { userId: claimsData?.claims?.sub, extra: { step: "totp", reason: "locked" } });
     await supabase.auth.signOut({ scope: "local" });
     return { error: LOCKED_MESSAGE };
   }
@@ -125,7 +181,10 @@ export async function verifyTotp(prev: EnrollState, form: FormData): Promise<Enr
 
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: parsed.data.code });
   await recordAttempt(email, ip, "totp", !error);
-  if (error) return { ...prev, error: "That code didn't work. Check the time on your phone and try again." };
+  if (error) {
+    await auditEvent("login_failed", { userId: claimsData?.claims?.sub, extra: { step: "totp" } });
+    return { ...prev, error: "That code didn't work. Check the time on your phone and try again." };
+  }
 
   // With 2FA on, the welcome message waits until here (the proxy dropped it on the way to the code page).
   redirect(ROUTES.homeAfterLogin);
@@ -143,6 +202,8 @@ export async function signOut(): Promise<void> {
 /** Ends every session of this user, on all devices. */
 export async function signOutEverywhere(): Promise<void> {
   const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getClaims();
+  if (data?.claims?.sub) await auditEvent("logout_all", { userId: data.claims.sub });
   // Every device of mine stops getting notifications (N1), while I'm still logged in to say so.
   await supabase.rpc("delete_my_push_subscriptions");
   await supabase.auth.signOut({ scope: "global" });

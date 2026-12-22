@@ -38,6 +38,7 @@ async function signUpWith2fa(page: Page, email: string) {
   await page.getByLabel("Last name").fill("Student");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 
   // 2FA setup is forced.
@@ -64,6 +65,7 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.getByLabel("Last name").fill("Student");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 

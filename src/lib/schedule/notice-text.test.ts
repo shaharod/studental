@@ -130,3 +130,13 @@ describe("approved (my partner tapped Open the Same on my slots)", () => {
     expect(noticeButtons({ ...approved, canOpenSame: true, removeChoice: null })).toEqual([]);
   });
 });
+
+describe("name change (anti-scam, M5)", () => {
+  const changed = { ...n([]), kind: "name_change" as const, names: { old: "Meredith Grey", new: "Meredith Shepherd" } };
+  it("a fixed sentence with both full names", () => {
+    expect(noticeSentence(changed, o)).toBe("Meredith Grey changed their name to Meredith Shepherd.");
+  });
+  it("no buttons", () => {
+    expect(noticeButtons({ ...changed, canOpenSame: true, removeChoice: "remove_mine" })).toEqual([]);
+  });
+});

@@ -1,0 +1,32 @@
+# "Keep awake" (L4). A TEMPLATE for the PRIVATE backups repository (docs/backup-restore.md).
+# The free Supabase plan pauses a database after 7 quiet days; one tiny query twice a week
+# keeps it running even if the nightly backup stops.
+#
+# Needs the secret SUPABASE_DB_URL (Session pooler URI). Without it, skips with a notice.
+# The schedule repeats backup.keepAwakeCronUtc in src/config/app.config.ts (a test checks it).
+name: Keep awake
+
+on:
+  schedule:
+    - cron: "0 6 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Ping the database
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::Keep-awake skipped: add SUPABASE_DB_URL (see docs/backup-restore.md)."
+            exit 0
+          fi
+          command -v psql > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -tAc "select 1" > /dev/null
+          echo "Database answered."

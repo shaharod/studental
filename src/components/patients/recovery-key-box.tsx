@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { NeverAskNote } from "@/components/security/never-ask-note";
 
 export function RecoveryKeyBox({ recoveryKey }: { recoveryKey: string }) {
   const [copied, setCopied] = useState(false);
@@ -45,6 +46,7 @@ export function RecoveryKeyBox({ recoveryKey }: { recoveryKey: string }) {
           Couldn&apos;t copy here. Select the key and copy it by hand.
         </p>
       )}
+      <NeverAskNote />
     </div>
   );
 }

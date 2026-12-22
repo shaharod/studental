@@ -3,6 +3,7 @@ begin;
 select plan(11);
 
 select private.setting_int('profile.nameMaxLength') as max_len \gset
+select private.setting_text('text.defaultFirstName') as default_first \gset
 
 -- Sign-up with first and last name.
 create or replace function tests.create_named_user(p_email text, p_meta jsonb) returns uuid
@@ -25,7 +26,8 @@ select is((select first_name || '|' || last_name from public.profiles where user
 select is((select display_name from public.profiles where user_id = :'mer'), 'Meredith', 'display_name is the first name');
 select is((select first_name || '|' || last_name from public.profiles where user_id = :'old'), 'Addison|Forbes Montgomery',
   'an old single name is split at the first space');
-select is((select first_name || '|' || last_name from public.profiles where user_id = :'none'), 'none|', 'no name: the email''s first part');
+select is((select first_name || '|' || last_name from public.profiles where user_id = :'none'), :'default_first' || '|',
+  'no name: text.defaultFirstName (migration 27; the email''s first part may have digits or dots)');
 
 -- Changing my name.
 select tests.act_as(:'mer');
