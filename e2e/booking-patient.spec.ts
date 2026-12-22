@@ -120,7 +120,9 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   await expect(patient.getByText(address)).toBeVisible();
   await expect(patient.getByText(note)).toBeVisible();
   await expect(patient.getByText("Root canal")).toHaveCount(0);
-  await expect(patient.getByRole("link")).toHaveCount(0); // no app tabs or menus
+  // No app tabs or menus: the only link is the Privacy Policy in the page's bottom line (L3).
+  await expect(patient.getByRole("link")).toHaveCount(1);
+  await expect(patient.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", appConfig.legal.privacyPath);
   // One day only: its times show at once.
   await expect(patient.getByRole("heading", { name: new RegExp(`Choose a time.*${dayLabel}`) })).toBeVisible();
   await expect(patient.getByRole("button", { name: /^\d\d:\d\d–\d\d:\d\d$/ })).toHaveCount(WINDOWS);
@@ -150,7 +152,7 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   // A logged-in visitor (the student herself) sees the same public page, without the app around it.
   await page.goto(bookingRoute(first));
   await expect(page.locator("p[role=status]")).toHaveText(`Request sent. ${me.first} will confirm on WhatsApp.`);
-  await expect(page.getByRole("link")).toHaveCount(0);
+  await expect(page.getByRole("link")).toHaveCount(1); // only the Privacy Policy (L3)
 
   // She approves: the patient's page shows Confirmed, and the calendar file holds the time.
   const { data: requests, error: listError } = await db.rpc("my_booking_requests");

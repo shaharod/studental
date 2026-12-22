@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
+import { NEVER_ASK } from "../src/lib/security/never-ask";
 import { openAccountSettings } from "./account";
 import { db, makeOpenLink, visitorIp } from "./booking-link-setup";
 import { closeWelcome, welcomeDialog } from "./welcome";
@@ -157,7 +158,7 @@ test("New login to your account: only from a browser not seen before", async ({ 
   await expect(welcomeDialog(secondPage)).toBeVisible();
   await expect.poll(() => mails().length).toBe(1);
   expect(mails()[0].subject).toMatch(/New login/);
-  expect(mails()[0].text).toMatch(/never ask for your password/);
+  expect(mails()[0].text).toContain(NEVER_ASK);
 
   // A known browser again (logged out, its device cookie kept): no email.
   await firstPage.close();

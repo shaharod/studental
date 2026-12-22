@@ -34,8 +34,9 @@ describe("newLoginEmail", () => {
       expect(part).toContain("Safari on iPhone");
       expect(part).toContain(base.forgotUrl);
       expect(part).toContain(base.accountUrl);
-      expect(part).toContain(NEVER_ASKS);
     }
+    expect(m.text).toContain(NEVER_ASKS);
+    expect(m.html).toContain(NEVER_ASKS.replaceAll("'", "&#39;"));
   });
   it("escapes what it puts into the HTML", () => {
     const m = newLoginEmail({ ...base, firstName: "<b>x</b>", device: "<script>" });
