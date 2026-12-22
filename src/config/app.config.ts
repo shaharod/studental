@@ -288,6 +288,11 @@ export const defaults = {
     termsPath: "/terms",
     /** Start of the Download My Data file name; the date is appended. */
     exportFilePrefix: "Studental my data",
+    /** Where people write about privacy, their data, or deleting it (the app's own address, shown on
+     *  the Privacy Policy). Also the sender of the app's emails online. */
+    contactEmail: "app.studental@gmail.com",
+    /** Date shown as "Last updated" on both pages (change with version). */
+    updatedOn: "2026-12-22",
   },
   /** Emails (L2): sign-up confirmation and password reset come from Supabase Auth (its SMTP settings);
    *  the "New login to your account" email comes from the app's own SMTP settings (env, see docs/configuration.md). */
@@ -519,6 +524,8 @@ export const configSchema = z
       privacyPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
       termsPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
       exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
+      contactEmail: z.email(),
+      updatedOn: z.iso.date(),
     }),
     email: z.object({
       newLoginOn: booleanFlag,
