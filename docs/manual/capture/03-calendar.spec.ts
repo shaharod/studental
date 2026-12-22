@@ -5,7 +5,7 @@
  * Also: the two "can't book here" windows, Copy Last Week, an appointment's box and its Edit.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { expectCurrentView, inboxPage, PHONE, row, rowButton, WIDE } from "../../../e2e/inbox";
+import { expectCurrentView, inboxBack, inboxPage, PHONE, row, rowButton, WIDE } from "../../../e2e/inbox";
 import type { DateTime } from "luxon";
 import {
   CRISTINA,
@@ -207,7 +207,9 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await rowButton(mInbox, /^Cristina approved your open slots/).first().click();
   await expect(mInbox.getByText(/approved your open slots:/).first()).toBeVisible();
   await shot(m.page, "notice-approved", mInbox.getByText(/approved your open slots:/).first());
-  // Back to where the story was: Open Slots, the week after next.
+  // Back to where the story was (the Inbox is its own screen: "‹ Back" first), Open Slots, the week after next.
+  await mInbox.getByRole("button", { name: "Back to Inbox" }).click();
+  await inboxBack(m.page).click();
   await openSlotsNextWeek(m.page);
   await m.page.getByRole("button", { name: "Next" }).click();
   await m.page.waitForTimeout(800);
