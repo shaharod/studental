@@ -5,7 +5,7 @@
  * Meredith deletes his request: "Decline it?" → Decline. The archive keeps Izzie's (M2-H Inbox).
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { inboxPage, messageMenu, PHONE, row, rowButton, showView, viewSwitch, WIDE } from "../../../e2e/inbox";
+import { inboxBack, inboxPage, messageMenu, PHONE, row, rowButton, showView, viewSwitch, WIDE } from "../../../e2e/inbox";
 import { MEREDITH, PATIENTS, VISITOR_IP, nextWeekDay, phone, savePhone, shot, tab } from "./helpers";
 
 test("booking link", async ({ browser }) => {
@@ -87,6 +87,7 @@ test("booking link", async ({ browser }) => {
   await shot(m.page, "inbox-decided", inbox.getByRole("link", { name: "Open Patient Page" }));
   await messageMenu(inbox, "Archive");
   await expect(inbox.getByText("Nothing new")).toBeVisible();
+  await inboxBack(m.page).click(); // the Inbox is its own screen: back to Home
 
   // Izzie's page now says Confirmed.
   await patient.reload();
