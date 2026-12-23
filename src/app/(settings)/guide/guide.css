@@ -69,6 +69,7 @@
 .sd-guide .row { margin-top: 0; }
 .sd-guide .row .text { flex: 1 1 100%; min-width: 0; }
 .sd-guide figure { margin: 0; width: calc(50% - 6px); flex: none; }
+.sd-guide figure.wide { width: 100%; }
 .sd-guide figure img { width: 100%; height: auto; display: block; border: 1px solid var(--g-frame); border-radius: 12px; }
 .sd-guide figcaption { font-size: 14px; color: var(--g-muted); margin-top: 4px; line-height: 1.35; }
 .sd-guide .duo > div { flex: 1 1 calc(50% - 6px); min-width: 0; }

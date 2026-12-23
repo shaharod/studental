@@ -28,9 +28,9 @@ describe("user guide", () => {
 
   it("fills in numbers from the settings", () => {
     const values = configValuesIn(manual);
-    expect(values["booking.pastKeepDays"]).toBe(String(appConfig.booking.pastKeepDays));
-    const html = guideHtml('<p>Kept <span data-config="booking.pastKeepDays">0</span> days.</p>');
-    expect(html).toContain(`>${appConfig.booking.pastKeepDays}</span>`);
+    expect(values["inbox.archiveKeepDays"]).toBe(String(appConfig.inbox.archiveKeepDays));
+    const html = guideHtml('<p>Kept <span data-config="inbox.archiveKeepDays">0</span> days.</p>');
+    expect(html).toContain(`>${appConfig.inbox.archiveKeepDays}</span>`);
     expect(() => configValue("booking.nope")).toThrow();
   });
 

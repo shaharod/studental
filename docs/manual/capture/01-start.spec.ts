@@ -29,7 +29,9 @@ test("getting started and the recovery key", async ({ browser }) => {
   await page.getByLabel("Last name").fill(MEREDITH.last);
   await page.getByLabel("Email").fill(MEREDITH.email);
   await page.getByLabel("Password").fill(PASSWORD);
-  await shot(page, "start-signup", page.getByRole("button", { name: "Create account" }));
+  const consent = page.getByRole("checkbox", { name: /I accept the Privacy Policy/ });
+  await consent.check();
+  await shot(page, "start-signup", [consent, page.getByRole("button", { name: "Create account" })]);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
 
@@ -85,10 +87,25 @@ test("getting started and the recovery key", async ({ browser }) => {
   // Log out, and log in again: the welcome message.
   await page.getByRole("link", { name: "Account Settings" }).click();
   await page.getByRole("link", { name: "Back" }).click();
-  await page.getByRole("button", { name: "Account" }).click();
+  // Right after Back the page may not answer taps yet: tap until the menu is open.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Account" }).click();
+    await expect(page.getByRole("menuitem", { name: "Log Out" })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
   await page.getByRole("menuitem", { name: "Log Out" }).click();
   await shot(page, "account-logout");
   await page.getByRole("dialog", { name: "Log out of this device?" }).getByRole("button", { name: "Log Out" }).click();
+
+  // Forgot Password (L2): the request and the "check your email" answer (the local email server gets the link).
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page.getByRole("heading", { name: "Forgot Password" })).toBeVisible();
+  await page.getByLabel("Email").fill(MEREDITH.email);
+  await shot(page, "start-forgot", page.getByRole("button", { name: "Send Link" }));
+  await page.getByRole("button", { name: "Send Link" }).click();
+  await expect(page.getByRole("heading", { name: "Check Your Email" })).toBeVisible();
+  await shot(page, "start-check-email");
+  await page.getByRole("link", { name: "Back to Log In" }).click();
+
   await page.getByLabel("Email").fill(MEREDITH.email);
   await page.getByLabel("Password").fill(PASSWORD);
   await shot(page, "start-login", page.getByRole("button", { name: /Log in/i }));

@@ -1,5 +1,5 @@
 /**
- * Chapter 10: Account Settings, and a new phone. Edit Name, Remove a partner (asked, not done),
+ * Chapter 10: Account Settings, and a new phone. Edit Name, Delete My Account (asked, not done), Remove a partner (asked, not done),
  * Log out of all devices (asked, not done), Remove this device (asked, not done). Then Meredith
  * logs in on a new phone: codes only until she adds the phone with her recovery key. Last: the
  * Notifications switch on This Device, as in the installed app.
@@ -18,6 +18,13 @@ test("account settings and a new phone", async ({ browser }) => {
   await m.page.getByRole("button", { name: "Log out of all devices" }).click();
   await shot(m.page, "account-logout-all");
   await m.page.getByRole("dialog", { name: "Log out of all devices?" }).getByRole("button", { name: "Cancel", exact: true }).click();
+
+  // Delete My Account (L3): asked, not done.
+  await m.page.getByRole("button", { name: "Delete My Account" }).click();
+  const del = m.page.getByRole("dialog", { name: "Delete My Account?" });
+  await expect(del.getByRole("button", { name: "Delete Everything" })).toBeVisible();
+  await shot(m.page, "account-delete", del.getByLabel("Type DELETE to confirm"));
+  await del.getByRole("button", { name: "Cancel", exact: true }).click();
 
   await m.page.getByRole("link", { name: /^Partners/ }).click();
   await m.page.getByRole("button", { name: "Remove Cristina as Partner" }).click();

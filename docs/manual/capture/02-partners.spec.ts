@@ -30,6 +30,7 @@ test("partners: invite and join", async ({ browser }) => {
   await c.page.getByLabel("Last name").fill(CRISTINA.last);
   await c.page.getByLabel("Email").fill(CRISTINA.email);
   await c.page.getByLabel("Password").fill(PASSWORD);
+  await c.page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await c.page.getByRole("button", { name: "Create account" }).click();
   await expect(c.page.getByRole("heading", { name: "Add Meredith as a Partner?" })).toBeVisible();
   await shot(c.page, "partners-join", c.page.getByRole("button", { name: "Join", exact: true }));
