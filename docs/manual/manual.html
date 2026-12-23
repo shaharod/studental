@@ -50,6 +50,8 @@
   figcaption { font-size: 8.5pt; color: #71717a; margin-top: 1.5mm; line-height: 1.35; }
   .shots { display: flex; gap: 5mm; margin-top: 3mm; }
   .shots figure { width: 52mm; }
+  .shots figure.wide { width: 100%; max-width: 110mm; }
+  .shots figure.wide img { border-radius: 2mm; }
   .note { background: #f4f4f5; border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
   .warn { background: #fef2f2; border: 0.4mm solid #dc2626; color: #7f1d1d; border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
   .key { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: .8mm; vertical-align: -0.4mm; margin-right: 1mm; }
@@ -83,7 +85,7 @@
 <div class="toc" id="contents">
   <h2>Contents</h2>
   <ol>
-    <li><a href="#start">Getting Started <span>account, installing, the tabs, no internet</span></a></li>
+    <li><a href="#start">Getting Started <span>account, installing, the tabs, the Inbox, no internet</span></a></li>
     <li><a href="#key">Your Recovery Key <span>sync, a new phone, notifications</span></a></li>
     <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
     <li><a href="#slots">Calendar: Open Slots <span>when you're free, who sees it, week templates, partner notices</span></a></li>
@@ -92,7 +94,7 @@
     <li><a href="#patients">My Patients <span>list, patient page, duplicates, export</span></a></li>
     <li><a href="#courses">Courses <span>requirements, logging, review</span></a></li>
     <li><a href="#link">Booking Link <span>patients pick their own time</span></a></li>
-    <li><a href="#account">Account Settings <span>name, devices, logging out</span></a></li>
+    <li><a href="#account">Account Settings <span>name, devices, your data, logging out, deleting your account</span></a></li>
     <li><a href="#example">Example: Two Partners Plan a Week <span>the whole flow, both phones</span></a></li>
     <li><a href="#faq">Questions <span>short answers</span></a></li>
   </ol>
@@ -123,10 +125,12 @@
         <ol>
           <li>Open <b>studental.vercel.app</b> on your phone.</li>
           <li>Tap <b>Sign up</b> under the login form.</li>
-          <li>Enter your first name, last name, email and a password: at least 10 characters, with a lowercase letter, an uppercase letter and a digit.</li>
-          <li>Tap <b>Create account</b>. You land on Home.</li>
+          <li>Enter your first name, last name, email and a password: at least <span data-config="auth.passwordMinLength">10</span> characters, with a lowercase letter, an uppercase letter and a digit.</li>
+          <li>Tick <b>I accept the Privacy Policy and Terms</b> (tap either name to read it first).</li>
+          <li>Tap <b>Create account</b>. <b>Check Your Email</b> opens: open the email from Studental and tap its link to confirm your address. The login screen says your email is confirmed: log in, and you land on Home.</li>
         </ol>
-        <p>Your partner sees your <b>first name</b> around the app, so use the name they know you by. You can change it later in Account Settings.</p>
+        <p>Your partner sees your <b>first name</b> around the app, so use the name they know you by. Names take letters only (spaces, hyphens and apostrophes are fine). You can change your name later in Account Settings.</p>
+        <p>No email? Check the spam folder. Until you confirm, logging in only reminds you to open that email.</p>
         <div class="note">Got an invite link from your partner? Open that link instead: it takes you to sign up and links you as partners in one go (chapter 3).</div>
       </div>
       <figure><img src="../../public/manual/shots/start-signup.png" alt=""><figcaption>The sign-up form.</figcaption></figure>
@@ -168,10 +172,39 @@
         <ul>
           <li><b>The person icon</b> (left) opens the Account menu: <b>Account Settings</b> and <b>Log Out</b>.</li>
           <li><b>The book icon</b> opens this guide.</li>
-          <li><b>The inbox icon</b> (right) has two sections: <b>Schedule</b> (your partners' changes to open slots they share with you, chapter 4) and <b>Booking</b> (requests from patients, chapter 9). A red number shows how many are new.</li>
+          <li><b>The inbox icon</b> (right) opens the Inbox (next step). A red number shows how many messages you haven't opened yet.</li>
         </ul>
       </div>
       <figure><img src="../../public/manual/shots/account-menu.png" alt=""><figcaption>The Account menu, open.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.inbox">
+    <h3>The Inbox</h3>
+    <div class="row">
+      <div class="text">
+        <p>Tap the <b>inbox icon</b> next to the greeting. The Inbox opens as its own screen; <b>‹ Back</b> returns to where you were. It has three parts:</p>
+        <ul>
+          <li><b>Schedule:</b> your partners' changes to open slots they share with you (chapter 4), and a note when a partner changes their name.</li>
+          <li><b>Bookings:</b> requests from patients (chapter 9).</li>
+          <li><b>Archive:</b> older messages from both, each marked with where it came from.</li>
+        </ul>
+        <p>On a phone these are tabs at the top; on a computer they're on the left, with the list and the open message beside them.</p>
+        <p>A message you haven't opened is in <b>bold</b>. Tap it to read it and answer; once opened, it's in regular type.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/inbox-badge.png" alt=""><figcaption>Something new.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-tabs.png" alt=""><figcaption>The Inbox on a phone.</figcaption></figure>
+    </div>
+    <div class="row" style="margin-top:3mm">
+      <div class="text">
+        <p>Every message has a <b>⋯</b> button, in the list and on the open message: <b>Archive</b>, <b>Mark as Unread</b> (the envelope icon, for one you've opened) and <b>Delete</b>. Deleting a booking request that's still waiting asks first, because it declines it.</p>
+        <p>A message moves to the archive by itself <span data-config="inbox.keepDays">7</span> days after its last change (a request still waiting for you stays until you decide or its time passes). The archive keeps messages for <span data-config="inbox.archiveKeepDays">30</span> days, then they're removed.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/inbox-unread-read.png" alt=""><figcaption>Bold = not opened yet.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-row-menu.png" alt=""><figcaption>The ⋯ menu.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure class="wide"><img src="../../public/manual/shots/inbox-wide.png" alt=""><figcaption>The Inbox on a computer.</figcaption></figure>
     </div>
   </section>
 
@@ -192,10 +225,29 @@
     <div class="row">
       <div class="text">
         <p>Log in with your email and password. After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. On a device that has your recovery key, it can also show the key (chapter 2). Tap <b>OK</b> to go on.</p>
+        <p>When you log in on a phone or computer you haven't used before, Studental emails you <b>“New login to your Studental account”</b>. Not you? Change your password and log out of all devices (chapter 10).</p>
         <p>To log out of this phone: person icon → <b>Log Out</b> → <b>Log Out</b>.</p>
+        <div class="note">Studental will never ask for your password or recovery key. Don't share them with anyone, even if a message seems to come from Studental or from your partner.</div>
       </div>
       <figure><img src="../../public/manual/shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message, with the key shown.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.forgot">
+    <h3>Forgot Your Password?</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li>On the login screen, tap <b>Forgot password?</b></li>
+          <li>Enter your email and tap <b>Send Link</b>.</li>
+          <li>Open the email from Studental and tap its link. It works once, and only for a short time.</li>
+          <li><b>Choose a New Password</b> opens. Type the new password twice and tap <b>Save Password</b>.</li>
+        </ol>
+        <p>Studental then emails you that the password was changed. Your patient names aren't affected: they're locked with your recovery key, not your password.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/start-forgot.png" alt=""><figcaption>Forgot Password.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-check-email.png" alt=""><figcaption>Check Your Email.</figcaption></figure>
     </div>
   </section>
 
@@ -489,17 +541,16 @@
     <h3>When a Partner Changes Shared Slots</h3>
     <div class="row">
       <div class="text">
-        <p>Nobody opens time for you. When Cristina adds, removes or changes slots she shows you, you get <b>one notice</b> for what she did (not one per slot), under <b>Schedule</b> in the inbox. Slots only she can see tell you nothing.</p>
+        <p>Nobody opens time for you. When Cristina adds, removes or changes slots she shows you, you get <b>one message</b> for what she did (not one per slot), under <b>Schedule</b> in the Inbox (chapter 1). Slots only she can see tell you nothing. Tap the message to see the times:</p>
         <ul>
-          <li><b>She opened slots:</b> tap <b>Open the Same</b> to open the same times for you, visible to her (times you're booked are skipped). She then gets “Meredith approved your open slots”. Or tap <b>Not Now</b>.</li>
-          <li><b>She removed slots:</b> tap <b>Remove Mine Too</b> if your matching slot is shown only to her, or <b>Stop Showing It to Cristina</b> if other partners see it too (it stays for them). Only the same hours change. Or tap <b>OK</b> to keep yours.</li>
+          <li><b>She opened slots:</b> tap <b>Open the Same</b> to open the same times for you, visible to her (times you're booked are skipped). She then gets “Meredith approved your open slots”.</li>
+          <li><b>She removed slots:</b> tap <b>Remove Mine Too</b> if your matching slot is shown only to her, or <b>Stop Showing It to Cristina</b> if other partners see it too (it stays for them). Only the same hours change.</li>
         </ul>
-        <p>Opening the inbox clears the red number (on the app icon too). With notifications on, you also get one on your phone (chapter 2). Notices you've answered move to the <b>archive icon</b> under Schedule and are kept for <span data-config="schedule.noticeKeepDays">30</span> days. Your partners get the same notices about your changes.</p>
+        <p>Don't want to change anything? Just leave it: opening the message is enough. Once you've answered, the list shows what you did. With notifications on, you also get one on your phone (chapter 2). Your partners get the same messages about your changes.</p>
       </div>
-      <figure><img src="../../public/manual/shots/notice-opened.png" alt=""><figcaption>Cristina's inbox: Meredith opened slots.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-opened-schedule.png" alt=""><figcaption>Cristina's Inbox: Meredith opened slots.</figcaption></figure>
     </div>
     <div class="shots">
-      <figure><img src="../../public/manual/shots/notice-badge.png" alt=""><figcaption>Something new.</figcaption></figure>
       <figure><img src="../../public/manual/shots/notice-open-same.png" alt=""><figcaption>Open the Same: done.</figcaption></figure>
       <figure><img src="../../public/manual/shots/notice-approved.png" alt=""><figcaption>Meredith sees that Cristina approved.</figcaption></figure>
     </div>
@@ -542,7 +593,7 @@
           <li><b>Tap a green time</b> (or the <b>+</b> button). <b>New Appointment</b> opens.</li>
           <li><b>Main | Assistant:</b> your role. As main, the patient is yours.</li>
           <li><b>With:</b> the partner joining you. It lists only partners who are open then. As main you can choose <b>No partner</b>.</li>
-          <li><b>Procedure</b> (required), for example “Composite filling”. Your partner sees it, so <b>never write the patient's name here</b>. The app stops you if you try.</li>
+          <li><b>Procedure</b> (required), for example “Composite filling”. Your partner sees it, so <b>never write the patient's name here</b>. The app stops you if you try (and it takes no web addresses).</li>
           <li>Check the <b>Date</b>, <b>From</b> and <b>To</b>.</li>
           <li><b>+ Add Patient</b> (required): see below.</li>
           <li><b>+ Add Course</b> (optional): the course this counts for (chapter 8).</li>
@@ -828,7 +879,7 @@
         <ol>
           <li>Open the patient's page (My Patients → the patient) and tap <b>Send Booking Link</b>.</li>
           <li>Fill in the <b>Procedure</b>, the <b>Length</b>, optionally <b>With</b> (a partner) and a <b>Course</b>, and the dates to offer (<b>From</b>, <b>To</b>).</li>
-          <li>Optionally add an <b>Address</b> and a <b>Note for the Patient</b>. The patient sees these, so no names or phone numbers.</li>
+          <li>Optionally add an <b>Address</b> and a <b>Note for the Patient</b>. The patient sees these, so no names, phone numbers or web addresses.</li>
           <li><b>Times to Offer</b> lists every time that fits in your open slots (with a partner: times you're both open). All are ticked. Untick any you don't want to offer.</li>
           <li>Tap <b>Create Link</b>.</li>
         </ol>
@@ -863,17 +914,19 @@
 
   <section class="step" data-step="link.approve">
     <h3>Approve or Decline</h3>
-    <p>The <b>inbox icon</b> next to the greeting gets a red number, and so does the app's icon. With notifications on, your phone also tells you (chapter 2). Tap the inbox icon: requests are under <b>Booking</b>. Tap one:</p>
+    <p>The <b>inbox icon</b> next to the greeting gets a red number, and so does the app's icon. With notifications on, your phone also tells you (chapter 2). Tap the inbox icon, then <b>Bookings</b>, and tap the request:</p>
     <ul>
       <li><b>Approve:</b> it's booked. The app writes a confirmation with the time and address. Tap <b>Send on WhatsApp</b>, then <b>Done</b>.</li>
       <li><b>Decline:</b> the time is free again. The reply asks the patient to pick another time with the same link.</li>
     </ul>
-    <p>A request keeps counting in the red number until you approve or decline it.</p>
-    <p>Until you decide, the request also shows on your calendar as waiting. Your partner sees only that it's waiting.</p>
+    <p>A request keeps counting in the red number until you approve or decline it. Until you decide, it also shows on your calendar as waiting. Your partner sees only that it's waiting.</p>
     <div class="shots">
-      <figure><img src="../../public/manual/shots/link-inbox-badge.png" alt=""><figcaption>A request is waiting.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/link-request.png" alt=""><figcaption>Approve or Decline.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/link-inbox.png" alt=""><figcaption>A request is waiting.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-opened-booking.png" alt=""><figcaption>Approve or Decline.</figcaption></figure>
       <figure><img src="../../public/manual/shots/link-approved.png" alt=""><figcaption>Approved: tell the patient.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure class="wide"><img src="../../public/manual/shots/inbox-wide-booking.png" alt=""><figcaption>The same request on a computer.</figcaption></figure>
     </div>
   </section>
 
@@ -888,18 +941,18 @@
   </section>
 
   <section class="step" data-step="link.past">
-    <h3>Past Requests</h3>
-    <p>Requests you no longer need to decide on move to the archive. Open the inbox and tap the <b>archive icon</b> under the waiting requests in the Booking section. Each past request shows its outcome:</p>
+    <h3>Decided Requests and the Archive</h3>
+    <p>A request you've decided stays in Bookings, in regular type, with its outcome. Tap it for <b>Open Patient Page</b>. Each one shows how it ended:</p>
     <ul>
       <li><b>Approved</b> (green): you approved it, and it's booked.</li>
       <li><b>Declined</b> (red): you declined it.</li>
       <li><b>Expired</b> (yellow): the time passed before you decided.</li>
     </ul>
-    <p>Tap one to open that patient's page. Past requests are kept for <span data-config="booking.pastKeepDays">30</span> days, then removed on their own.</p>
+    <p>Use <b>⋯ → Archive</b> to move it to the <b>Archive</b> now, or let it go there by itself after <span data-config="inbox.keepDays">7</span> days. Deleting a request that's still waiting asks <b>Decline it?</b> first.</p>
     <div class="shots">
-      <figure><img src="../../public/manual/shots/link-declined.png" alt=""><figcaption>Declined: the time is free again.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/link-past-closed.png" alt=""><figcaption>The archive icon.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/link-past.png" alt=""><figcaption>Past requests and their outcome.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-decided.png" alt=""><figcaption>A decided request.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-decline-confirm.png" alt=""><figcaption>Delete a waiting request: Decline it?</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-archive.png" alt=""><figcaption>The Archive.</figcaption></figure>
     </div>
   </section>
 </div>
@@ -919,12 +972,26 @@
         <ul>
           <li><b>Your name</b>, with a <b>pencil</b> to edit it. Your partner sees your first name.</li>
           <li><b>Partners</b> (chapter 3), <b>Sync Across My Devices</b> (chapter 2) and <b>This Device</b>.</li>
+          <li><b>Download My Data</b> (next step).</li>
+          <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time. When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
           <li><b>Log out of all devices</b> (red): logs you out on every phone and computer, this one too. Use it if you lose a phone.</li>
+          <li><b>Delete My Account</b> (red, last): see the end of this chapter.</li>
         </ul>
+        <p>When you change your name, your partners get a message in their Inbox with your old and new name, so nobody can pretend to be you.</p>
         <p><b>‹ Back</b> returns to the page you came from.</p>
       </div>
       <figure><img src="../../public/manual/shots/account-settings.png" alt=""><figcaption>Account Settings.</figcaption></figure>
       <figure><img src="../../public/manual/shots/account-name.png" alt=""><figcaption>Edit Name.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="account.download">
+    <h3>Download My Data</h3>
+    <div class="row">
+      <div class="text">
+        <p>Account Settings → <b>Download My Data</b> (the download icon) saves one file with everything Studental keeps about you: your account, patients (as codes), appointments, courses, booking links and requests. The patient names and phones that this device has are added to it.</p>
+        <p>The file isn't locked. Keep it somewhere only you can open, and delete it when you're done.</p>
+      </div>
     </div>
   </section>
 
@@ -940,6 +1007,22 @@
       </div>
       <figure><img src="../../public/manual/shots/account-logout-all.png" alt=""><figcaption>Log out of all devices.</figcaption></figure>
       <figure><img src="../../public/manual/shots/sync-remove.png" alt=""><figcaption>Remove this device.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="account.delete">
+    <h3>Delete My Account</h3>
+    <div class="row">
+      <div class="text">
+        <p>Account Settings → <b>Delete My Account</b> (at the bottom). It removes everything of yours from Studental at once and for good: your account, calendar, open slots and templates, your patients and their appointments, your courses, booking links and requests, and the patient names on this device.</p>
+        <ul>
+          <li>Upcoming appointments where you assist a partner stay theirs, without you. Appointments you share as main are removed for your partner too.</li>
+          <li>Past appointments your partners own show you as <b>“a former partner”</b>.</li>
+          <li>Other devices keep their patient names until you delete the app's data there.</li>
+        </ul>
+        <p>To confirm, type your password and the word <b>DELETE</b>, then tap <b>Delete Everything</b>. Want a copy first? Use Download My Data.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/account-delete.png" alt=""><figcaption>Delete My Account?</figcaption></figure>
     </div>
   </section>
 </div>
@@ -1006,6 +1089,10 @@
   <dl class="faq">
     <dt>I see codes and “No name yet” instead of names.</dt>
     <dd>This device doesn't have your recovery key yet. Account Settings → Sync Across My Devices → Add this device, then paste your key (chapter 2).</dd>
+    <dt>I forgot my password.</dt>
+    <dd>Tap Forgot password? on the login screen and follow the link in the email (chapter 1). Your patient names stay: they're locked with your recovery key, not your password.</dd>
+    <dt>I didn't get Studental's email.</dt>
+    <dd>Check the spam folder. Emails come from Studental. Studental will never ask for your password or recovery key.</dd>
     <dt>I lost my phone.</dt>
     <dd>Log in on another device and tap Account Settings → Log out of all devices. Then add the new device with your recovery key. Appointments and courses are safe on the server.</dd>
     <dt>I lost my recovery key.</dt>
@@ -1024,6 +1111,10 @@
     <dd>A template only fills in slots when you apply it. Slots it already made are ordinary slots: change them on the calendar, or apply the template again for new dates.</dd>
     <dt>Can I use the app without internet?</dt>
     <dd>Yes: it shows the copy it saved last time it was online, with a grey “Offline” bar. Editing a patient's name or phone, Approve / Decline and logging a procedure work offline and are sent when you're back online; other changes need internet (chapter 1).</dd>
+    <dt>A partner's name changed.</dt>
+    <dd>Partners get a message in their Inbox when someone changes their name, with the old and the new one. If it doesn't look right, check with your partner before booking.</dd>
+    <dt>How do I leave Studental?</dt>
+    <dd>Account Settings → Download My Data if you want a copy, then Delete My Account (chapter 10).</dd>
     <dt>I don't get notifications.</dt>
     <dd>Turn them on in the installed app, on each device: Account Settings → This Device → Notifications (chapter 2). If it says they're blocked, allow them for Studental in the phone's Settings → Notifications.</dd>
     <dt>Something looks wrong after an update.</dt>
