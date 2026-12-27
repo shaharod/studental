@@ -91,6 +91,30 @@ export const defaults = {
     /** Longest first name, and longest last name (characters). */
     nameMaxLength: 40,
   },
+  /** Device keys (Revision 4): each device has its own key pair; a new device is approved by one I
+   *  already have (QR code or short code). No recovery key. */
+  devices: {
+    /** On-device database (IndexedDB) that keeps THIS device's private key (never exportable). User id appended. */
+    localDbName: "studental-device-key",
+    /** An "Add This Device" request (QR / short code) works for this many minutes. Mirrored to the DB. */
+    requestMin: 10,
+    /** At most this many open (not expired) requests per user at once. Mirrored to the DB. */
+    maxOpenRequests: 5,
+    /** At most this many devices per user. Mirrored to the DB. */
+    maxDevices: 10,
+    /** While "Add This Device" is open, it checks this often whether it was approved. */
+    approvalCheckSec: 3,
+    /** Short code (no camera): characters made from the device's public key (5 bits each; 10 = 50 bits). */
+    codeChars: 10,
+    /** Short code is shown in groups of this many characters, with a dash between. */
+    codeGroup: 5,
+    /** 32 characters, no look-alikes (0/O, 1/I). */
+    codeAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+    /** Longest device name (characters), e.g. "iPhone · Safari". Mirrored to the DB. */
+    nameMaxLength: 40,
+    /** Longest locked data-key text the server accepts. Mirrored to the DB. */
+    wrappedMaxChars: 400,
+  },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
     expiryMin: 15,
@@ -491,6 +515,18 @@ export const configSchema = z
       }),
     }),
     profile: z.object({ nameMaxLength: positiveInt }),
+    devices: z.object({
+      localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      requestMin: positiveInt,
+      maxOpenRequests: positiveInt,
+      maxDevices: positiveInt,
+      approvalCheckSec: positiveInt,
+      codeChars: positiveInt,
+      codeGroup: positiveInt,
+      codeAlphabet: z.string().length(32),
+      nameMaxLength: positiveInt,
+      wrappedMaxChars: positiveInt,
+    }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({
       loggedDays: positiveInt,
