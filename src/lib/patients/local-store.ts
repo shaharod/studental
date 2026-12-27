@@ -36,11 +36,22 @@ export type PatientStore = {
   close(): void;
 };
 
-export async function openPatientStore(dbName: string, userId: string): Promise<PatientStore> {
+/**
+ * Opens this account's list. `onClosed`: told when the list was closed from outside (it's being wiped, e.g. this
+ * device was removed): the connection lets go at once, so the wipe isn't blocked.
+ */
+export async function openPatientStore(dbName: string, userId: string, onClosed?: () => void): Promise<PatientStore> {
   const db: IDBPDatabase = await openDB(`${dbName}-${userId}`, DB_VERSION, {
     upgrade(database, oldVersion) {
       if (oldVersion < 1) database.createObjectStore(STORE, { keyPath: "patientId" });
       if (oldVersion < 2) database.createObjectStore(META);
+    },
+    blocking() {
+      db.close();
+      onClosed?.();
+    },
+    terminated() {
+      onClosed?.();
     },
   });
   return {
@@ -75,6 +86,7 @@ export async function openPatientStore(dbName: string, userId: string): Promise<
 
 /** O2: how many patient changes on this device wait to be uploaded (0 when the store can't be opened). */
 export async function countUnsent(dbName: string, userId: string): Promise<number> {
+  if (wipeDue(dbName, userId)) return 0;
   try {
     const s = await openPatientStore(dbName, userId);
     try {
@@ -85,6 +97,63 @@ export async function countUnsent(dbName: string, userId: string): Promise<numbe
   } catch {
     return 0;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Wiping the names on this device (Revision 4: this device was removed from my devices).
+// A flag in localStorage says a wipe is due, set BEFORE the wipe starts and cleared only once it's done:
+// if the app closes or the wipe is blocked, the next start finishes it, and the list never opens meanwhile.
+// ---------------------------------------------------------------------------
+
+const wipeFlag = (dbName: string, userId: string) => `${dbName}-${userId}-wipe`;
+
+/** Told on window after this account's names on this device were wiped (open lists empty themselves). */
+export const PATIENTS_WIPED_EVENT = "studental-patients-wiped";
+
+/** Is a wipe of this account's names due on this device? (The list must not show them.) */
+export function wipeDue(dbName: string, userId: string): boolean {
+  try {
+    return localStorage.getItem(wipeFlag(dbName, userId)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Deletes this account's names on this device and waits until the browser has really done it (a delete that is
+ * "blocked" by another open copy isn't done). true when done; false if it couldn't finish within `waitMs`
+ * (the flag stays, so the next start tries again).
+ */
+export async function wipePatientStore(dbName: string, userId: string, waitMs: number): Promise<boolean> {
+  try {
+    localStorage.setItem(wipeFlag(dbName, userId), "1");
+  } catch {
+    // no localStorage (very rare): still wipe now
+  }
+  window.dispatchEvent(new Event(PATIENTS_WIPED_EVENT)); // open lists here close and empty themselves first
+  const done = await new Promise<boolean>((resolve) => {
+    if (typeof indexedDB === "undefined") return resolve(true);
+    const timer = setTimeout(() => resolve(false), waitMs);
+    const req = indexedDB.deleteDatabase(`${dbName}-${userId}`);
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    req.onerror = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    // onblocked: keep waiting; the others are told (blocking) and let go, then onsuccess comes.
+  });
+  if (done) {
+    try {
+      localStorage.removeItem(wipeFlag(dbName, userId));
+    } catch {
+      // nothing to clear
+    }
+    window.dispatchEvent(new Event(PATIENTS_WIPED_EVENT));
+  }
+  return done;
 }
 
 /** O2: told on window when the unsent marks may have changed (the sign's count reads them again). */

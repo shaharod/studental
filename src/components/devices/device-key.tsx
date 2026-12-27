@@ -30,6 +30,7 @@ import {
 } from "@/lib/devices/device-crypto";
 import { describeDevice } from "@/lib/email/new-login";
 import { lockDetails, unlockDetails } from "@/lib/patients/sync-crypto";
+import { wipeDue, wipePatientStore } from "@/lib/patients/local-store";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
@@ -78,6 +79,8 @@ export type DeviceKeySettings = {
   keyDbName: string;
   /** config patients.localDbName: the names on this device (wiped when this device is removed). */
   patientsDbName: string;
+  /** config patients.wipeWaitMs: how long a wipe waits for other open copies to let go. */
+  wipeWaitMs: number;
   /** Ask the server about this device this often (seconds) while the app is in front: notices removal / key change. */
   recheckSec: number;
 };
@@ -97,11 +100,16 @@ type StoredPair = { privateKey: CryptoKey; publicKey: PublicKeyText };
 type Cached = { deviceId: string; keyVersion: number; wrapped: WrappedKey };
 
 function openKeyDb(name: string, userId: string): Promise<IDBPDatabase> {
-  return openDB(`${name}-${userId}`, 1, {
+  const opened: Promise<IDBPDatabase> = openDB(`${name}-${userId}`, 1, {
     upgrade(db) {
       db.createObjectStore(STORE);
     },
+    // Another tab deletes it (this device was removed): let go, so the delete isn't blocked.
+    blocking() {
+      void opened.then((db) => db.close());
+    },
   });
+  return opened;
 }
 
 function deleteDb(name: string): Promise<void> {
@@ -121,7 +129,7 @@ const Ctx = createContext<DeviceKey | null>(null);
 
 export function DeviceKeyProvider({ userId, settings, children }: { userId: string; settings: DeviceKeySettings; children: ReactNode }) {
   // Plain values only: the layout sends a NEW settings object on every server refresh.
-  const { keyDbName, patientsDbName, recheckSec } = settings;
+  const { keyDbName, patientsDbName, recheckSec, wipeWaitMs } = settings;
   const { codeChars, codeGroup, codeAlphabet, nameMaxLength } = settings.devices;
   const format: CodeFormat = useMemo(() => ({ codeChars, codeGroup, codeAlphabet }), [codeChars, codeGroup, codeAlphabet]);
 
@@ -136,12 +144,15 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     setStatus(s);
   }, []);
 
-  /** Removed on another device: forget the names and this device's key here, then log out. */
+  /**
+   * Removed on another device: forget the names and this device's key here, then log out. The names' wipe is
+   * flagged first and waits until it's really done; if it can't finish, the next start finishes it.
+   */
   const leave = useCallback(async () => {
     set({ kind: "removed" });
     db.current?.close();
     db.current = null;
-    await deleteDb(`${patientsDbName}-${userId}`);
+    await wipePatientStore(patientsDbName, userId, wipeWaitMs);
     await deleteDb(`${keyDbName}-${userId}`);
     try {
       await turnOffOnLogout();
@@ -150,7 +161,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     } finally {
       await signOut(); // redirects to the login page
     }
-  }, [set, patientsDbName, keyDbName, userId]);
+  }, [set, patientsDbName, keyDbName, userId, wipeWaitMs]);
 
   /** Opens the locked data key and becomes "ready" (and keeps the locked copy for offline). */
   const open = useCallback(
@@ -200,16 +211,20 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           set({ kind: "error", message: SOMETHING_WRONG });
           return;
         }
-        case "unknown":
+        case "unknown": {
+          // This device had my key before and the server doesn't know it now: its names go too.
+          const hadKey = (await db.current?.get(STORE, CACHE)) !== undefined;
           await db.current?.delete(STORE, CACHE);
+          if (hadKey) await wipePatientStore(patientsDbName, userId, wipeWaitMs);
           set({ kind: "needsApproval" });
           return;
+        }
         case "removed":
           await leave();
           return;
       }
     },
-    [userId, nameMaxLength, set, open, leave],
+    [userId, nameMaxLength, patientsDbName, wipeWaitMs, set, open, leave],
   );
 
   /** Asks the server about this device. Offline (or the server can't be reached): starts from the locked copy. */
@@ -239,6 +254,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     let cancelled = false;
     (async () => {
       try {
+        // A wipe left unfinished (the app closed, or another copy held the names): finish it first.
+        if (wipeDue(patientsDbName, userId)) await wipePatientStore(patientsDbName, userId, wipeWaitMs);
         const d = await openKeyDb(keyDbName, userId);
         if (cancelled) return d.close();
         db.current = d;
@@ -267,7 +284,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       db.current = null;
       pair.current = null;
     };
-  }, [keyDbName, userId, check, set]);
+  }, [keyDbName, patientsDbName, wipeWaitMs, userId, check, set]);
 
   // Re-check when the app comes back to the front, and regularly: notices removal and a key changed elsewhere.
   useEffect(() => {
