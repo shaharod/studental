@@ -17,6 +17,7 @@ import type { DeviceClientSettings } from "@/lib/calendar/types";
 import { KEY_CHANGED_ERROR, type DeviceRequest, type PublicKeyText, type ThisDeviceState, type WrappedKey } from "@/lib/devices/types";
 import {
   newDataKey,
+  keyProof,
   newDeviceKeyPair,
   parseQrText,
   parseShortCode,
@@ -46,7 +47,8 @@ import { listPatientDetails } from "@/server/patients/sync-actions";
 
 export type DeviceKeyStatus =
   | { kind: "loading" }
-  | { kind: "ready"; dataKey: CryptoKey; keyVersion: number; deviceId: string }
+  // proof: shows the server this device holds the data key (sent with every change of keys or names)
+  | { kind: "ready"; dataKey: CryptoKey; keyVersion: number; deviceId: string; proof: string }
   | { kind: "needsApproval" } // show "Add This Device" (names show as codes until then)
   | { kind: "removed" } // removed from another device: local names wiped, logging out
   | { kind: "error"; message: string };
@@ -158,7 +160,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       const dataKey = await unwrapDataKey({ wrapped: c.wrapped, privateKey: p.privateKey, publicKey: p.publicKey, userId, keyVersion: c.keyVersion });
       if (!dataKey) return false;
       await db.current?.put(STORE, c, CACHE);
-      set({ kind: "ready", dataKey, keyVersion: c.keyVersion, deviceId: c.deviceId });
+      set({ kind: "ready", dataKey, keyVersion: c.keyVersion, deviceId: c.deviceId, proof: await keyProof(dataKey, userId, c.keyVersion) });
       return true;
     },
     [userId, set],
@@ -175,10 +177,11 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         case "first": {
           const dataKey = await newDataKey();
           const wrapped = await wrapDataKey({ dataKey, recipient: p.publicKey, userId, keyVersion: 1 });
-          const r = await registerFirstDevice({ publicKey: p.publicKey, name: deviceName(nameMaxLength), wrapped });
+          const proof = await keyProof(dataKey, userId, 1);
+          const r = await registerFirstDevice({ publicKey: p.publicKey, name: deviceName(nameMaxLength), wrapped, proof });
           if (r.ok) {
             await db.current?.put(STORE, { deviceId: r.data.deviceId, keyVersion: 1, wrapped } satisfies Cached, CACHE);
-            set({ kind: "ready", dataKey, keyVersion: 1, deviceId: r.data.deviceId });
+            set({ kind: "ready", dataKey, keyVersion: 1, deviceId: r.data.deviceId, proof });
             return;
           }
           // Another device (or tab) registered first: ask again, once.
@@ -329,7 +332,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       const cur = current.current;
       if (cur.kind !== "ready") return { ok: false as const, error: NOT_READY };
       const wrapped = await wrapDataKey({ dataKey: cur.dataKey, recipient: request.publicKey, userId, keyVersion: cur.keyVersion });
-      const r = await approveDevice({ requestId: request.id, publicKey: request.publicKey, wrapped, keyVersion: cur.keyVersion });
+      const r = await approveDevice({ requestId: request.id, publicKey: request.publicKey, wrapped, keyVersion: cur.keyVersion, proof: cur.proof });
       if (!r.ok && r.error === KEY_CHANGED_ERROR) {
         await check(true); // the key changed on another device: take the new one, then try once more
         const now = current.current;
@@ -339,6 +342,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           publicKey: request.publicKey,
           wrapped: await wrapDataKey({ dataKey: now.dataKey, recipient: request.publicKey, userId, keyVersion: now.keyVersion }),
           keyVersion: now.keyVersion,
+          proof: now.proof,
         }).then((x) => (x.ok ? { ok: true as const } : { ok: false as const, error: x.error === KEY_CHANGED_ERROR ? SOMETHING_WRONG : x.error }));
       }
       return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
@@ -348,34 +352,41 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
 
   const removeDevice = useCallback(
     async (deviceId: string) => {
-      const cur = current.current;
-      if (cur.kind !== "ready") return { ok: false as const, error: NOT_READY };
-      if (deviceId === cur.deviceId) return { ok: false as const, error: SOMETHING_WRONG };
-      const [devices, details] = await Promise.all([listMyDevices(), listPatientDetails()]);
-      if (!devices.ok) return devices;
-      if (!details.ok) return details;
-      const newKeyVersion = cur.keyVersion + 1;
-      const dataKey = await newDataKey();
-      // Every name, unlocked with the old key and locked again with the new one. One that won't open stops it all.
-      const relocked: { patientId: string; locked: string }[] = [];
-      for (const row of details.data) {
-        const d = await unlockDetails(cur.dataKey, row.patientId, row.locked);
-        if (!d) return { ok: false as const, error: UNREADABLE_NAMES };
-        relocked.push({ patientId: row.patientId, locked: await lockDetails(dataKey, row.patientId, d) });
+      // The server refuses (KEY_CHANGED_ERROR) if the key, my devices or my patients changed meanwhile:
+      // then fetch everything again and redo it, once.
+      for (let attempt = 0; ; attempt++) {
+        const cur = current.current;
+        if (cur.kind !== "ready") return { ok: false as const, error: NOT_READY };
+        if (deviceId === cur.deviceId) return { ok: false as const, error: SOMETHING_WRONG };
+        const [devices, details] = await Promise.all([listMyDevices(), listPatientDetails()]);
+        if (!devices.ok) return devices;
+        if (!details.ok) return details;
+        const newKeyVersion = cur.keyVersion + 1;
+        const dataKey = await newDataKey();
+        // Every name, unlocked with the old key and locked again with the new one. One that won't open stops it all.
+        const relocked: { patientId: string; locked: string }[] = [];
+        for (const row of details.data) {
+          const d = await unlockDetails(cur.dataKey, row.patientId, row.locked);
+          if (!d) return { ok: false as const, error: UNREADABLE_NAMES };
+          relocked.push({ patientId: row.patientId, locked: await lockDetails(dataKey, row.patientId, d) });
+        }
+        const remaining = devices.data.filter((d) => d.id !== deviceId);
+        const wrapped = await Promise.all(
+          remaining.map(async (d) => ({ deviceId: d.id, wrapped: await wrapDataKey({ dataKey, recipient: d.publicKey, userId, keyVersion: newKeyVersion }) })),
+        );
+        const newProof = await keyProof(dataKey, userId, newKeyVersion);
+        const r = await removeDeviceAndRotate({ deviceId, newKeyVersion, wrapped, details: relocked, proof: cur.proof, newProof });
+        if (!r.ok && r.error === KEY_CHANGED_ERROR) {
+          if (attempt > 0) return { ok: false as const, error: SOMETHING_WRONG };
+          await check(true); // maybe a new key from another device
+          continue;
+        }
+        if (!r.ok) return { ok: false as const, error: r.error };
+        const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
+        if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
+        set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId, proof: newProof });
+        return { ok: true as const };
       }
-      const remaining = devices.data.filter((d) => d.id !== deviceId);
-      const wrapped = await Promise.all(
-        remaining.map(async (d) => ({ deviceId: d.id, wrapped: await wrapDataKey({ dataKey, recipient: d.publicKey, userId, keyVersion: newKeyVersion }) })),
-      );
-      const r = await removeDeviceAndRotate({ deviceId, newKeyVersion, wrapped, details: relocked });
-      if (!r.ok) {
-        if (r.error === KEY_CHANGED_ERROR) await check(true);
-        return { ok: false as const, error: r.error === KEY_CHANGED_ERROR ? SOMETHING_WRONG : r.error };
-      }
-      const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
-      if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
-      set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId });
-      return { ok: true as const };
     },
     [userId, check, set],
   );

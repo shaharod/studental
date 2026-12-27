@@ -17,6 +17,7 @@ export type CodeFormat = { codeChars: number; codeGroup: number; codeAlphabet: s
 const CURVE = { name: "ECDH", namedCurve: "P-256" } as const;
 const WRAP_VERSION = "w1";
 const HKDF_INFO = "studental data key v1";
+const PROOF_INFO = "studental key proof v1";
 const IV_BYTES = 12;
 const PUBLIC_KEY_BYTES = 65; // uncompressed P-256 point: 0x04 ‖ x ‖ y
 const DATA_KEY_BYTES = 32;
@@ -147,6 +148,24 @@ export async function unwrapDataKey(o: { wrapped: WrappedKey; privateKey: Crypto
   } catch {
     return null; // not for this device, user or version, or damaged
   }
+}
+
+/**
+ * Proof that a device holds the data key, without showing it: HKDF-SHA256(raw data key,
+ * salt = user id, info = "studental key proof v1:<version>") → 32 bytes, base64url. One-way.
+ * The server keeps only its SHA-256 and refuses approving, rotating, saving or removing names
+ * without it, so a password alone can't add a device of its own or wreck the data.
+ */
+export async function keyProof(dataKey: CryptoKey, userId: string, keyVersion: number): Promise<string> {
+  const raw = new Uint8Array(await crypto.subtle.exportKey("raw", dataKey));
+  const base = await crypto.subtle.importKey("raw", raw as BufferSource, "HKDF", false, ["deriveBits"]);
+  raw.fill(0);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "HKDF", hash: "SHA-256", salt: enc.encode(userId), info: enc.encode(`${PROOF_INFO}:${keyVersion}`) },
+    base,
+    256,
+  );
+  return toB64u(new Uint8Array(bits));
 }
 
 // ---------------------------------------------------------------------------

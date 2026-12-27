@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { lockDetails, unlockDetails } from "@/lib/patients/sync-crypto";
 import {
+  keyProof,
   newDataKey,
   newDeviceKeyPair,
   parseQrText,
@@ -87,6 +88,26 @@ describe("wrapping the data key", () => {
 
   it("refuses a recipient that isn't a public key", async () => {
     await expect(wrapDataKey({ dataKey: await newDataKey(), recipient: "abc", userId: U1, keyVersion: 1 })).rejects.toThrow();
+  });
+});
+
+describe("key proof", () => {
+  it("is the same for the same key, user and version; different otherwise", async () => {
+    const key = await newDataKey();
+    const p = await keyProof(key, U1, 1);
+    expect(p).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await keyProof(key, U1, 1)).toBe(p);
+    expect(await keyProof(await newDataKey(), U1, 1)).not.toBe(p);
+    expect(await keyProof(key, U2, 1)).not.toBe(p);
+    expect(await keyProof(key, U1, 2)).not.toBe(p);
+  });
+
+  it("is the same on another device that unwrapped the same key", async () => {
+    const d = await device();
+    const key = await newDataKey();
+    const wrapped = await wrapDataKey({ dataKey: key, recipient: d.pub, userId: U1, keyVersion: 1 });
+    const opened = await unwrapDataKey({ wrapped, privateKey: d.pair.privateKey, publicKey: d.pub, userId: U1, keyVersion: 1 });
+    expect(await keyProof(opened!, U1, 1)).toBe(await keyProof(key, U1, 1));
   });
 });
 

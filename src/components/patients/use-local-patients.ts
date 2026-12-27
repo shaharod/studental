@@ -25,8 +25,8 @@ import { listDeletedPatients } from "@/server/patients/patient-actions";
 import { useConnection } from "@/components/offline/connection";
 import { useDeviceKey } from "@/components/devices/device-key";
 
-/** The data key and its version, while this device is added. */
-type Lock = { key: CryptoKey; version: number };
+/** The data key, its version and the proof that this device holds it, while this device is added. */
+type Lock = { key: CryptoKey; version: number; proof: string };
 
 export function useLocalPatients(settings: CalendarSettings, userId: string) {
   // Plain values only: the page sends a NEW settings object every time the server refreshes it, and
@@ -36,6 +36,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   const { status, recheck } = device;
   const dataKey = status.kind === "ready" ? status.dataKey : null;
   const keyVersion = status.kind === "ready" ? status.keyVersion : 0;
+  const proof = status.kind === "ready" ? status.proof : "";
   /** Sync is on here: this device is added and holds my data key. */
   const syncOnHere = dataKey !== null;
   /** This device isn't added yet: names from my other devices stay locked (codes show) until it is. */
@@ -43,8 +44,8 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   const store = useRef<PatientStore | null>(null);
   const lock = useRef<Lock | null>(null);
   useEffect(() => {
-    lock.current = dataKey ? { key: dataKey, version: keyVersion } : null;
-  }, [dataKey, keyVersion]);
+    lock.current = dataKey ? { key: dataKey, version: keyVersion, proof } : null;
+  }, [dataKey, keyVersion, proof]);
   const [patients, setPatients] = useState<LocalPatient[]>([]);
   const [ready, setReady] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -113,7 +114,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
           locked: await lockDetails(l.key, p.patientId, { name: p.name, phone: p.phone, updatedAt: p.updatedAt }),
         })),
       );
-      const result = await savePatientDetails(rows, l.version);
+      const result = await savePatientDetails(rows, l.version, l.proof);
       if (!result.ok && result.error === KEY_CHANGED_ERROR) {
         recheck();
         return false;
@@ -227,7 +228,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       await store.current?.remove(patientId);
       await refresh();
       if (lock.current) {
-        const result = await removePatientDetails(patientId);
+        const result = await removePatientDetails(patientId, lock.current.proof);
         setSyncError(result.ok ? undefined : result.error);
       }
     },
