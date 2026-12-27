@@ -15,7 +15,7 @@ import { minutesLeft } from "@/lib/partners/invite";
 
 type Request = { qrSvg: string; code: string; expiresAtMs: number };
 
-export function AddThisDevice({ approvalCheckSec, doneHref }: { approvalCheckSec: number; doneHref: string }) {
+export function AddThisDevice({ approvalCheckSec, requestMin, doneHref }: { approvalCheckSec: number; requestMin: number; doneHref: string }) {
   const { status, startApproval, checkApproved } = useDeviceKey();
   const [request, setRequest] = useState<Request | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -69,7 +69,9 @@ export function AddThisDevice({ approvalCheckSec, doneHref }: { approvalCheckSec
     return <p role="alert" className="text-sm text-red-700 dark:text-red-300">{status.kind === "error" ? status.message : "This device was removed."}</p>;
   }
 
-  const left = request ? minutesLeft(request.expiresAtMs, now) : null;
+  // Never more than requestMin: the server's clock may run a little ahead of this device's.
+  const rawLeft = request ? minutesLeft(request.expiresAtMs, now) : null;
+  const left = rawLeft === null ? null : Math.min(rawLeft, requestMin);
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-zinc-600 dark:text-zinc-400">

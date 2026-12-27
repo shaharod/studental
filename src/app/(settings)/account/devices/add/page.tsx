@@ -12,7 +12,7 @@ export default async function AddThisDevicePage({ searchParams }: PageProps<"/ac
   return (
     <div className="flex max-w-md flex-col gap-4">
       <SettingsHeader backHref={back} backLabel="Back" title="Add This Device" />
-      <AddThisDevice approvalCheckSec={appConfig.devices.approvalCheckSec} doneHref={back} />
+      <AddThisDevice approvalCheckSec={appConfig.devices.approvalCheckSec} requestMin={appConfig.devices.requestMin} doneHref={back} />
     </div>
   );
 }
