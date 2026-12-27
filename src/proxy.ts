@@ -22,6 +22,8 @@ import { buildCsp, makeNonce } from "@/lib/security/headers";
 import { tokenFromJoinPath, withJoinParam } from "@/lib/partners/invite";
 
 const IDLE_COOKIE = "sd_last_activity";
+/** Browsers keep a cookie at most ~400 days; longer than any idle timeout. */
+const IDLE_COOKIE_MAX_AGE_SEC = 400 * 24 * 60 * 60;
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -127,6 +129,9 @@ function finish(response: NextResponse, idleCookie: "set" | "delete" | "keep", n
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
+      // Kept across browser restarts (an installed iPhone app drops cookies without an age), so
+      // the time of the last activity survives until idle logout can act on it.
+      maxAge: IDLE_COOKIE_MAX_AGE_SEC,
     });
   } else if (idleCookie === "delete") {
     response.cookies.delete(IDLE_COOKIE);

@@ -109,8 +109,9 @@ export const defaults = {
     /** Require a second login step (authenticator code). Off for now: the server holds
      *  no patient names or phones (see docs/PLAN.md, Revision 2). Also enforced by the database. */
     requireMfa: false,
-    /** Log out after this many minutes without activity. 0 = never (stay logged in). */
-    idleTimeoutMin: 0,
+    /** Log out after this many minutes without activity. 0 = never (stay logged in).
+     *  14 days (user, 2026-12-27, L6 M4): a lost or forgotten phone doesn't stay logged in for good. */
+    idleTimeoutMin: 14 * 24 * 60,
     /** With idle logout on: a server action (a click that saves or loads data) renews the
      *  "last activity" cookie only if it is older than this. Each renewal makes Next.js redraw
      *  the whole page, which cancels a drag in progress, so it must not happen on every click. */
