@@ -198,7 +198,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   // Offline (O1): the sync just waits (no errors); back online it runs again.
   const { online } = useConnection();
   useEffect(() => {
-    if (!syncOnHere || !online) return;
+    if (!syncOnHere || !online || !ready) return; // wait for the list to be open, or the first sync does nothing
     syncNow();
     const onVisible = () => document.visibilityState === "visible" && syncNow();
     document.addEventListener("visibilitychange", onVisible);
@@ -207,7 +207,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(timer);
     };
-  }, [syncOnHere, keyVersion, syncNow, refreshSec, online]);
+  }, [syncOnHere, keyVersion, syncNow, refreshSec, online, ready]);
 
   // Read inside save (not a dependency), so save keeps its identity when the connection changes.
   const onlineRef = useRef(online);
