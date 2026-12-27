@@ -53,6 +53,7 @@ type NoticeRow = {
   kind: ScheduleNotice["kind"];
   old_name: string | null;
   new_name: string | null;
+  device_name: string | null;
 };
 
 type BookingRow = {
@@ -90,6 +91,7 @@ function noticeMessage(n: NoticeRow): InboxMessage {
       id: n.id,
       kind: n.kind,
       names: n.kind === "name_change" && n.old_name !== null && n.new_name !== null ? { old: n.old_name, new: n.new_name } : null,
+      deviceName: n.kind === "device_added" ? n.device_name : null,
       actorId: n.actor_id,
       actorName: n.actor_name ?? "",
       createdAt,
