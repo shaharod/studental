@@ -39,3 +39,7 @@ export type ThisDeviceState =
 
 /** The QR code's text: "studental-device:1:<requestId>:<publicKey>". */
 export const QR_PREFIX = "studental-device:1:";
+
+/** savePatientDetails(rows, keyVersion) returns { ok: false, error: KEY_CHANGED_ERROR } when keyVersion isn't my current
+ *  version (another device changed the data key): re-fetch this device's wrapped key and try again. */
+export const KEY_CHANGED_ERROR = "key_changed";
