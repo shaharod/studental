@@ -1,12 +1,13 @@
 -- Device keys (Revision 4): first device, approving a new one, removing one with a key change.
 begin;
-select plan(47);
+select plan(53);
 
 select private.setting_int('devices.maxOpenRequests') as max_open \gset
 select private.setting_int('devices.nameMaxLength') as name_max \gset
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c,
        repeat('D', 87) as pub_d, repeat('Z', 87) as pub_z \gset
-select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2 \gset
+select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
+       repeat('P', 43) as proof, repeat('R', 43) as proof2, repeat('Q', 43) as bad \gset
 
 -- Meredith and Derek are partners; Cristina is an outsider.
 select tests.create_user('meredith@test.local') as mer \gset
@@ -22,17 +23,17 @@ insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
 select tests.act_as(:'mer');
 select is((select kind from public.this_device(:'pub_a')), 'first', 'no devices yet: first');
 select throws_ok(format('select public.this_device(%L)', 'short'), '22023', null, 'a bad public key is refused');
-select throws_ok(format('select public.register_first_device(%L, %L, %L)', :'pub_a', 'Mac · Chrome', 'v1.x.y'),
+select throws_ok(format('select public.register_first_device(%L, %L, %L, %L)', :'pub_a', 'Mac · Chrome', 'v1.x.y', :'proof'),
   '22023', null, 'a bad wrapped key is refused');
-select throws_ok(format('select public.register_first_device(%L, %L, %L)', :'pub_a', repeat('x', :name_max + 1), :'w1'),
+select throws_ok(format('select public.register_first_device(%L, %L, %L, %L)', :'pub_a', repeat('x', :name_max + 1), :'w1', :'proof'),
   '22023', null, 'a too long name is refused');
-select throws_ok(format('select public.register_first_device(%L, %L, %L)', :'pub_a', 'Go to evil.com', :'w1'),
+select throws_ok(format('select public.register_first_device(%L, %L, %L, %L)', :'pub_a', 'Go to evil.com', :'w1', :'proof'),
   '22023', null, 'a web address in the name is refused');
-select public.register_first_device(:'pub_a', 'Mac · Chrome', :'w1') as dev_a \gset
+select public.register_first_device(:'pub_a', 'Mac · Chrome', :'w1', :'proof') as dev_a \gset
 select is((select key_version from public.user_keys), 1, 'first device starts version 1');
 select is((select kind || ':' || key_version || ':' || wrapped from public.this_device(:'pub_a')),
   'known:1:' || :'w1', 'the first device is known, with its wrapped key');
-select throws_ok(format('select public.register_first_device(%L, %L, %L)', :'pub_b', 'iPhone · Safari', :'w1'),
+select throws_ok(format('select public.register_first_device(%L, %L, %L, %L)', :'pub_b', 'iPhone · Safari', :'w1', :'proof'),
   '23505', null, 'a second "first" device is refused once I have one');
 select is((select kind from public.this_device(:'pub_b')), 'unknown', 'another device is unknown');
 
@@ -47,21 +48,23 @@ select isnt(:'req_b2'::uuid, :'req_b'::uuid, 'with a new id');
 select throws_ok(format('select public.request_device_approval(%L, %L)', :'pub_a', 'Mac'), '23505', null,
   'an added device can''t ask again');
 
-select throws_ok(format('select public.approve_device(%L, %L, %L, 1)', :'req_b2', :'pub_z', :'w2'),
+select throws_ok(format('select public.approve_device(%L, %L, %L, 1, %L)', :'req_b2', :'pub_z', :'w2', :'proof'),
   '22023', null, 'a key that isn''t the request''s is refused');
-select throws_ok(format('select public.approve_device(%L, %L, %L, 2)', :'req_b2', :'pub_b', :'w2'),
+select throws_ok(format('select public.approve_device(%L, %L, %L, 2, %L)', :'req_b2', :'pub_b', :'w2', :'proof'),
   '55000', 'key changed', 'an old or future key version is refused');
+select throws_ok(format('select public.approve_device(%L, %L, %L, 1, %L)', :'req_b2', :'pub_b', :'w2', :'bad'),
+  '42501', 'wrong key proof', 'approving without the key proof is refused (a password alone can''t add a device)');
 select tests.reset_role();
 
 -- Someone else can't approve Meredith's request.
 select tests.act_as(:'der');
 select is((select count(*) from public.my_device_requests()), 0::bigint, 'partner sees none of my requests');
-select throws_ok(format('select public.approve_device(%L, %L, %L, 1)', :'req_b2', :'pub_b', :'w2'),
+select throws_ok(format('select public.approve_device(%L, %L, %L, 1, %L)', :'req_b2', :'pub_b', :'w2', :'proof'),
   'P0002', null, 'partner can''t approve my request');
 select tests.reset_role();
 
 select tests.act_as(:'mer');
-select is(public.approve_device(:'req_b2', :'pub_b', :'w2', 1), 'iPhone · Safari', 'approved: returns the name');
+select is(public.approve_device(:'req_b2', :'pub_b', :'w2', 1, :'proof'), 'iPhone · Safari', 'approved: returns the name');
 select is((select kind || ':' || key_version from public.this_device(:'pub_b')), 'known:1', 'the new device is known');
 select is((select count(*) from public.my_device_requests()), 0::bigint, 'the request is gone');
 select is((select kind || ':' || device_name || ':' || read::text from public.my_inbox_notices() where kind = 'device_added'),
@@ -78,7 +81,7 @@ select request_id as req_c from public.request_device_approval(:'pub_c', 'iPad �
 select tests.reset_role();
 update public.device_requests set expires_at = now() - interval '1 second' where id = :'req_c';
 select tests.act_as(:'mer');
-select throws_ok(format('select public.approve_device(%L, %L, %L, 1)', :'req_c', :'pub_c', :'w2'),
+select throws_ok(format('select public.approve_device(%L, %L, %L, 1, %L)', :'req_c', :'pub_c', :'w2', :'proof'),
   'P0002', null, 'an expired request is refused');
 select tests.reset_role();
 select tests.act_as(:'mer');
@@ -121,33 +124,44 @@ select tests.act_as(:'mer');
 select throws_ok(format('update public.user_devices set wrapped_key = %L', :'w1'), '42501', null, 'no direct update');
 select throws_ok('select count(*) from public.removed_devices', '42501', null, 'removed keys are not readable');
 
+-- Download My Data lists my devices (names and dates), never keys.
+select is((select jsonb_agg(e ->> 'name' order by e ->> 'name' collate "C") from jsonb_array_elements(public.my_data_export() -> 'devices') e),
+  '["Work Mac", "iPhone · Safari"]'::jsonb, 'the export lists my devices');
+select ok(public.my_data_export()::text not like '%' || :'pub_a' || '%' and public.my_data_export()::text not like '%w1.%',
+  'the export has no keys');
+
 -- -----------------------------------------------------------------------------
 -- 4. Removing a device = a new key version, all at once
 -- -----------------------------------------------------------------------------
 select public.create_patient() as p1 \gset
 select public.create_patient() as p2 \gset
-select public.save_patient_details(:'p1', 'locked-1', 1);
-select public.save_patient_details(:'p2', 'locked-2', 1);
+select public.save_patient_details(:'p1', 'locked-1', 1, :'proof');
+select public.save_patient_details(:'p2', 'locked-2', 1, :'proof');
 select id as dev_b from public.user_devices where public_key = :'pub_b' \gset
 
-select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L)', :'dev_b',
+select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, repeat(''P'', 43), repeat(''R'', 43))', :'dev_b',
     jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2')),
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'))),
   '55000', null, 'refused if a patient''s details are missing');
-select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L)', :'dev_b', '[]',
+select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, repeat(''P'', 43), repeat(''R'', 43))', :'dev_b', '[]',
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'), jsonb_build_object('patientId', :'p2', 'locked', 'new-2'))),
   '55000', null, 'refused if a remaining device has no new key');
-select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L)', :'dev_b',
+select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, repeat(''P'', 43), repeat(''R'', 43))', :'dev_b',
     jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2'), jsonb_build_object('deviceId', :'dev_b', 'wrapped', :'w2')),
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'), jsonb_build_object('patientId', :'p2', 'locked', 'new-2'))),
   '55000', null, 'refused if the removed device gets a new key');
-select throws_ok(format('select public.remove_device_and_rotate(%L, 3, %L, %L)', :'dev_b',
+select throws_ok(format('select public.remove_device_and_rotate(%L, 3, %L, %L, repeat(''P'', 43), repeat(''R'', 43))', :'dev_b',
     jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2')),
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'), jsonb_build_object('patientId', :'p2', 'locked', 'new-2'))),
   '55000', 'key changed', 'refused if the version isn''t the next one');
+select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, %L, %L)', :'dev_b',
+    jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2')),
+    jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'), jsonb_build_object('patientId', :'p2', 'locked', 'new-2')),
+    :'bad', :'bad'),
+  '42501', 'wrong key proof', 'refused without the current key proof');
 select is((select locked from public.patient_details where patient_id = :'p1'), 'locked-1', 'nothing changed after refusals');
 
-select lives_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L)', :'dev_b',
+select lives_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, repeat(''P'', 43), repeat(''R'', 43))', :'dev_b',
     jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2')),
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'), jsonb_build_object('patientId', :'p2', 'locked', 'new-2'))),
   'the full set is accepted');
@@ -155,8 +169,12 @@ select is((select kind || ':' || key_version || ':' || wrapped from public.this_
   'the remaining device has the new version');
 select is((select string_agg(locked, ',' order by locked) from public.patient_details), 'new-1,new-2', 'details re-locked');
 select is((select kind from public.this_device(:'pub_b')), 'removed', 'the removed device learns it was removed');
-select throws_ok(format('select public.save_patient_details(%L, %L, 1)', :'p1', 'old-key'), '55000', 'key changed',
+select throws_ok(format('select public.save_patient_details(%L, %L, 1, %L)', :'p1', 'old-key', :'proof'), '55000', 'key changed',
   'saving with the old version is refused');
+select throws_ok(format('select public.save_patient_details(%L, %L, 2, %L)', :'p1', 'old-proof', :'proof'), '42501', 'wrong key proof',
+  'the old key''s proof no longer works');
+select lives_ok(format('select public.save_patient_details(%L, %L, 2, %L)', :'p1', 'new-1b', :'proof2'),
+  'the new key''s proof works');
 select tests.reset_role();
 
 select * from finish();

@@ -33,7 +33,11 @@ delete from public.patient_details;
 -- -----------------------------------------------------------------------------
 create table public.user_keys (
   user_id     uuid primary key references auth.users (id) on delete cascade,
-  key_version integer not null default 1 check (key_version >= 1)
+  key_version integer not null default 1 check (key_version >= 1),
+  -- SHA-256 of the current key proof (keyProof in device-crypto.ts: one-way, from the data key).
+  -- Only a device that holds the data key can make the proof, so a password alone can't approve
+  -- a device of its own, change the key, or save / remove / wipe locked details.
+  proof_hash  bytea not null
 );
 
 create table public.user_devices (
@@ -116,6 +120,29 @@ as $$
   select pg_advisory_xact_lock(hashtextextended('studental.user_keys:' || auth.uid()::text, 0))
 $$;
 
+-- Raises unless p_proof is my current key proof.
+create function private.check_proof(p_proof text) returns void
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if p_proof is null or p_proof !~ '^[A-Za-z0-9_-]{43}$' or not exists (
+    select 1 from public.user_keys k
+    where k.user_id = auth.uid() and k.proof_hash = extensions.digest(convert_to(p_proof, 'UTF8'), 'sha256')
+  ) then
+    raise exception 'wrong key proof' using errcode = 'insufficient_privilege';
+  end if;
+end $$;
+
+create function private.proof_hash(p_proof text) returns bytea
+language plpgsql immutable set search_path = ''
+as $$
+begin
+  if p_proof is null or p_proof !~ '^[A-Za-z0-9_-]{43}$' then
+    raise exception 'not a key proof' using errcode = 'invalid_parameter_value';
+  end if;
+  return extensions.digest(convert_to(p_proof, 'UTF8'), 'sha256');
+end $$;
+
 create function private.my_key_version() returns integer
 language sql stable security definer set search_path = ''
 as $$
@@ -153,7 +180,7 @@ end $$;
 
 -- First device only (I have no devices): register it with the data key it made and wrapped for
 -- itself (version 1). Returns the device id.
-create function public.register_first_device(p_public_key text, p_name text, p_wrapped text)
+create function public.register_first_device(p_public_key text, p_name text, p_wrapped text, p_proof text)
 returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -175,8 +202,8 @@ begin
   end if;
   -- No devices = no data key anywhere (forget_this_device clears it with the last device).
   delete from public.patient_details where owner_user_id = v_me;
-  insert into public.user_keys (user_id, key_version) values (v_me, 1)
-  on conflict (user_id) do update set key_version = 1;
+  insert into public.user_keys (user_id, key_version, proof_hash) values (v_me, 1, private.proof_hash(p_proof))
+  on conflict (user_id) do update set key_version = 1, proof_hash = excluded.proof_hash;
   insert into public.user_devices (user_id, public_key, name, wrapped_key, key_version)
   values (v_me, p_public_key, v_name, p_wrapped, 1)
   returning id into v_id;
@@ -185,7 +212,7 @@ begin
 end $$;
 
 -- This device leaves (Log Out & Forget This Device): its own row goes, no key change.
-create function public.forget_this_device(p_public_key text) returns void
+create function public.forget_this_device(p_public_key text, p_proof text) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare v_id uuid;
@@ -193,6 +220,7 @@ begin
   perform private.require_member();
   perform private.assert_public_key(p_public_key);
   perform private.lock_my_keys();
+  perform private.check_proof(p_proof);
   delete from public.user_devices where user_id = auth.uid() and public_key = p_public_key
   returning id into v_id;
   if v_id is not null then
@@ -271,7 +299,7 @@ end $$;
 -- The key must equal the request's (the approving device checked it against the QR / short
 -- code), and the version must be my current one. Writes the "New device added" notice.
 -- Returns the new device's name (for the email).
-create function public.approve_device(p_request uuid, p_public_key text, p_wrapped text, p_key_version integer)
+create function public.approve_device(p_request uuid, p_public_key text, p_wrapped text, p_key_version integer, p_proof text)
 returns text
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -295,6 +323,7 @@ begin
   if p_key_version is distinct from private.my_key_version() then
     raise exception 'key changed' using errcode = 'object_not_in_prerequisite_state';
   end if;
+  perform private.check_proof(p_proof);
   if (select count(*) from public.user_devices where user_id = v_me) >= private.setting_int('devices.maxDevices') then
     raise exception 'too many devices' using errcode = 'program_limit_exceeded';
   end if;
@@ -332,8 +361,9 @@ end $$;
 -- Remove a (lost) device and change the data key, all at once. p_wrapped: [{deviceId, wrapped}]
 -- for EXACTLY my remaining devices; p_details: [{patientId, locked}] for EXACTLY my locked
 -- patient details. Anything else (version moved on, a device or row missing or extra) is refused.
-create function public.remove_device_and_rotate(p_device uuid, p_new_version integer, p_wrapped jsonb, p_details jsonb)
-returns void
+create function public.remove_device_and_rotate(
+  p_device uuid, p_new_version integer, p_wrapped jsonb, p_details jsonb, p_proof text, p_new_proof text
+) returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
@@ -353,6 +383,8 @@ begin
   if p_new_version is distinct from private.my_key_version() + 1 then
     raise exception 'key changed' using errcode = 'object_not_in_prerequisite_state';
   end if;
+  perform private.check_proof(p_proof);
+  perform private.proof_hash(p_new_proof);  -- its shape, before anything changes
 
   -- Wrapped keys: one per remaining device, no more, no less.
   if (select count(*) from jsonb_array_elements(p_wrapped)) <> (select count(distinct e ->> 'deviceId') from jsonb_array_elements(p_wrapped) e)
@@ -387,7 +419,7 @@ begin
   delete from public.user_devices where id = p_device;
   insert into public.removed_devices (user_id, public_key) values (v_me, v_pub)
   on conflict (user_id, public_key) do update set removed_at = now();
-  update public.user_keys set key_version = p_new_version where user_id = v_me;
+  update public.user_keys set key_version = p_new_version, proof_hash = private.proof_hash(p_new_proof) where user_id = v_me;
   delete from public.device_requests where user_id = v_me;  -- approvals under the old key would be refused anyway
   perform private.write_audit('device_remove', 'device', p_device::text, null, jsonb_build_object('keyVersion', p_new_version));
 end $$;
@@ -398,7 +430,7 @@ end $$;
 
 -- Save (add or replace) the locked name + phone of one of MY patients, locked with data key
 -- version p_key_version. Another version -> 'key changed' (55000): re-fetch the key and retry.
-create function public.save_patient_details(p_patient_id uuid, p_locked text, p_key_version integer)
+create function public.save_patient_details(p_patient_id uuid, p_locked text, p_key_version integer, p_proof text)
 returns timestamptz
 language plpgsql security definer set search_path = ''
 as $$
@@ -410,6 +442,7 @@ begin
   if p_key_version is distinct from private.my_key_version() then
     raise exception 'key changed' using errcode = 'object_not_in_prerequisite_state';
   end if;
+  perform private.check_proof(p_proof);
   if not exists (
     select 1 from public.patients p
     where p.id = p_patient_id and p.owner_user_id = auth.uid() and private.is_active_member(p.workspace_id)
@@ -420,6 +453,17 @@ begin
   values (p_patient_id, auth.uid(), p_locked, v_now)
   on conflict (patient_id) do update set locked = excluded.locked, updated_at = excluded.updated_at;
   return v_now;
+end $$;
+
+-- Remove the locked details of one of MY patients (migration 7) + the key proof. No error if none.
+drop function public.remove_patient_details(uuid);
+create function public.remove_patient_details(p_patient_id uuid, p_proof text) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform private.require_member();
+  perform private.check_proof(p_proof);
+  delete from public.patient_details where patient_id = p_patient_id and owner_user_id = auth.uid();
 end $$;
 
 -- -----------------------------------------------------------------------------
@@ -514,6 +558,110 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
+-- 8b. Download My Data (migration 28) + my devices
+-- -----------------------------------------------------------------------------
+create or replace function public.my_data_export() returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_me uuid := auth.uid();
+begin
+  if not private.session_ok() then
+    raise exception 'not logged in' using errcode = 'insufficient_privilege';
+  end if;
+
+  return jsonb_build_object(
+    'account', (
+      select jsonb_build_object(
+        'email', auth.jwt() ->> 'email',
+        'firstName', p.first_name,
+        'lastName', p.last_name,
+        'createdAt', p.created_at)
+      from public.profiles p where p.user_id = v_me),
+    'consents', coalesce((
+      select jsonb_agg(jsonb_build_object('version', c.version, 'acceptedAt', c.accepted_at) order by c.accepted_at)
+      from public.legal_consents c where c.user_id = v_me), '[]'::jsonb),
+    'partners', coalesce((
+      select jsonb_agg(jsonb_build_object('firstName', pr.first_name, 'lastName', pr.last_name, 'since', l.created_at)
+                       order by l.created_at)
+      from public.partner_links l
+      join public.profiles pr on pr.user_id = case when l.user_a = v_me then l.user_b else l.user_a end
+      where v_me in (l.user_a, l.user_b)), '[]'::jsonb),
+    'appointments', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'start', a.starts_at, 'end', a.ends_at, 'status', a.status, 'kind', a.kind,
+        'procedure', a.title, 'patientCode', pt.code,
+        'myRole', r.key, 'mine', a.owner_user_id = v_me,
+        'with', (
+          select coalesce(jsonb_agg(coalesce(nullif(btrim(op.first_name || ' ' || op.last_name), ''), 'A former partner')), '[]'::jsonb)
+          from public.appointment_participants o
+          left join public.profiles op on op.user_id = o.user_id
+          where o.appointment_id = a.id and o.user_id is distinct from v_me),
+        'bookedAt', a.created_at) order by a.starts_at)
+      from public.appointment_participants me
+      join public.appointments a on a.id = me.appointment_id
+      join public.workspace_roles r on r.id = me.role_id
+      left join public.patients pt on pt.id = a.patient_id
+      where me.user_id = v_me), '[]'::jsonb),
+    'patients', coalesce((
+      select jsonb_agg(jsonb_build_object('code', p.code, 'addedAt', p.created_at) order by p.created_at)
+      from public.patients p where p.owner_user_id = v_me), '[]'::jsonb),
+    'openSlots', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'start', lower(v.during), 'end', upper(v.during),
+        'visibleTo', case when v.visible_to is null then null else (
+          select coalesce(jsonb_agg(btrim(pr.first_name || ' ' || pr.last_name)), '[]'::jsonb)
+          from public.profiles pr where pr.user_id = any (v.visible_to)) end) order by lower(v.during))
+      from public.availability v where v.user_id = v_me), '[]'::jsonb),
+    'weekTemplates', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'name', t.name, 'createdAt', t.created_at,
+        'rows', (
+          select coalesce(jsonb_agg(jsonb_build_object('weekday', w.weekday, 'from', w.start_time, 'to', w.end_time)
+                                    order by w.weekday, w.start_time), '[]'::jsonb)
+          from public.week_template_rows w where w.template_id = t.id)) order by t.created_at)
+      from public.week_templates t where t.user_id = v_me), '[]'::jsonb),
+    'courses', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'name', c.name, 'archived', c.archived, 'createdAt', c.created_at,
+        'requirements', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'procedure', q.procedure, 'required', q.required_count, 'countsAs', q.counts_as,
+            'logged', (
+              select coalesce(jsonb_agg(jsonb_build_object('on', e.performed_on, 'role', e.role, 'loggedAt', e.created_at)
+                                        order by e.performed_on), '[]'::jsonb)
+              from public.log_entries e where e.requirement_id = q.id and e.user_id = v_me)) order by q.created_at), '[]'::jsonb)
+          from public.requirements q where q.course_id = c.id and q.user_id = v_me)) order by c.created_at)
+      from public.courses c where c.user_id = v_me), '[]'::jsonb),
+    'bookingLinks', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'procedure', b.title, 'lengthMin', b.duration_min, 'from', b.date_from, 'to', b.date_to,
+        'address', b.address, 'note', b.note, 'status', b.status, 'createdAt', b.created_at,
+        'patientCode', pt.code) order by b.created_at)
+      from public.booking_links b
+      left join public.patients pt on pt.id = b.patient_id
+      where b.owner_user_id = v_me), '[]'::jsonb),
+    'savedAddresses', coalesce((
+      select jsonb_agg(jsonb_build_object('address', s.address, 'lastUsedAt', s.last_used_at) order by s.last_used_at desc)
+      from public.booking_addresses s where s.user_id = v_me), '[]'::jsonb),
+    'bookingRequests', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'procedure', h.title, 'start', h.starts_at, 'end', h.ends_at, 'outcome', h.outcome,
+        'decidedAt', h.decided_at, 'requestedAt', h.created_at, 'patientCode', pt.code) order by h.created_at)
+      from public.booking_request_history h
+      left join public.patients pt on pt.id = h.patient_id
+      where h.owner_user_id = v_me), '[]'::jsonb),
+    'notifications', coalesce((
+      select jsonb_agg(jsonb_build_object('addedAt', d.created_at, 'lastSeenAt', d.last_seen_at) order by d.created_at)
+      from public.push_subscriptions d where d.user_id = v_me), '[]'::jsonb),
+    -- My devices (Revision 4): names and dates only, never keys.
+    'devices', coalesce((
+      select jsonb_agg(jsonb_build_object('name', d.name, 'addedAt', d.created_at, 'lastSeenAt', d.last_seen_at) order by d.created_at)
+      from public.user_devices d where d.user_id = v_me), '[]'::jsonb)
+  );
+end $$;
+
+-- -----------------------------------------------------------------------------
 -- 9. Security: only the owner reads; nobody writes directly.
 -- -----------------------------------------------------------------------------
 alter table public.user_keys       enable row level security;
@@ -537,33 +685,37 @@ revoke execute on function
   private.assert_wrapped(text),
   private.clean_device_name(text),
   private.lock_my_keys(),
+  private.check_proof(text),
+  private.proof_hash(text),
   private.my_key_version(),
   private.drop_expired_requests()
 from public, anon, authenticated;
 
 revoke execute on function
   public.this_device(text),
-  public.register_first_device(text, text, text),
-  public.forget_this_device(text),
+  public.register_first_device(text, text, text, text),
+  public.forget_this_device(text, text),
   public.request_device_approval(text, text),
   public.my_device_requests(),
-  public.approve_device(uuid, text, text, integer),
+  public.approve_device(uuid, text, text, integer, text),
   public.rename_device(uuid, text),
-  public.remove_device_and_rotate(uuid, integer, jsonb, jsonb),
-  public.save_patient_details(uuid, text, integer),
+  public.remove_device_and_rotate(uuid, integer, jsonb, jsonb, text, text),
+  public.save_patient_details(uuid, text, integer, text),
+  public.remove_patient_details(uuid, text),
   public.my_inbox_notices(),
   public.push_take(integer)
 from public, anon;
 grant execute on function
   public.this_device(text),
-  public.register_first_device(text, text, text),
-  public.forget_this_device(text),
+  public.register_first_device(text, text, text, text),
+  public.forget_this_device(text, text),
   public.request_device_approval(text, text),
   public.my_device_requests(),
-  public.approve_device(uuid, text, text, integer),
+  public.approve_device(uuid, text, text, integer, text),
   public.rename_device(uuid, text),
-  public.remove_device_and_rotate(uuid, integer, jsonb, jsonb),
-  public.save_patient_details(uuid, text, integer),
+  public.remove_device_and_rotate(uuid, integer, jsonb, jsonb, text, text),
+  public.save_patient_details(uuid, text, integer, text),
+  public.remove_patient_details(uuid, text),
   public.my_inbox_notices()
 to authenticated;
 revoke execute on function public.push_take(integer) from authenticated;
