@@ -11,15 +11,16 @@ import { useDeviceKey } from "@/components/devices/device-key";
 import { QrScanner } from "@/components/devices/qr-scanner";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { CheckIcon } from "@/components/ui/icons";
+import { shortCode, type CodeFormat } from "@/lib/devices/device-crypto";
 import type { DeviceRequest } from "@/lib/devices/types";
 
 type Mode = "start" | "scan" | "type";
 
-export function ApproveDevice({ doneHref }: { doneHref: string }) {
+export function ApproveDevice({ doneHref, codeFormat }: { doneHref: string; codeFormat: CodeFormat }) {
   const { status, findRequest, approve } = useDeviceKey();
   const [mode, setMode] = useState<Mode>("start");
   const [code, setCode] = useState("");
-  const [found, setFound] = useState<DeviceRequest | null>(null);
+  const [found, setFound] = useState<{ request: DeviceRequest; code: string } | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,17 +35,18 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
       if ("qr" in input) setMode("start");
       return;
     }
-    setFound(r.request);
+    // The code made HERE from the request's key: the user checks it against the other screen.
+    setFound({ request: r.request, code: await shortCode(r.request.publicKey, codeFormat) });
   }
 
   async function confirm() {
     if (!found) return;
     setBusy(true);
     setError(null);
-    const r = await approve(found);
+    const r = await approve(found.request);
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    setAdded(found.name);
+    setAdded(found.request.name);
     setFound(null);
   }
 
@@ -118,9 +120,15 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
       )}
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
       {found && (
-        <Dialog title={`Add ${found.name}?`} onClose={() => !busy && setFound(null)} narrow>
+        <Dialog title={`Add ${found.request.name}?`} onClose={() => !busy && setFound(null)} narrow>
           <div className="flex flex-col gap-3 text-sm">
             <p>It will see your patient names and phone numbers.</p>
+            <p>
+              Check the other screen shows:{" "}
+              <span aria-label="Code to check" className="font-mono font-semibold tracking-wider whitespace-nowrap" dir="ltr">
+                {found.code}
+              </span>
+            </p>
             <p className="font-medium">
               Only approve a device you&apos;re holding yourself. Studental will never ask you to approve someone else&apos;s device.
             </p>

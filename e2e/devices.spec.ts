@@ -129,6 +129,7 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   await p1.getByRole("button", { name: "Next" }).click();
   const confirm = p1.getByRole("dialog", { name: /^Add .+\?$/ });
   await expect(confirm).toContainText("Only approve a device you're holding yourself.");
+  await expect(confirm.getByLabel("Code to check")).toHaveText(code); // made on THIS device from the request's key
   await confirm.getByRole("button", { name: "Add", exact: true }).click();
   await expect(p1.locator("p[role=status]")).toContainText("is added");
 
@@ -152,6 +153,13 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   // Device 2: on its next start it finds out, wipes its names and logs out.
   await p2.reload();
   await expect(p2).toHaveURL(/\/login/, { timeout: 20_000 });
+
+  // Logging in again on device 2: names were wiped there, so only codes show (and the banner).
+  await logIn(p2, email);
+  await p2.getByRole("link", { name: "My Patients" }).click();
+  await expect(p2.getByText("Patient names are locked on this device.")).toBeVisible({ timeout: 20_000 });
+  await expect(p2.getByRole("listitem", { name: /^Patient / })).toHaveCount(1);
+  await expect(p2.getByText(name)).toHaveCount(0);
 
   // Device 1 still sees the name (locked again with the new key).
   await p1.goto("/patients");
