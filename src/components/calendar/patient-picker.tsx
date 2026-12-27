@@ -129,7 +129,7 @@ export function PatientPicker({
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           {local.syncOnHere
             ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-            : "Saved only on this device. Never sent to the server."}
+            : "Saved on this device. Sent locked to your other devices once this device is added."}
         </p>
         <FormError message={error} />
         <Button variant="primary" onClick={addNew}>Add Patient</Button>

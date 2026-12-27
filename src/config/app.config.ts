@@ -49,8 +49,6 @@ export const defaults = {
     backupFilePrefix: "studental-patients-backup",
     /** Start of the Export file name (My Patients → Export); the date is appended. */
     exportFilePrefix: "Studental patients",
-    /** Start of the recovery sheet's file name (Account Settings → Download recovery sheet, stage E2); the date is appended. */
-    recoverySheetFilePrefix: "Studental recovery sheet",
     /** Show the backup file (save/load on My Patients, and the hints that mention it).
      *  Hidden for now (user, 2026-12-12); the code stays. */
     backupFileOn: false,
@@ -71,21 +69,9 @@ export const defaults = {
       /** Show at most this many look-alike patients. */
       maxShown: 3,
     },
-    /** Longest locked (encrypted) text the server accepts for one patient's name + phone, and for the
-     *  "key check" that tells a device whether a pasted recovery key is the right one. The server can't
+    /** Longest locked (encrypted) text the server accepts for one patient's name + phone. The server can't
      *  read this text; the limit only stops junk. Also enforced by the database. */
     lockedMaxChars: 2000,
-    /** Syncing names between MY devices, locked with a recovery key (Revision 3). */
-    sync: {
-      /** Random bytes in a recovery key (16 = 128 bits, far beyond guessing). */
-      recoveryKeyBytes: 16,
-      /** 32 characters (5 bits each), no look-alikes (0/O, 1/I). */
-      recoveryKeyAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
-      /** The key is shown in groups of this many characters, with dashes between. */
-      recoveryKeyGroup: 4,
-      /** Turning sync on asks for the key's last few characters, so saving it can't be skipped. */
-      confirmChars: 4,
-    },
   },
   profile: {
     /** Longest first name, and longest last name (characters). */
@@ -496,7 +482,6 @@ export const configSchema = z
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
-      recoverySheetFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
       backupFileOn: z.boolean(),
       nameCheckMinLetters: positiveInt,
       lookAlike: z.object({
@@ -507,12 +492,6 @@ export const configSchema = z
         maxShown: positiveInt,
       }),
       lockedMaxChars: positiveInt,
-      sync: z.object({
-        recoveryKeyBytes: positiveInt,
-        recoveryKeyAlphabet: z.string().length(32),
-        recoveryKeyGroup: positiveInt,
-        confirmChars: positiveInt,
-      }),
     }),
     profile: z.object({ nameMaxLength: positiveInt }),
     devices: z.object({

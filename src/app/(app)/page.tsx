@@ -32,7 +32,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         clockTickSec={appConfig.home.clockTickSec}
       />
       <CoursesSection courses={courses} doneAtPercent={appConfig.courses.doneAtPercent} />
-      {welcome && <WelcomeDialog dbName={appConfig.patients.localDbName} userId={user.id} />}
+      {welcome && <WelcomeDialog />}
     </div>
   );
 }

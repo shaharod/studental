@@ -55,7 +55,7 @@ describe("Account Settings back link", () => {
 
   it("goes Home when there is no page, another site, or Account Settings itself", () => {
     expect(accountSettingsRoute()).toBe(APP_ROUTES.account);
-    for (const bad of [undefined, "", "https://evil.test", "//evil.test", "/\\evil.test", APP_ROUTES.account, `${APP_ROUTES.account}?from=/`, APP_ROUTES.accountSync, ["/a", "/b"]]) {
+    for (const bad of [undefined, "", "https://evil.test", "//evil.test", "/\\evil.test", APP_ROUTES.account, `${APP_ROUTES.account}?from=/`, APP_ROUTES.accountPartners, ["/a", "/b"]]) {
       expect(settingsBackPath(bad)).toBe(APP_ROUTES.home);
       expect(settingsFrom(bad)).toBeUndefined();
     }
@@ -63,8 +63,8 @@ describe("Account Settings back link", () => {
 
   it("its own screens pass the page on, so Account Settings' Back still goes there", () => {
     const from = APP_ROUTES.patients;
-    const url = new URL(accountScreenRoute(APP_ROUTES.accountSync, from), "http://x");
-    expect(url.pathname).toBe(APP_ROUTES.accountSync);
+    const url = new URL(accountScreenRoute(APP_ROUTES.accountPartners, from), "http://x");
+    expect(url.pathname).toBe(APP_ROUTES.accountPartners);
     expect(settingsFrom(url.searchParams.get(SETTINGS_FROM) ?? undefined)).toBe(from);
     expect(accountScreenRoute(APP_ROUTES.accountDevice)).toBe(APP_ROUTES.accountDevice);
   });

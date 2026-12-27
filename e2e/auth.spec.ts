@@ -80,10 +80,9 @@ test("sign-up and login with email and password (2FA off)", async ({ page }) => 
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Test!$/ })).toBeVisible();
 
-  // The welcome message shows once after the login. No sync on this device: no recovery key part.
+  // The welcome message shows once after the login.
   const welcome = welcomeDialog(page);
   await expect(welcome).toContainText("This app holds sensitive information (patient names and procedures).");
-  await expect(welcome.getByRole("button", { name: "Show my recovery key" })).toHaveCount(0);
   await closeWelcome(page);
   await expect(page).toHaveURL(/\/$/);
   await page.reload();
