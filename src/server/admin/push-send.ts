@@ -27,7 +27,7 @@ type TakenRow = {
   kind: "booking_request" | "schedule_notice";
   skip: boolean;
   starts_at: string | null;
-  notice_kind: "change" | "approved" | "name_change" | null;
+  notice_kind: "change" | "approved" | "name_change" | "device_added" | null;
   actor_name: string | null;
   opened: Span[] | null;
   removed: Span[] | null;
@@ -35,6 +35,7 @@ type TakenRow = {
   devices: Device[];
   old_name: string | null;
   new_name: string | null;
+  device_name: string | null;
 };
 
 function keys(): { publicKey: string; privateKey: string } | null {
@@ -60,6 +61,7 @@ function toItem(r: TakenRow): PushItem | null {
     opened: r.opened ?? [],
     removed: r.removed ?? [],
     names: r.old_name !== null && r.new_name !== null ? { old: r.old_name, new: r.new_name } : null,
+    deviceName: r.device_name,
     badge: r.badge,
   };
 }

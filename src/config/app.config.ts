@@ -383,6 +383,8 @@ export const defaults = {
   email: {
     /** Send "New login to your account" when someone logs in from a device not seen before (the audit log knows the devices, L4). */
     newLoginOn: true,
+    /** Send "New device added" when one of my devices approves a new one (Revision 4). */
+    newDeviceOn: true,
     /** Give up sending an email after this long (the login itself never waits longer). */
     sendTimeoutMs: 8000,
     /** The sender's display name ("Studental <app address>"). */
@@ -461,6 +463,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
+  STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
@@ -647,6 +650,7 @@ export const configSchema = z
     }),
     email: z.object({
       newLoginOn: booleanFlag,
+      newDeviceOn: booleanFlag,
       sendTimeoutMs: positiveInt,
       fromName: z.string().min(1),
       confirmPath: z.string().regex(/^(\/[a-z][a-z0-9-]*)+$/),

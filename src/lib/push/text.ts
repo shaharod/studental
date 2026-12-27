@@ -12,6 +12,7 @@
  *   removed         → "Meredith removed shared slots" · "Sun 12 Apr, 10:00–13:00"
  *   both            → "Meredith changed shared slots" · "Opened Sun 12 Apr, 12:00–14:00. Removed Sun 12 Apr, 10:00–11:00"
  *   approved        → "Meredith approved your open slots" · "Sundays, 10:00–13:00, 1 Mar – 30 Jun"
+ *   device added    → "New device added" · "Safari on iPhone" (one of MY devices approved it)
  */
 import { DateTime } from "luxon";
 import { inboxRoute } from "@/lib/app-routes";
@@ -26,6 +27,7 @@ export const PUSH_TITLES = {
   changed: (who: string) => `${who} changed shared slots`,
   approved: (who: string) => `${who} approved your open slots`,
   nameChange: (oldName: string) => `${oldName} changed their name`,
+  deviceAdded: "New device added",
 } as const;
 
 /** One waiting notification, as the server takes it from the queue (only what the text needs). */
@@ -34,10 +36,12 @@ export type PushItem =
   | {
       kind: Extract<PushKind, "schedule_notice">;
       sourceKey: string;
-      noticeKind: "change" | "approved" | "name_change";
+      noticeKind: "change" | "approved" | "name_change" | "device_added";
       actorName: string;
       /** For "name_change": full names before and after. */
       names?: { old: string; new: string } | null;
+      /** For "device_added": the new device's name. */
+      deviceName?: string | null;
       opened: Span[];
       removed: Span[];
       badge: number;
@@ -63,6 +67,9 @@ export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
   if (item.noticeKind === "name_change") {
     const old = item.names?.old || who;
     return { title: PUSH_TITLES.nameChange(old), body: nameChangeSentence(item.names ?? null, who), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+  }
+  if (item.noticeKind === "device_added") {
+    return { title: PUSH_TITLES.deviceAdded, body: item.deviceName || "", url, badge: item.badge, tag: `notice-${item.sourceKey}` };
   }
   if (item.noticeKind === "approved") [title, body] = [PUSH_TITLES.approved(who), opened];
   else if (opened && removed) [title, body] = [PUSH_TITLES.changed(who), `Opened ${opened}. Removed ${removed}`];
