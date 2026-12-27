@@ -149,8 +149,7 @@ export async function approveDevice(o: { requestId: string; publicKey: PublicKey
       device: data as string,
       timeZone: calendar.timeZone,
       formatLocale: i18n.formatLocale[i18n.defaultLocale],
-      // = APP_ROUTES.accountDevices once the My Devices screen is merged.
-      devicesUrl: `${origin}${APP_ROUTES.account}/devices`,
+      devicesUrl: `${origin}${APP_ROUTES.accountDevices}`,
       forgotUrl: `${origin}${ROUTES.forgotPassword}`,
     });
     after(() => sendEmail({ to: user.email, ...message }));
