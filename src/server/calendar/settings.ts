@@ -1,6 +1,7 @@
 import "server-only";
 import { appConfig } from "@/config/app.config";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import type { DeviceKeySettings } from "@/components/devices/device-key";
 import { offlineSettings } from "@/server/offline/settings";
 
 /** The part of the central config the calendar screen needs, sent to the browser. */
@@ -38,9 +39,15 @@ export function calendarSettings(): CalendarSettings {
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,
     exportFilePrefix: patients.exportFilePrefix,
-    recoverySheetFilePrefix: patients.recoverySheetFilePrefix,
     backupFileOn: patients.backupFileOn,
-    patientSync: patients.sync,
+    devices: {
+      codeChars: appConfig.devices.codeChars,
+      codeGroup: appConfig.devices.codeGroup,
+      codeAlphabet: appConfig.devices.codeAlphabet,
+      approvalCheckSec: appConfig.devices.approvalCheckSec,
+      requestMin: appConfig.devices.requestMin,
+      nameMaxLength: appConfig.devices.nameMaxLength,
+    },
     booking: {
       defaultDurationMin: appointment.defaultDurationMin,
       maxRangeDays: booking.maxRangeDays,
@@ -51,5 +58,15 @@ export function calendarSettings(): CalendarSettings {
       whatsappUrl: booking.whatsappUrl,
       phoneCountryCode: booking.phoneCountryCode,
     },
+  };
+}
+
+/** What the device-key provider needs (Revision 4), sent to the browser. */
+export function deviceKeySettings(): DeviceKeySettings {
+  return {
+    devices: calendarSettings().devices,
+    keyDbName: appConfig.devices.localDbName,
+    patientsDbName: appConfig.patients.localDbName,
+    recheckSec: appConfig.calendar.refreshSec,
   };
 }

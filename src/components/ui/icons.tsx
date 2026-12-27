@@ -33,18 +33,6 @@ export function CheckIcon() {
   );
 }
 
-/** A key: the recovery key. */
-export function KeyIcon() {
-  return (
-    <svg {...common}>
-      <circle cx="7.5" cy="15.5" r="4.5" />
-      <path d="m10.7 12.3 9.3-9.3" />
-      <path d="m16 7 3 3" />
-      <path d="m19 4 2 2" />
-    </svg>
-  );
-}
-
 /** An arrow down onto a line: download. */
 export function DownloadIcon() {
   return (

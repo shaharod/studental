@@ -3,20 +3,19 @@
  * My patients: each code the server knows (mine only), with the name and phone
  * kept on THIS device. Export: a readable Excel copy of the list and the appointments (stage B4).
  * Plus the backup file (hidden for now): save it somewhere safe, load it on a new phone.
- * Sync itself (Revision 3) is set up on Account Settings; here, a line says whether names sync.
+ * Names sync, locked, between my added devices (Revision 4); a device not added yet shows codes only.
  */
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { SpreadsheetIcon, TwinsIcon } from "@/components/ui/icons";
-import { APP_ROUTES, accountScreenRoute, patientRoute } from "@/lib/app-routes";
+import { patientRoute } from "@/lib/app-routes";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
 import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
 import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
-import { getPatientSync } from "@/server/patients/sync-actions";
 import { saveFile } from "./save-file";
 import { FindDuplicatesDialog } from "./duplicates";
 import { useLocalPatients } from "./use-local-patients";
@@ -36,8 +35,6 @@ type Row = { patientId: string; code: string };
 
 export function PatientsManager({ settings, userId }: { settings: CalendarSettings; userId: string }) {
   const local = useLocalPatients(settings, userId);
-  /** Sync on for my account (maybe set up on another device); null while loading. */
-  const [accountSync, setAccountSync] = useState<boolean | null>(null);
   const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
@@ -60,7 +57,6 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
   }, [userId, applyCodes]);
   useEffect(() => {
     withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes).then(applyCodes);
-    withOfflineCopy(userId, PATIENT_COPIES.sync, getPatientSync).then((r) => r.ok && setAccountSync(r.data.on));
   }, [userId, applyCodes]);
 
   // My patients, as the server knows them: the same list on every device. (Names this device
@@ -139,27 +135,9 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           )}
         </div>
         {exportMessage && <p role="status" className="text-sm text-green-800 dark:text-green-300">{exportMessage}</p>}
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {local.syncOnHere ? (
-            "Names and phones are synced, locked, to your other devices."
-          ) : accountSync ? (
-            <>
-              Names are hidden on this device.{" "}
-              <Link href={accountScreenRoute(APP_ROUTES.accountSync, APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
-                Add this device in Account
-              </Link>{" "}
-              to show them.
-            </>
-          ) : (
-            <>
-              Names and phones stay only on this device. To see them on your other devices,{" "}
-              <Link href={accountScreenRoute(APP_ROUTES.accountSync, APP_ROUTES.patients)} className="font-medium text-zinc-900 underline dark:text-zinc-100">
-                turn on sync in Account Settings
-              </Link>
-              .
-            </>
-          )}
-        </p>
+        {local.syncOnHere && (
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">Names and phones are synced, locked, to your other devices.</p>
+        )}
         {local.unavailable && (
           <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
         )}
@@ -209,7 +187,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           settings={settings}
           userId={userId}
           names={local.byId}
-          namesHidden={!local.syncOnHere && accountSync === true}
+          namesHidden={local.locked}
           onClose={() => setExporting(false)}
           onDone={(text) => {
             setExporting(false);
@@ -223,7 +201,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         <h2 className="text-xl font-semibold">Backup</h2>
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {local.syncOnHere
-            ? "Keep a backup file too, in case you lose your recovery key. Save one regularly (Files, iCloud Drive, Google Drive). "
+            ? "Keep a backup file too, in case you lose all your devices. Save one regularly (Files, iCloud Drive, Google Drive). "
             : "The names exist only on this device. Save a backup file regularly (Files, iCloud Drive, Google Drive), and load it on a new device. "}
           It&apos;s an Excel file you can open and read, but not change: a changed
           file can&apos;t be loaded. To work with the list, copy it into a new file.
@@ -269,7 +247,7 @@ function ExportDialog({
   settings: CalendarSettings;
   userId: string;
   names: Map<string, LocalPatient>;
-  /** Sync is on, but this device has no key: the file would hold codes only. */
+  /** This device isn't added yet: the file would hold codes only. */
   namesHidden: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
@@ -310,8 +288,7 @@ function ExportDialog({
         </p>
         {namesHidden && (
           <p className="text-center text-zinc-600 dark:text-zinc-400">
-            Names are hidden on this device, so the file will have codes only. Add this device in Account Settings first to
-            include names.
+            Names are locked on this device, so the file will have codes only. Add This Device first to include names.
           </p>
         )}
         <FormError message={error} />

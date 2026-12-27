@@ -27,7 +27,7 @@ export function privacyPolicy(contactEmail: string): LegalText {
         paragraphs: [
           "Your account: your first and last name, email, password (stored only as a secure hash), and when you accepted this policy.",
           "Your calendar and studies: open slots, appointments (time, procedure, role, which partner), courses, requirements and the procedures you log, week templates, booking links you create and the requests patients send through them.",
-          "Patients: the server keeps only a random patient code. Patient names and phone numbers stay on your own devices. If you turn on Sync Across My Devices, they travel locked with your recovery key, which never leaves your devices: we cannot read them.",
+          "Patients: the server keeps only a random patient code. Patient names and phone numbers stay on your own devices. Between your devices they travel locked with a key that only your devices hold: we cannot read them.",
           "Security records: logins, failed logins and other account events (with a random id for each device, never your password), kept to protect your account.",
         ],
       },
@@ -81,7 +81,7 @@ export function terms(contactEmail: string): LegalText {
       {
         heading: "Your Patients' Details Are Your Responsibility",
         paragraphs: [
-          "You decide which patients you add and what you write. Follow your school's and clinic's rules on patient information. Patient names and phones live on your devices: if you lose every device and your recovery key, they are gone, and we can't bring them back.",
+          "You decide which patients you add and what you write. Follow your school's and clinic's rules on patient information. Patient names and phones live on your devices: if you lose every device, they are gone, and we can't bring them back.",
         ],
       },
       {

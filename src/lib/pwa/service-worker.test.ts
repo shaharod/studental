@@ -56,7 +56,7 @@ describe("offline helper (service worker)", () => {
 
   it("saves only the logged-in app pages", () => {
     for (const p of ["/", "/calendar", "/patients", "/patients/P-AB12", "/courses", "/courses/x"]) expect(helpers.isPage(p)).toBe(true);
-    for (const p of ["/login", "/account", "/account/sync", "/b/token", "/patients/", "/pwa/offline", "/calendarx"]) expect(helpers.isPage(p)).toBe(false);
+    for (const p of ["/login", "/account", "/account/devices", "/b/token", "/patients/", "/pwa/offline", "/calendarx"]) expect(helpers.isPage(p)).toBe(false);
   });
 
   it("keeps a page by its path (query ignored)", () => {

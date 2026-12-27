@@ -19,10 +19,10 @@ import { randomBytes } from "node:crypto";
 import { appConfig } from "../src/config/app.config";
 import { COULD_NOT_SEND, logoutLosesChanges, SAVED_WILL_SEND, WAITING_TO_SEND, waitingToSend } from "../src/lib/form-messages";
 import type { OutboxChange } from "../src/lib/offline/types";
-import { lastChars } from "../src/lib/patients/sync-crypto";
 import { APP_ROUTES } from "../src/lib/app-routes";
 import { expectCurrentView, expectUnread, inboxLink, inboxPage, rowButton } from "./inbox";
 import { closeWelcome } from "./welcome";
+import { waitForSync } from "./account";
 
 /** In the browser: the offline helper has a saved copy of this page. */
 async function savedPage({ prefix, path }: { prefix: string; path: string }): Promise<boolean> {
@@ -293,19 +293,6 @@ async function userWithRequests(titles: string[]) {
   return { email, requests, patient: { code, id: patient!.id as string } };
 }
 
-async function turnOnSync(page: Page) {
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
-  await page.getByRole("link", { name: "turn on sync in Account Settings" }).click();
-  await page.getByRole("button", { name: "Turn on sync" }).click();
-  const dialog = page.getByRole("dialog", { name: "Sync across my devices" });
-  const key = await dialog.getByLabel("Your recovery key").innerText();
-  await dialog.getByRole("button", { name: "I saved it" }).click();
-  const n = appConfig.patients.sync.confirmChars;
-  await dialog.getByLabel(`Last ${n} characters`).fill(lastChars(key, n));
-  await dialog.getByRole("button", { name: "Turn on sync" }).click();
-  await expect(page.getByText("✓ Synced on this device")).toBeVisible({ timeout: 20_000 });
-}
-
 test("offline changes on the screens: log a procedure, approve and decline, edit a patient's name; all sent when back online", async ({ page, context }) => {
   const { email, requests, patient } = await userWithRequests(["Crown", "Bridge"]);
   const [crown, bridge] = requests;
@@ -319,7 +306,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   const procedure = `Filling${Date.now()}${rand()}`;
   const requirementId = await addCourse(page, procedure, 3);
   const coursePath = new URL(page.url()).pathname;
-  await turnOnSync(page);
+  await waitForSync(page);
 
   // Open both pages fully while online (the helper saves them as they are now); stay on the course.
   const patientPath = `/patients/${encodeURIComponent(patient.code)}`;

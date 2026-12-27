@@ -121,14 +121,22 @@ export type CalendarSettings = {
   backupFilePrefix: string;
   /** Start of the Export file name (config patients.exportFilePrefix). */
   exportFilePrefix: string;
-  /** Start of the recovery sheet's file name (config patients.recoverySheetFilePrefix). */
-  recoverySheetFilePrefix: string;
   /** Show the backup file (config patients.backupFileOn). */
   backupFileOn: boolean;
-  /** Recovery key for syncing names between my devices (config patients.sync). */
-  patientSync: { recoveryKeyBytes: number; recoveryKeyAlphabet: string; recoveryKeyGroup: number; confirmChars: number };
+  /** Device keys (Revision 4, config devices.*): the short code's format, Add This Device timing, device name length. */
+  devices: DeviceClientSettings;
   /** Booking links (M2-F). */
   booking: BookingClientSettings;
+};
+
+/** The device-key values the browser needs (config devices.*), sent as CalendarSettings.devices. */
+export type DeviceClientSettings = {
+  codeChars: number;
+  codeGroup: number;
+  codeAlphabet: string;
+  approvalCheckSec: number;
+  requestMin: number;
+  nameMaxLength: number;
 };
 
 /** What every calendar server action answers. */

@@ -1,4 +1,4 @@
-/** The "Studental will never ask for your password or recovery key" line (small, grey). */
+/** The "Studental will never ask for your password" line (small, grey). */
 import { NEVER_ASK } from "@/lib/security/never-ask";
 
 export function NeverAskNote({ className = "" }: { className?: string }) {

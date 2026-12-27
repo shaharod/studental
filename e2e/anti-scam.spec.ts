@@ -65,7 +65,7 @@ async function pair(a: string, b: string) {
   expect(error).toBeNull();
 }
 
-test("login says Studental never asks for the password or recovery key", async ({ page }) => {
+test("login says Studental never asks for the password", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByText(NEVER_ASK)).toBeVisible();
 });
