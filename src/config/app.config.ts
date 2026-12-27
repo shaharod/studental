@@ -12,6 +12,9 @@ import { z } from "../lib/zod.ts"; // with ".ts": scripts/config-sync-db.ts load
 // ---------------------------------------------------------------------------
 // 1. Default values: the only place these numbers are written down.
 // ---------------------------------------------------------------------------
+/** Idle logout, in days (user, 2026-12-27, L6 M4). The guide shows this number. */
+const IDLE_LOGOUT_DAYS = 14;
+
 export const defaults = {
   partners: {
     /** Most partners one person can have at a time (a safety limit; also enforced by the database). */
@@ -110,8 +113,10 @@ export const defaults = {
      *  no patient names or phones (see docs/PLAN.md, Revision 2). Also enforced by the database. */
     requireMfa: false,
     /** Log out after this many minutes without activity. 0 = never (stay logged in).
-     *  14 days (user, 2026-12-27, L6 M4): a lost or forgotten phone doesn't stay logged in for good. */
-    idleTimeoutMin: 14 * 24 * 60,
+     *  IDLE_LOGOUT_DAYS (user, 2026-12-27, L6 M4): a lost or forgotten phone doesn't stay logged in for good. */
+    idleTimeoutMin: IDLE_LOGOUT_DAYS * 24 * 60,
+    /** The same, in days, for the user guide's text. */
+    idleLogoutDays: IDLE_LOGOUT_DAYS,
     /** With idle logout on: a server action (a click that saves or loads data) renews the
      *  "last activity" cookie only if it is older than this. Each renewal makes Next.js redraw
      *  the whole page, which cancels a drag in progress, so it must not happen on every click. */
@@ -498,6 +503,7 @@ export const configSchema = z
       idleTimeoutMin: z.coerce.number().int().min(0),
       idleTouchMin: positiveInt,
       resetWindowMin: positiveInt,
+      idleLogoutDays: positiveInt,
       lockout: z.object({
         maxAttempts: positiveInt,
         maxAttemptsPerIp: positiveInt,

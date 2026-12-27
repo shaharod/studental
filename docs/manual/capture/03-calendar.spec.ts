@@ -122,14 +122,10 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   await shot(m.page, "slots-edit", mine.locator("fieldset"));
   await m.page.keyboard.press("Escape");
 
-  // Copy Last Week, on the week after.
+  // The week after (the templates below count from there).
   await m.page.getByRole("button", { name: "Next" }).click();
   await m.page.waitForTimeout(800);
   await scrollHoursTo(m.page, "07:00");
-  await m.page.getByRole("button", { name: "Copy last week" }).click();
-  await expect(m.page.getByRole("dialog", { name: "Copy Last Week" })).toBeVisible();
-  await shot(m.page, "slots-copy-week");
-  await m.page.getByRole("dialog", { name: "Copy Last Week" }).getByRole("button", { name: "Cancel", exact: true }).click();
 
   // Week Templates: Meredith makes "Semester A" and applies it to two weeks, starting two weeks
   // after the week in the pictures (so the pictures of next week stay as they are).
