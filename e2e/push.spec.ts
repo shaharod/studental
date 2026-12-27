@@ -43,7 +43,7 @@ async function fakePush(context: BrowserContext) {
       getKey: () => null,
     });
     PushManager.prototype.subscribe = async function () {
-      const endpoint = `https://push.example.test/${crypto.randomUUID()}`;
+      const endpoint = `https://fcm.googleapis.com/fcm/send/e2e-${crypto.randomUUID()}`;
       localStorage.setItem(SLOT, endpoint);
       return make(endpoint) as unknown as PushSubscription;
     };

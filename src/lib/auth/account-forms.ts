@@ -46,3 +46,26 @@ export function afterEmailLink(type: EmailLinkType | null, next: string | null):
   if (type === "email_change") return "/account?changed=email";
   return ROUTES.homeAfterLogin;
 }
+
+/** How a login was made, as Supabase writes it in the login token (`amr` claim). */
+export type AmrEntry = { method?: unknown; timestamp?: unknown };
+
+/** Login methods that come from an email link (the reset link logs in with one of these). */
+const EMAIL_LINK_METHODS = new Set(["recovery", "otp"]);
+
+/**
+ * L6 M3: Choose a New Password only right after a reset-email link: the login was made by an
+ * email link within `windowMin` minutes. A login with a password (or a stolen session) doesn't count.
+ */
+export function cameFromRecentEmailLink(amr: unknown, nowSec: number, windowMin: number): boolean {
+  if (!Array.isArray(amr)) return false;
+  return amr.some((e: AmrEntry) => {
+    if (typeof e?.method !== "string" || !EMAIL_LINK_METHODS.has(e.method)) return false;
+    const at = typeof e.timestamp === "number" ? e.timestamp : NaN;
+    return at <= nowSec + 60 && nowSec - at <= windowMin * 60;
+  });
+}
+
+/** Shown on Choose a New Password when it wasn't opened from a fresh reset link. */
+export const RESET_LINK_NEEDED =
+  "This page works only right after you open the link in a password-reset email. To change your password, log out and use Forgot Password on the login page.";

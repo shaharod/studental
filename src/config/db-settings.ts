@@ -46,11 +46,15 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "push.maxDevicesPerUser": c.push.maxDevicesPerUser,
     "push.queueKeepHours": c.push.queueKeepHours,
     "push.maxTries": c.push.maxTries,
+    "push.allowedHosts": c.push.allowedHosts.join(","),
     "text.nameSeparators": c.text.nameSeparators,
     "text.defaultFirstName": c.text.defaultFirstName,
     "text.linkTlds": c.text.linkTlds.join("|"),
     "rateLimit.booking.maxRequests": c.rateLimit.booking.maxRequests,
     "rateLimit.booking.windowMin": c.rateLimit.booking.windowMin,
+    "rateLimit.email.perIpMax": c.rateLimit.email.perIpMax,
+    "rateLimit.email.perEmailMax": c.rateLimit.email.perEmailMax,
+    "rateLimit.email.windowMin": c.rateLimit.email.windowMin,
     "legal.version": c.legal.version,
   };
 }

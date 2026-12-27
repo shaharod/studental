@@ -5,6 +5,7 @@ import {
   CONSENT_FIELD,
   PASSWORDS_DIFFER,
   afterEmailLink,
+  cameFromRecentEmailLink,
   consentGiven,
   emailLinkType,
   forgotPasswordSchema,
@@ -79,5 +80,23 @@ describe("routes (L2/L3)", () => {
     expect(redirectFor(ROUTES.checkEmail, "anonymous")).toBeNull();
     expect(redirectFor(ROUTES.resetPassword, "anonymous")).toBe(ROUTES.login);
     expect(redirectFor(ROUTES.resetPassword, "complete")).toBeNull();
+  });
+});
+
+describe("cameFromRecentEmailLink (L6 M3)", () => {
+  const now = 1_800_000_000;
+  const win = appConfig.auth.resetWindowMin;
+  it("yes right after a reset (or other email) link", () => {
+    expect(cameFromRecentEmailLink([{ method: "recovery", timestamp: now - 30 }], now, win)).toBe(true);
+    expect(cameFromRecentEmailLink([{ method: "otp", timestamp: now - 30 }], now, win)).toBe(true);
+  });
+  it("no once the window has passed", () => {
+    expect(cameFromRecentEmailLink([{ method: "recovery", timestamp: now - win * 60 - 1 }], now, win)).toBe(false);
+  });
+  it("no for a password login or anything odd", () => {
+    expect(cameFromRecentEmailLink([{ method: "password", timestamp: now }], now, win)).toBe(false);
+    expect(cameFromRecentEmailLink(undefined, now, win)).toBe(false);
+    expect(cameFromRecentEmailLink([{ method: "recovery" }], now, win)).toBe(false);
+    expect(cameFromRecentEmailLink([{ method: "recovery", timestamp: now + 3600 }], now, win)).toBe(false);
   });
 });

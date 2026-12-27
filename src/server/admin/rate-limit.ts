@@ -14,3 +14,14 @@ export async function publicBookingRateHit(ipHash: string): Promise<boolean> {
   if (error) throw new Error(`public_booking_rate_hit failed: ${error.message}`);
   return data === true;
 }
+
+/**
+ * L6 M2: counts one email about to be sent (Forgot Password, sign-up) for this visitor AND this
+ * email address (email_rate_hit, migration 30; limits from config rateLimit.email). Both arrive as
+ * keyed hashes. True = allowed, false = too many lately. Throws on a database error.
+ */
+export async function emailRateHit(ipHash: string | null, emailHash: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("email_rate_hit", { p_ip_hash: ipHash, p_email_hash: emailHash });
+  if (error) throw new Error(`email_rate_hit failed: ${error.message}`);
+  return data === true;
+}

@@ -9,15 +9,16 @@
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { appConfig } from "@/config/app.config";
-import { DELETE_WORD, forgotPasswordSchema, resetPasswordSchema } from "@/lib/auth/account-forms";
+import { DELETE_WORD, forgotPasswordSchema, RESET_LINK_NEEDED, resetPasswordSchema } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
 import type { ActionResult } from "@/lib/calendar/types";
 import { publicEnv } from "@/lib/env-public";
 import { auditEvent } from "@/server/admin/audit";
-import { deleteAuthUser } from "@/server/admin/delete-user";
+import { deleteAppData, deleteAuthUser } from "@/server/admin/delete-user";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { siteOrigin } from "@/server/auth/origin";
-import { requireUser } from "@/server/auth/session";
+import { emailSendAllowed } from "@/server/auth/email-guard";
+import { cameFromFreshResetLink, requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 type FormState = { error?: string } | undefined;
@@ -32,8 +33,8 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Enter a valid email address." };
   const { email } = parsed.data;
   const ip = await clientIp();
-  // The same answer whether or not the email has an account, and whether or not it is locked.
-  if (!(await isLockedOut(email, ip))) {
+  // The same answer whether or not the email has an account, is locked, or got too many emails lately (L6 M2).
+  if (!(await isLockedOut(email, ip)) && (await emailSendAllowed(email))) {
     const supabase = await createSupabaseServerClient();
     const origin = await siteOrigin();
     // The default email (no custom template) links back with a code; ours with a token_hash. Both land on authConfirm.
@@ -49,6 +50,8 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
   const parsed = resetPasswordSchema.safeParse({ password: form.get("password"), confirm: form.get("confirm") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Please check the password." };
   const user = await requireUser();
+  // L6 M3: only right after a reset-email link, never from just any logged-in session.
+  if (!(await cameFromFreshResetLink())) return { error: RESET_LINK_NEEDED };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
@@ -91,7 +94,7 @@ const WRONG_PASSWORD = "That password is not right.";
 
 /**
  * Checks the password again (without touching this device's login), then removes everything:
- * the app's data as the user (delete_my_account, migration 28), then the login record (admin API).
+ * the app's data (delete_my_account, server only since migration 30), then the login record (admin API).
  * On success the browser wipes this device and goes to the login page.
  */
 export async function deleteMyAccount(password: string, confirmWord: string): Promise<ActionResult> {
@@ -112,9 +115,9 @@ export async function deleteMyAccount(password: string, confirmWord: string): Pr
 
   // Logged first: afterwards the audit log keeps only the id, which no longer maps to anyone.
   await auditEvent("account_delete", { userId: user.id });
+  // L6 L3: the database part runs only from here (server only), after the password check.
+  if (!(await deleteAppData(user.id))) return { ok: false, error: FAILED };
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("delete_my_account");
-  if (error) return { ok: false, error: FAILED };
   // This device's login cookies go (the login record's removal ends every other session).
   await supabase.auth.signOut({ scope: "local" });
   if (!(await deleteAuthUser(user.id))) {

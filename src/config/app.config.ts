@@ -115,6 +115,8 @@ export const defaults = {
      *  "last activity" cookie only if it is older than this. Each renewal makes Next.js redraw
      *  the whole page, which cancels a drag in progress, so it must not happen on every click. */
     idleTouchMin: 5,
+    /** Choose a New Password works only this long after the reset-email link was opened (L6 M3). */
+    resetWindowMin: 15,
     lockout: {
       /** Failed attempts (password or 2FA code) per account within windowMin before locking. */
       maxAttempts: 5,
@@ -170,6 +172,9 @@ export const defaults = {
     /** On-device note (localStorage) of which user turned notifications on here: another person
      *  logging in on this device turns them off instead of getting the first person's. */
     deviceOwnerKey: "studental-push-owner",
+    /** Push addresses must be at one of these hosts (or a sub-host): the browsers' push services
+     *  (Chrome/Android, Firefox, Safari/iPhone, Edge/Windows). Anything else is refused (L6 L1). */
+    allowedHosts: ["fcm.googleapis.com", "android.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com"],
   },
   /** Booking links (M2-F): Meredith sends a patient a link; the patient requests one of the windows she offers. */
   booking: {
@@ -251,6 +256,15 @@ export const defaults = {
       /** Max booking requests per IP address within windowMin. */
       maxRequests: 5,
       windowMin: 10,
+    },
+    /** Emails strangers can make the app send (Forgot Password, sign-up), L6 M2. Beyond these,
+     *  nothing is sent (Forgot Password still says "check your email"). */
+    email: {
+      /** Per visitor address (one home or phone network) within windowMin. */
+      perIpMax: 10,
+      /** Per email address within windowMin. */
+      perEmailMax: 3,
+      windowMin: 60,
     },
   },
   calendar: {
@@ -482,6 +496,7 @@ export const configSchema = z
       requireMfa: booleanFlag,
       idleTimeoutMin: z.coerce.number().int().min(0),
       idleTouchMin: positiveInt,
+      resetWindowMin: positiveInt,
       lockout: z.object({
         maxAttempts: positiveInt,
         maxAttemptsPerIp: positiveInt,
@@ -519,6 +534,7 @@ export const configSchema = z
       maxDevicesPerUser: positiveInt,
       sendTimeoutMs: positiveInt,
       deviceOwnerKey: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      allowedHosts: z.array(z.string().regex(/^[a-z0-9.-]+\.[a-z]+$/)).min(1),
     }),
     booking: z.object({
       maxRangeDays: positiveInt,
@@ -544,6 +560,7 @@ export const configSchema = z
     }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),
+      email: z.object({ perIpMax: positiveInt, perEmailMax: positiveInt, windowMin: positiveInt }),
     }),
     calendar: z.object({
       timeZone: z.string().refine(isValidTimeZone, "unknown time zone"),

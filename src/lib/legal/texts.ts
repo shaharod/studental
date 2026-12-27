@@ -40,7 +40,7 @@ export function privacyPolicy(contactEmail: string): LegalText {
       {
         heading: "Where It Is Stored, and Who Helps Us",
         paragraphs: [
-          "The database (Supabase) and the app (Vercel) run in Ireland, in the European Union. Cloudflare checks that booking requests come from a person. Emails (confirmations, password resets, login alerts) are sent through Gmail and carry only your address and a link, never patient details.",
+          "The database (Supabase) and the app (Vercel) run in Ireland, in the European Union. When switched on, Cloudflare checks that booking requests come from a person. Emails (confirmations, password resets, login alerts) are sent through Gmail and carry only your address and a link, never patient details.",
         ],
       },
       {
@@ -53,7 +53,7 @@ export function privacyPolicy(contactEmail: string): LegalText {
       {
         heading: "How Long",
         paragraphs: [
-          "Your data stays while you have an account. Security records are kept for up to 24 months. When you delete your account, everything of yours is removed from the server at once; backups that contain it are overwritten within the backup period.",
+          "Your data stays while you have an account. Security records are kept for up to 24 months. When you delete your account, everything of yours is removed from the server at once; any backup that contains it is overwritten within the backup period.",
         ],
       },
       {

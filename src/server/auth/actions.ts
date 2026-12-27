@@ -20,6 +20,7 @@ import { sendEmail } from "@/server/email/send";
 import { JOIN_PARAM, isInviteToken, joinRoute } from "@/lib/partners/invite";
 import { signInSchema, signUpSchema, totpCodeSchema } from "@/lib/auth/validation";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
+import { emailSendAllowed } from "@/server/auth/email-guard";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 /** What a form gets back: an error to show, or nothing. */
@@ -57,6 +58,8 @@ async function loginFinished(userId: string, email: string, meta: Record<string,
   after(() => sendEmail({ to: email, ...message }));
 }
 
+const TOO_MANY_EMAILS = "Too many tries from here. Please wait an hour and try again.";
+
 function firstIssue(error: { issues: { message: string }[] }): string {
   return error.issues[0]?.message ?? "Please check the form.";
 }
@@ -74,6 +77,8 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (!parsed.success) return { error: firstIssue(parsed.error) };
   // L3: the Privacy Policy and Terms box; its version is saved with the time (migration 28).
   if (!consentGiven(form.get(CONSENT_FIELD))) return { error: CONSENT_MISSING };
+  // L6 M2: sign-up sends a confirmation email; strangers can't use it to flood an inbox.
+  if (!(await emailSendAllowed(parsed.data.email))) return { error: TOO_MANY_EMAILS };
 
   const supabase = await createSupabaseServerClient();
   const origin = await siteOrigin();
