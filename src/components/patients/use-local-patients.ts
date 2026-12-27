@@ -206,18 +206,19 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       await s?.put(saved);
       await refresh();
       if (!s) return { queued: false };
-      await s.markUnsent(saved);
-      unsentChanged();
-      if (!l || !onlineRef.current) return { queued: true };
+      const wait = async () => {
+        await s.markUnsent(saved);
+        unsentChanged();
+        return { queued: true };
+      };
+      // Online with the key: send it now, and mark it unsent only if that fails (no "waiting" sign flashing by).
+      // Even unmarked, a change the server lacks goes with the next sync (newest wins).
+      if (!l || !onlineRef.current) return wait();
       try {
-        if (await upload([saved], l)) {
-          await s.clearUnsent([saved]);
-          unsentChanged();
-          return { queued: false };
-        }
-        return { queued: true }; // e.g. the key changed on another device: the next sync sends it
+        if (await upload([saved], l)) return { queued: false };
+        return wait(); // e.g. the key changed on another device: the next sync sends it
       } catch {
-        return { queued: true }; // the server couldn't be reached: the next sync sends it
+        return wait(); // the server couldn't be reached: the next sync sends it
       }
     },
     [refresh, upload, unsentChanged],

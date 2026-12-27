@@ -124,7 +124,8 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await expect(page2.getByRole("dialog").getByText("once this device is added")).toBeVisible();
   await page2.getByRole("dialog").getByLabel("Patient name").fill("Meredith Grey");
   await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page2.locator("p[role=status]")).toContainText("once this device is added");
+  await expect(page2.locator("p[role=status]").filter({ hasText: `${code} saved on this device.` })).toContainText("once this device is added");
+  await expect(page2.getByText("1 change waiting to send")).toBeVisible(); // it waits here until this device is added
   expect((await row())!.locked).toBe(before); // the server copy is unchanged
   expect(sent2.some((body) => body.includes("Meredith Grey"))).toBe(false);
   // Its device row doesn't exist: only the first device holds the key.
