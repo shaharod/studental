@@ -67,6 +67,7 @@ export function deviceKeySettings(): DeviceKeySettings {
     devices: calendarSettings().devices,
     keyDbName: appConfig.devices.localDbName,
     patientsDbName: appConfig.patients.localDbName,
+    wipeWaitMs: appConfig.patients.wipeWaitMs,
     recheckSec: appConfig.calendar.refreshSec,
   };
 }

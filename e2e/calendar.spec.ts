@@ -597,7 +597,7 @@ test("Show panel: each partner's green, Just Mine and appointments; saved to the
   await expect(alice.page.getByRole("img", { name: "Some things are hidden" })).toBeVisible();
 
   // Saved to the account: still hidden after a reload (any device).
-  await alice.page.waitForTimeout(500); // the save runs in the background
+  await alice.page.waitForLoadState("networkidle"); // the save runs in the background (after any device-key calls)
   await alice.page.reload();
   await expect(green.filter({ hasText: "Carol" }).first()).toBeVisible();
   await expect(green.filter({ hasText: "Bob" })).toHaveCount(0);

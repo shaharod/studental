@@ -16,7 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mergePatients, type LocalPatient } from "@/lib/patients/backup";
 import type { CalendarSettings } from "@/lib/calendar/types";
-import { openPatientStore, PATIENTS_UNSENT_EVENT, type PatientStore } from "@/lib/patients/local-store";
+import { openPatientStore, PATIENTS_UNSENT_EVENT, PATIENTS_WIPED_EVENT, wipeDue, type PatientStore } from "@/lib/patients/local-store";
 import { lockDetails, unlockDetails } from "@/lib/patients/sync-crypto";
 import { planSync } from "@/lib/patients/sync-merge";
 import { KEY_CHANGED_ERROR } from "@/lib/devices/types";
@@ -52,9 +52,30 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   /** The last sync problem, if sending a change failed (the change is still saved here). */
   const [syncError, setSyncError] = useState<string>();
 
+  // Bumped when this device's names were wiped (it was removed from my devices): the list empties and reopens.
+  const [generation, setGeneration] = useState(0);
   useEffect(() => {
+    const wiped = () => {
+      store.current?.close();
+      store.current = null;
+      setPatients([]);
+      setGeneration((g) => g + 1);
+    };
+    window.addEventListener(PATIENTS_WIPED_EVENT, wiped);
+    return () => window.removeEventListener(PATIENTS_WIPED_EVENT, wiped);
+  }, []);
+
+  useEffect(() => {
+    // A wipe is due (or running): never show these names; the wipe's "done" reopens the empty list.
+    if (wipeDue(dbName, userId)) return;
     let cancelled = false;
-    openPatientStore(dbName, userId)
+    // Closed from outside (a wipe started in another tab): forget the names shown here at once.
+    const closedOutside = () => {
+      if (cancelled) return;
+      store.current = null;
+      setPatients([]);
+    };
+    openPatientStore(dbName, userId, closedOutside)
       .then(async (s) => {
         if (cancelled) return s.close();
         store.current = s;
@@ -67,7 +88,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       store.current?.close();
       store.current = null;
     };
-  }, [dbName, userId]);
+  }, [dbName, userId, generation]);
 
   /** The unsent marks may have changed: the sign reads them again. */
   const unsentChanged = useCallback(() => window.dispatchEvent(new Event(PATIENTS_UNSENT_EVENT)), []);
@@ -177,7 +198,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   // Offline (O1): the sync just waits (no errors); back online it runs again.
   const { online } = useConnection();
   useEffect(() => {
-    if (!syncOnHere || !online) return;
+    if (!syncOnHere || !online || !ready) return; // wait for the list to be open, or the first sync does nothing
     syncNow();
     const onVisible = () => document.visibilityState === "visible" && syncNow();
     document.addEventListener("visibilitychange", onVisible);
@@ -186,7 +207,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       document.removeEventListener("visibilitychange", onVisible);
       clearInterval(timer);
     };
-  }, [syncOnHere, keyVersion, syncNow, refreshSec, online]);
+  }, [syncOnHere, keyVersion, syncNow, refreshSec, online, ready]);
 
   // Read inside save (not a dependency), so save keeps its identity when the connection changes.
   const onlineRef = useRef(online);
@@ -206,18 +227,19 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       await s?.put(saved);
       await refresh();
       if (!s) return { queued: false };
-      await s.markUnsent(saved);
-      unsentChanged();
-      if (!l || !onlineRef.current) return { queued: true };
+      const wait = async () => {
+        await s.markUnsent(saved);
+        unsentChanged();
+        return { queued: true };
+      };
+      // Online with the key: send it now, and mark it unsent only if that fails (no "waiting" sign flashing by).
+      // Even unmarked, a change the server lacks goes with the next sync (newest wins).
+      if (!l || !onlineRef.current) return wait();
       try {
-        if (await upload([saved], l)) {
-          await s.clearUnsent([saved]);
-          unsentChanged();
-          return { queued: false };
-        }
-        return { queued: true }; // e.g. the key changed on another device: the next sync sends it
+        if (await upload([saved], l)) return { queued: false };
+        return wait(); // e.g. the key changed on another device: the next sync sends it
       } catch {
-        return { queued: true }; // the server couldn't be reached: the next sync sends it
+        return wait(); // the server couldn't be reached: the next sync sends it
       }
     },
     [refresh, upload, unsentChanged],

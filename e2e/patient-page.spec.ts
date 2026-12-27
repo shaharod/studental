@@ -165,7 +165,7 @@ test("Home: with nothing today, the next appointment shows the name and phone, a
   await page.getByRole("button", { name: "Edit name and phone" }).click();
   await page.getByRole("dialog").getByLabel("Phone").fill(phone);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
   const today = page.getByRole("region", { name: "Today" });
@@ -249,7 +249,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await page.getByRole("button", { name: "Edit name and phone" }).click();
   await page.getByRole("dialog").getByLabel("Phone").fill(phone);
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on this device.`);
+  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
   await page.getByRole("link", { name: "My Patients", exact: true }).click();
   await page.getByRole("listitem", { name: /^Patient / }).filter({ hasNotText: code }).getByRole("link").click();
   await page.getByRole("button", { name: "Edit name and phone" }).click();
@@ -260,7 +260,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await dialog.getByLabel("Phone").fill("+972 50 765 4321");
   await expect(note).toContainText(`${name} · ${code}`);
   await dialog.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
-  await expect(page.locator("p[role=status]")).toContainText("saved on this device.");
+  await expect(page.locator("p[role=status]")).toContainText("saved on all your devices.", { timeout: 20_000 });
   // Editing only the name afterwards doesn't ask again.
   await page.getByRole("button", { name: "Edit name and phone" }).click();
   await dialog.getByLabel("Patient name").fill(`${name} Jr`);

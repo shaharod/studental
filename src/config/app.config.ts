@@ -45,6 +45,9 @@ export const defaults = {
     codeAlphabet: "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
     /** Name of the on-device database (IndexedDB) that keeps names/phones. The user id is appended. */
     localDbName: "studental-patients",
+    /** Wiping the names on this device (it was removed from my devices) waits at most this long for other
+     *  open copies of the app to let go of them; if it can't finish, it tries again on the next start. */
+    wipeWaitMs: 5000,
     /** Start of the backup file name; the date is appended. */
     backupFilePrefix: "studental-patients-backup",
     /** Start of the Export file name (My Patients → Export); the date is appended. */
@@ -483,6 +486,7 @@ export const configSchema = z
       codeLength: positiveInt,
       codeAlphabet: z.string().min(10),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      wipeWaitMs: positiveInt,
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
       backupFileOn: z.boolean(),
