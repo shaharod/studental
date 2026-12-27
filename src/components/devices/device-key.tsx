@@ -348,34 +348,40 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
 
   const removeDevice = useCallback(
     async (deviceId: string) => {
-      const cur = current.current;
-      if (cur.kind !== "ready") return { ok: false as const, error: NOT_READY };
-      if (deviceId === cur.deviceId) return { ok: false as const, error: SOMETHING_WRONG };
-      const [devices, details] = await Promise.all([listMyDevices(), listPatientDetails()]);
-      if (!devices.ok) return devices;
-      if (!details.ok) return details;
-      const newKeyVersion = cur.keyVersion + 1;
-      const dataKey = await newDataKey();
-      // Every name, unlocked with the old key and locked again with the new one. One that won't open stops it all.
-      const relocked: { patientId: string; locked: string }[] = [];
-      for (const row of details.data) {
-        const d = await unlockDetails(cur.dataKey, row.patientId, row.locked);
-        if (!d) return { ok: false as const, error: UNREADABLE_NAMES };
-        relocked.push({ patientId: row.patientId, locked: await lockDetails(dataKey, row.patientId, d) });
+      // The server refuses (KEY_CHANGED_ERROR) if the key, my devices or my patients changed meanwhile:
+      // then fetch everything again and redo it, once.
+      for (let attempt = 0; ; attempt++) {
+        const cur = current.current;
+        if (cur.kind !== "ready") return { ok: false as const, error: NOT_READY };
+        if (deviceId === cur.deviceId) return { ok: false as const, error: SOMETHING_WRONG };
+        const [devices, details] = await Promise.all([listMyDevices(), listPatientDetails()]);
+        if (!devices.ok) return devices;
+        if (!details.ok) return details;
+        const newKeyVersion = cur.keyVersion + 1;
+        const dataKey = await newDataKey();
+        // Every name, unlocked with the old key and locked again with the new one. One that won't open stops it all.
+        const relocked: { patientId: string; locked: string }[] = [];
+        for (const row of details.data) {
+          const d = await unlockDetails(cur.dataKey, row.patientId, row.locked);
+          if (!d) return { ok: false as const, error: UNREADABLE_NAMES };
+          relocked.push({ patientId: row.patientId, locked: await lockDetails(dataKey, row.patientId, d) });
+        }
+        const remaining = devices.data.filter((d) => d.id !== deviceId);
+        const wrapped = await Promise.all(
+          remaining.map(async (d) => ({ deviceId: d.id, wrapped: await wrapDataKey({ dataKey, recipient: d.publicKey, userId, keyVersion: newKeyVersion }) })),
+        );
+        const r = await removeDeviceAndRotate({ deviceId, newKeyVersion, wrapped, details: relocked });
+        if (!r.ok && r.error === KEY_CHANGED_ERROR) {
+          if (attempt > 0) return { ok: false as const, error: SOMETHING_WRONG };
+          await check(true); // maybe a new key from another device
+          continue;
+        }
+        if (!r.ok) return { ok: false as const, error: r.error };
+        const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
+        if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
+        set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId });
+        return { ok: true as const };
       }
-      const remaining = devices.data.filter((d) => d.id !== deviceId);
-      const wrapped = await Promise.all(
-        remaining.map(async (d) => ({ deviceId: d.id, wrapped: await wrapDataKey({ dataKey, recipient: d.publicKey, userId, keyVersion: newKeyVersion }) })),
-      );
-      const r = await removeDeviceAndRotate({ deviceId, newKeyVersion, wrapped, details: relocked });
-      if (!r.ok) {
-        if (r.error === KEY_CHANGED_ERROR) await check(true);
-        return { ok: false as const, error: r.error === KEY_CHANGED_ERROR ? SOMETHING_WRONG : r.error };
-      }
-      const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
-      if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
-      set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId });
-      return { ok: true as const };
     },
     [userId, check, set],
   );
