@@ -120,10 +120,11 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
 
 /** The notice's sentence: "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun." */
 export function noticeSentence(
-  n: Pick<ScheduleNotice, "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "kind" | "names">>,
+  n: Pick<ScheduleNotice, "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "kind" | "names" | "deviceName">>,
   o: NoticeTextOptions,
 ): string {
   const who = n.actorName;
+  if (n.kind === "device_added") return deviceAddedSentence(n.deviceName);
   // A fixed sentence, so a partner always sees who someone was before a rename (anti-scam, M5).
   if (n.kind === "name_change") return nameChangeSentence(n.names, who);
   if (n.kind === "approved") return `${who} approved your open slots: ${describeSpans(n.opened, o)}.`;
@@ -144,6 +145,14 @@ export function noticeSentence(
 /** "Cristina Yang changed their name to Cristina Shepherd." (the partner's full names). */
 export function nameChangeSentence(names: ScheduleNotice["names"], fallback: string): string {
   return names ? `${names.old} changed their name to ${names.new}.` : `${fallback} changed their name.`;
+}
+
+/** "New device added: iPhone · Safari." (a device added to my own account; a security alert). */
+export function deviceAddedSentence(deviceName: string | null | undefined): string {
+  const name = deviceName?.trim();
+  return name
+    ? `New device added: ${name}. If it wasn't you, remove it under Account Settings → My Devices and change your password.`
+    : "A new device was added. If it wasn't you, remove it under Account Settings → My Devices and change your password.";
 }
 
 /** When the notice arrived, short: "Today, 08:15", "Yesterday, 18:40", "Thu 17 Dec, 09:00". */
@@ -168,7 +177,7 @@ export type NoticeButton = "open_same" | "remove_mine" | "stop_showing";
 export function noticeButtons(
   n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice"> & Partial<Pick<ScheduleNotice, "kind">>,
 ): NoticeButton[] {
-  if (n.kind === "approved" || n.kind === "name_change") return [];
+  if (n.kind === "approved" || n.kind === "name_change" || n.kind === "device_added") return [];
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);

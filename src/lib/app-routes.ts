@@ -14,6 +14,10 @@ export const APP_ROUTES = {
   account: "/account",
   /** Account Settings → Sync Across My Devices (its own screen). */
   accountSync: "/account/sync",
+  /** Account Settings → My Devices (device keys), and its two screens: Add This Device, Approve a Device. */
+  accountDevices: "/account/devices",
+  accountDevicesAdd: "/account/devices/add",
+  accountDevicesApprove: "/account/devices/approve",
   /** Account Settings → This Device (its own screen). */
   accountDevice: "/account/device",
   /** Account Settings → Partner (its own screen), and its two screens: Add a Partner, Join a Partner. */
@@ -113,7 +117,7 @@ export function accountSettingsRoute(from?: string): string {
  * Account Settings was opened from, so its "‹ Back" still goes there after "‹ Account Settings".
  */
 export function accountScreenRoute(
-  screen: (typeof APP_ROUTES)["account" | "accountSync" | "accountDevice" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
+  screen: (typeof APP_ROUTES)["account" | "accountSync" | "accountDevice" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
   from?: string,
 ): string {
   return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;

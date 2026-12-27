@@ -38,9 +38,12 @@ export function menuActions(m: Pick<InboxMessage, "read" | "archived">, waiting:
   return [...(m.archived || waiting ? [] : (["archive"] as const)), ...(m.read ? (["unread"] as const) : []), "delete"];
 }
 
-/** Who a message is from, for the open message's header: the partner's first name, or "Booking Link". */
+/** Who a message is from, for the open message's header: the partner's first name, "Booking Link",
+ *  or "Studental" (a new device on my own account). */
 export function messageFrom(m: InboxMessage): string {
-  return m.box === "schedule" ? (m.notice.actorName.trim().split(/\s+/)[0] ?? "") : "Booking Link";
+  if (m.box === "bookings") return "Booking Link";
+  if (m.notice.kind === "device_added") return "Studental";
+  return m.notice.actorName.trim().split(/\s+/)[0] ?? "";
 }
 
 /** When it arrived, for the open message's header: "Mon 21 Dec, 16:05" (with the year when it isn't

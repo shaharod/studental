@@ -42,8 +42,11 @@ export type ScheduleNotice = {
   id: string;
   /** "change" = the partner changed slots shared with me; "approved" = the partner tapped Open the
    *  Same on my notice ("<name> approved your open slots …", only OK); "name_change" = the partner
-   *  changed their name (M5 anti-scam: "<old> changed their name to <new>.", no times, no buttons). */
-  kind: "change" | "approved" | "name_change";
+   *  changed their name (M5 anti-scam: "<old> changed their name to <new>.", no times, no buttons);
+   *  "device_added" = a new device was added to MY account (Revision 4; sent to the same user, no times, no buttons). */
+  kind: "change" | "approved" | "name_change" | "device_added";
+  /** For "device_added": the new device's name, e.g. "iPhone · Safari" (null for other kinds). */
+  deviceName?: string | null;
   /** For "name_change": the partner's full name before and after (null for other kinds). */
   names?: { old: string; new: string } | null;
   actorId: string;

@@ -3,7 +3,6 @@ import { DeleteMyAccount } from "@/components/settings/delete-my-account";
 import { DownloadMyData } from "@/components/settings/download-my-data";
 import { SettingsHeader, SettingsList, SettingsRow } from "@/components/settings/settings-parts";
 import { MyName } from "@/components/settings/my-name";
-import { SyncStatus } from "@/components/settings/sync-status";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
@@ -29,11 +28,7 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
       </div>
       <SettingsList>
         <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} label="Partners" status={partnerStatus} />
-        <SettingsRow
-          href={accountScreenRoute(APP_ROUTES.accountSync, from)}
-          label="Sync Across My Devices"
-          status={<SyncStatus dbName={appConfig.patients.localDbName} userId={user.id} />}
-        />
+        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} label="My Devices" />
         <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} label="This Device" />
         <DownloadMyData
           userId={user.id}
