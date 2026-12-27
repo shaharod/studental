@@ -16,6 +16,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { appConfig } from "@/config/app.config";
 import { idleCookieAction, isIdleExpired, isPublicPath, redirectFor, ROUTES, sessionStateFrom, type SessionState } from "@/lib/auth/routes";
 import { BOOKING_PATH_PREFIX } from "@/lib/app-routes";
+import { AUTH_COOKIE_OPTIONS } from "@/lib/auth/cookie-options";
 import { publicEnv } from "@/lib/env-public";
 import { buildCsp, makeNonce } from "@/lib/security/headers";
 import { tokenFromJoinPath, withJoinParam } from "@/lib/partners/invite";
@@ -43,6 +44,7 @@ export async function proxy(request: NextRequest) {
     publicEnv.NEXT_PUBLIC_SUPABASE_URL,
     publicEnv.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      cookieOptions: AUTH_COOKIE_OPTIONS,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (toSet, headers) => {

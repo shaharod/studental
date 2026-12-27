@@ -7,6 +7,7 @@
  */
 import { z } from "@/lib/zod";
 import type { ActionResult } from "@/lib/calendar/types";
+import { pushEndpointSchema } from "@/lib/push/endpoint";
 import type { PushSubscriptionInput } from "@/lib/push/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
@@ -14,9 +15,10 @@ import { createSupabaseServerClient } from "@/server/supabase/server-client";
 const BAD_INPUT = "Please check the details and try again.";
 const FAILED = "Couldn't change notifications. Please try again.";
 
+// Turning off / asking about a device takes any https address; only saving one must be at a push service (L6 L1).
 const endpointSchema = z.url().startsWith("https://").max(2000);
 const subSchema = z.object({
-  endpoint: endpointSchema,
+  endpoint: pushEndpointSchema,
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
 });
 

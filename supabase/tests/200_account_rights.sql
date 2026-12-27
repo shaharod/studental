@@ -12,7 +12,6 @@ $$;
 grant execute on function tests.slot(integer) to authenticated;
 select private.setting_int('appointment.minDurationMin') / private.setting_int('appointment.gridMin') as d \gset
 select private.setting_text('legal.version') as legal_version \gset
-select private.setting_bool('auth.requireMfa') as mfa \gset
 
 select tests.create_user('meredith@test.local') as meredith \gset
 select tests.create_user('derek@test.local') as derek \gset
@@ -56,7 +55,7 @@ select throws_ok('insert into public.legal_consents (user_id, version) values (a
 select tests.reset_role();
 select tests.act_as_anon();
 select throws_ok(format('select public.accept_legal(%L)', :'legal_version'), '42501', null, 'anon can''t accept');
-select throws_ok('select public.delete_my_account()', '42501', null, 'anon can''t delete');
+select throws_ok(format('select public.delete_my_account(%L)', :'meredith'), '42501', null, 'anon can''t delete');
 select throws_ok('select public.my_data_export()', '42501', null, 'anon can''t export');
 select tests.reset_role();
 
@@ -106,14 +105,12 @@ select is((:'export'::jsonb -> 'partners' -> 0 ->> 'firstName'), 'derek', 'expor
 -- -----------------------------------------------------------------------------
 -- 4. Delete My Account (the app part, then the login record as the admin API does)
 -- -----------------------------------------------------------------------------
-select tests.act_as(:'meredith', 'aal1');
-select throws_ok('select public.delete_my_account()', '42501', null, 'without finishing 2FA (when required) it is refused')
-  where :'mfa'::boolean;
-select pass('2FA not required: skipped') where not :'mfa'::boolean;
-select tests.reset_role();
+-- L6 L3: only the server (after the password check) may run it, never a user with their own login.
 select tests.act_as(:'meredith');
-select lives_ok('select public.delete_my_account()', 'Meredith deletes her account');
+select throws_ok(format('select public.delete_my_account(%L)', :'meredith'), '42501', null,
+  'a logged-in user can''t call it directly (server only)');
 select tests.reset_role();
+select lives_ok(format('select public.delete_my_account(%L)', :'meredith'), 'the server deletes Meredith''s account');
 delete from auth.users where id = :'meredith';
 
 select is((select count(*) from public.appointments where id = :'a_mine'), 0::bigint, 'her own appointment is gone');

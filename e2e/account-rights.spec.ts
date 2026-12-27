@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
+import { RESET_LINK_NEEDED } from "../src/lib/auth/account-forms";
 import { NEVER_ASK } from "../src/lib/security/never-ask";
 import { openAccountSettings } from "./account";
 import { db, makeOpenLink, visitorIp } from "./booking-link-setup";
@@ -94,6 +95,10 @@ test("Forgot Password: email, link, new password; the old one stops working", as
   const otherPage = await other.newPage();
   await logIn(otherPage, email, PASSWORD);
   await expect(welcomeDialog(otherPage)).toBeVisible();
+  // L6 M3: a login with a password can't open Choose a New Password (only a fresh reset link can).
+  await otherPage.goto("/reset-password");
+  await expect(otherPage.locator("main p[role=status], p[role=status]").filter({ hasText: RESET_LINK_NEEDED })).toBeVisible();
+  await expect(otherPage.getByRole("button", { name: "Save Password" })).toHaveCount(0);
 
   const context = await newBrowser(browser);
   const page = await context.newPage();

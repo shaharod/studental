@@ -4,7 +4,7 @@
 -- and that nothing handed to the sender holds a procedure or a patient.
 -- Settings come from app_settings, never literals.
 begin;
-select plan(31);
+select plan(32);
 
 create or replace function tests.pslot(n integer) returns timestamptz
 language sql stable security definer set search_path = '' as $$
@@ -36,49 +36,51 @@ select tests.pair(:'mer', :'cy');
 
 -- 1. Turning it on and off.
 select tests.act_as(:'mer');
-select public.save_push_subscription('https://push.example/mer-1', 'k1', 'a1');
-select is(public.has_push_subscription('https://push.example/mer-1'), true, 'my device is on');
-select public.save_push_subscription('https://push.example/mer-1', 'k1b', 'a1b');
+select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1', 'k1', 'a1');
+select is(public.has_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1'), true, 'my device is on');
+select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1', 'k1b', 'a1b');
 select tests.reset_role();
 select is(tests.subs(:'mer'), 1::bigint, 'the same device again is still one row');
-select is((select p256dh from public.push_subscriptions where endpoint = 'https://push.example/mer-1'), 'k1b',
+select is((select p256dh from public.push_subscriptions where endpoint = 'https://fcm.googleapis.com/fcm/send/mer-1'), 'k1b',
   'its keys are refreshed');
 
 select tests.act_as(:'bo');
-select is(public.has_push_subscription('https://push.example/mer-1'), false, 'someone else''s device is not on for me');
+select is(public.has_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1'), false, 'someone else''s device is not on for me');
 select is((select count(*) from public.push_subscriptions), 0::bigint, 'I cannot read anyone else''s devices');
-select public.delete_push_subscription('https://push.example/mer-1');
+select public.delete_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1');
 select tests.reset_role();
 select is(tests.subs(:'mer'), 1::bigint, 'I cannot turn off someone else''s device');
 
 select tests.act_as(:'mer');
-select throws_ok($$select public.save_push_subscription('http://push.example/x', 'k', 'a')$$, '23514', null,
+select throws_ok($$select public.save_push_subscription('http://fcm.googleapis.com/x', 'k', 'a')$$, '22023', null,
   'only https push addresses');
+select throws_ok($$select public.save_push_subscription('https://push.example/x', 'k', 'a')$$, '22023', null,
+  'only addresses at a real push service (L6)');
 select throws_ok($$insert into public.push_subscriptions (user_id, endpoint, p256dh, auth)
-  values (auth.uid(), 'https://push.example/y', 'k', 'a')$$, '42501', null, 'no direct writes');
+  values (auth.uid(), 'https://fcm.googleapis.com/fcm/send/y', 'k', 'a')$$, '42501', null, 'no direct writes');
 select tests.reset_role();
 
 -- Another person logs in on the same device: the endpoint moves to them.
 select tests.act_as(:'cy');
-select public.save_push_subscription('https://push.example/mer-1', 'k1c', 'a1c');
+select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1', 'k1c', 'a1c');
 select tests.reset_role();
 select is(array[tests.subs(:'mer'), tests.subs(:'cy')], array[0::bigint, 1::bigint], 'the device moved to Cy');
 select tests.act_as(:'cy');
-select public.delete_push_subscription('https://push.example/mer-1');
+select public.delete_push_subscription('https://fcm.googleapis.com/fcm/send/mer-1');
 select tests.reset_role();
 select is(tests.subs(:'cy'), 0::bigint, 'Cy turned it off');
 
 -- Device limit: the least recently seen goes.
 select tests.act_as(:'mer');
-select public.save_push_subscription('https://push.example/mer-' || i, 'k', 'a') from generate_series(1, :maxdev + 1) i;
+select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/mer-' || i, 'k', 'a') from generate_series(1, :maxdev + 1) i;
 select tests.reset_role();
 select is(tests.subs(:'mer'), :maxdev::bigint, 'at most push.maxDevicesPerUser devices');
 
 -- Renewal replaces the old address.
 select tests.act_as(:'mer');
-select public.renew_push_subscription('https://push.example/mer-2', 'https://push.example/mer-new', 'k', 'a');
-select is(public.has_push_subscription('https://push.example/mer-2'), false, 'renewal drops the old address');
-select is(public.has_push_subscription('https://push.example/mer-new'), true, 'and saves the new one');
+select public.renew_push_subscription('https://fcm.googleapis.com/fcm/send/mer-2', 'https://fcm.googleapis.com/fcm/send/mer-new', 'k', 'a');
+select is(public.has_push_subscription('https://fcm.googleapis.com/fcm/send/mer-2'), false, 'renewal drops the old address');
+select is(public.has_push_subscription('https://fcm.googleapis.com/fcm/send/mer-new'), true, 'and saves the new one');
 select tests.reset_role();
 
 -- 2. The queue: a schedule notice for Bo (no device) is not queued; for Meredith (devices) it is.
@@ -108,7 +110,7 @@ select throws_ok('select * from public.push_take(10)', '42501', null, 'a user ca
 select throws_ok('select public.push_done(null, null, null)', '42501', null, 'a user cannot report sends');
 select tests.reset_role();
 select tests.act_as_anon();
-select throws_ok($$select public.save_push_subscription('https://push.example/z', 'k', 'a')$$, '42501', null,
+select throws_ok($$select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/z', 'k', 'a')$$, '42501', null,
   'a visitor cannot save a device');
 select tests.reset_role();
 
@@ -133,7 +135,7 @@ set local role service_role;
 select public.push_done(
   array[(select queue_id from took where kind = 'booking_request')],
   array[(select queue_id from took where kind = 'schedule_notice')],
-  array['https://push.example/mer-new']);
+  array['https://fcm.googleapis.com/fcm/send/mer-new']);
 reset role;
 select is((select array[count(*) filter (where kind = 'booking_request'), sum(tries) filter (where kind = 'schedule_notice')]
            from private.push_queue where user_id = :'mer'), array[0::bigint, 1::bigint],

@@ -1,12 +1,13 @@
 // POST /api/push/renew (N1): the service worker's "pushsubscriptionchange": the browser replaced
 // this device's push subscription. Body: { oldEndpoint, subscription } (subscription = toJSON()).
 // Needs the login cookie (the service worker sends it); only same-site requests are accepted.
+import { pushEndpointSchema } from "@/lib/push/endpoint";
 import { z } from "@/lib/zod";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const endpoint = z.url().startsWith("https://").max(2000);
+const endpoint = pushEndpointSchema;
 const body = z.object({
-  oldEndpoint: endpoint.nullable(),
+  oldEndpoint: z.url().startsWith("https://").max(2000).nullable(), // the old one is only removed
   subscription: z.object({
     endpoint,
     keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
