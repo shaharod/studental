@@ -12,6 +12,9 @@
 --                      No code column: the approving device computes the short code from the
 --                      public key itself and compares it with what the new device shows.
 --   * removed_devices: public keys I removed, so that device learns it was removed.
+--   * private.revoked_sessions: the login sessions of removed devices. session_ok() refuses
+--     them at once (not when the token runs out), so a removed device is logged out even if it
+--     doesn't run our code.
 --
 -- Recovery-key sync (patient_sync, start/reset) is dropped. No real users yet: the old locked
 -- details (test data) are deleted, nothing is migrated.
@@ -49,6 +52,9 @@ create table public.user_devices (
   key_version  integer not null,
   created_at   timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
+  -- The login session this device last used (auth.jwt() ->> 'session_id'): removing the device
+  -- ends that session.
+  session_id   uuid,
   -- Not filled yet (the server can't tell which of my devices approved); kept for later steps.
   approved_by  uuid references public.user_devices (id) on delete set null
 );
@@ -63,6 +69,12 @@ create table public.device_requests (
   expires_at timestamptz not null
 );
 create index device_requests_user on public.device_requests (user_id);
+
+create table private.revoked_sessions (
+  session_id uuid primary key,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  revoked_at timestamptz not null default now()
+);
 
 create table public.removed_devices (
   user_id    uuid not null references auth.users (id) on delete cascade,
@@ -113,6 +125,34 @@ begin
   return v;
 end $$;
 
+-- The login session of this request (Supabase puts it in every user token), or null.
+create function private.my_session_id() returns uuid
+language sql stable set search_path = ''
+as $$
+  select case when (auth.jwt() ->> 'session_id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+              then (auth.jwt() ->> 'session_id')::uuid end
+$$;
+
+-- This request's session belongs to a removed device.
+create function private.session_revoked() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (select 1 from private.revoked_sessions r where r.session_id = private.my_session_id())
+$$;
+
+-- Logged in (migration 1) + the session wasn't ended by removing its device. Every RLS policy and
+-- write function goes through this, so a removed device's token stops working at once (also its
+-- refreshed tokens: they keep the same session id). Tokens without a session id (none are issued
+-- to users) are judged as before.
+create or replace function private.session_ok() returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select auth.uid() is not null
+     and (not private.setting_bool('auth.requireMfa')
+          or coalesce(auth.jwt() ->> 'aal', '') = 'aal2')
+     and not private.session_revoked()
+$$;
+
 -- One person's device changes run one at a time (first device, approve, remove, save details).
 create function private.lock_my_keys() returns void
 language sql volatile security definer set search_path = ''
@@ -162,9 +202,15 @@ language plpgsql volatile security definer set search_path = ''
 as $$
 declare v public.user_devices;
 begin
+  -- A removed device's session is refused everywhere else; here it still learns it was removed
+  -- (so our app wipes its names and logs out).
+  if auth.uid() is not null and private.session_revoked() then
+    return query select 'removed'::text, null::uuid, null::integer, null::text;
+    return;
+  end if;
   perform private.require_member();
   perform private.assert_public_key(p_public_key);
-  update public.user_devices d set last_seen_at = now()
+  update public.user_devices d set last_seen_at = now(), session_id = coalesce(private.my_session_id(), d.session_id)
   where d.user_id = auth.uid() and d.public_key = p_public_key
   returning * into v;
   if found then
@@ -204,8 +250,8 @@ begin
   delete from public.patient_details where owner_user_id = v_me;
   insert into public.user_keys (user_id, key_version, proof_hash) values (v_me, 1, private.proof_hash(p_proof))
   on conflict (user_id) do update set key_version = 1, proof_hash = excluded.proof_hash;
-  insert into public.user_devices (user_id, public_key, name, wrapped_key, key_version)
-  values (v_me, p_public_key, v_name, p_wrapped, 1)
+  insert into public.user_devices (user_id, public_key, name, wrapped_key, key_version, session_id)
+  values (v_me, p_public_key, v_name, p_wrapped, 1, private.my_session_id())
   returning id into v_id;
   perform private.write_audit('device_add', 'device', v_id::text, null, jsonb_build_object('first', true));
   return v_id;
@@ -367,16 +413,17 @@ create function public.remove_device_and_rotate(
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
-  v_me  uuid := auth.uid();
-  v_pub text;
-  r     record;
+  v_me      uuid := auth.uid();
+  v_pub     text;
+  v_session uuid;
+  r         record;
 begin
   perform private.require_member();
   perform private.lock_my_keys();
   if jsonb_typeof(p_wrapped) is distinct from 'array' or jsonb_typeof(p_details) is distinct from 'array' then
     raise exception 'bad input' using errcode = 'invalid_parameter_value';
   end if;
-  select public_key into v_pub from public.user_devices where id = p_device and user_id = v_me;
+  select public_key, session_id into v_pub, v_session from public.user_devices where id = p_device and user_id = v_me;
   if not found then
     raise exception 'device not found' using errcode = 'no_data_found';
   end if;
@@ -417,6 +464,17 @@ begin
   end loop;
 
   delete from public.user_devices where id = p_device;
+  -- Log the removed device out: its session is refused from now on, and its refresh token is
+  -- deleted where this role may (locally yes; if the hosted database doesn't allow it, the
+  -- refusal above still stops all access).
+  if v_session is not null and v_session is distinct from private.my_session_id() then
+    insert into private.revoked_sessions (session_id, user_id) values (v_session, v_me) on conflict do nothing;
+    begin
+      delete from auth.sessions where id = v_session and user_id = v_me;
+    exception when insufficient_privilege then
+      null;
+    end;
+  end if;
   insert into public.removed_devices (user_id, public_key) values (v_me, v_pub)
   on conflict (user_id, public_key) do update set removed_at = now();
   update public.user_keys set key_version = p_new_version, proof_hash = private.proof_hash(p_new_proof) where user_id = v_me;
@@ -668,6 +726,8 @@ alter table public.user_keys       enable row level security;
 alter table public.user_devices    enable row level security;
 alter table public.device_requests enable row level security;
 alter table public.removed_devices enable row level security;
+alter table private.revoked_sessions enable row level security;
+revoke all on private.revoked_sessions from public, anon, authenticated;
 
 revoke all on public.user_keys, public.user_devices, public.device_requests, public.removed_devices from anon, authenticated;
 grant select on public.user_keys, public.user_devices, public.device_requests to authenticated;
@@ -686,6 +746,7 @@ revoke execute on function
   private.clean_device_name(text),
   private.lock_my_keys(),
   private.check_proof(text),
+  private.session_revoked(),
   private.proof_hash(text),
   private.my_key_version(),
   private.drop_expired_requests()

@@ -1,6 +1,6 @@
 -- Device keys (Revision 4): first device, approving a new one, removing one with a key change.
 begin;
-select plan(53);
+select plan(61);
 
 select private.setting_int('devices.maxOpenRequests') as max_open \gset
 select private.setting_int('devices.nameMaxLength') as name_max \gset
@@ -8,6 +8,17 @@ select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pu
        repeat('D', 87) as pub_d, repeat('Z', 87) as pub_z \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
        repeat('P', 43) as proof, repeat('R', 43) as proof2, repeat('Q', 43) as bad \gset
+
+select gen_random_uuid() as sess_a, gen_random_uuid() as sess_b \gset
+
+-- Act as Meredith in one login session (user tokens carry the session id).
+create function tests.act_in_session(p_user uuid, p_session uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2', 'session_id', p_session)::text, true);
+  execute 'set local role authenticated';
+end $$;
 
 -- Meredith and Derek are partners; Cristina is an outsider.
 select tests.create_user('meredith@test.local') as mer \gset
@@ -139,6 +150,15 @@ select public.save_patient_details(:'p1', 'locked-1', 1, :'proof');
 select public.save_patient_details(:'p2', 'locked-2', 1, :'proof');
 select id as dev_b from public.user_devices where public_key = :'pub_b' \gset
 
+-- Device B is used in its own login session; the server notes it.
+select tests.reset_role();
+insert into auth.sessions (id, user_id) values (:'sess_a', :'mer'), (:'sess_b', :'mer');
+select tests.act_in_session(:'mer', :'sess_b');
+select is((select kind from public.this_device(:'pub_b')), 'known', 'device B checks in from its session');
+select tests.reset_role();
+select is((select session_id from public.user_devices where id = :'dev_b'), :'sess_b'::uuid, 'its session is noted');
+select tests.act_as(:'mer');
+
 select throws_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, repeat(''P'', 43), repeat(''R'', 43))', :'dev_b',
     jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2')),
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'))),
@@ -165,6 +185,18 @@ select lives_ok(format('select public.remove_device_and_rotate(%L, 2, %L, %L, re
     jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'wrapped', :'w2')),
     jsonb_build_array(jsonb_build_object('patientId', :'p1', 'locked', 'new-1'), jsonb_build_object('patientId', :'p2', 'locked', 'new-2'))),
   'the full set is accepted');
+select tests.reset_role();
+select is((select count(*) from auth.sessions where id = :'sess_b'), 0::bigint, 'the removed device''s session is ended');
+select is((select count(*) from auth.sessions where id = :'sess_a'), 1::bigint, 'other sessions stay');
+select tests.act_in_session(:'mer', :'sess_b');
+select is((select count(*) from public.user_devices), 0::bigint, 'the removed device''s token sees nothing any more');
+select throws_ok('select public.create_patient()', '42501', null, '... and can''t write');
+select is((select kind from public.this_device(:'pub_b')), 'removed', '... but still learns it was removed');
+select tests.reset_role();
+select tests.act_in_session(:'mer', :'sess_a');
+select is((select count(*) from public.user_devices), 1::bigint, 'another session of mine still works');
+select tests.reset_role();
+select tests.act_as(:'mer');
 select is((select kind || ':' || key_version || ':' || wrapped from public.this_device(:'pub_a')), 'known:2:' || :'w2',
   'the remaining device has the new version');
 select is((select string_agg(locked, ',' order by locked) from public.patient_details), 'new-1,new-2', 'details re-locked');
