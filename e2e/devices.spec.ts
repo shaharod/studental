@@ -94,7 +94,7 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   await p1.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(p1, name, phoneNo);
   await p1.getByRole("dialog").getByRole("button", { name: "Book" }).click();
-  await expect(p1.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
+  await expect(p1.locator("p[role=status]", { hasText: "Booked " })).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await p1.getByRole("link", { name: "My Patients" }).click();
   await expect(p1.getByText(name)).toBeVisible({ timeout: 20_000 });
 
