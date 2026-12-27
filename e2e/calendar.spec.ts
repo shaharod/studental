@@ -459,7 +459,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await context.close();
 });
 
-test("free-time screen: copy last week, labels for my appointments; swipe to change weeks", async ({ browser }) => {
+test("free-time screen: labels for my appointments, Templates; swipe to change weeks", async ({ browser }) => {
   const { page } = await signUp(browser, "Copier");
   // Three weeks are drawn (for sliding); the middle one is shown. Its first day:
   const firstDay = () => page.locator(".fc-col-header-cell").nth(7).getAttribute("data-date");
@@ -504,26 +504,10 @@ test("free-time screen: copy last week, labels for my appointments; swipe to cha
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect.poll(firstDay).toBe(afterSwipe);
 
-  // Next week has no free time yet: copy last week's (one block).
-  await page.getByRole("button", { name: "Copy last week" }).click();
-  const copy = page.getByRole("dialog", { name: "Copy last week" });
-  await expect(copy).toContainText("1 slot");
-  await copy.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(page.locator("p[role=status]")).toHaveText("Copied 1 open slot from last week.");
-  // On screen (the weeks on either side are drawn too, off to the side, ready for sliding).
-  const onScreen = () =>
-    page.evaluate(() => {
-      const box = document.querySelector(".sd-strip")!.getBoundingClientRect();
-      return [...document.querySelectorAll(".sd-free-block")].filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.right > box.left && r.left < box.right;
-      }).length;
-    });
-  await expect.poll(onScreen).toBe(1);
-  // Again: it's already here.
-  await page.getByRole("button", { name: "Copy last week" }).click();
-  await expect(page.getByRole("dialog", { name: "Nothing to copy" })).toContainText("already here");
-  await page.getByRole("button", { name: "OK", exact: true }).click();
+  // Copy Last Week was removed (2026-12-27; week templates do it): Templates is the first button there.
+  await expect(page.getByRole("button", { name: "Copy last week" })).toHaveCount(0);
+  const firstTool = page.getByText("Editing your open slots").locator("xpath=..").getByRole("button").first();
+  await expect(firstTool).toHaveText("Templates");
 });
 
 test("open slots: visible to one partner only; the other doesn't see it, and it's labelled", async ({ browser }) => {

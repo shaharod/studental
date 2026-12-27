@@ -15,7 +15,7 @@
  *    - The same colors as the everyday calendar (green = both free, pale grey = only me).
  *    - My free time as see-through blocks on top: tap to change or remove, drag to move, drag the bottom edge to resize.
  *    - My partners' open time dashed, where I'm not open yet: tap to match it ("I'm open then too").
- *    - Tap anywhere else (or +) to add free time. "Copy last week" copies last week's free time into this week.
+ *    - Tap anywhere else (or +) to add free time.
  *    - My appointments inside my free time show as small labels in the block.
  *
  * Slide sideways (finger or touchpad) for the next / previous week or day, like Apple Calendar:
@@ -59,8 +59,8 @@ import {
   segmentsOf,
   type Screen,
 } from "@/lib/calendar/events";
-import { copyPlan, shiftDays, weekOf } from "@/lib/calendar/copy-week";
-import { pickFreeBlock, type IsoRange, type Span } from "@/lib/calendar/free-time";
+import { shiftDays } from "@/lib/calendar/copy-week";
+import { pickFreeBlock, type Span } from "@/lib/calendar/free-time";
 import { mergeCalendarData, sliceCalendarData } from "@/lib/calendar/merge";
 import type { Booked, FreeBlock } from "@/lib/calendar/events";
 import { addMinutes, fromLocalParts, nextGridTime, toLocalParts } from "@/lib/calendar/time";
@@ -70,7 +70,6 @@ import { fetchCalendar, fetchCalendarAround, moveAppointment, saveCalendarShow }
 import { waitingTitle } from "@/lib/booking/messages";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
-import { CopyWeekDialog } from "./copy-week-dialog";
 import { TemplatesDialog } from "@/components/schedule/template-list";
 import { StripOverlay } from "./strip-overlay";
 import { useStripPaging } from "./use-strip-paging";
@@ -91,7 +90,6 @@ type Open =
   | { type: "notFree"; situation: NotFreeSituation; start: string; end: string; partnerIds: string[] }
   | { type: "info"; title: string; message: string }
   | { type: "appointment"; id: string }
-  | { type: "copyWeek"; plan: (IsoRange & { visibleTo?: VisibleTo })[]; hadAny: boolean }
   | { type: "templates" }
   | null;
 type Toast = { kind: "ok" | "error"; text: string } | null;
@@ -168,7 +166,6 @@ export function CalendarView({
   const data = useMemo(() => loadedData && withWaitingDecisions(loadedData, waiting), [loadedData, waiting]);
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<Toast>(null);
-  const [working, setWorking] = useState(false);
   const range = useRef<{ start: string; end: string } | null>(null);
   const calendarRef = useRef<FullCalendar>(null);
   const api = () => calendarRef.current?.getApi();
@@ -471,18 +468,6 @@ export function CalendarView({
     toMiddle();
   }, [gridHeight, openHour, toMiddle]);
 
-  /** "Copy last week": load last week's free time, then ask before copying it into the week shown. */
-  async function copyLastWeek() {
-    if (!data || !range.current) return;
-    const week = weekOf(range.current.start, settings.timeZone, settings.weekStart);
-    setWorking(true);
-    const r = await fetchCalendar(shiftDays(week.start, settings.timeZone, -7), week.start);
-    setWorking(false);
-    if (!r.ok) return setToast({ kind: "error", text: r.error });
-    const lastWeek = r.data.availability.filter((b) => b.userId === data.me.id);
-    setOpen({ type: "copyWeek", plan: copyPlan(lastWeek, myFree, Date.now(), settings.timeZone), hadAny: lastWeek.length > 0 });
-  }
-
   /** A sensible start for a new item: now (on the grid) if it's in view, else the first shown day. */
   function defaultStart(): string {
     const now = nextGridTime(new Date(), settings.timeZone, settings.gridMin);
@@ -611,14 +596,6 @@ export function CalendarView({
               )}
             </p>
             <div className="mt-1 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={copyLastWeek}
-                {...guard("Copy last week", working || !data)}
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
-              >
-                Copy last week
-              </button>
               <button
                 type="button"
                 onClick={() => setOpen({ type: "templates" })}
@@ -956,9 +933,6 @@ export function CalendarView({
           onClose={() => setOpen(null)}
           onDone={done}
         />
-      )}
-      {open?.type === "copyWeek" && (
-        <CopyWeekDialog plan={open.plan} hadAny={open.hadAny} onClose={() => setOpen(null)} onDone={done} />
       )}
       {open?.type === "templates" && (
         <TemplatesDialog settings={settings} partners={partners} onClose={() => setOpen(null)} onApplied={done} />
