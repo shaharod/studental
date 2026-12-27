@@ -242,8 +242,13 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         let p = (await d.get(STORE, PAIR)) as StoredPair | undefined;
         if (!p) {
           const made = await newDeviceKeyPair();
-          p = { privateKey: made.privateKey, publicKey: await publicKeyText(made.publicKey) };
-          await d.put(STORE, p, PAIR);
+          const mine: StoredPair = { privateKey: made.privateKey, publicKey: await publicKeyText(made.publicKey) };
+          try {
+            await d.add(STORE, mine, PAIR); // refuses if another tab made one meanwhile: then use that one
+            p = mine;
+          } catch {
+            p = (await d.get(STORE, PAIR)) as StoredPair;
+          }
         }
         if (cancelled) return;
         pair.current = p;
