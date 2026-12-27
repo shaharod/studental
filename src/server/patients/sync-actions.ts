@@ -21,6 +21,10 @@ const locked = z
   .regex(/^v1\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+$/);
 const lockedRows = z.array(z.object({ patientId: z.uuid(), locked })).max(1000);
 
+/** keyProof() from device-crypto: 32 bytes, base64url. */
+const keyProof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+const NO_PROOF = "This device can't do that.";
+
 const FAILED = "Couldn't reach the server. Your names are still saved on this device; try again later.";
 
 /** One patient's locked details, with the patient's code (codes aren't locked). */
@@ -31,10 +35,11 @@ export type LockedRow = { patientId: string; code: string; locked: string };
  * `keyVersion`. A patient the server doesn't let me save (not mine, or no longer in my
  * workspace) is skipped, so one leftover can't stop the rest. Another device changed the key
  * → { ok: false, error: KEY_CHANGED_ERROR }: fetch this device's key again, lock again, retry.
+ * `proof` = keyProof(dataKey, userId, keyVersion) from device-crypto (a password alone can't save).
  */
-export async function savePatientDetails(rows: { patientId: string; locked: string }[], keyVersion: number): Promise<ActionResult> {
+export async function savePatientDetails(rows: { patientId: string; locked: string }[], keyVersion: number, proof: string): Promise<ActionResult> {
   const parsed = lockedRows.safeParse(rows);
-  if (!parsed.success || !Number.isInteger(keyVersion) || keyVersion < 1) return { ok: false, error: FAILED };
+  if (!parsed.success || !Number.isInteger(keyVersion) || keyVersion < 1 || !keyProof.safeParse(proof).success) return { ok: false, error: FAILED };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   for (const r of parsed.data) {
@@ -42,7 +47,9 @@ export async function savePatientDetails(rows: { patientId: string; locked: stri
       p_patient_id: r.patientId,
       p_locked: r.locked,
       p_key_version: keyVersion,
+      p_proof: proof,
     });
+    if (error?.code === "42501" && error.message.includes("key proof")) return { ok: false, error: NO_PROOF };
     if (error?.code === "42501") continue; // not one of my current patients: skip it
     if (error?.code === "55000") return { ok: false, error: KEY_CHANGED_ERROR };
     if (error) {
@@ -53,12 +60,13 @@ export async function savePatientDetails(rows: { patientId: string; locked: stri
   return { ok: true, data: null };
 }
 
-/** Remove the locked details of one of MY patients. */
-export async function removePatientDetails(patientId: string): Promise<ActionResult> {
-  if (!z.uuid().safeParse(patientId).success) return { ok: false, error: FAILED };
+/** Remove the locked details of one of MY patients. `proof` = keyProof of my current data key. */
+export async function removePatientDetails(patientId: string, proof: string): Promise<ActionResult> {
+  if (!z.uuid().safeParse(patientId).success || !keyProof.safeParse(proof).success) return { ok: false, error: FAILED };
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("remove_patient_details", { p_patient_id: patientId });
+  const { error } = await supabase.rpc("remove_patient_details", { p_patient_id: patientId, p_proof: proof });
+  if (error?.code === "42501" && error.message.includes("key proof")) return { ok: false, error: NO_PROOF };
   if (error) return { ok: false, error: FAILED };
   return { ok: true, data: null };
 }

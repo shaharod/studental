@@ -34,6 +34,10 @@ const locked = z
   .regex(/^v1\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+$/);
 const name = z.string().trim().min(1).max(cfg.nameMaxLength);
 const keyVersion = z.number().int().min(1);
+/** keyProof() from device-crypto: 32 bytes, base64url. */
+const proof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+const NO_PROOF = "This device can't do that.";
 
 const FAILED = "Couldn't reach the server. Please try again.";
 const BAD = "Something isn't right with this request. Please start again.";
@@ -52,6 +56,7 @@ function errorText(where: string, error: NonNullable<DbError>): string {
       : "Too many devices are waiting to be added. Wait a few minutes and try again.";
   }
   if (code === "23505") return msg.includes("already added") ? "This device is already added." : "You already have a device. Approve this one from it.";
+  if (code === "42501" && msg.includes("key proof")) return NO_PROOF;
   if (code === "42501" && msg.includes("removed")) return "This device was removed from your account.";
   if (code === "22023") {
     if (msg.includes("web address")) return "A device name can't contain a web address.";
@@ -85,8 +90,8 @@ export async function getThisDevice(key: PublicKeyText): Promise<ActionResult<Th
 }
 
 /** First device only (I have no devices): register this device with the data key it made and wrapped for itself (version 1). */
-export async function registerFirstDevice(o: { publicKey: PublicKeyText; name: string; wrapped: WrappedKey }): Promise<ActionResult<{ deviceId: string }>> {
-  const p = z.object({ publicKey, name, wrapped }).safeParse(o);
+export async function registerFirstDevice(o: { publicKey: PublicKeyText; name: string; wrapped: WrappedKey; proof: string }): Promise<ActionResult<{ deviceId: string }>> {
+  const p = z.object({ publicKey, name, wrapped, proof }).safeParse(o);
   if (!p.success) return { ok: false, error: BAD };
   await requireUser();
   const supabase = await createSupabaseServerClient();
@@ -94,6 +99,7 @@ export async function registerFirstDevice(o: { publicKey: PublicKeyText; name: s
     p_public_key: p.data.publicKey,
     p_name: p.data.name,
     p_wrapped: p.data.wrapped,
+    p_proof: p.data.proof,
   });
   if (error) return fail("register_first_device", error);
   return { ok: true, data: { deviceId: data as string } };
@@ -126,8 +132,8 @@ export async function listDeviceRequests(): Promise<ActionResult<DeviceRequest[]
  * Approving device: add the requesting device, with the data key wrapped for its public key (current version).
  * The server checks `publicKey` equals the request's key. Writes the "new device added" notice + push + email.
  */
-export async function approveDevice(o: { requestId: string; publicKey: PublicKeyText; wrapped: WrappedKey; keyVersion: number }): Promise<ActionResult> {
-  const p = z.object({ requestId: z.uuid(), publicKey, wrapped, keyVersion }).safeParse(o);
+export async function approveDevice(o: { requestId: string; publicKey: PublicKeyText; wrapped: WrappedKey; keyVersion: number; proof: string }): Promise<ActionResult> {
+  const p = z.object({ requestId: z.uuid(), publicKey, wrapped, keyVersion, proof }).safeParse(o);
   if (!p.success) return { ok: false, error: BAD };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
@@ -136,6 +142,7 @@ export async function approveDevice(o: { requestId: string; publicKey: PublicKey
     p_public_key: p.data.publicKey,
     p_wrapped: p.data.wrapped,
     p_key_version: p.data.keyVersion,
+    p_proof: p.data.proof,
   });
   if (error) return fail("approve_device", error);
   sendPushSoon();
@@ -198,6 +205,10 @@ export async function removeDeviceAndRotate(o: {
   newKeyVersion: number;
   wrapped: { deviceId: string; wrapped: WrappedKey }[];
   details: { patientId: string; locked: string }[];
+  /** keyProof of the CURRENT data key and version (this device holds it). */
+  proof: string;
+  /** keyProof of the NEW data key and newKeyVersion. */
+  newProof: string;
 }): Promise<ActionResult> {
   const p = z
     .object({
@@ -206,6 +217,8 @@ export async function removeDeviceAndRotate(o: {
       wrapped: z.array(z.object({ deviceId: z.uuid(), wrapped })).max(cfg.maxDevices),
       // No count limit here: the database requires exactly my rows.
       details: z.array(z.object({ patientId: z.uuid(), locked })),
+      proof,
+      newProof: proof,
     })
     .safeParse(o);
   if (!p.success) return { ok: false, error: BAD };
@@ -216,6 +229,8 @@ export async function removeDeviceAndRotate(o: {
     p_new_version: p.data.newKeyVersion,
     p_wrapped: p.data.wrapped,
     p_details: p.data.details,
+    p_proof: p.data.proof,
+    p_new_proof: p.data.newProof,
   });
   if (error?.code === "55000" && !error.message.includes("key changed")) {
     // A device or a patient was added meanwhile: the set no longer matches. Same answer: start again.
@@ -225,12 +240,14 @@ export async function removeDeviceAndRotate(o: {
   return { ok: true, data: null };
 }
 
-/** This device leaves (Log Out & Forget This Device): removes its own row, no key change. */
-export async function forgetThisDevice(key: PublicKeyText): Promise<ActionResult> {
-  if (!publicKey.safeParse(key).success) return { ok: false, error: BAD };
+/** This device leaves (Log Out & Forget This Device): removes its own row, no key change. Needs the key proof
+ *  (a password alone must not be able to "forget" my real devices). The LAST device leaving also removes the
+ *  locked details on the server (nobody can open them any more). */
+export async function forgetThisDevice(key: PublicKeyText, keyProof: string): Promise<ActionResult> {
+  if (!publicKey.safeParse(key).success || !proof.safeParse(keyProof).success) return { ok: false, error: BAD };
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("forget_this_device", { p_public_key: key });
+  const { error } = await supabase.rpc("forget_this_device", { p_public_key: key, p_proof: keyProof });
   if (error) return fail("forget_this_device", error);
   return { ok: true, data: null };
 }
