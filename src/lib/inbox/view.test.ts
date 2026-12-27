@@ -97,6 +97,11 @@ describe("messageFrom", () => {
     expect(messageFrom(sched("s", now))).toBe("Cristina");
     expect(messageFrom(booking("b", now))).toBe("Booking Link");
   });
+  it("Studental for a new device on my own account", () => {
+    const m = sched("d", now);
+    if (m.box !== "schedule") throw new Error("schedule");
+    expect(messageFrom({ ...m, notice: { ...m.notice, kind: "device_added", deviceName: "iPhone · Safari" } })).toBe("Studental");
+  });
 });
 
 describe("arrivedAt", () => {

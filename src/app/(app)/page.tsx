@@ -1,7 +1,9 @@
+import { NeedsApprovalBanner } from "@/components/devices/needs-approval-banner";
 import { CoursesSection } from "@/components/home/courses-section";
 import { TodaySection } from "@/components/home/today-section";
 import { WelcomeDialog } from "@/components/home/welcome-dialog";
 import { appConfig } from "@/config/app.config";
+import { APP_ROUTES, accountScreenRoute } from "@/lib/app-routes";
 import { WELCOME_PARAM } from "@/lib/auth/routes";
 import { homeRange } from "@/lib/home/today";
 import { requireUser } from "@/server/auth/session";
@@ -24,6 +26,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const settings = calendarSettings();
   return (
     <div className="flex max-w-2xl flex-col gap-8">
+      <NeedsApprovalBanner addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, APP_ROUTES.home)} />
       <TodaySection
         result={result}
         now={now.toISOString()}

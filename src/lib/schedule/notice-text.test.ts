@@ -131,6 +131,19 @@ describe("approved (my partner tapped Open the Same on my slots)", () => {
   });
 });
 
+describe("device added (Revision 4)", () => {
+  const added = { ...n([]), kind: "device_added" as const, deviceName: "iPhone · Safari" };
+  it("names the device and says what to do if it wasn't me", () => {
+    expect(noticeSentence(added, o)).toMatch(/^New device added: iPhone · Safari\. If it wasn't you, remove it under Account Settings → My Devices/);
+  });
+  it("still a sentence without a name", () => {
+    expect(noticeSentence({ ...added, deviceName: null }, o)).toMatch(/^A new device was added\./);
+  });
+  it("no buttons", () => {
+    expect(noticeButtons({ ...added, canOpenSame: true, removeChoice: "remove_mine" })).toEqual([]);
+  });
+});
+
 describe("name change (anti-scam, M5)", () => {
   const changed = { ...n([]), kind: "name_change" as const, names: { old: "Meredith Grey", new: "Meredith Shepherd" } };
   it("a fixed sentence with both full names", () => {
