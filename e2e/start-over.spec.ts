@@ -7,10 +7,11 @@ import { execFileSync } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
+import { logOut } from "./account";
 import { addNewPatient, randomPatientName } from "./booking";
 import { inboxLink, openInbox } from "./inbox";
 import { emailSubjects, logInWithPassword, readStartOverCode } from "./login-code";
-import { welcomeDialog } from "./welcome";
+import { closeWelcome, welcomeDialog } from "./welcome";
 
 process.loadEnvFile(".env.local");
 
@@ -194,6 +195,60 @@ test("an account with a passkey can't start over from a password login", async (
   await expect(one.page.getByRole("list", { name: "My devices" }).getByRole("listitem")).toHaveCount(1);
   await one.context.close();
   await two.context.close();
+});
+
+test("a recent passkey login starts over without a code; an old one doesn't", async ({ browser }) => {
+  const email = `start-over-face-${Date.now()}-${rand()}@test.local`;
+  const { context, page } = await newDevice(browser);
+  // A fake Face ID that always says yes (like passkeys.spec.ts; needs port 3000 or 3100).
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+  await signUp(page, email);
+  await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+  await logOut(page, "this device");
+  await logInWithPassword(page, email, PASSWORD);
+  await closeWelcome(page);
+  const offer = page.getByRole("dialog", { name: "Log In with a Passkey Next Time?" });
+  await offer.getByRole("button", { name: "Turn On" }).click();
+  await expect(offer).toHaveCount(0);
+  await logOut(page, "this device");
+  await expect(page).toHaveURL(/\/login/);
+
+  // The passkey is still here but this device's key is gone (like a new phone with a synced passkey).
+  await page.evaluate(async () => {
+    for (const { name } of await indexedDB.databases()) {
+      await new Promise((done) => {
+        const req = indexedDB.deleteDatabase(name!);
+        req.onsuccess = req.onerror = req.onblocked = done;
+      });
+    }
+  });
+  await page.getByRole("button", { name: "Log In with Passkey" }).click();
+  await closeWelcome(page);
+  await expect(page.getByText(LOCKED)).toBeVisible({ timeout: 20_000 });
+
+  const confirm = page.getByRole("dialog", { name: "Start Over?" });
+  const ask = async () => {
+    await page.goto("/account/devices/start-over");
+    await page.getByRole("button", { name: "Start Over" }).click();
+    await confirm.getByRole("button", { name: "Start Over" }).click();
+  };
+  /** Moves this account's passkey logins in time, by config minutes. */
+  const shift = (sign: "+" | "-") =>
+    sql(`update private.verified_sessions v set created_at = v.created_at ${sign} interval '${appConfig.devices.startOverPasskeyMin + 1} minutes'
+         from auth.users u where u.id = v.user_id and u.email = '${email}'`);
+  shift("-");
+  await ask();
+  await expect(page.getByText("Your account has a passkey, so Start Over needs a login with it.")).toBeVisible({ timeout: 20_000 });
+  shift("+");
+  const asked = Date.now();
+  await ask();
+  await expect(page.locator("p[role=status]")).toContainText("This device is set up", { timeout: 20_000 });
+  expect(await emailSubjects(email, asked)).not.toContain("Your Studental Start Over code");
+  await context.close();
 });
 
 test("one device only: the second-device banner, until Never Show Again", async ({ browser }) => {
