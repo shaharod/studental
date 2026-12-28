@@ -13,7 +13,13 @@ import { ROUTES } from "@/lib/auth/routes";
 import type { ActionResult } from "@/lib/calendar/types";
 import { KEY_CHANGED_ERROR, type DeviceKeyRow, type DeviceRequest, type MyDevice, type PublicKeyText, type ThisDeviceState, type WrappedKey } from "@/lib/devices/types";
 import { newDeviceEmail } from "@/lib/email/new-device";
-import { startOverEmail } from "@/lib/email/start-over";
+import { startOverCodeEmail, startOverEmail } from "@/lib/email/start-over";
+import { makeLoginCode, maskEmail, parseLoginCode } from "@/lib/auth/login-code";
+import { describeDevice } from "@/lib/email/new-login";
+import { createAdminClient } from "@/server/admin/supabase-admin";
+import { currentLoginSession } from "@/server/auth/full-login";
+import { createHash, getRandomValues } from "node:crypto";
+import { headers } from "next/headers";
 import { z } from "@/lib/zod";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { requireUser } from "@/server/auth/session";
@@ -42,6 +48,8 @@ const box = z.string().max(cfg.wrappedMaxChars).regex(/^s1\.[A-Za-z0-9_-]{16}\.[
 const tag = proof;
 
 const NO_PROOF = "This device can't do that.";
+const START_OVER_PASSKEY =
+  "Your account has a passkey, so Start Over needs a login with it. Log out, then log in with your passkey (Face ID, fingerprint or phone PIN).";
 
 const FAILED = "Couldn't reach the server. Please try again.";
 const BAD = "Something isn't right with this request. Please start again.";
@@ -61,6 +69,8 @@ function errorText(where: string, error: NonNullable<DbError>): string {
   }
   if (code === "23505") return msg.includes("already added") ? "This device is already added." : "You already have a device. Approve this one from it.";
   if (code === "42501" && msg.includes("key proof")) return NO_PROOF;
+  if (code === "42501" && msg.includes("passkey login")) return START_OVER_PASSKEY;
+  if (code === "42501" && msg.includes("emailed code")) return "Enter the code we emailed you first.";
   if (code === "42501" && msg.includes("removed")) return "This device was removed from your account.";
   if (code === "22023") {
     if (msg.includes("web address")) return "A device name can't contain a web address.";
@@ -325,11 +335,17 @@ export async function startOverDevice(o: {
   proof: string;
   box: string;
   tag: string;
+  /** The emailed Start Over code (accounts without a passkey). */
+  code?: string;
 }): Promise<ActionResult<{ deviceId: string }>> {
-  const p = z.object({ publicKey, name, newKeyVersion: keyVersion, wrapped, proof, box, tag }).safeParse(o);
+  const p = z.object({ publicKey, name, newKeyVersion: keyVersion, wrapped, proof, box, tag, code: z.string().max(20).optional() }).safeParse(o);
   if (!p.success) return { ok: false, error: BAD };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
+  if (p.data.code !== undefined) {
+    const checked = await checkStartOverCode(supabase, p.data.code);
+    if (checked) return { ok: false, error: checked };
+  }
   const { data, error } = await supabase.rpc("start_over", {
     p_public_key: p.data.publicKey,
     p_name: p.data.name,
@@ -340,6 +356,7 @@ export async function startOverDevice(o: {
     p_tag: p.data.tag,
   });
   if (error) return fail("start_over", error);
+  sendPushSoon(); // "Your account started over on …" reaches my old phones too
   if (appConfig.email.newDeviceOn && user.email) {
     const { data: profile } = await supabase.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle();
     const origin = await siteOrigin();
@@ -374,4 +391,87 @@ export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionR
   const { error } = await supabase.rpc("set_device_nudge", { p_choice: choice });
   if (error) return fail("set_device_nudge", error);
   return { ok: true, data: null };
+}
+
+// ---------------------------------------------------------------------------
+// Start Over: passkey or emailed code (user, 2026-12-28; migration 35)
+// ---------------------------------------------------------------------------
+
+type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+export type StartOverStep = "ready" | "passkey" | "code";
+
+function hashStartOverCode(sessionId: string, code: string): string {
+  return createHash("sha256").update(`start-over-code:${sessionId}:${code}`).digest("hex");
+}
+
+/** Emails a new Start Over code for this login session. "wait" = one was sent a moment ago. */
+async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | "failed"> {
+  const s = await currentLoginSession(supabase);
+  if (!s) return "failed";
+  const { length, validMin, resendSec } = appConfig.auth.loginCode;
+  const code = makeLoginCode(length, (a) => getRandomValues(a));
+  const { data, error } = await createAdminClient().rpc("start_over_code_save", {
+    p_session: s.sessionId,
+    p_user: s.userId,
+    p_code_hash: hashStartOverCode(s.sessionId, code),
+    p_valid_min: validMin,
+    p_resend_sec: resendSec,
+  });
+  if (error) {
+    console.error("start_over_code_save failed", error.code);
+    return "failed";
+  }
+  if (data === "wait") return "wait";
+  const message = startOverCodeEmail({
+    firstName: s.firstName,
+    code,
+    validMin,
+    device: describeDevice((await headers()).get("user-agent")),
+    forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
+  });
+  return (await sendEmail({ to: s.email, ...message })) ? "sent" : "failed";
+}
+
+/** null = the code is right (start_over may run now); else the words for the screen. */
+async function checkStartOverCode(supabase: Supabase, typed: string): Promise<string | null> {
+  const { length, maxTries } = appConfig.auth.loginCode;
+  const code = parseLoginCode(typed, length);
+  if (!code) return `Enter the ${length}-digit code from the email.`;
+  const s = await currentLoginSession(supabase);
+  if (!s) return FAILED;
+  const { data, error } = await createAdminClient().rpc("start_over_code_check", {
+    p_session: s.sessionId,
+    p_code_hash: hashStartOverCode(s.sessionId, code),
+    p_max_tries: maxTries,
+  });
+  if (error) return FAILED;
+  if (data === "ok") return null;
+  if (data === "wrong") return "That code didn't work. Check the newest email and try again.";
+  if (data === "used_up") return "Too many wrong codes. Send a new code and try again.";
+  return "This code has expired. Send a new code.";
+}
+
+/**
+ * Before Start Over: what this login still needs. "ready" (a passkey login, or the code was already right),
+ * "passkey" (my account has a passkey: log in with it) or "code" (a code is emailed now; maskedEmail for the screen).
+ */
+export async function prepareStartOver(): Promise<ActionResult<{ step: StartOverStep; maskedEmail: string | null }>> {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("my_start_over_step");
+  if (error) return fail("my_start_over_step", error);
+  const step = data as StartOverStep;
+  if (step !== "code") return { ok: true, data: { step, maskedEmail: null } };
+  const sent = await sendStartOverCode(supabase);
+  if (sent === "failed") return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
+  return { ok: true, data: { step, maskedEmail: maskEmail(user.email ?? "") } };
+}
+
+/** "Send a New Code" on the Start Over screen. */
+export async function resendStartOverCode(): Promise<ActionResult> {
+  await requireUser();
+  const sent = await sendStartOverCode(await createSupabaseServerClient());
+  if (sent === "sent") return { ok: true, data: null };
+  if (sent === "wait") return { ok: false, error: "A code was just sent. Please wait a moment before asking for another." };
+  return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
 }

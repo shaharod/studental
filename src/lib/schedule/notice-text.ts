@@ -125,6 +125,7 @@ export function noticeSentence(
 ): string {
   const who = n.actorName;
   if (n.kind === "device_added") return deviceAddedSentence(n.deviceName);
+  if (n.kind === "start_over") return startOverSentence(n.deviceName);
   // A fixed sentence, so a partner always sees who someone was before a rename (anti-scam, M5).
   if (n.kind === "name_change") return nameChangeSentence(n.names, who);
   if (n.kind === "approved") return `${who} approved your open slots: ${describeSpans(n.opened, o)}.`;
@@ -177,7 +178,7 @@ export type NoticeButton = "open_same" | "remove_mine" | "stop_showing";
 export function noticeButtons(
   n: Pick<ScheduleNotice, "opened" | "removed" | "canOpenSame" | "removeChoice"> & Partial<Pick<ScheduleNotice, "kind">>,
 ): NoticeButton[] {
-  if (n.kind === "approved" || n.kind === "name_change" || n.kind === "device_added") return [];
+  if (n.kind === "approved" || n.kind === "name_change" || n.kind === "device_added" || n.kind === "start_over") return [];
   const out: NoticeButton[] = [];
   if (n.opened.length > 0 && n.canOpenSame) out.push("open_same");
   if (n.removed.length > 0 && n.removeChoice) out.push(n.removeChoice);
@@ -204,3 +205,9 @@ export const OUTCOME_WORD: Record<NoticeOutcome, string | null> = {
   stopped_showing: "Stopped Showing",
   ok: null,
 };
+
+/** Start Over (step 3): my account started over on a new device; names saved before were deleted. */
+export function startOverSentence(deviceName: string | null | undefined): string {
+  const on = deviceName?.trim() ? ` on ${deviceName.trim()}` : "";
+  return `Your account started over${on}: patient names saved before were deleted and your other devices were removed. If it wasn't you, change your password now.`;
+}

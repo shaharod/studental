@@ -29,7 +29,7 @@ select public.create_patient() as p2 \gset
 -- 2. A device (and so a data key) must exist before saving.
 select throws_ok(format('select public.save_patient_details(%L, %L, 1, %L)', :'p1', 'locked-1', :'proof'),
   '55000', null, 'saving details needs a device key');
-select public.register_first_device(:'pub_a', 'Mac · Chrome', :'wrapped', :'proof');
+select public.register_first_device(:'pub_a', 'Mac · Chrome', :'wrapped', :'proof', 's1.' || repeat('I', 16) || '.box', repeat('T', 43));
 
 -- 3. Saving and replacing, with the current version only.
 select lives_ok(format('select public.save_patient_details(%L, %L, 1, %L)', :'p1', 'locked-1', :'proof'), 'Alice saves locked details');
@@ -63,7 +63,7 @@ select tests.reset_role();
 -- 6. The partner sees nothing (not even the locked text) and can't write Alice's rows.
 select tests.act_as(:'bob');
 select is((select count(*) from public.patient_details), 0::bigint, 'partner sees none of Alice''s locked details');
-select public.register_first_device(:'pub_b', 'iPhone · Safari', :'wrapped', :'proof_b');
+select public.register_first_device(:'pub_b', 'iPhone · Safari', :'wrapped', :'proof_b', 's1.' || repeat('I', 16) || '.box', repeat('T', 43));
 select throws_ok(format('select public.save_patient_details(%L, %L, 1, %L)', :'p1', 'bob-was-here', :'proof_b'),
   '42501', null, 'partner can''t save details for Alice''s patient');
 select public.remove_patient_details(:'p1', :'proof_b');

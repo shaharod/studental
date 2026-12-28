@@ -1,7 +1,7 @@
 -- Device seals, Start Over and the second-device banner (Revision 4 step 3, migration 33).
 -- The database only stores and shape-checks the seals; the browsers check them (unit tests in device-crypto.test.ts).
 begin;
-select plan(42);
+select plan(49);
 
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c, repeat('D', 87) as pub_d \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
@@ -59,28 +59,6 @@ select throws_ok(format('select public.finish_device_setup(%L, 2, %L, %L, %L)', 
 select lives_ok(format('select public.finish_device_setup(%L, 1, %L, %L, %L)', :'pub_b', :'box_c', :'tag_c', :'proof'),
   'finishing setup works');
 select is((select wrapped_tag from public.this_device(:'pub_b')), :'tag_c', 'with the new seals');
-select tests.reset_role();
-
--- -----------------------------------------------------------------------------
--- 2. Sealing devices from before step 3
--- -----------------------------------------------------------------------------
-update public.user_devices set secret_box = null, wrapped_tag = null where user_id = :'mer';
-select tests.act_in_session(:'mer', :'sess_a');
-select throws_ok(format('select public.seal_devices(%L::jsonb, 1, %L)',
-  jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'box', :'box_a', 'tag', :'tag_a')), :'proof'),
-  '55000', null, 'sealing must cover every device without a seal');
-select throws_ok(format('select public.seal_devices(%L::jsonb, 1, %L)',
-  jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'box', :'box_a', 'tag', :'tag_a'),
-                    jsonb_build_object('deviceId', :'dev_b', 'box', :'box_b', 'tag', :'tag_b')), :'bad'),
-  '42501', 'wrong key proof', 'sealing needs the key proof');
-select lives_ok(format('select public.seal_devices(%L::jsonb, 1, %L)',
-  jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'box', :'box_a', 'tag', :'tag_a'),
-                    jsonb_build_object('deviceId', :'dev_b', 'box', :'box_b', 'tag', :'tag_b')), :'proof'),
-  'sealing every device without a seal works');
-select is((select count(*) from public.my_device_keys() where secret_box is null), 0::bigint, 'all sealed');
-select throws_ok(format('select public.seal_devices(%L::jsonb, 1, %L)',
-  jsonb_build_array(jsonb_build_object('deviceId', :'dev_a', 'box', :'box_c', 'tag', :'tag_c')), :'proof'),
-  '55000', null, 'a sealed device can''t be sealed again this way');
 select tests.reset_role();
 
 -- -----------------------------------------------------------------------------
@@ -145,7 +123,32 @@ select m.workspace_id, :'mer', 'TST-001' from public.workspace_members m where m
 returning id as pat \gset
 insert into public.patient_details (patient_id, owner_user_id, locked, updated_at) values (:'pat', :'mer', 'v1.aaaa.bbbb', now());
 
+-- No passkey on the account: the emailed code is needed first.
 select tests.act_in_session(:'mer', :'sess_b');
+select is(public.my_start_over_step(), 'code', 'no passkey: Start Over needs the emailed code');
+select throws_ok(format('select public.start_over(%L, %L, 3, %L, %L, %L, %L)', :'pub_d', 'iPad', :'w3', :'proof3', :'box_c', :'tag_c'),
+  '42501', 'start over needs the emailed code', 'Start Over without the code is refused');
+select tests.reset_role();
+-- The server checks the code (admin): wrong, then right.
+select is(public.start_over_code_save(:'sess_b', :'mer', repeat('a', 64), 10, 60), 'sent', 'a code is saved (its hash)');
+select is(public.start_over_code_save(:'sess_b', :'mer', repeat('a', 64), 10, 60), 'wait', 'not again right away');
+select is(public.start_over_code_check(:'sess_b', repeat('b', 64), 5), 'wrong', 'a wrong code');
+select is(public.start_over_code_check(:'sess_b', repeat('a', 64), 5), 'ok', 'the right code');
+select tests.act_as(:'der');
+select throws_ok($$select public.start_over_code_check(gen_random_uuid(), repeat('a', 64), 5)$$, '42501', null,
+  'users can''t check codes themselves (server only)');
+select tests.reset_role();
+
+-- An account WITH a passkey: only a login made with it may start over, even with the code.
+insert into private.approved_passkeys (passkey_id, user_id, credential_id) values (gen_random_uuid(), :'mer', repeat('k', 20));
+select tests.act_in_session(:'mer', :'sess_b');
+select is(public.my_start_over_step(), 'passkey', 'with a passkey: a passkey login is needed');
+select throws_ok(format('select public.start_over(%L, %L, 3, %L, %L, %L, %L)', :'pub_d', 'iPad', :'w3', :'proof3', :'box_c', :'tag_c'),
+  '42501', 'start over needs a passkey login', 'Start Over from a password login is refused');
+select tests.reset_role();
+insert into private.verified_sessions (session_id, user_id, how) values (:'sess_b', :'mer', 'passkey');
+select tests.act_in_session(:'mer', :'sess_b');
+select is(public.my_start_over_step(), 'ready', 'a passkey login may start over');
 select throws_ok(format('select public.start_over(%L, %L, 2, %L, %L, %L, %L)', :'pub_d', 'iPad', :'w3', :'proof3', :'box_c', :'tag_c'),
   '55000', 'key changed', 'Start Over must take the next key version');
 select throws_ok(format('select public.start_over(%L, %L, 3, %L, %L, %L, %L)', :'pub_a', 'Mac', :'w3', :'proof3', :'box_c', :'tag_c'),
@@ -158,6 +161,9 @@ select is((select count(*) from public.patient_details where owner_user_id = :'m
 select is((select count(*) from public.device_requests where user_id = :'mer'), 0::bigint, 'waiting requests are deleted');
 select ok(exists (select 1 from private.revoked_sessions where session_id = :'sess_a'), 'the old device is logged out');
 select ok(exists (select 1 from public.removed_devices where user_id = :'mer' and public_key = :'pub_a'), 'and learns it was removed');
+select is((select device_name from public.schedule_notices where recipient_id = :'mer' and kind = 'start_over'), 'iPad',
+  'a "started over" notice (and push) for my devices');
+select is((select count(*) from private.start_over_codes where user_id = :'mer'), 0::bigint, 'the code is used up');
 
 select * from finish();
 rollback;

@@ -27,7 +27,7 @@ type TakenRow = {
   kind: "booking_request" | "schedule_notice";
   skip: boolean;
   starts_at: string | null;
-  notice_kind: "change" | "approved" | "name_change" | "device_added" | null;
+  notice_kind: "change" | "approved" | "name_change" | "device_added" | "start_over" | null;
   actor_name: string | null;
   opened: Span[] | null;
   removed: Span[] | null;

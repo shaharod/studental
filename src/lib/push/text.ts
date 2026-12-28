@@ -16,7 +16,7 @@
  */
 import { DateTime } from "luxon";
 import { inboxRoute } from "@/lib/app-routes";
-import { describeSpans, nameChangeSentence, type NoticeTextOptions } from "@/lib/schedule/notice-text";
+import { describeSpans, nameChangeSentence, startOverSentence, type NoticeTextOptions } from "@/lib/schedule/notice-text";
 import type { Span } from "@/lib/schedule/types";
 import type { PushKind, PushPayload } from "./types";
 
@@ -28,6 +28,7 @@ export const PUSH_TITLES = {
   approved: (who: string) => `${who} approved your open slots`,
   nameChange: (oldName: string) => `${oldName} changed their name`,
   deviceAdded: "New device added",
+  startOver: "Your account started over",
 } as const;
 
 /** One waiting notification, as the server takes it from the queue (only what the text needs). */
@@ -36,7 +37,7 @@ export type PushItem =
   | {
       kind: Extract<PushKind, "schedule_notice">;
       sourceKey: string;
-      noticeKind: "change" | "approved" | "name_change" | "device_added";
+      noticeKind: "change" | "approved" | "name_change" | "device_added" | "start_over";
       actorName: string;
       /** For "name_change": full names before and after. */
       names?: { old: string; new: string } | null;
@@ -67,6 +68,9 @@ export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
   if (item.noticeKind === "name_change") {
     const old = item.names?.old || who;
     return { title: PUSH_TITLES.nameChange(old), body: nameChangeSentence(item.names ?? null, who), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+  }
+  if (item.noticeKind === "start_over") {
+    return { title: PUSH_TITLES.startOver, body: startOverSentence(item.deviceName), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
   }
   if (item.noticeKind === "device_added") {
     return { title: PUSH_TITLES.deviceAdded, body: item.deviceName || "", url, badge: item.badge, tag: `notice-${item.sourceKey}` };

@@ -16,6 +16,7 @@ export function noticeLine(
 ): string {
   const who = n.actorName;
   if (n.kind === "device_added") return "New device added";
+  if (n.kind === "start_over") return "Your account started over";
   if (n.kind === "name_change") return `${n.names?.old || who} changed their name`;
   if (n.kind === "approved") return `${who} approved your open slots`;
   if (n.opened.length > 0 && n.removed.length === 0) return `${who} opened shared slots`;

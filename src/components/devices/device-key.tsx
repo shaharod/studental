@@ -86,7 +86,7 @@ export type DeviceKey = {
   notice: DeviceNotice | null;
   dismissNotice(): void;
   /** Lost every device: this device (needs approval) becomes my only device with a new data key. Names saved before are deleted. */
-  startOver(): Promise<{ ok: true } | { ok: false; error: string }>;
+  startOver(code?: string): Promise<{ ok: true } | { ok: false; error: string }>;
   /** This device's public key (for the QR code / short code). null while loading. */
   publicKey: PublicKeyText | null;
   /** New device: start an approval request; resolves with what the QR code / short code need. */
@@ -663,7 +663,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
 
   const dismissNotice = useCallback(() => setNotice(null), []);
 
-  const startOver = useCallback(() => withLock(async () => {
+  const startOver = useCallback((code?: string) => withLock(async () => {
     const p = pair.current;
     if (!p || !db.current) return { ok: false as const, error: SOMETHING_WRONG };
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -677,7 +677,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       const secret = newDeviceSecret(secretBytes);
       const seals = await sealsFor({ dataKey, secret, userId, publicKey: p.publicKey, keyVersion, wrapped });
       await addCandidate(secret);
-      const r = await startOverDevice({ publicKey: p.publicKey, name: deviceName(nameMaxLength), newKeyVersion: keyVersion, wrapped, proof, ...seals });
+      const r = await startOverDevice({ publicKey: p.publicKey, name: deviceName(nameMaxLength), newKeyVersion: keyVersion, wrapped, proof, ...seals, code });
       if (!r.ok && r.error === KEY_CHANGED_ERROR && attempt === 0) {
         const again = await getThisDevice(p.publicKey); // the key changed meanwhile: learn the new version, once
         if (!again.ok || again.data.kind !== "unknown") return { ok: false as const, error: SOMETHING_WRONG };

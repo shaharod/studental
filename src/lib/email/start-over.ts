@@ -31,3 +31,28 @@ export function startOverEmail(o: {
 <p style="color:#71717a;font-size:13px">${escapeHtml(NEVER_ASKS)}</p>`;
   return { subject: "Your Studental patient names were reset", text: lines.join("\n"), html };
 }
+
+/**
+ * The Start Over code (no passkey on the account): sent when someone presses Start Over, BEFORE anything changes.
+ * Doubles as an early warning: if it wasn't me, I change my password (which logs every other session out).
+ */
+export function startOverCodeEmail(o: {
+  firstName: string;
+  code: string;
+  validMin: number;
+  /** "Safari on iPhone" (describeDevice). */
+  device: string;
+  /** Full address of the Forgot Password page. */
+  forgotUrl: string;
+}): StartOverEmail {
+  const hi = o.firstName ? `Hi ${o.firstName},` : "Hi,";
+  const asked = `Someone asked to start over your Studental account on ${o.device}. Patient names and phone numbers saved before would be deleted, and your other devices removed.`;
+  const warn = "If this wasn't you, don't share this code with anyone, and change your password now:";
+  const lines = [hi, "", asked, "", `Your code: ${o.code}`, `It works for ${o.validMin} minutes.`, "", warn, o.forgotUrl, "", NEVER_ASKS];
+  const html = `<p>${escapeHtml(hi)}</p>
+<p>${escapeHtml(asked)}</p>
+<p>Your code: <strong style="font-size:20px;letter-spacing:2px">${escapeHtml(o.code)}</strong><br>It works for ${o.validMin} minutes.</p>
+<p>${escapeHtml(warn)} <a href="${escapeHtml(o.forgotUrl)}">change your password</a>.</p>
+<p style="color:#71717a;font-size:13px">${escapeHtml(NEVER_ASKS)}</p>`;
+  return { subject: "Your Studental Start Over code", text: lines.join("\n"), html };
+}
