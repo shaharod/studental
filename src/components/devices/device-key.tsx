@@ -71,7 +71,9 @@ export type DeviceKeyStatus =
   | { kind: "ready"; dataKey: CryptoKey; keyVersion: number; deviceId: string; proof: string }
   | { kind: "needsApproval" } // show "Add This Device" (names show as codes until then)
   | { kind: "removed" } // removed from another device: local names wiped, logging out
-  | { kind: "error"; message: string };
+  // canReset: this device's stored key can't be used (failed check): "Set Up This Device Again" may be offered.
+  // Not set for connection or server errors (the key is fine there; resetting would lose it).
+  | { kind: "error"; message: string; canReset?: true };
 
 /** Something the screens show once (then dismissNotice). */
 export type DeviceNotice =
@@ -464,8 +466,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
             return;
           }
           const got = await accept(state);
-          if (got === "noOpen") return set({ kind: "error", message: SOMETHING_WRONG });
-          if (got === "sealFailed") return set({ kind: "error", message: SEAL_FAILED });
+          if (got === "noOpen") return set({ kind: "error", message: SOMETHING_WRONG, canReset: true });
+          if (got === "sealFailed") return set({ kind: "error", message: SEAL_FAILED, canReset: true });
           await become({ deviceId: state.deviceId, keyVersion: state.keyVersion, wrapped: state.wrapped }, got);
           const now = current.current;
           if (now.kind !== "ready") return;
