@@ -20,6 +20,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "devices.nameMaxLength": c.devices.nameMaxLength,
     "devices.wrappedMaxChars": c.devices.wrappedMaxChars,
     "devices.sessionsKept": c.devices.sessionsKept,
+    "devices.startOverPasskeyMin": c.devices.startOverPasskeyMin,
     "invite.expiryMin": c.invite.expiryMin,
     "calendar.timeZone": c.calendar.timeZone,
     "patients.codePrefix": c.patients.codePrefix,

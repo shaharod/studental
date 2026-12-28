@@ -111,6 +111,10 @@ export const defaults = {
     pendingSlackSec: 60,
     /** A device remembers this many of its login sessions (all are logged out when it's removed). Mirrored to the DB. */
     sessionsKept: 10,
+    /** Start Over (account with a passkey) needs a passkey login made within this many minutes. Mirrored to the DB. */
+    startOverPasskeyMin: 15,
+    /** The device-key engine waits at most this long for the server's answer about this device (then tries later). */
+    checkTimeoutMs: 10000,
   },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
@@ -547,6 +551,8 @@ export const configSchema = z
       codeIterations: z.number().int().min(100000),
       pendingSlackSec: positiveInt,
       sessionsKept: positiveInt,
+      startOverPasskeyMin: positiveInt,
+      checkTimeoutMs: positiveInt,
     }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({

@@ -140,6 +140,7 @@ export type DeviceClientSettings = {
   secretBytes: number;
   codeIterations: number;
   pendingSlackSec: number;
+  checkTimeoutMs: number;
 };
 
 /** What every calendar server action answers. */

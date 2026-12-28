@@ -50,6 +50,7 @@ export function calendarSettings(): CalendarSettings {
       secretBytes: appConfig.devices.secretBytes,
       codeIterations: appConfig.devices.codeIterations,
       pendingSlackSec: appConfig.devices.pendingSlackSec,
+      checkTimeoutMs: appConfig.devices.checkTimeoutMs,
     },
     booking: {
       defaultDurationMin: appointment.defaultDurationMin,

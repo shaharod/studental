@@ -17,6 +17,8 @@ import { startOverCodeEmail, startOverEmail } from "@/lib/email/start-over";
 import { makeLoginCode, maskEmail, parseLoginCode } from "@/lib/auth/login-code";
 import { describeDevice } from "@/lib/email/new-login";
 import { createAdminClient } from "@/server/admin/supabase-admin";
+import { auditEvent } from "@/server/admin/audit";
+import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { currentLoginSession } from "@/server/auth/full-login";
 import { createHash, getRandomValues } from "node:crypto";
 import { headers } from "next/headers";
@@ -439,12 +441,20 @@ async function checkStartOverCode(supabase: Supabase, typed: string): Promise<st
   if (!code) return `Enter the ${length}-digit code from the email.`;
   const s = await currentLoginSession(supabase);
   if (!s) return FAILED;
+  // The same lockout as the login code (wrong guesses count across codes, sessions and resends).
+  const ip = await clientIp();
+  if (await isLockedOut(s.email, ip)) {
+    await auditEvent("login_failed", { userId: s.userId, extra: { step: "start_over_code", reason: "locked" } });
+    return "Too many failed attempts. Please wait a while and try again.";
+  }
   const { data, error } = await createAdminClient().rpc("start_over_code_check", {
     p_session: s.sessionId,
     p_code_hash: hashStartOverCode(s.sessionId, code),
     p_max_tries: maxTries,
   });
   if (error) return FAILED;
+  if (data === "ok" || data === "wrong" || data === "used_up") await recordAttempt(s.email, ip, "code", data === "ok");
+  if (data !== "ok") await auditEvent("login_failed", { userId: s.userId, extra: { step: "start_over_code", reason: String(data) } });
   if (data === "ok") return null;
   if (data === "wrong") return "That code didn't work. Check the newest email and try again.";
   if (data === "used_up") return "Too many wrong codes. Send a new code and try again.";

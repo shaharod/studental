@@ -178,7 +178,7 @@ const Ctx = createContext<DeviceKey | null>(null);
 export function DeviceKeyProvider({ userId, settings, children }: { userId: string; settings: DeviceKeySettings; children: ReactNode }) {
   // Plain values only: the layout sends a NEW settings object on every server refresh.
   const { keyDbName, patientsDbName, recheckSec, wipeWaitMs } = settings;
-  const { codeChars, codeGroup, codeAlphabet, nameMaxLength, secretBytes, codeIterations, requestMin, pendingSlackSec } = settings.devices;
+  const { codeChars, codeGroup, codeAlphabet, nameMaxLength, secretBytes, codeIterations, requestMin, pendingSlackSec, checkTimeoutMs } = settings.devices;
   const format: CodeFormat = useMemo(() => ({ codeChars, codeGroup, codeAlphabet }), [codeChars, codeGroup, codeAlphabet]);
 
   const [status, setStatus] = useState<DeviceKeyStatus>({ kind: "loading" });
@@ -200,6 +200,10 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
   const approvalSecret = useRef<{ requestId: string; secret: string } | null>(null);
   /** check(), for the jobs defined before it (rotate, verify). */
   const checkRef = useRef<(quiet: boolean) => Promise<void>>(async () => {});
+  /** withLock, for rotate (defined before it). */
+  const withLockRef = useRef(<T,>(job: () => Promise<T>): Promise<T> => job());
+  /** "<deviceId>:<keyVersion>" whose unknown devices couldn't be removed: not tried again until the next start. */
+  const verifyFailed = useRef<string | null>(null);
 
   /**
    * Removed on another device: forget the names and this device's key here, then log out. The names' wipe is
@@ -368,17 +372,26 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         if (o.remove && !rows.data.some((r) => r.id === o.remove)) return { ok: false, error: "That device isn't on your list any more." };
         if (!o.remove && unknown.length === 0) return { ok: true };
         const newProof = await keyProof(dataKey, userId, newKeyVersion);
-        const r = await removeDeviceAndRotate({ deviceId: o.remove, unknown, newKeyVersion, wrapped, details: relocked, proof: cur.proof, newProof });
+        // The change and this device's new state, under the lock (no older server answer is applied after it).
+        const r = await withLockRef.current(async () => {
+          const still = current.current;
+          if (still.kind !== "ready" || still.keyVersion !== cur.keyVersion || still.deviceId !== cur.deviceId) {
+            return { ok: false as const, error: KEY_CHANGED_ERROR };
+          }
+          const res = await removeDeviceAndRotate({ deviceId: o.remove, unknown, newKeyVersion, wrapped, details: relocked, proof: cur.proof, newProof });
+          if (!res.ok) return res;
+          const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
+          if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
+          verified.current = `${cur.deviceId}:${newKeyVersion}`;
+          set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId, proof: newProof });
+          return res;
+        });
         if (!r.ok && r.error === KEY_CHANGED_ERROR) {
           if (attempt > 0) return { ok: false, error: SOMETHING_WRONG };
-          await checkRef.current(true); // maybe a new key from another device
+          await checkRef.current(true); // maybe a new key from another device (the lock is free again here)
           continue;
         }
         if (!r.ok) return { ok: false, error: r.error };
-        const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
-        if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
-        verified.current = `${cur.deviceId}:${newKeyVersion}`;
-        set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId, proof: newProof });
         if (unknown.length > 0) setNotice({ kind: "unknownRemoved", count: unknown.length }); // after the change (screens reload then)
         return { ok: true };
       }
@@ -392,7 +405,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       const cur = current.current;
       if (cur.kind !== "ready") return;
       const id = `${cur.deviceId}:${cur.keyVersion}`;
-      if (verified.current === id) return;
+      if (verified.current === id || verifyFailed.current === id) return;
       if (!(await db.current?.get(STORE, SECRET))) return; // setup not finished yet
       const rows = await listDeviceKeys();
       if (!rows.ok) return;
@@ -412,7 +425,10 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         return;
       }
       const r = await rotate({ remove: null, unknown });
-      if (!r.ok) setNotice({ kind: "unknownNotRemoved", count: unknown.length }); // checked again at the next start
+      if (!r.ok) {
+        verifyFailed.current = id; // not again on every re-check: at the next start
+        setNotice({ kind: "unknownNotRemoved", count: unknown.length });
+      }
     } catch {
       // no connection: checked again at the next start
     }
@@ -425,9 +441,30 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     [keyDbName, userId],
   );
 
+  /** getThisDevice, but given up after devices.checkTimeoutMs (a hung request must not hold the lock). null = no answer. */
+  const askServer = useCallback(
+    async (key: PublicKeyText) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        return await Promise.race([
+          getThisDevice(key),
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), checkTimeoutMs);
+          }),
+        ]);
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    [checkTimeoutMs],
+  );
+
   /** Acts on what the server says about this device. `quiet`: a re-check (don't show "loading" or errors over a ready state). */
   const apply = useCallback(
-    (first: ThisDeviceState, quiet: boolean): Promise<void> => withLock(async () => {
+    // Callers hold the lock (withLock) and fetched `first` inside it, so no older answer is acted on later.
+    async (first: ThisDeviceState, quiet: boolean): Promise<void> => {
       const p = pair.current;
       if (!p) return;
       let state = first;
@@ -471,7 +508,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           await become({ deviceId: state.deviceId, keyVersion: state.keyVersion, wrapped: state.wrapped }, got);
           const now = current.current;
           if (now.kind !== "ready") return;
-          if (await db.current?.get(STORE, PENDING)) await finishSetup(state, got, now.proof);
+          if (!(await db.current?.get(STORE, SECRET))) await finishSetup(state, got, now.proof);
           void verify();
           return;
         }
@@ -490,23 +527,17 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           await leave();
           return;
       }
-    }),
-    [userId, nameMaxLength, secretBytes, patientsDbName, wipeWaitMs, set, accept, become, finishSetup, addCandidate, keepSecret, verify, leave, withLock],
+    },
+    [userId, nameMaxLength, secretBytes, patientsDbName, wipeWaitMs, set, accept, become, finishSetup, addCandidate, keepSecret, verify, leave],
   );
 
   /** Asks the server about this device. Offline (or the server can't be reached): starts from the locked copy. */
   const check = useCallback(
-    async (quiet: boolean) => {
+    (quiet: boolean) => withLock(async () => {
       const p = pair.current;
       if (!p) return;
       let answer: Awaited<ReturnType<typeof getThisDevice>> | null = null;
-      if (typeof navigator === "undefined" || navigator.onLine) {
-        try {
-          answer = await getThisDevice(p.publicKey);
-        } catch {
-          answer = null;
-        }
-      }
+      if (typeof navigator === "undefined" || navigator.onLine) answer = await askServer(p.publicKey);
       if (answer?.ok) {
         try {
           return await apply(answer.data, quiet);
@@ -520,12 +551,13 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       const cached = (await db.current?.get(STORE, CACHE)) as Cached | undefined;
       if (cached && (await open(cached))) return;
       if (!quiet) set({ kind: "error", message: answer && !answer.ok ? answer.error : NO_CONNECTION });
-    },
-    [apply, open, set],
+    }),
+    [apply, open, set, withLock, askServer],
   );
   useEffect(() => {
     checkRef.current = check;
-  }, [check]);
+    withLockRef.current = withLock;
+  }, [check, withLock]);
 
   // Start: open (or make) the key pair, then ask the server.
   useEffect(() => {
@@ -593,14 +625,17 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     return { ok: true as const, requestId: r.data.requestId, expiresAt: r.data.expiresAt, qr: qrText(r.data.requestId, p.publicKey, secret), code };
   }, [userId, nameMaxLength, format, secretBytes, codeIterations, requestMin, pendingSlackSec]);
 
-  const checkApproved = useCallback(async () => {
-    const p = pair.current;
-    if (!p) return false;
-    const r = await getThisDevice(p.publicKey);
-    if (!r.ok || r.data.kind !== "known") return false;
-    await apply(r.data, true);
-    return current.current.kind === "ready";
-  }, [apply]);
+  const checkApproved = useCallback(
+    () => withLock(async () => {
+      const p = pair.current;
+      if (!p) return false;
+      const r = await askServer(p.publicKey);
+      if (!r?.ok || r.data.kind !== "known") return false;
+      await apply(r.data, true);
+      return current.current.kind === "ready";
+    }),
+    [apply, withLock, askServer],
+  );
 
   const findRequest = useCallback(
     async (input: { code: string } | { qr: string }) => {
