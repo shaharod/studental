@@ -101,8 +101,10 @@ export const defaults = {
     codeAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     /** Longest device name (characters), e.g. "iPhone · Safari". Mirrored to the DB. */
     nameMaxLength: 40,
-    /** Longest locked data-key text the server accepts. Mirrored to the DB. */
+    /** Longest locked data-key text the server accepts (also a device's secret box). Mirrored to the DB. */
     wrappedMaxChars: 400,
+    /** A device's random secret (seals, step 3), and the one-time secret in the QR code: this many random bytes. */
+    secretBytes: 32,
   },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
@@ -535,6 +537,7 @@ export const configSchema = z
       codeAlphabet: z.string().length(32),
       nameMaxLength: positiveInt,
       wrappedMaxChars: positiveInt,
+      secretBytes: z.number().int().min(16).max(64),
     }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({

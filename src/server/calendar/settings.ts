@@ -47,6 +47,7 @@ export function calendarSettings(): CalendarSettings {
       approvalCheckSec: appConfig.devices.approvalCheckSec,
       requestMin: appConfig.devices.requestMin,
       nameMaxLength: appConfig.devices.nameMaxLength,
+      secretBytes: appConfig.devices.secretBytes,
     },
     booking: {
       defaultDurationMin: appointment.defaultDurationMin,

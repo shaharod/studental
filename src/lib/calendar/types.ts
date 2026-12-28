@@ -137,6 +137,7 @@ export type DeviceClientSettings = {
   approvalCheckSec: number;
   requestMin: number;
   nameMaxLength: number;
+  secretBytes: number;
 };
 
 /** What every calendar server action answers. */
