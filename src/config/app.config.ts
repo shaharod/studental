@@ -113,6 +113,8 @@ export const defaults = {
     sessionsKept: 10,
     /** Start Over (account with a passkey) needs a passkey login made within this many minutes. Mirrored to the DB. */
     startOverPasskeyMin: 15,
+    /** At most this many Start Over code emails per person per hour (all logins together). Mirrored to the DB. */
+    startOverCodesPerHour: 5,
     /** The device-key engine waits at most this long for the server's answer about this device (then tries later). */
     checkTimeoutMs: 10000,
   },
@@ -552,6 +554,7 @@ export const configSchema = z
       pendingSlackSec: positiveInt,
       sessionsKept: positiveInt,
       startOverPasskeyMin: positiveInt,
+      startOverCodesPerHour: positiveInt,
       checkTimeoutMs: positiveInt,
     }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),

@@ -400,6 +400,7 @@ export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionR
 // ---------------------------------------------------------------------------
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+const TOO_MANY_CODES = "Too many codes were sent in the last hour. Please try again later.";
 export type StartOverStep = "ready" | "passkey" | "code";
 
 function hashStartOverCode(sessionId: string, code: string): string {
@@ -407,7 +408,7 @@ function hashStartOverCode(sessionId: string, code: string): string {
 }
 
 /** Emails a new Start Over code for this login session. "wait" = one was sent a moment ago. */
-async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | "failed"> {
+async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | "limit" | "failed"> {
   const s = await currentLoginSession(supabase);
   if (!s) return "failed";
   const { length, validMin, resendSec } = appConfig.auth.loginCode;
@@ -423,7 +424,7 @@ async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | 
     console.error("start_over_code_save failed", error.code);
     return "failed";
   }
-  if (data === "wait") return "wait";
+  if (data === "wait" || data === "limit") return data;
   const message = startOverCodeEmail({
     firstName: s.firstName,
     code,
@@ -472,7 +473,8 @@ export async function prepareStartOver(): Promise<ActionResult<{ step: StartOver
   if (error) return fail("my_start_over_step", error);
   const step = data as StartOverStep;
   if (step !== "code") return { ok: true, data: { step, maskedEmail: null } };
-  const sent = await sendStartOverCode(supabase);
+  const sent = await sendStartOverCode(supabase); // "wait": this login's code was sent a moment ago (still works)
+  if (sent === "limit") return { ok: false, error: TOO_MANY_CODES };
   if (sent === "failed") return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
   return { ok: true, data: { step, maskedEmail: maskEmail(user.email ?? "") } };
 }
@@ -483,5 +485,6 @@ export async function resendStartOverCode(): Promise<ActionResult> {
   const sent = await sendStartOverCode(await createSupabaseServerClient());
   if (sent === "sent") return { ok: true, data: null };
   if (sent === "wait") return { ok: false, error: "A code was just sent. Please wait a moment before asking for another." };
+  if (sent === "limit") return { ok: false, error: TOO_MANY_CODES };
   return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
 }

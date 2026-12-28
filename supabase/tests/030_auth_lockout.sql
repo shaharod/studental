@@ -1,7 +1,7 @@
 -- Login lockout rules. Thresholds are arbitrary test inputs passed as arguments,
 -- exactly as the server passes them from the config.
 begin;
-select plan(7);
+select plan(8);
 
 \set max_acct 3
 \set max_ip 5
@@ -46,6 +46,13 @@ select tests.act_as_anon();
 select throws_ok($$select public.auth_record_attempt('x@test.local', null, 'password', true)$$,
                  '42501', null, 'anon cannot call the lockout functions');
 select tests.reset_role();
+
+-- 8. A right password doesn't forgive wrong codes (only a right code does).
+select public.auth_record_attempt('d@test.local', '5.5.5.5', 'code', false) from generate_series(1, :max_acct - 1);
+select public.auth_record_attempt('d@test.local', '5.5.5.5', 'password', true);
+select public.auth_record_attempt('d@test.local', '5.5.5.5', 'code', false);
+select isnt(public.auth_locked_until('d@test.local', '5.5.5.6', :max_acct, :max_ip, :win, :dur), null,
+            'wrong codes still count after a right password');
 
 select * from finish();
 rollback;
