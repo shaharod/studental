@@ -125,7 +125,7 @@ const NO_QR = "That isn't a Studental device code.";
 const NO_CONNECTION = "Couldn't reach the server. Check your connection and try again.";
 const UNREADABLE_NAMES = "Some patient names couldn't be unlocked on this device, so the key wasn't changed. Please try again later.";
 const SEAL_FAILED =
-  "This device couldn't confirm that its key came from one of your devices, so patient names stay locked here. Remove this device from another device, then add it again.";
+  "This device couldn't confirm that its key came from one of your devices, so patient names stay locked here.";
 const NOT_NEEDED = "This device is already added.";
 const TWO_REQUESTS = "More than one device is waiting with that code. On the new device, open Add This Device again for a new code.";
 
@@ -699,8 +699,9 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     db.current?.close();
     db.current = null;
     await deleteDb(`${keyDbName}-${userId}`);
+    await wipePatientStore(patientsDbName, userId, wipeWaitMs); // its names go too (as the confirm window says)
     window.location.reload(); // a new key pair: then Add This Device or Start Over
-  }, [keyDbName, userId]);
+  }, [keyDbName, patientsDbName, userId, wipeWaitMs]);
 
   const value = useMemo<DeviceKey>(
     () => ({ status, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
