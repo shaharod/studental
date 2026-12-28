@@ -253,8 +253,10 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       const dataKey = await unwrap(s);
       if (!dataKey) return "noOpen";
       const cached = (await d.get(STORE, CACHE)) as Cached | undefined;
-      if (cached && cached.deviceId === s.deviceId && cached.keyVersion === s.keyVersion && cached.wrapped === s.wrapped) return dataKey;
-      const tagOk = (secret: string) => checkWrapTag({ secret, userId, publicKey: p.publicKey, keyVersion: s.keyVersion, wrapped: s.wrapped, tag: s.tag });
+      // The same locked copy this device already accepted (and checked) before.
+      const accepted = !!cached && cached.deviceId === s.deviceId && cached.keyVersion === s.keyVersion && cached.wrapped === s.wrapped;
+      const tagOk = async (secret: string) =>
+        accepted || (await checkWrapTag({ secret, userId, publicKey: p.publicKey, keyVersion: s.keyVersion, wrapped: s.wrapped, tag: s.tag }));
       const mine = (await d.get(STORE, SECRET)) as string | undefined;
       if (mine) return (await tagOk(mine)) ? dataKey : "sealFailed";
       const pending = (await d.get(STORE, PENDING)) as Pending | undefined;
@@ -266,7 +268,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         await d.put(STORE, fromBox, SECRET);
         return dataKey;
       }
-      return "sealFailed";
+      return accepted ? dataKey : "sealFailed";
     },
     [userId, unwrap],
   );
@@ -435,7 +437,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         }
         case "known": {
           const cur = current.current;
-          if (cur.kind === "ready" && cur.keyVersion === state.keyVersion && cur.deviceId === state.deviceId) {
+          // Nothing new (and this device has its secret; without it, go on: it picks it up or seals the old devices).
+          if (cur.kind === "ready" && cur.keyVersion === state.keyVersion && cur.deviceId === state.deviceId && (await db.current?.get(STORE, SECRET))) {
             void verify();
             return;
           }
