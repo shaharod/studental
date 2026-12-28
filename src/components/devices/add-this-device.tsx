@@ -1,7 +1,7 @@
 "use client";
 /**
  * Add This Device (Revision 4): a new device asks to be added. It shows a QR code holding its PUBLIC key
- * (and the request id), the short code made from the same key (no camera), and how long it works.
+ * and a one-time secret, a short one-time code (no camera), and how long they work.
  * A device I already use scans it (or types the code) under My Devices → Approve a Device.
  * While open, it checks every devices.approvalCheckSec seconds whether it was approved.
  */
@@ -15,7 +15,17 @@ import { minutesLeft } from "@/lib/partners/invite";
 
 type Request = { qrSvg: string; code: string; expiresAtMs: number };
 
-export function AddThisDevice({ approvalCheckSec, requestMin, doneHref }: { approvalCheckSec: number; requestMin: number; doneHref: string }) {
+export function AddThisDevice({
+  approvalCheckSec,
+  requestMin,
+  doneHref,
+  startOverHref,
+}: {
+  approvalCheckSec: number;
+  requestMin: number;
+  doneHref: string;
+  startOverHref: string;
+}) {
   const { status, startApproval, checkApproved } = useDeviceKey();
   const [request, setRequest] = useState<Request | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -103,6 +113,9 @@ export function AddThisDevice({ approvalCheckSec, requestMin, doneHref }: { appr
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Only you approve your devices. Studental will never ask you to send this code to anyone.
+      </p>
+      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        Lost every device you used before? <Link href={startOverHref} className="underline">Start Over</Link>
       </p>
     </div>
   );

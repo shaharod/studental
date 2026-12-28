@@ -1,4 +1,6 @@
 import { NeedsApprovalBanner } from "@/components/devices/needs-approval-banner";
+import { SecondDeviceBanner } from "@/components/devices/second-device-banner";
+import { UnknownDeviceNote } from "@/components/devices/unknown-device-note";
 import { CoursesSection } from "@/components/home/courses-section";
 import { TodaySection } from "@/components/home/today-section";
 import { WelcomeDialog } from "@/components/home/welcome-dialog";
@@ -28,6 +30,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex max-w-2xl flex-col gap-8">
       <NeedsApprovalBanner addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, APP_ROUTES.home)} />
+      <UnknownDeviceNote />
+      <SecondDeviceBanner />
       <TodaySection
         result={result}
         now={now.toISOString()}

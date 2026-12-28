@@ -131,7 +131,6 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   await p1.getByRole("button", { name: "Next" }).click();
   const confirm = p1.getByRole("dialog", { name: /^Add .+\?$/ });
   await expect(confirm).toContainText("Only approve a device you're holding yourself.");
-  await expect(confirm.getByLabel("Code to check")).toHaveText(code); // made on THIS device from the request's key
   await confirm.getByRole("button", { name: "Add", exact: true }).click();
   await expect(p1.locator("p[role=status]")).toContainText("is added");
 
