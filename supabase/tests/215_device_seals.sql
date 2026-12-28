@@ -1,7 +1,7 @@
 -- Device seals, Start Over and the second-device banner (Revision 4 step 3, migration 33).
 -- The database only stores and shape-checks the seals; the browsers check them (unit tests in device-crypto.test.ts).
 begin;
-select plan(53);
+select plan(55);
 
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c, repeat('D', 87) as pub_d \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
@@ -34,6 +34,7 @@ select throws_ok(format('select public.register_first_device(%L, %L, %L, %L, %L,
 select throws_ok(format('select public.register_first_device(%L, %L, %L, %L, %L, %L)', :'pub_a', 'Mac', :'w1', :'proof', :'box_a', null),
   '22023', null, 'a box without a tag is refused');
 select public.register_first_device(:'pub_a', 'Mac', :'w1', :'proof', :'box_a', :'tag_a') as dev_a \gset
+select is((select session_ids from public.user_devices where id = :'dev_a'), array[:'sess_a'::uuid], 'the first device''s session is remembered');
 select is((select secret_box || ' ' || wrapped_tag from public.this_device(:'pub_a')), :'box_a' || ' ' || :'tag_a',
   'this_device returns my seals');
 select is((select count(*) from public.my_device_keys()), 1::bigint, 'my_device_keys lists my device');
@@ -133,11 +134,18 @@ select tests.reset_role();
 select is(public.start_over_code_save(:'sess_b', :'mer', repeat('a', 64), 10, 60), 'sent', 'a code is saved (its hash)');
 select is(public.start_over_code_save(:'sess_b', :'mer', repeat('a', 64), 10, 60), 'wait', 'not again right away');
 select is(public.start_over_code_save(:'sess_c', :'mer', repeat('c', 64), 10, 60), 'sent', 'another login of mine gets its own code (not blocked by mine)');
+-- One login resending again and again (each time past the one-minute wait) still hits the hourly limit.
 select private.setting_int('devices.startOverCodesPerHour') as per_hour \gset
-insert into private.start_over_codes (session_id, user_id, code_hash, sent_at, expires_at)
-select gen_random_uuid(), :'mer', repeat('d', 64), now(), now() + interval '10 minutes' from generate_series(1, :per_hour);
-select is(public.start_over_code_save(gen_random_uuid(), :'mer', repeat('e', 64), 10, 60), 'limit', 'at most devices.startOverCodesPerHour emails per person per hour');
-delete from private.start_over_codes where code_hash in (repeat('c', 64), repeat('d', 64));
+create function tests.resend_past_wait(p_session uuid, p_user uuid) returns text language plpgsql as $$
+begin
+  update private.start_over_codes set sent_at = sent_at - interval '2 minutes' where session_id = p_session;
+  return public.start_over_code_save(p_session, p_user, repeat('d', 64), 10, 60);
+end $$;
+select tests.resend_past_wait(:'sess_c', :'mer') from generate_series(1, :per_hour - 2);  -- 2 sent above
+select is(tests.resend_past_wait(:'sess_c', :'mer'), 'limit', 'at most devices.startOverCodesPerHour emails per person per hour, also from one login');
+select is(public.start_over_code_save(gen_random_uuid(), :'mer', repeat('e', 64), 10, 60), 'limit', 'and from another login');
+delete from private.start_over_codes where session_id = :'sess_c';
+delete from private.start_over_code_sends;
 select is(public.start_over_code_check(:'sess_b', repeat('b', 64), 5), 'wrong', 'a wrong code');
 select is(public.start_over_code_check(:'sess_b', repeat('a', 64), 5), 'ok', 'the right code');
 select tests.act_as(:'der');

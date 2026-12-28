@@ -190,7 +190,8 @@ const Ctx = createContext<DeviceKey | null>(null);
 export function DeviceKeyProvider({ userId, settings, children }: { userId: string; settings: DeviceKeySettings; children: ReactNode }) {
   // Plain values only: the layout sends a NEW settings object on every server refresh.
   const { keyDbName, patientsDbName, recheckSec, wipeWaitMs } = settings;
-  const { codeChars, codeGroup, codeAlphabet, nameMaxLength, secretBytes, codeIterations, requestMin, pendingSlackSec, checkTimeoutMs } = settings.devices;
+  const { codeChars, codeGroup, codeAlphabet, nameMaxLength, secretBytes, codeIterations, requestMin, pendingSlackSec, checkTimeoutMs, candidatesKept } =
+    settings.devices;
   const format: CodeFormat = useMemo(() => ({ codeChars, codeGroup, codeAlphabet }), [codeChars, codeGroup, codeAlphabet]);
 
   const [status, setStatus] = useState<DeviceKeyStatus>({ kind: "loading" });
@@ -250,6 +251,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
   const become = useCallback(
     async (c: Cached, dataKey: CryptoKey) => {
       await db.current?.put(STORE, c, CACHE);
+      const before = current.current;
+      if (before.kind === "ready" && before.keyVersion !== c.keyVersion) setNotice((n) => (n?.kind === "unknownNotRemoved" ? null : n)); // the key moved on: checked again
       set({ kind: "ready", dataKey, keyVersion: c.keyVersion, deviceId: c.deviceId, proof: await keyProof(dataKey, userId, c.keyVersion) });
     },
     [userId, set],
@@ -284,7 +287,10 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       if (cached && cached.deviceId === s.deviceId && cached.keyVersion === s.keyVersion && cached.wrapped === s.wrapped) return dataKey;
       const tagOk = (secret: string) => checkWrapTag({ secret, userId, publicKey: p.publicKey, keyVersion: s.keyVersion, wrapped: s.wrapped, tag: s.tag });
       const mine = (await d.get(STORE, SECRET)) as string | undefined;
-      if (mine && (await tagOk(mine))) return dataKey;
+      if (mine && (await tagOk(mine))) {
+        await d.delete(STORE, CANDIDATES); // a new key tagged for my secret: the server holds this one
+        return dataKey;
+      }
       // A secret saved before a call whose answer never arrived (first device, Start Over, finishing setup).
       for (const c of ((await d.get(STORE, CANDIDATES)) as string[] | undefined) ?? []) {
         if (await tagOk(c)) {
@@ -311,13 +317,13 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     // Closed (the screen moved on): don't send the call at all, or the secret it registers would be lost.
     if (!d) throw new Error("device-key: key store closed");
     const list = ((await d.get(STORE, CANDIDATES)) as string[] | undefined) ?? [];
-    await d.put(STORE, [...list, secret], CANDIDATES);
-  }, []);
+    await d.put(STORE, [...list, secret].slice(-candidatesKept), CANDIDATES);
+  }, [candidatesKept]);
 
-  /** The call went through: this secret is this device's. */
+  /** The call went through: this secret is this device's. The other candidates stay (a call from another tab that
+   *  timed out may still land later); they're cleared once a NEW key arrives tagged for this secret (accept()). */
   const keepSecret = useCallback(async (secret: string) => {
     await db.current?.put(STORE, secret, SECRET);
-    await db.current?.delete(STORE, CANDIDATES);
   }, []);
 
   /** Just approved: swap the one-time secret for this device's own (so the typed code is worthless after this). */
@@ -401,6 +407,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
           verified.current = `${cur.deviceId}:${newKeyVersion}`;
           set({ kind: "ready", dataKey, keyVersion: newKeyVersion, deviceId: cur.deviceId, proof: newProof });
+          setNotice((n) => (n?.kind === "unknownNotRemoved" ? null : n));
           return res;
         });
         if (!r.ok && r.error === KEY_CHANGED_ERROR) {

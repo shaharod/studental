@@ -117,6 +117,8 @@ export const defaults = {
     startOverCodesPerHour: 5,
     /** The device-key engine waits at most this long for the server's answer about this device (then tries later). */
     checkTimeoutMs: 10000,
+    /** Secrets saved before a call whose answer may still come (see device-key.tsx): keep at most this many. */
+    candidatesKept: 5,
   },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
@@ -556,6 +558,7 @@ export const configSchema = z
       startOverPasskeyMin: positiveInt,
       startOverCodesPerHour: positiveInt,
       checkTimeoutMs: positiveInt,
+      candidatesKept: positiveInt,
     }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({

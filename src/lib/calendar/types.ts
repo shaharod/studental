@@ -141,6 +141,7 @@ export type DeviceClientSettings = {
   codeIterations: number;
   pendingSlackSec: number;
   checkTimeoutMs: number;
+  candidatesKept: number;
 };
 
 /** What every calendar server action answers. */
