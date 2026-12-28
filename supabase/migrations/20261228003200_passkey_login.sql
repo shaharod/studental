@@ -83,6 +83,24 @@ $$;
 
 delete from private.app_settings where key = 'auth.requireMfa';
 
+-- One gate in front of EVERY API request (PostgREST's pre-request hook): a logged-in token that
+-- isn't fully logged in (a half login, or a removed device's session) gets nothing, not even the
+-- functions that only look at auth.uid(). Visitors (anon: the booking page) and the server's
+-- admin client pass as before.
+create function public.sd_pre_request() returns void
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if coalesce(auth.jwt() ->> 'role', '') = 'authenticated' and not private.session_ok() then
+    raise exception 'not fully logged in' using errcode = '42501', hint = 'enter the emailed login code';
+  end if;
+end $$;
+revoke all on function public.sd_pre_request() from public;
+grant execute on function public.sd_pre_request() to anon, authenticated, service_role;
+
+alter role authenticator set pgrst.db_pre_request = 'public.sd_pre_request';
+notify pgrst, 'reload config';
+
 -- -----------------------------------------------------------------------------
 -- The access-token hook: Supabase Auth calls it every time it makes a login token.
 -- -----------------------------------------------------------------------------

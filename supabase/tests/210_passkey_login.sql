@@ -1,7 +1,7 @@
 -- Revision 4 step 2: the "fully logged in" claim (sd_ok), the emailed code, trusted browsers,
 -- approved passkeys (migration 32). Limits are test inputs passed as arguments, like the server does.
 begin;
-select plan(24);
+select plan(27);
 
 select tests.create_user('callie@test.local') as cal \gset
 select tests.create_user('arizona@test.local') as ari \gset
@@ -66,6 +66,17 @@ select is(public.passkey_approve(:'cal', gen_random_uuid(), repeat('k', 20), 2),
 select public.passkey_approve(:'cal', gen_random_uuid(), repeat('m', 20), 2);
 select is(public.passkey_approve(:'cal', gen_random_uuid(), repeat('n', 20), 2), false, 'no more than the limit');
 select is(public.passkey_approved_id(:'ari', repeat('k', 20)), null, 'someone else''s passkey is not approved for me');
+
+-- The gate before every API request: a half login gets nothing; a full login and visitors pass.
+select tests.act_as(:'cal', false);
+select throws_ok($$select public.sd_pre_request()$$, '42501', 'not fully logged in', 'a half login is stopped at the door');
+select tests.reset_role();
+select tests.act_as(:'cal');
+select lives_ok($$select public.sd_pre_request()$$, 'a full login passes');
+select tests.reset_role();
+select tests.act_as_anon();
+select lives_ok($$select public.sd_pre_request()$$, 'a visitor (the booking page) passes');
+select tests.reset_role();
 
 -- Nobody but the server may call these.
 select tests.act_as(:'cal');
