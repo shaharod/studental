@@ -14,7 +14,7 @@ select is(public.auth_locked_until('a@test.local', '1.1.1.1', :max_acct, :max_ip
           'not locked below the account limit');
 
 -- 2. Reaching the limit locks the account (email is case-insensitive).
-select public.auth_record_attempt('a@test.local', '1.1.1.1', 'totp', false);
+select public.auth_record_attempt('a@test.local', '1.1.1.1', 'code', false);
 select isnt(public.auth_locked_until('a@TEST.local', '9.9.9.9', :max_acct, :max_ip, :win, :dur), null,
             'locked at the account limit, from any IP');
 

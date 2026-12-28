@@ -1,26 +1,25 @@
 "use server";
 /**
- * Server actions for sign-up, login, 2FA and logout.
+ * Server actions for sign-up, password login and logout. Passkey login: passkey-actions.ts;
+ * the emailed code after a password: code-actions.ts (Revision 4 step 2).
  * "use server" means: these functions run only on the server. A form in the
  * browser calls them, but their code and the secret key never reach the browser.
  *
  * Error messages are deliberately vague ("Wrong email or password") so an
  * attacker can't learn which accounts exist.
  */
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { appConfig } from "@/config/app.config";
 import { CONSENT_FIELD, CONSENT_MISSING, consentGiven } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
-import { describeDevice, newLoginEmail } from "@/lib/email/new-login";
-import { auditEvent, auditLogin } from "@/server/admin/audit";
+import { auditEvent } from "@/server/admin/audit";
 import { siteOrigin } from "@/server/auth/origin";
-import { sendEmail } from "@/server/email/send";
 import { JOIN_PARAM, isInviteToken, joinRoute } from "@/lib/partners/invite";
-import { signInSchema, signUpSchema, totpCodeSchema } from "@/lib/auth/validation";
+import { signInSchema, signUpSchema } from "@/lib/auth/validation";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { emailSendAllowed } from "@/server/auth/email-guard";
+import { loginFinished } from "@/server/auth/login-finished";
+import { browserIsTrusted, currentLoginSession, markFullyLoggedIn, sendLoginCode } from "@/server/auth/full-login";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 /** What a form gets back: an error to show, or nothing. */
@@ -34,29 +33,9 @@ function joinTarget(form: FormData): string | null {
 
 const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
 const SIGNUP_SERVER_ERROR = "Something went wrong on our side, so the account wasn't created. Please try again later.";
+const CODE_NOT_SENT = "We couldn't send the login code email. Please try again in a minute.";
+const LOGIN_SERVER_ERROR = "Something went wrong on our side. Please try again.";
 const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in the email we sent you (check the spam folder too).";
-
-/**
- * A login is complete: write it to the audit log (L4) and, from a device not seen before, send
- * "New login to your account" (L2). The email goes out after the page has answered.
- */
-async function loginFinished(userId: string, email: string, meta: Record<string, unknown> | undefined): Promise<void> {
-  const { newDevice } = await auditLogin(userId, { step: "password" });
-  if (!newDevice || !appConfig.email.newLoginOn || !email) return;
-  const userAgent = (await headers()).get("user-agent");
-  const origin = await siteOrigin();
-  const { calendar, i18n } = appConfig;
-  const message = newLoginEmail({
-    firstName: typeof meta?.first_name === "string" ? meta.first_name : "",
-    when: new Date(),
-    device: describeDevice(userAgent),
-    timeZone: calendar.timeZone,
-    formatLocale: i18n.formatLocale[i18n.defaultLocale],
-    forgotUrl: `${origin}${ROUTES.forgotPassword}`,
-    accountUrl: `${origin}/account`,
-  });
-  after(() => sendEmail({ to: email, ...message }));
-}
 
 const TOO_MANY_EMAILS = "Too many tries from here. Please wait an hour and try again.";
 
@@ -100,9 +79,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
   if (data.user) await auditEvent("sign_up", { userId: data.user.id });
 
-  // Email confirmation on: no login yet; the person confirms from the email first.
+  // Email confirmation on: no login yet; the person confirms from the email first (the link
+  // logs them in fully: it proves the email, like the code does).
   if (!data.session) redirect(`${ROUTES.checkEmail}?for=signup`);
-  // The proxy sends the user to 2FA setup if 2FA is required, otherwise to the app.
+  // Email confirmation off (locally): this new browser is fully logged in right away.
+  const session = await currentLoginSession(supabase);
+  if (!session) return { error: SIGNUP_SERVER_ERROR };
+  await markFullyLoggedIn(supabase, session, "signup");
   redirect(joinTarget(form) ?? ROUTES.home);
 }
 
@@ -129,73 +112,23 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
     if (error.code === "email_not_confirmed") return { error: NOT_CONFIRMED_MESSAGE };
     return { error: "Wrong email or password." };
   }
-  // The password was right: logged (L4), and a new device is told about by email (L2), also with 2FA on.
-  await loginFinished(data.user.id, email, data.user.user_metadata);
-
-  // The proxy sends the user on to 2FA (if required) or into the app, where Home shows the welcome message.
-  redirect(joinTarget(form) ?? ROUTES.homeAfterLogin);
-}
-
-// ---------------------------------------------------------------------------
-// 2FA setup: create an authenticator factor and return its QR code
-// ---------------------------------------------------------------------------
-export type EnrollState =
-  | { error?: string; factorId?: string; qrCode?: string; secret?: string }
-  | undefined;
-
-export async function startTotpEnroll(): Promise<EnrollState> {
-  const supabase = await createSupabaseServerClient();
-
-  // Remove half-finished setups (e.g. the page was reloaded before entering a code).
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  for (const f of factors?.all ?? []) {
-    if (f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+  // The password was right. A browser that passed the code in the last trustDays days goes
+  // straight in; any other gets a code by email first (a half login until then).
+  const session = await currentLoginSession(supabase);
+  if (!session) return { error: LOGIN_SERVER_ERROR };
+  if (await browserIsTrusted(session.userId)) {
+    await markFullyLoggedIn(supabase, session, "trusted");
+    // Logged (L4); a new device is told about by email (L2).
+    await loginFinished(session.userId, email, data.user.user_metadata, "password");
+    redirect(joinTarget(form) ?? ROUTES.homeAfterLogin);
   }
-
-  const { data, error } = await supabase.auth.mfa.enroll({
-    factorType: "totp",
-    friendlyName: `Authenticator ${new Date().toISOString().slice(0, 10)}`,
-  });
-  if (error || !data) return { error: "Could not start the authenticator setup. Please try again." };
-  return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
-}
-
-// ---------------------------------------------------------------------------
-// 2FA: check a code (used both to finish setup and at every login)
-// ---------------------------------------------------------------------------
-export async function verifyTotp(prev: EnrollState, form: FormData): Promise<EnrollState> {
-  const parsed = totpCodeSchema.safeParse({ code: form.get("code") });
-  if (!parsed.success) return { ...prev, error: firstIssue(parsed.error) };
-
-  const supabase = await createSupabaseServerClient();
-  const { data: claimsData } = await supabase.auth.getClaims();
-  const email = String(claimsData?.claims?.email ?? "");
-  if (!email) redirect(ROUTES.login);
-
-  const ip = await clientIp();
-  if (await isLockedOut(email, ip)) {
-    await auditEvent("login_failed", { userId: claimsData?.claims?.sub, extra: { step: "totp", reason: "locked" } });
+  const sent = await sendLoginCode(session);
+  if (sent === "failed") {
     await supabase.auth.signOut({ scope: "local" });
-    return { error: LOCKED_MESSAGE };
+    return { error: CODE_NOT_SENT };
   }
-
-  // Setup passes the new factor's id; login uses the verified authenticator.
-  let factorId = String(form.get("factorId") ?? "");
-  if (!factorId) {
-    const { data: factors } = await supabase.auth.mfa.listFactors();
-    factorId = factors?.totp[0]?.id ?? "";
-  }
-  if (!factorId) redirect(ROUTES.mfaEnroll);
-
-  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: parsed.data.code });
-  await recordAttempt(email, ip, "totp", !error);
-  if (error) {
-    await auditEvent("login_failed", { userId: claimsData?.claims?.sub, extra: { step: "totp" } });
-    return { ...prev, error: "That code didn't work. Check the time on your phone and try again." };
-  }
-
-  // With 2FA on, the welcome message waits until here (the proxy dropped it on the way to the code page).
-  redirect(ROUTES.homeAfterLogin);
+  const join = joinTarget(form) ? `?${JOIN_PARAM}=${encodeURIComponent(String(form.get(JOIN_PARAM)))}` : "";
+  redirect(`${ROUTES.loginCode}${join}`);
 }
 
 // ---------------------------------------------------------------------------

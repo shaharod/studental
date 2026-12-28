@@ -145,7 +145,7 @@ test("offline: the app opens with the last copy, actions need internet, logout w
 
   // Logout wipes the saved pages and data.
   await logOut(page, "this device");
-  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log in", exact: true })).toBeVisible();
   await expect.poll(() => savedPages(page)).toEqual([]);
   const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
   expect(dbs).not.toContain(appConfig.offline.localDbName);

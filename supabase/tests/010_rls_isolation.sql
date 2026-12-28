@@ -31,24 +31,22 @@ select is(
 );
 select tests.reset_role();
 
--- 4. When 2FA is REQUIRED, a password-only session (aal1) sees nothing.
-update private.app_settings set value = 'true' where key = 'auth.requireMfa';
-select tests.act_as(:'alice', 'aal1');
+-- 4. A half login (right password, emailed code not entered: no sd_ok claim) sees nothing.
+select tests.act_as(:'alice', false);
 select is(
   (select count(*) from tests.public_tables() t where tests.visible_rows(t) > 0),
   0::bigint,
-  'with 2FA required, a session without 2FA reads nothing'
+  'a half login (no emailed code yet) reads nothing'
 );
 select tests.reset_role();
 
--- 4b. When 2FA is NOT required, a password session sees its own workspace.
-update private.app_settings set value = 'false' where key = 'auth.requireMfa';
-select tests.act_as(:'alice', 'aal1');
+-- 4b. Fully logged in: sees her own workspace.
+select tests.act_as(:'alice');
 select is((select count(*) from public.workspaces), 1::bigint,
-          'with 2FA off, a password session sees its own workspace');
+          'a full login sees its own workspace');
 select tests.reset_role();
 
--- 5-7. Alice with 2FA: sees her own workspace and nothing of Bob's.
+-- 5-7. Alice fully logged in: sees her own workspace and nothing of Bob's.
 select tests.act_as(:'alice');
 select is((select count(*) from public.workspaces), 1::bigint, 'Alice sees only her own workspace');
 select is(

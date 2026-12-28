@@ -122,9 +122,6 @@ export const defaults = {
     /** Minimum password length. Must equal minimum_password_length in supabase/config.jsonc
      *  (and in the hosted Supabase dashboard); a test checks the local file. */
     passwordMinLength: 10,
-    /** Require a second login step (authenticator code). Off for now: the server holds
-     *  no patient names or phones (see docs/PLAN.md, Revision 2). Also enforced by the database. */
-    requireMfa: false,
     /** Log out after this many minutes without activity. 0 = never (stay logged in).
      *  IDLE_LOGOUT_DAYS (user, 2026-12-27, L6 M4): a lost or forgotten phone doesn't stay logged in for good. */
     idleTimeoutMin: IDLE_LOGOUT_DAYS * 24 * 60,
@@ -475,7 +472,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_RETENTION_CANCELLED_DAYS: ["retention", "cancelledDays"],
   STUDENTAL_IDLE_TIMEOUT_MIN: ["auth", "idleTimeoutMin"],
   STUDENTAL_IDLE_TOUCH_MIN: ["auth", "idleTouchMin"],
-  STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
+  STUDENTAL_LOGIN_CODE_TRUST_DAYS: ["auth", "loginCode", "trustDays"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
   STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
@@ -547,7 +544,6 @@ export const configSchema = z
     }),
     auth: z.object({
       passwordMinLength: positiveInt,
-      requireMfa: booleanFlag,
       idleTimeoutMin: z.coerce.number().int().min(0),
       idleTouchMin: positiveInt,
       resetWindowMin: positiveInt,

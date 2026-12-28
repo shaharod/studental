@@ -1,6 +1,6 @@
 "use client";
 /**
- * Small form building blocks used by the login, sign-up and 2FA pages.
+ * Small form building blocks used by the login, sign-up and login-code pages.
  * "use client" = this code runs in the browser (it needs to show a busy state).
  */
 import { useFormStatus } from "react-dom";

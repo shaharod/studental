@@ -16,7 +16,7 @@ create function tests.act_in_session(p_user uuid, p_session uuid) returns void
 language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
-    jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2', 'session_id', p_session)::text, true);
+    jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal1', 'sd_ok', true, 'session_id', p_session)::text, true);
   execute 'set local role authenticated';
 end $$;
 

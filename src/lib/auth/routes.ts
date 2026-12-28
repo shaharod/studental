@@ -8,8 +8,6 @@ export const ROUTES = {
   home: "/",
   login: "/login",
   signup: "/signup",
-  mfaEnroll: "/mfa/enroll",
-  mfaVerify: "/mfa/verify",
   /** Revision 4 step 2: the emailed 6-digit code after a password login. */
   loginCode: "/login/code",
   /** L2: ask for a reset link by email; then "check your email"; the link logs in and opens Reset Password. */
@@ -34,14 +32,10 @@ const GUEST_ONLY = new Set<string>([ROUTES.login, ROUTES.signup, ROUTES.forgotPa
 /** Pages anyone may open, logged in or not, besides the booking pages. */
 const OPEN_TO_ALL = new Set<string>([ROUTES.privacy, ROUTES.terms, ROUTES.authConfirm]);
 
-/** Pages for people who logged in with a password but haven't finished 2FA. */
-const MFA_PAGES = new Set<string>([ROUTES.mfaEnroll, ROUTES.mfaVerify]);
-
 export type SessionState =
   | "anonymous" // not logged in
-  | "needs_enroll" // logged in, no authenticator set up yet
-  | "needs_verify" // logged in, authenticator exists, code not entered this session
-  | "complete"; // logged in and passed 2FA (aal2)
+  | "needs_code" // right password, emailed code not entered yet (a half login: the token has no sd_ok)
+  | "complete"; // fully logged in (sd_ok: code, trusted browser, approved passkey or email link)
 
 /** Public pages anyone may open, logged in or not: the patient's booking page (M2-F), the Privacy
  *  Policy and Terms, and the page email links land on (L2/L3). */
@@ -56,26 +50,17 @@ export function redirectFor(path: string, state: SessionState): string | null {
   switch (state) {
     case "anonymous":
       return GUEST_ONLY.has(path) ? null : ROUTES.login;
-    case "needs_enroll":
-      return path === ROUTES.mfaEnroll ? null : ROUTES.mfaEnroll;
-    case "needs_verify":
-      return path === ROUTES.mfaVerify ? null : ROUTES.mfaVerify;
+    case "needs_code":
+      return path === ROUTES.loginCode ? null : ROUTES.loginCode;
     case "complete":
-      return GUEST_ONLY.has(path) || MFA_PAGES.has(path) ? ROUTES.home : null;
+      return GUEST_ONLY.has(path) || path === ROUTES.loginCode ? ROUTES.home : null;
   }
 }
 
-/** Decide the session state from Supabase's assurance levels. */
-export function sessionStateFrom(
-  loggedIn: boolean,
-  currentLevel: string | null,
-  nextLevel: string | null,
-  requireMfa: boolean,
-): SessionState {
+/** Decide the session state from the verified token: sd_ok = fully logged in (migration 32). */
+export function sessionStateFrom(loggedIn: boolean, fullyLoggedIn: boolean): SessionState {
   if (!loggedIn) return "anonymous";
-  if (!requireMfa || currentLevel === "aal2") return "complete";
-  // nextLevel is aal2 only when the user has a verified authenticator.
-  return nextLevel === "aal2" ? "needs_verify" : "needs_enroll";
+  return fullyLoggedIn ? "complete" : "needs_code";
 }
 
 /** True when the user has been inactive for longer than the timeout. */

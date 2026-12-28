@@ -7,7 +7,6 @@ import type { AppConfig } from "./app.config";
 /** The settings the database reads, as "dotted.key" -> value. */
 export function dbSettings(c: AppConfig): Record<string, number | string | boolean> {
   return {
-    "auth.requireMfa": c.auth.requireMfa,
     "partners.max": c.partners.max,
     "appointment.gridMin": c.appointment.gridMin,
     "appointment.minDurationMin": c.appointment.minDurationMin,

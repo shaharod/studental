@@ -16,6 +16,7 @@ import { NEVER_ASK } from "../src/lib/security/never-ask";
 import { openAccountSettings } from "./account";
 import { db, makeOpenLink, visitorIp } from "./booking-link-setup";
 import { closeWelcome, welcomeDialog } from "./welcome";
+import { logInWithPassword } from "./login-code";
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 const NEW_PASSWORD = "Bb2" + "y".repeat(appConfig.auth.passwordMinLength);
@@ -35,9 +36,7 @@ async function makeUser(email: string, withConsent: boolean): Promise<string> {
 
 async function logIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(page, email, password);
 }
 
 async function consents(userId: string): Promise<string[]> {

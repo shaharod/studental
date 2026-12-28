@@ -154,7 +154,9 @@
     // Port to use for the email testing server web interface.
     "port": 54324,
     // Uncomment to expose additional ports for testing user applications that send emails.
-    // "smtp_port": 54325,
+    // The app's own emails (login code, "new login") go here locally: STUDENTAL_SMTP_HOST=127.0.0.1,
+    // STUDENTAL_SMTP_PORT=54325 in .env.local; read them at http://127.0.0.1:54324.
+    "smtp_port": 54325,
     // "pop3_port": 54326,
     // "admin_email": "admin@email.com",
     // "sender_name": "Admin",
@@ -373,6 +375,15 @@
     //   // Force log out if the user has been inactive longer than the specified duration.
     //   "inactivity_timeout": "8h"
     // },
+
+    // Revision 4 step 2: every login token gets the claim sd_ok ("fully logged in": emailed code,
+    // trusted browser, approved passkey or email link). Migration 32. Must also be on online.
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/sd_access_token_hook"
+      }
+    },
 
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {

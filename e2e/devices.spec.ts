@@ -11,6 +11,7 @@ import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { addNewPatient } from "./booking";
 import { welcomeDialog } from "./welcome";
+import { logInWithPassword } from "./login-code";
 
 process.loadEnvFile(".env.local");
 
@@ -54,9 +55,7 @@ async function newDevice(browser: Browser) {
 
 async function logIn(page: Page, email: string) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(page, email, PASSWORD);
   await expect(page.getByRole("link", { name: "My Patients" })).toBeVisible();
   await closeWelcomeIfShown(page);
 }

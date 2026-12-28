@@ -29,8 +29,8 @@ describe("audit metadata", () => {
   });
 
   it("does not let extra fields replace the server's own", () => {
-    const meta = auditMetadata({ ...base, ip: "10.0.0.1", extra: { ip: "1.2.3.4", step: "totp" } });
-    expect(meta).toEqual({ ip: "10.0.0.1", step: "totp" });
+    const meta = auditMetadata({ ...base, ip: "10.0.0.1", extra: { ip: "1.2.3.4", step: "code" } });
+    expect(meta).toEqual({ ip: "10.0.0.1", step: "code" });
   });
 
   it("accepts only browser ids it made", () => {

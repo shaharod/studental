@@ -10,6 +10,7 @@ import { appConfig } from "../src/config/app.config";
 import { addNewPatient } from "./booking";
 import { SYNCED_LINE } from "./account";
 import { closeWelcome } from "./welcome";
+import { logInWithPassword } from "./login-code";
 
 process.loadEnvFile(".env.local");
 
@@ -111,9 +112,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   const sent2: string[] = [];
   page2.on("request", (r) => sent2.push(r.postData() ?? ""));
   await page2.goto("/login");
-  await page2.getByLabel("Email").fill(email);
-  await page2.getByLabel("Password").fill(PASSWORD);
-  await page2.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(page2, email, PASSWORD);
   await closeWelcome(page2);
   await page2.getByRole("link", { name: "My Patients", exact: true }).click();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");

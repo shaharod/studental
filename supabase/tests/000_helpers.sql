@@ -28,12 +28,14 @@ as $$
   values (least(p_one, p_two), greatest(p_one, p_two)) on conflict do nothing
 $$;
 
--- Act as a logged-in user. aal2 = finished 2FA, aal1 = password only.
-create or replace function tests.act_as(p_user_id uuid, p_aal text default 'aal2') returns void
+-- Act as a logged-in user. p_full = fully logged in (claim sd_ok: code, trusted browser, approved
+-- passkey or email link; migration 32); false = a half login (right password, no code yet).
+drop function if exists tests.act_as(uuid, text);  -- the old 2FA-era helper (local test DB only)
+create or replace function tests.act_as(p_user_id uuid, p_full boolean default true) returns void
 language plpgsql as $$
 begin
   perform set_config('request.jwt.claims',
-    jsonb_build_object('sub', p_user_id, 'role', 'authenticated', 'aal', p_aal)::text, true);
+    jsonb_build_object('sub', p_user_id, 'role', 'authenticated', 'aal', 'aal1', 'sd_ok', p_full)::text, true);
   execute 'set local role authenticated';
 end $$;
 

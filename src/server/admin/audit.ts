@@ -13,7 +13,7 @@
  * A failed audit write never blocks the person (it is reported in the server log).
  */
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { appConfig } from "@/config/app.config";
 import { type AuditEvent, type AuditExtra, auditMetadata, isDeviceId } from "@/lib/audit/meta";
@@ -63,6 +63,15 @@ async function record(
     console.error(`audit ${action} failed:`, e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+/**
+ * Revision 4 step 2: this browser's id as a hash, for "this browser passed the login code".
+ * Same cookie as the audit log's device id (httpOnly, made here when missing and `create`).
+ */
+export async function browserIdHash(create: boolean): Promise<string | null> {
+  const id = await deviceId(create);
+  return id ? createHash("sha256").update(`login-trust:${id}`).digest("hex") : null;
 }
 
 /** Records one account event. Give userId when the person is known, email only when not. */

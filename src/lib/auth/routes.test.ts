@@ -6,7 +6,7 @@ import { idleCookieAction, isIdleExpired, isPublicPath, redirectFor, ROUTES, ses
 describe("public booking page", () => {
   it("lets everyone through, in every session state", () => {
     const page = bookingRoute("abc123");
-    for (const state of ["anonymous", "needs_enroll", "needs_verify", "complete"] as const) {
+    for (const state of ["anonymous", "needs_code", "complete"] as const) {
       expect(redirectFor(page, state)).toBeNull();
     }
     expect(isPublicPath(BOOKING_PATH_PREFIX)).toBe(false);
@@ -16,22 +16,19 @@ describe("public booking page", () => {
 describe("redirectFor", () => {
   it("sends logged-out visitors to login, except on login/sign-up", () => {
     expect(redirectFor(ROUTES.home, "anonymous")).toBe(ROUTES.login);
-    expect(redirectFor(ROUTES.mfaVerify, "anonymous")).toBe(ROUTES.login);
+    expect(redirectFor(ROUTES.loginCode, "anonymous")).toBe(ROUTES.login);
     expect(redirectFor(ROUTES.login, "anonymous")).toBeNull();
     expect(redirectFor(ROUTES.signup, "anonymous")).toBeNull();
   });
-  it("forces 2FA setup before anything else", () => {
-    expect(redirectFor(ROUTES.home, "needs_enroll")).toBe(ROUTES.mfaEnroll);
-    expect(redirectFor(ROUTES.mfaVerify, "needs_enroll")).toBe(ROUTES.mfaEnroll);
-    expect(redirectFor(ROUTES.mfaEnroll, "needs_enroll")).toBeNull();
+  it("keeps a half login (password, no code yet) on the code page", () => {
+    for (const p of [ROUTES.home, ROUTES.login, ROUTES.signup, "/calendar"]) {
+      expect(redirectFor(p, "needs_code")).toBe(ROUTES.loginCode);
+    }
+    expect(redirectFor(ROUTES.loginCode, "needs_code")).toBeNull();
+    expect(redirectFor(ROUTES.privacy, "needs_code")).toBeNull();
   });
-  it("forces the 2FA code before anything else", () => {
-    expect(redirectFor(ROUTES.home, "needs_verify")).toBe(ROUTES.mfaVerify);
-    expect(redirectFor(ROUTES.mfaEnroll, "needs_verify")).toBe(ROUTES.mfaVerify);
-    expect(redirectFor(ROUTES.mfaVerify, "needs_verify")).toBeNull();
-  });
-  it("sends fully logged-in users away from login and 2FA pages", () => {
-    for (const p of [ROUTES.login, ROUTES.signup, ROUTES.mfaEnroll, ROUTES.mfaVerify]) {
+  it("sends fully logged-in users away from login and code pages", () => {
+    for (const p of [ROUTES.login, ROUTES.signup, ROUTES.loginCode]) {
       expect(redirectFor(p, "complete")).toBe(ROUTES.home);
     }
     expect(redirectFor(ROUTES.home, "complete")).toBeNull();
@@ -39,16 +36,11 @@ describe("redirectFor", () => {
 });
 
 describe("sessionStateFrom", () => {
-  it("with 2FA required, maps assurance levels to states", () => {
-    expect(sessionStateFrom(false, null, null, true)).toBe("anonymous");
-    expect(sessionStateFrom(true, "aal1", "aal1", true)).toBe("needs_enroll");
-    expect(sessionStateFrom(true, "aal1", "aal2", true)).toBe("needs_verify");
-    expect(sessionStateFrom(true, "aal2", "aal2", true)).toBe("complete");
-  });
-  it("with 2FA off, any logged-in session is complete", () => {
-    expect(sessionStateFrom(false, null, null, false)).toBe("anonymous");
-    expect(sessionStateFrom(true, "aal1", "aal1", false)).toBe("complete");
-    expect(sessionStateFrom(true, "aal1", "aal2", false)).toBe("complete");
+  it("needs the sd_ok claim to count as fully logged in", () => {
+    expect(sessionStateFrom(false, false)).toBe("anonymous");
+    expect(sessionStateFrom(false, true)).toBe("anonymous");
+    expect(sessionStateFrom(true, false)).toBe("needs_code");
+    expect(sessionStateFrom(true, true)).toBe("complete");
   });
 });
 
