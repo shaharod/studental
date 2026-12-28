@@ -86,7 +86,7 @@ export async function finishPasskeyLogin(
 
   await markFullyLoggedIn(supabase, session, "passkey");
   await loginFinished(session.userId, session.email, data.user.user_metadata, "passkey");
-  redirect(isInviteToken(joinToken) ? joinRoute(joinToken) : ROUTES.homeAfterLogin);
+  redirect(isInviteToken(joinToken) ? joinRoute(joinToken) : ROUTES.homeAfterPasskeyLogin);
 }
 
 // ---------------------------------------------------------------------------

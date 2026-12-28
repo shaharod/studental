@@ -15,7 +15,8 @@ import { getCoursesData } from "@/server/courses/actions";
 // Right after a login ("?welcome=1"), the welcome message shows on top (stage E1).
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const user = await requireUser();
-  const welcome = (await searchParams)[WELCOME_PARAM] !== undefined;
+  const welcomeParam = (await searchParams)[WELCOME_PARAM];
+  const welcome = welcomeParam !== undefined;
   const now = new Date();
   const { from, to } = homeRange(now, appConfig.calendar.timeZone, appConfig.home.nextLookaheadDays);
   const [calendar, courses] = await Promise.all([fetchCalendar(from, to), getCoursesData()]);
@@ -35,7 +36,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         clockTickSec={appConfig.home.clockTickSec}
       />
       <CoursesSection courses={courses} doneAtPercent={appConfig.courses.doneAtPercent} />
-      {welcome && <WelcomeDialog />}
+      {welcome && (
+        <WelcomeDialog
+          // After a password login, offer a passkey for next time (never right after a passkey login).
+          passkeyOffer={welcomeParam === "passkey" ? null : appConfig.auth.passkey}
+        />
+      )}
     </div>
   );
 }

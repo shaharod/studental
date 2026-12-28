@@ -21,6 +21,8 @@ export const ROUTES = {
   terms: appConfig.legal.termsPath,
   /** Where a finished login lands: Home, with the welcome message (stage E1). */
   homeAfterLogin: "/?welcome=1",
+  /** The same after a passkey login: no "log in with a passkey next time?" offer then. */
+  homeAfterPasskeyLogin: "/?welcome=passkey",
 } as const;
 
 /** The query parameter that makes Home show the welcome message once, right after a login. */
