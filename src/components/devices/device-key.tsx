@@ -127,6 +127,7 @@ const UNREADABLE_NAMES = "Some patient names couldn't be unlocked on this device
 const SEAL_FAILED =
   "This device couldn't confirm that its key came from one of your devices, so patient names stay locked here.";
 const NOT_NEEDED = "This device is already added.";
+const KEY_WONT_OPEN = "This device's key can't be opened, so patient names stay locked here.";
 const TWO_REQUESTS = "More than one device is waiting with that code. On the new device, open Add This Device again for a new code.";
 
 const PAIR = "pair"; // { privateKey: CryptoKey (not extractable), publicKey: PublicKeyText }
@@ -503,7 +504,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
             return;
           }
           const got = await accept(state);
-          if (got === "noOpen") return set({ kind: "error", message: SOMETHING_WRONG, canReset: true });
+          if (got === "noOpen") return set({ kind: "error", message: KEY_WONT_OPEN, canReset: true });
           if (got === "sealFailed") return set({ kind: "error", message: SEAL_FAILED, canReset: true });
           await become({ deviceId: state.deviceId, keyVersion: state.keyVersion, wrapped: state.wrapped }, got);
           const now = current.current;
