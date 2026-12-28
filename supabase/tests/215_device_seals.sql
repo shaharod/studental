@@ -1,7 +1,7 @@
 -- Device seals, Start Over and the second-device banner (Revision 4 step 3, migration 33).
 -- The database only stores and shape-checks the seals; the browsers check them (unit tests in device-crypto.test.ts).
 begin;
-select plan(55);
+select plan(53);
 
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c, repeat('D', 87) as pub_d \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
@@ -153,22 +153,15 @@ select throws_ok($$select public.start_over_code_check(gen_random_uuid(), repeat
   'users can''t check codes themselves (server only)');
 select tests.reset_role();
 
--- An account WITH a passkey: only a login made with it may start over, even with the code.
+-- A passkey (even a passkey login) changes nothing: the code is still needed. Face ID is only for logging in.
 insert into private.approved_passkeys (passkey_id, user_id, credential_id) values (gen_random_uuid(), :'mer', repeat('k', 20));
-select tests.act_in_session(:'mer', :'sess_b');
-select is(public.my_start_over_step(), 'passkey', 'with a passkey: a passkey login is needed');
-select throws_ok(format('select public.start_over(%L, %L, 3, %L, %L, %L, %L)', :'pub_d', 'iPad', :'w3', :'proof3', :'box_c', :'tag_c'),
-  '42501', 'start over needs a passkey login', 'Start Over from a password login is refused');
+select gen_random_uuid() as sess_e \gset
+insert into private.verified_sessions (session_id, user_id, how) values (:'sess_e', :'mer', 'passkey');
+select tests.act_in_session(:'mer', :'sess_e');
+select is(public.my_start_over_step(), 'code', 'a passkey login still needs the emailed code');
 select tests.reset_role();
-select private.setting_int('devices.startOverPasskeyMin') as pk_min \gset
-insert into private.verified_sessions (session_id, user_id, how, created_at)
-values (:'sess_b', :'mer', 'passkey', now() - make_interval(mins => :pk_min + 1));
 select tests.act_in_session(:'mer', :'sess_b');
-select is(public.my_start_over_step(), 'passkey', 'an old passkey login doesn''t count: log in with it again');
-select tests.reset_role();
-update private.verified_sessions set created_at = now() where session_id = :'sess_b';
-select tests.act_in_session(:'mer', :'sess_b');
-select is(public.my_start_over_step(), 'ready', 'a passkey login may start over');
+select is(public.my_start_over_step(), 'ready', 'the right code: Start Over may run');
 select throws_ok(format('select public.start_over(%L, %L, 2, %L, %L, %L, %L)', :'pub_d', 'iPad', :'w3', :'proof3', :'box_c', :'tag_c'),
   '55000', 'key changed', 'Start Over must take the next key version');
 select throws_ok(format('select public.start_over(%L, %L, 3, %L, %L, %L, %L)', :'pub_a', 'Mac', :'w3', :'proof3', :'box_c', :'tag_c'),

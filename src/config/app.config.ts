@@ -111,8 +111,6 @@ export const defaults = {
     pendingSlackSec: 60,
     /** A device remembers this many of its login sessions (all are logged out when it's removed). Mirrored to the DB. */
     sessionsKept: 10,
-    /** Start Over (account with a passkey) needs a passkey login made within this many minutes. Mirrored to the DB. */
-    startOverPasskeyMin: 15,
     /** At most this many Start Over code emails per person per hour (all logins together). Mirrored to the DB. */
     startOverCodesPerHour: 5,
     /** The device-key engine waits at most this long for the server's answer about this device (then tries later). */
@@ -555,7 +553,6 @@ export const configSchema = z
       codeIterations: z.number().int().min(100000),
       pendingSlackSec: positiveInt,
       sessionsKept: positiveInt,
-      startOverPasskeyMin: positiveInt,
       startOverCodesPerHour: positiveInt,
       checkTimeoutMs: positiveInt,
       candidatesKept: positiveInt,

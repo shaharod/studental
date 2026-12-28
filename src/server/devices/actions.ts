@@ -50,8 +50,6 @@ const box = z.string().max(cfg.wrappedMaxChars).regex(/^s1\.[A-Za-z0-9_-]{16}\.[
 const tag = proof;
 
 const NO_PROOF = "This device can't do that.";
-const START_OVER_PASSKEY =
-  "Your account has a passkey, so Start Over needs a login with it. Log out, then log in with your passkey (Face ID, fingerprint or phone PIN).";
 
 const FAILED = "Couldn't reach the server. Please try again.";
 const BAD = "Something isn't right with this request. Please start again.";
@@ -71,7 +69,6 @@ function errorText(where: string, error: NonNullable<DbError>): string {
   }
   if (code === "23505") return msg.includes("already added") ? "This device is already added." : "You already have a device. Approve this one from it.";
   if (code === "42501" && msg.includes("key proof")) return NO_PROOF;
-  if (code === "42501" && msg.includes("passkey login")) return START_OVER_PASSKEY;
   if (code === "42501" && msg.includes("emailed code")) return "Enter the code we emailed you first.";
   if (code === "42501" && msg.includes("removed")) return "This device was removed from your account.";
   if (code === "22023") {
@@ -337,7 +334,7 @@ export async function startOverDevice(o: {
   proof: string;
   box: string;
   tag: string;
-  /** The emailed Start Over code (accounts without a passkey). */
+  /** The emailed Start Over code. */
   code?: string;
 }): Promise<ActionResult<{ deviceId: string }>> {
   const p = z.object({ publicKey, name, newKeyVersion: keyVersion, wrapped, proof, box, tag, code: z.string().max(20).optional() }).safeParse(o);
@@ -396,12 +393,12 @@ export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionR
 }
 
 // ---------------------------------------------------------------------------
-// Start Over: passkey or emailed code (user, 2026-12-28; migration 35)
+// Start Over: always an emailed code (user, 2026-12-28; migrations 35, 39)
 // ---------------------------------------------------------------------------
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 const TOO_MANY_CODES = "Too many codes were sent in the last hour. Please try again later.";
-export type StartOverStep = "ready" | "passkey" | "code";
+export type StartOverStep = "ready" | "code";
 
 function hashStartOverCode(sessionId: string, code: string): string {
   return createHash("sha256").update(`start-over-code:${sessionId}:${code}`).digest("hex");
@@ -463,8 +460,8 @@ async function checkStartOverCode(supabase: Supabase, typed: string): Promise<st
 }
 
 /**
- * Before Start Over: what this login still needs. "ready" (a passkey login, or the code was already right),
- * "passkey" (my account has a passkey: log in with it) or "code" (a code is emailed now; maskedEmail for the screen).
+ * Before Start Over: what this login still needs. "ready" (the code was already right) or "code" (a code is
+ * emailed now; maskedEmail for the screen). A passkey doesn't change this: it's only for logging in.
  */
 export async function prepareStartOver(): Promise<ActionResult<{ step: StartOverStep; maskedEmail: string | null }>> {
   const user = await requireUser();

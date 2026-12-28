@@ -3,8 +3,8 @@
  * Start Over (Revision 4 step 3): for someone whose every device is gone. This device (still waiting for
  * approval) gets a new data key and becomes the only device. Names saved before can't be opened by anyone
  * any more, so they're deleted. Asks once more in a window before doing it.
- * Then the server says what this login still needs (a stolen password alone must not be enough):
- *   an account with a passkey: a login made with it; one without: a code emailed right now.
+ * Then a code is emailed right now (a stolen password alone must not be enough); the email also warns the
+ * owner. Everyone needs it, passkey or not (a passkey is only for logging in).
  */
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -12,11 +12,6 @@ import { useDeviceKey } from "@/components/devices/device-key";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { Field, FormError, useFormCheck } from "@/components/ui/form";
 import { CheckIcon } from "@/components/ui/icons";
-import { logoutLosesChanges } from "@/lib/form-messages";
-import { clearOutboxOnLogout, countWaitingOnDevice } from "@/lib/offline/outbox-logout";
-import { wipeOfflineData } from "@/lib/offline/wipe";
-import { turnOffOnLogout } from "@/lib/push/client";
-import { signOut } from "@/server/auth/actions";
 import { prepareStartOver, resendStartOverCode } from "@/server/devices/actions";
 
 const SOMETHING_WRONG = "Something went wrong. Please try again.";
@@ -25,7 +20,7 @@ const SOMETHING_WRONG = "Something went wrong. Please try again.";
 type CodeSettings = { length: number; validMin: number; resendSec: number };
 
 /** What this login still needs, once the user confirmed. */
-type Needs = { step: "passkey" } | { step: "code"; maskedEmail: string };
+type Needs = { step: "code"; maskedEmail: string };
 
 export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSettings: CodeSettings }) {
   const { status, startOver } = useDeviceKey();
@@ -51,7 +46,7 @@ export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSe
     else if (p.data.step === "ready") {
       if (await run()) setAsking(false);
     } else {
-      setNeeds(p.data.step === "passkey" ? { step: "passkey" } : { step: "code", maskedEmail: p.data.maskedEmail ?? "" });
+      setNeeds({ step: "code", maskedEmail: p.data.maskedEmail ?? "" });
       setAsking(false);
     }
     setBusy(false);
@@ -84,7 +79,6 @@ export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSe
     }
   }
 
-  if (needs?.step === "passkey") return <PasskeyNeeded />;
   if (needs?.step === "code") {
     return <CodeStep maskedEmail={needs.maskedEmail} settings={codeSettings} busy={busy} error={error} onCode={confirmCode} />;
   }
@@ -117,37 +111,7 @@ export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSe
   );
 }
 
-/** The account has a passkey: only a login made with it may start over. */
-function PasskeyNeeded() {
-  const [waitingCount, setWaitingCount] = useState(0);
-  const [leaving, setLeaving] = useState(false);
-  // Account Settings is outside the app frame: the changes waiting to send are counted on the device.
-  useEffect(() => {
-    void countWaitingOnDevice().then(setWaitingCount);
-  }, []);
-  return (
-    <div className="flex flex-col gap-4 text-sm">
-      <p role="status">
-        Your account has a passkey, so Start Over needs a login with it. Log out, then log in with your passkey (Face ID, fingerprint or phone PIN).
-      </p>
-      {waitingCount > 0 && <p className="text-zinc-600 dark:text-zinc-400">{logoutLosesChanges(waitingCount)}</p>}
-      {/* The same clean-up as the Account menu's Log Out. */}
-      <form
-        action={async () => {
-          setLeaving(true);
-          await turnOffOnLogout();
-          await clearOutboxOnLogout();
-          await wipeOfflineData();
-          await signOut();
-        }}
-      >
-        <Button type="submit" variant="primary" size="small" disabled={leaving}>Log Out</Button>
-      </form>
-    </div>
-  );
-}
-
-/** No passkey: the code we just emailed. The email also warns the owner if it wasn't them. */
+/** The code we just emailed. The email also warns the owner if it wasn't them. */
 function CodeStep({
   maskedEmail,
   settings,
