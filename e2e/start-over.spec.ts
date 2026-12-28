@@ -8,7 +8,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { addNewPatient, randomPatientName } from "./booking";
-import { logInWithPassword } from "./login-code";
+import { inboxLink, openInbox } from "./inbox";
+import { emailSubjects, logInWithPassword, readStartOverCode } from "./login-code";
 import { welcomeDialog } from "./welcome";
 
 process.loadEnvFile(".env.local");
@@ -121,9 +122,19 @@ test("lost every device: Start Over makes this the only device", async ({ browse
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toHaveCount(0);
   await p2.getByRole("button", { name: "Start Over" }).click();
+  const asked = Date.now();
   await confirm.getByRole("button", { name: "Start Over" }).click();
+  // No passkey on this account: a code is emailed. A wrong one changes nothing.
+  await expect(p2.getByText("We emailed a code to")).toBeVisible({ timeout: 20_000 });
+  const code = await readStartOverCode(email, asked);
+  await p2.getByLabel("Code").fill(code.replace(/^./, (c) => String((Number(c) + 1) % 10)));
+  await p2.getByRole("button", { name: "Start Over", exact: true }).click();
+  await expect(p2.locator("main p[role=alert]")).toContainText("That code didn't work.");
+  await p2.getByLabel("Code").fill(code);
+  await p2.getByRole("button", { name: "Start Over", exact: true }).click();
   await expect(p2.locator("p[role=status]")).toContainText("This device is set up", { timeout: 20_000 });
   await p2.getByRole("link", { name: "Done" }).click();
+  await expect.poll(() => emailSubjects(email, asked), { timeout: 15_000 }).toContain("Your Studental patient names were reset");
 
   // The patient stays (code only), the old name is gone, and nothing is locked any more.
   await p2.getByRole("link", { name: "My Patients" }).click();
@@ -144,6 +155,43 @@ test("lost every device: Start Over makes this the only device", async ({ browse
   await p2.goto("/account/devices");
   await expect(p2.getByRole("list", { name: "My devices" }).getByRole("listitem")).toHaveCount(1);
 
+  // The Inbox tells it too.
+  await p2.goto("/");
+  await expect(inboxLink(p2, 1)).toBeVisible({ timeout: 20_000 });
+  const inbox = await openInbox(p2, 1);
+  await expect(inbox.getByText("Your account started over").first()).toBeVisible();
+
+  await one.context.close();
+  await two.context.close();
+});
+
+test("an account with a passkey can't start over from a password login", async ({ browser }) => {
+  const email = `start-over-pk-${Date.now()}-${rand()}@test.local`;
+  const one = await newDevice(browser);
+  await signUp(one.page, email);
+  await expect(one.page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+  // Only the app's own list of approved passkeys matters here (a real passkey login: passkeys.spec.ts).
+  sql(`insert into private.approved_passkeys (passkey_id, user_id, credential_id)
+       select gen_random_uuid(), id, 'test-' || id from auth.users where email = '${email}'`);
+
+  const two = await newDevice(browser);
+  const p2 = two.page;
+  await p2.goto("/login");
+  await logInWithPassword(p2, email, PASSWORD);
+  await expect(p2.getByRole("link", { name: "My Patients" })).toBeVisible();
+  await p2.goto("/account/devices/start-over");
+  await p2.getByRole("button", { name: "Start Over" }).click();
+  const asked = Date.now();
+  await p2.getByRole("dialog", { name: "Start Over?" }).getByRole("button", { name: "Start Over" }).click();
+  await expect(p2.getByText("Your account has a passkey, so Start Over needs a login with it.")).toBeVisible({ timeout: 20_000 });
+  await expect(p2.getByRole("button", { name: "Start Over" })).toHaveCount(0);
+  expect(await emailSubjects(email, asked)).not.toContain("Your Studental Start Over code");
+  await p2.getByRole("button", { name: "Log Out" }).click();
+  await expect(p2).toHaveURL(/\/login/, { timeout: 20_000 });
+
+  // Device 1 is untouched.
+  await one.page.goto("/account/devices");
+  await expect(one.page.getByRole("list", { name: "My devices" }).getByRole("listitem")).toHaveCount(1);
   await one.context.close();
   await two.context.close();
 });
