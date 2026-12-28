@@ -16,6 +16,8 @@ export const APP_ROUTES = {
   accountDevices: "/account/devices",
   accountDevicesAdd: "/account/devices/add",
   accountDevicesApprove: "/account/devices/approve",
+  /** Start Over: every device I used before is gone (opened from Add This Device). */
+  accountDevicesStartOver: "/account/devices/start-over",
   /** Revision 4 step 2: my passkeys (Face ID / fingerprint login). */
   accountPasskeys: "/account/passkeys",
   /** Account Settings → This Device (its own screen). */
@@ -117,7 +119,7 @@ export function accountSettingsRoute(from?: string): string {
  * Account Settings was opened from, so its "‹ Back" still goes there after "‹ Account Settings".
  */
 export function accountScreenRoute(
-  screen: (typeof APP_ROUTES)["account" | "accountDevice" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountPasskeys" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
+  screen: (typeof APP_ROUTES)["account" | "accountDevice" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountDevicesStartOver" | "accountPasskeys" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
   from?: string,
 ): string {
   return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;
