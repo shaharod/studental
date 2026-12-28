@@ -11,7 +11,7 @@ export function BookingPrivacyLine({ privacyHref }: { privacyHref: string }) {
   return (
     <footer className="mt-auto border-t border-zinc-200 pt-4 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
       {BOOKING_PRIVACY_TEXT}{" "}
-      <Link href={privacyHref} className="underline" target="_blank">Privacy Policy</Link>
+      <Link href={privacyHref} className="underline">Privacy Policy</Link>
     </footer>
   );
 }

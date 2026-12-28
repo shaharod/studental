@@ -74,6 +74,15 @@ test("an account without the current consent is asked once", async ({ browser })
   await closeWelcome(page);
   const gate = page.getByRole("dialog", { name: "Privacy Policy and Terms" });
   await expect(gate).toBeVisible();
+  // Reading the text first (a new tab): Back closes it, and the app behind it still asks.
+  const opened = page.waitForEvent("popup");
+  await gate.getByRole("link", { name: "Privacy Policy" }).click();
+  const tab = await opened;
+  await tab.waitForLoadState("networkidle");
+  const closed = tab.waitForEvent("close");
+  await tab.getByRole("link", { name: "Back" }).click();
+  await closed;
+  await expect(gate).toBeVisible();
   await gate.getByRole("button", { name: "I Accept" }).click();
   await expect(gate).toHaveCount(0);
   expect(await consents(userId)).toEqual([appConfig.legal.version]);
@@ -226,5 +235,10 @@ test("Privacy Policy and Terms are public; the booking page says who runs it", a
   const footer = page.locator("footer");
   await expect(footer).toContainText("Studental runs this page");
   await expect(footer.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", appConfig.legal.privacyPath);
+  // Back returns to the patient's booking page.
+  await footer.getByRole("link", { name: "Privacy Policy" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(page).toHaveURL(new RegExp(`/b/${token}$`));
   await context.close();
 });
