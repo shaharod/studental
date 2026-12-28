@@ -3,19 +3,17 @@
  *   - sign-up needs the Privacy Policy / Terms box; the version is saved
  *   - an account without the current consent is asked once, over the app
  *   - Forgot Password → "check your email" → the email link → a new password (others logged out)
- *   - "New login to your account" from a second browser (needs E2E_OUTBOX_DIR = the server's
- *     STUDENTAL_SMTP_OUTBOX_DIR; skipped otherwise)
+ *   - login emails: a new browser gets the login code (not "New login"); a known browser none
  *   - Download My Data, Delete My Account, the public Privacy / Terms pages, the booking page's line
  */
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
+import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 import { RESET_LINK_NEEDED } from "../src/lib/auth/account-forms";
-import { NEVER_ASK } from "../src/lib/security/never-ask";
 import { openAccountSettings } from "./account";
 import { db, makeOpenLink, visitorIp } from "./booking-link-setup";
 import { closeWelcome, welcomeDialog } from "./welcome";
+import { emailSubjects, logInWithPassword } from "./login-code";
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 const NEW_PASSWORD = "Bb2" + "y".repeat(appConfig.auth.passwordMinLength);
@@ -35,9 +33,7 @@ async function makeUser(email: string, withConsent: boolean): Promise<string> {
 
 async function logIn(page: Page, email: string, password: string): Promise<void> {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(page, email, password);
 }
 
 async function consents(userId: string): Promise<string[]> {
@@ -139,40 +135,42 @@ test("Forgot Password: email, link, new password; the old one stops working", as
   for (const c of [other, context, fresh]) await c.close();
 });
 
-test("New login to your account: only from a browser not seen before", async ({ browser }) => {
-  const outbox = process.env.E2E_OUTBOX_DIR;
-  test.skip(!outbox, "needs E2E_OUTBOX_DIR (the server's STUDENTAL_SMTP_OUTBOX_DIR)");
+test("login emails: a new browser gets the code, never \"New login\"; a known browser gets none", async ({ browser }) => {
   const email = uniqueEmail("newlogin");
   await makeUser(email, true);
-  const mails = () =>
-    readdirSync(outbox!)
-      .filter((f) => f.endsWith(".json"))
-      .map((f) => JSON.parse(readFileSync(path.join(outbox!, f), "utf8")) as { to: string; subject: string; text: string })
-      .filter((m) => m.to === email);
+  const started = Date.now();
+  const subjects = () => emailSubjects(email, started);
+  const isCode = (s: string) => /is your Studental login code$/.test(s);
 
+  // First browser: the code email (it already says someone is logging in), no "New login".
   const first = await newBrowser(browser);
   const firstPage = await first.newPage();
   await logIn(firstPage, email, PASSWORD);
   await expect(welcomeDialog(firstPage)).toBeVisible();
   await firstPage.waitForTimeout(1000);
-  expect(mails()).toHaveLength(0); // the very first login is not "new"
+  expect((await subjects()).filter(isCode)).toHaveLength(1);
+  expect((await subjects()).filter((s) => /New login/.test(s))).toHaveLength(0);
 
+  // Second browser: again only a code.
   const second = await newBrowser(browser);
   const secondPage = await second.newPage();
   await logIn(secondPage, email, PASSWORD);
   await expect(welcomeDialog(secondPage)).toBeVisible();
-  await expect.poll(() => mails().length).toBe(1);
-  expect(mails()[0].subject).toMatch(/New login/);
-  expect(mails()[0].text).toContain(NEVER_ASK);
+  await secondPage.waitForTimeout(1000);
+  expect((await subjects()).filter(isCode)).toHaveLength(2);
+  expect((await subjects()).filter((s) => /New login/.test(s))).toHaveLength(0);
 
-  // A known browser again (logged out, its device cookie kept): no email.
+  // A known browser again (logged out, its device cookie kept): trusted, no code, no email.
   await firstPage.close();
   await first.clearCookies({ name: /^sb-/ });
   const againPage = await first.newPage();
-  await logIn(againPage, email, PASSWORD);
+  await againPage.goto("/login");
+  await againPage.getByLabel("Email").fill(email);
+  await againPage.getByLabel("Password").fill(PASSWORD);
+  await againPage.getByRole("button", { name: "Log in", exact: true }).click();
   await expect(welcomeDialog(againPage)).toBeVisible();
   await againPage.waitForTimeout(1000);
-  expect(mails()).toHaveLength(1);
+  expect(await subjects()).toHaveLength(2);
   await first.close();
   await second.close();
 });

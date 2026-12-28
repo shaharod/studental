@@ -23,6 +23,7 @@ import { APP_ROUTES } from "../src/lib/app-routes";
 import { expectCurrentView, expectUnread, inboxLink, inboxPage, rowButton } from "./inbox";
 import { closeWelcome } from "./welcome";
 import { waitForSync } from "./account";
+import { logInWithPassword } from "./login-code";
 
 /** In the browser: the offline helper has a saved copy of this page. */
 async function savedPage({ prefix, path }: { prefix: string; path: string }): Promise<boolean> {
@@ -297,9 +298,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   const { email, requests, patient } = await userWithRequests(["Crown", "Bridge"]);
   const [crown, bridge] = requests;
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(page, email, PASSWORD);
   await closeWelcome(page);
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
 

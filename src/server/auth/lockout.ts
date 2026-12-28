@@ -1,5 +1,5 @@
 /**
- * Login lockout: checked before every password or 2FA attempt.
+ * Login lockout: checked before every password or emailed-code attempt.
  * Thresholds come from the central config; the counting happens in the database.
  */
 import "server-only";
@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { appConfig } from "@/config/app.config";
 import { createAdminClient } from "@/server/admin/supabase-admin";
 
-export type AttemptKind = "password" | "totp";
+export type AttemptKind = "password" | "code";
 
 /** The visitor's IP address. Vercel puts the real one first in x-forwarded-for. */
 export async function clientIp(): Promise<string | null> {

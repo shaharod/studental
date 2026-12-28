@@ -1,7 +1,8 @@
 /**
  * requireUser(): the check every protected page and action calls.
- * It verifies the login token and, when 2FA is required by the config,
- * insists on a finished 2FA (aal2); otherwise it redirects. Returns only what the app needs.
+ * It verifies the login token and insists on a FULL login (claim sd_ok: emailed code, trusted
+ * browser, approved passkey or email link; migration 32); a half login goes to the code page.
+ * Returns only what the app needs.
  */
 import "server-only";
 import { redirect } from "next/navigation";
@@ -17,7 +18,7 @@ export async function requireUser(): Promise<CurrentUser> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims) redirect(ROUTES.login);
-  if (appConfig.auth.requireMfa && claims.aal !== "aal2") redirect(ROUTES.mfaVerify);
+  if (claims.sd_ok !== true) redirect(ROUTES.loginCode);
   return { id: claims.sub, email: String(claims.email ?? "") };
 }
 

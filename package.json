@@ -54,7 +54,6 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "fake-indexeddb": "^6.2.9",
-    "otplib": "^13.6.0",
     "supabase": "^3.5.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",

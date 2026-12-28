@@ -3,7 +3,7 @@
  *
  *  1. Refreshes the login session cookies.
  *  2. Logs the user out after the configured idle time.
- *  3. Sends people to the right place: login, 2FA setup, 2FA code, or the app.
+ *  3. Sends people to the right place: login, the emailed code (half login), or the app.
  *  4. Tells the browser never to cache any response.
  *  5. Security: a fresh CSP nonce for every page (src/lib/security/headers.ts). Headers only,
  *     never a cookie: a cookie set on a server action makes Next.js redraw the whole page.
@@ -86,11 +86,7 @@ export async function proxy(request: NextRequest) {
   }
 
   let state: SessionState = "anonymous";
-  if (loggedIn) {
-    const { requireMfa } = appConfig.auth;
-    const { data: aal } = requireMfa ? await supabase.auth.mfa.getAuthenticatorAssuranceLevel() : { data: null };
-    state = sessionStateFrom(true, aal?.currentLevel ?? null, aal?.nextLevel ?? null, requireMfa);
-  }
+  if (loggedIn) state = sessionStateFrom(true, data?.claims?.sd_ok === true);
 
   let target = redirectFor(path, state);
   // An invite link opened while logged out: log in (or sign up), then come back to it.

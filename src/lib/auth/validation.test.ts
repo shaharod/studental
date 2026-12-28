@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { NAME_LETTERS_ONLY, nameRegex, nameSchema, passwordSchema, signInSchema, signUpSchema, totpCodeSchema } from "./validation";
+import { NAME_LETTERS_ONLY, nameRegex, nameSchema, passwordSchema, signInSchema, signUpSchema } from "./validation";
 
 const minLen = appConfig.auth.passwordMinLength;
 /** A valid password of exactly n characters. */
@@ -65,14 +65,5 @@ describe("names: letters only (anti-scam, M5)", () => {
   it("the separators come from config (text.nameSeparators)", () => {
     expect(nameRegex(" ").test("Mary-Jane")).toBe(false);
     expect(nameRegex(appConfig.text.nameSeparators).test("Mary-Jane")).toBe(true);
-  });
-});
-
-describe("authenticator code", () => {
-  it("accepts 6 digits, with or without a space", () => {
-    expect(totpCodeSchema.parse({ code: "123 456" }).code).toBe("123456");
-  });
-  it.each(["12345", "1234567", "abcdef", ""])("rejects %j", (code) => {
-    expect(totpCodeSchema.safeParse({ code }).success).toBe(false);
   });
 });

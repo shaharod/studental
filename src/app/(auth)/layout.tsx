@@ -1,4 +1,4 @@
-// Shared frame for login, sign-up and 2FA pages. The "(auth)" folder name is a
+// Shared frame for login, sign-up and login-code pages. The "(auth)" folder name is a
 // group: it organizes files without appearing in the URL.
 export default function AuthLayout({ children }: LayoutProps<"/">) {
   return (

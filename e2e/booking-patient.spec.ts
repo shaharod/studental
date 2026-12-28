@@ -12,6 +12,7 @@ import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
 import { bookingRoute } from "../src/lib/app-routes";
+import { db as adminDb } from "./booking-link-setup";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -56,8 +57,19 @@ async function studentDb(email: string) {
   const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
     auth: { persistSession: false },
   });
-  const { error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
+  const { data, error } = await client.auth.signInWithPassword({ email, password: PASSWORD });
   expect(error).toBeNull();
+  // A direct login is a half login (no emailed code): mark it full like the app's server does,
+  // then refresh so the token carries the "fully logged in" claim.
+  const claims = JSON.parse(Buffer.from(data.session!.access_token.split(".")[1], "base64url").toString()) as { session_id: string };
+  const { error: markError } = await adminDb().rpc("login_mark_verified", {
+    p_session: claims.session_id,
+    p_user: data.user!.id,
+    p_how: "code",
+  });
+  expect(markError).toBeNull();
+  const { error: refreshError } = await client.auth.refreshSession();
+  expect(refreshError).toBeNull();
   return client;
 }
 

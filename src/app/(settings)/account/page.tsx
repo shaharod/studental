@@ -30,6 +30,7 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} label="Partners" status={partnerStatus} />
         <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} label="My Devices" />
         <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} label="This Device" />
+        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} label="Passkeys" />
         <DownloadMyData
           userId={user.id}
           patientsDbName={appConfig.patients.localDbName}

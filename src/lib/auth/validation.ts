@@ -59,10 +59,3 @@ export const signInSchema = z.object({
   password: z.string().min(1).max(128),
 });
 
-/** A 6-digit code from the authenticator app (spaces allowed, e.g. "123 456"). */
-export const totpCodeSchema = z.object({
-  code: z
-    .string()
-    .transform((s) => s.replace(/\s/g, ""))
-    .pipe(z.string().regex(/^\d{6}$/, { error: "Enter the 6-digit code from your authenticator app." })),
-});

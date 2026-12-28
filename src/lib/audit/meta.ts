@@ -21,7 +21,7 @@ export const AUDIT_EVENTS = [
 ] as const;
 export type AuditEvent = (typeof AUDIT_EVENTS)[number];
 
-/** Extra details a caller may add (e.g. step: "totp", reason: "locked"). Plain values only. */
+/** Extra details a caller may add (e.g. step: "code", reason: "locked"). Plain values only. */
 export type AuditExtra = Record<string, string | number | boolean | null>;
 
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");

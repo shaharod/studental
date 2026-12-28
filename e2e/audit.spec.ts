@@ -15,6 +15,7 @@ import { emailHash } from "../src/lib/audit/meta";
 import { logOut } from "./account";
 import { db, visitorIp } from "./booking-link-setup";
 import { closeWelcome } from "./welcome";
+import { logInWithPassword } from "./login-code";
 
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 
@@ -37,9 +38,7 @@ async function newBrowser(browser: Browser): Promise<BrowserContext> {
 async function logIn(context: BrowserContext, email: string, password: string) {
   const page = await context.newPage();
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(page, email, password);
   return page;
 }
 

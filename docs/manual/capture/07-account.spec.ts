@@ -7,6 +7,7 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { MEREDITH, PASSWORD, PATIENTS, LOCAL_DB_CONTAINER, closeWelcome, phone, shot, tab } from "./helpers";
+import { logInWithPassword } from "../../../e2e/login-code";
 
 test("account settings and a new phone", async ({ browser }) => {
   const m = await phone(browser, MEREDITH);
@@ -43,9 +44,7 @@ test("account settings and a new phone", async ({ browser }) => {
   const n = await phone(browser, MEREDITH, true, "meredith-new");
   await n.context.addInitScript(() => localStorage.setItem("sd_install_banner_snoozed_at", String(Date.now())));
   await n.page.goto("/login");
-  await n.page.getByLabel("Email").fill(MEREDITH.email);
-  await n.page.getByLabel("Password").fill(PASSWORD);
-  await n.page.getByRole("button", { name: "Log in" }).click();
+  await logInWithPassword(n.page, MEREDITH.email, PASSWORD);
   await closeWelcome(n.page);
   await tab(n.page, "My Patients");
   const addLink = n.page.getByRole("link", { name: "Add This Device" });
