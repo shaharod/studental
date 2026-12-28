@@ -1,10 +1,12 @@
-/** One legal page (Privacy Policy or Terms): title, date, draft notice, sections. */
+/** One legal page (Privacy Policy or Terms): "‹ Back", title, date, draft notice, sections. */
 import Link from "next/link";
+import { LegalBackLink } from "./back-link";
 import { DRAFT_NOTICE, type LegalText } from "@/lib/legal/texts";
 
 export function LegalPage({ text, updatedOn, other }: { text: LegalText; updatedOn: string; other: { href: string; label: string } }) {
   return (
     <article className="flex flex-col gap-5">
+      <LegalBackLink />
       <header className="flex flex-col gap-2">
         <p className="text-sm font-semibold text-zinc-500">Studental</p>
         <h1 className="text-2xl font-semibold">{text.title}</h1>
@@ -21,7 +23,8 @@ export function LegalPage({ text, updatedOn, other }: { text: LegalText; updated
         </section>
       ))}
       <p className="text-sm">
-        <Link href={other.href} className="underline">{other.label}</Link>
+        {/* replace: Back still goes to the page the first of the two was opened from. */}
+        <Link href={other.href} replace className="underline">{other.label}</Link>
       </p>
     </article>
   );
