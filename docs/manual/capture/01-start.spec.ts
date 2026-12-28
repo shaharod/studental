@@ -4,6 +4,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { readLoginCode } from "../../../e2e/login-code";
 import { CRISTINA, LOCAL_DB_CONTAINER, MEREDITH, PASSWORD, closeWelcome, phone, savePhone, shot } from "./helpers";
 
 test("getting started and my devices", async ({ browser }) => {
@@ -92,14 +93,59 @@ test("getting started and my devices", async ({ browser }) => {
   await shot(page, "start-check-email");
   await page.getByRole("link", { name: "Back to Log In" }).click();
 
+  // A fake Face ID on this phone (Chromium's virtual authenticator), for the passkey pictures.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("WebAuthn.enable");
+  await cdp.send("WebAuthn.addVirtualAuthenticator", {
+    options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+  });
+
+  // Email + password: a phone that hasn't passed the emailed code yet gets Check Your Email.
   await page.getByLabel("Email").fill(MEREDITH.email);
   await page.getByLabel("Password").fill(PASSWORD);
-  await shot(page, "start-login", page.getByRole("button", { name: /Log in/i }));
-  await page.getByRole("button", { name: /Log in/i }).click();
+  await shot(page, "start-login", page.getByRole("button", { name: "Log in", exact: true }));
+  const sent = Date.now();
+  await page.getByRole("button", { name: "Log in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Check Your Email" })).toBeVisible();
+  await page.getByLabel("Code").fill(await readLoginCode(MEREDITH.email, sent));
+  await shot(page, "start-code", page.getByLabel("Code"));
+  await page.getByRole("button", { name: "Continue" }).click();
   const welcome = page.getByRole("dialog", { name: "Welcome!" });
   await expect(welcome).toBeVisible();
   await shot(page, "start-welcome");
+  await welcome.getByRole("button", { name: "OK" }).click();
+
+  // Then the passkey offer: Turn On.
+  const offer = page.getByRole("dialog", { name: "Log In with a Passkey Next Time?" });
+  await expect(offer).toBeVisible();
+  await shot(page, "start-passkey-offer", offer.getByRole("button", { name: "Turn On" }));
+  await offer.getByRole("button", { name: "Turn On" }).click();
+  await expect(offer).toHaveCount(0);
+
+  // Account Settings → Passkeys.
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("menuitem", { name: "Account Settings" }).click();
+  await page.getByRole("link", { name: "Passkeys" }).click();
+  await expect(page.getByRole("heading", { name: "Passkeys" })).toBeVisible();
+  const list = page.getByRole("list", { name: "My passkeys" });
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await shot(page, "account-passkeys", page.getByRole("button", { name: "Add a Passkey" }));
+
+  // Log out, and log in with the passkey.
+  await page.getByRole("link", { name: "Account Settings" }).click();
+  await page.getByRole("link", { name: "Back" }).click();
+  await expect(async () => {
+    await page.getByRole("button", { name: "Account" }).click();
+    await expect(page.getByRole("menuitem", { name: "Log Out" })).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+  await page.getByRole("menuitem", { name: "Log Out" }).click();
+  await page.getByRole("dialog", { name: "Log out of this device?" }).getByRole("button", { name: "Log Out" }).click();
+  const passkeyButton = page.getByRole("button", { name: "Log In with Passkey" });
+  await expect(passkeyButton).toBeVisible();
+  await shot(page, "start-login-passkey", passkeyButton);
+  await passkeyButton.click();
   await closeWelcome(page);
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
 
   await savePhone(context, MEREDITH);
   await context.close();

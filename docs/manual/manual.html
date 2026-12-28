@@ -127,7 +127,7 @@
           <li>Tap <b>Sign up</b> under the login form.</li>
           <li>Enter your first name, last name, email and a password: at least <span data-config="auth.passwordMinLength">10</span> characters, with a lowercase letter, an uppercase letter and a digit.</li>
           <li>Tick <b>I accept the Privacy Policy and Terms</b> (tap either name to read it first).</li>
-          <li>Tap <b>Create account</b>. <b>Check Your Email</b> opens: open the email from Studental and tap its link to confirm your address. The login screen says your email is confirmed: log in, and you land on Home.</li>
+          <li>Tap <b>Create account</b>. <b>Check Your Email</b> opens: open the email from Studental and tap its link to confirm your address. The login screen says your email is confirmed: log in (the first time with a code Studental emails you, see Logging In below), and you land on Home.</li>
         </ol>
         <p>Your partner sees your <b>first name</b> around the app, so use the name they know you by. Names take letters only (spaces, hyphens and apostrophes are fine). You can change your name later in Account Settings.</p>
         <p>No email? Check the spam folder. Until you confirm, logging in only reminds you to open that email.</p>
@@ -224,13 +224,37 @@
     <h3>Logging In, and the Welcome Message</h3>
     <div class="row">
       <div class="text">
-        <p>Log in with your email and password. After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. Tap <b>OK</b> to go on.</p>
-        <p>When you log in on a phone or computer you haven't used before, Studental emails you <b>“New login to your Studental account”</b>. Not you? Change your password and log out of all devices (chapter 10).</p>
+        <p>There are two ways to log in:</p>
+        <ul>
+          <li><b>Log In with Passkey</b> (the black button at the top): Face ID, fingerprint or your phone's PIN. No password, no code. You get a passkey by turning it on after a login (next step).</li>
+          <li><b>Email and password</b>, then <b>Log in</b>. On a phone or computer that hasn't logged in this way before, <b>Check Your Email</b> opens: Studental emails you a <span data-config="auth.loginCode.length">6</span>-digit code. Type it under <b>Code</b> and tap <b>Continue</b>. The code works for <span data-config="auth.loginCode.validMin">10</span> minutes; <b>Send a New Code</b> sends another. That device then skips the code for <span data-config="auth.loginCode.trustDays">14</span> days.</li>
+        </ul>
+        <p>After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. Tap <b>OK</b> to go on.</p>
+        <p>Got a code email you didn't ask for, or a <b>“New login to your Studental account”</b> email that wasn't you? Someone has your password: change it and log out of all devices (chapter 10).</p>
         <p>To log out of this phone: person icon → <b>Log Out</b> → <b>Log Out</b>. If you don't open Studental on a device for <span data-config="auth.idleLogoutDays">14</span> days, it logs you out there by itself.</p>
-        <div class="note">Studental will never ask for your password. Don't share it with anyone, even if a message seems to come from Studental or from your partner.</div>
+        <div class="note">Studental will never ask for your password or your login code. Don't share them with anyone, even if a message seems to come from Studental or from your partner.</div>
       </div>
       <figure><img src="../../public/manual/shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-code.png" alt=""><figcaption>Check Your Email: the code.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.passkey">
+    <h3>Log In with a Passkey</h3>
+    <div class="row">
+      <div class="text">
+        <p>After a login with your password, Studental asks <b>Log In with a Passkey Next Time?</b> Tap <b>Turn On</b> and confirm with Face ID, fingerprint or your PIN. From then on, tap <b>Log In with Passkey</b> on the login screen on that device. <b>Not Now</b> asks again in <span data-config="auth.passkey.offerAgainDays">30</span> days.</p>
+        <p>The passkey stays on your phone (or in your password manager): Studental never sees it.</p>
+        <p>Account Settings → <b>Passkeys</b> lists your passkeys, with when each was added and last used:</p>
+        <ul>
+          <li><b>Add a Passkey</b>: one for this device.</li>
+          <li>The <b>pencil</b> renames one; the red <b>trash can</b> removes it (you can't log in with it any more).</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/start-passkey-offer.png" alt=""><figcaption>Turn on a passkey.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/account-passkeys.png" alt=""><figcaption>Account Settings → Passkeys.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-login-passkey.png" alt=""><figcaption>Next time: Log In with Passkey.</figcaption></figure>
     </div>
   </section>
 
@@ -966,7 +990,7 @@
       <div class="text">
         <ul>
           <li><b>Your name</b>, with a <b>pencil</b> to edit it. Your partner sees your first name.</li>
-          <li><b>Partners</b> (chapter 3), <b>My Devices</b> (chapter 2) and <b>This Device</b>.</li>
+          <li><b>Partners</b> (chapter 3), <b>My Devices</b> (chapter 2), <b>Passkeys</b> (chapter 1) and <b>This Device</b>.</li>
           <li><b>Download My Data</b> (next step).</li>
           <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time. When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
           <li><b>Log out of all devices</b> (red): logs you out on every phone and computer, this one too. Use it if you lose a phone.</li>
@@ -1086,9 +1110,11 @@
     <dt>I forgot my password.</dt>
     <dd>Tap Forgot password? on the login screen and follow the link in the email (chapter 1). Your patient names stay: they're locked with a key only your devices hold, not with your password.</dd>
     <dt>I didn't get Studental's email.</dt>
-    <dd>Check the spam folder. Emails come from Studental. Studental will never ask for your password.</dd>
+    <dd>Check the spam folder. Emails come from Studental. For a login code, wait a minute and tap Send a New Code. Studental will never ask for your password or your code.</dd>
+    <dt>Log In with Passkey doesn't work.</dt>
+    <dd>A passkey works only on the device (or password manager) where you turned it on, and not after you removed it in Passkeys. Log in with your email and password instead, then turn on a passkey again (chapter 1).</dd>
     <dt>I lost my phone.</dt>
-    <dd>On another of your devices: Account Settings → My Devices → the red trash can next to the lost phone. Then add your new phone from there (chapter 2). Appointments and courses are safe on the server.</dd>
+    <dd>On another of your devices: Account Settings → My Devices → the red trash can next to the lost phone, and in Passkeys remove its passkey too. Then add your new phone from there (chapter 2). Appointments and courses are safe on the server.</dd>
     <dt>I lost every device.</dt>
     <dd>Log in on a new one: your codes, appointments and courses are all there, but the patient names can't be unlocked, because no device holds the key any more. That's why it's worth keeping Studental on at least two devices.</dd>
     <dt>Why can't I book at this time?</dt>
