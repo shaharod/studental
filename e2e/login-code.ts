@@ -76,6 +76,41 @@ export async function readLoginCode(email: string, after: number): Promise<strin
   return code;
 }
 
+const START_OVER_SUBJECT = "Your Studental Start Over code";
+const START_OVER_CODE = /Your code: (\d+)/;
+
+/** The newest Start Over code emailed to `email` since `after` (ms). It's in the email's text, not its subject. */
+export async function readStartOverCode(email: string, after: number): Promise<string> {
+  let code = "";
+  await expect(async () => {
+    const texts: { text: string; at: number }[] = [];
+    const dir = process.env.E2E_OUTBOX_DIR;
+    if (dir) {
+      for (const f of await readdir(dir).catch(() => [] as string[])) {
+        const at = Number(f.split("-")[0]);
+        if (!f.endsWith(".json") || !(at >= after - 1000)) continue;
+        const mail = JSON.parse(await readFile(path.join(dir, f), "utf8")) as { to: string; subject: string; text: string };
+        if (mail.subject === START_OVER_SUBJECT && mail.to.toLowerCase() === email.toLowerCase()) texts.push({ text: mail.text, at });
+      }
+    } else {
+      const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=20`);
+      const found = res.ok ? ((await res.json()) as { messages?: { ID: string; Subject: string; Created: string }[] }) : {};
+      for (const m of found.messages ?? []) {
+        const at = Date.parse(m.Created);
+        if (m.Subject !== START_OVER_SUBJECT || at < after - 1000) continue;
+        const mail = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as { Text: string };
+        texts.push({ text: mail.Text, at });
+      }
+    }
+    texts.sort((a, b) => b.at - a.at);
+    const hit = START_OVER_CODE.exec(texts[0]?.text ?? "");
+    expect(hit, `no Start Over code email for ${email}`).not.toBeNull();
+    code = hit![1];
+    expect(code).toHaveLength(appConfig.auth.loginCode.length);
+  }).toPass({ timeout: 15_000 });
+  return code;
+}
+
 /** On the code page: type the emailed code and continue. */
 export async function enterLoginCode(page: Page, email: string, sentAfter: number): Promise<void> {
   await expect(page).toHaveURL(/\/login\/code/);
