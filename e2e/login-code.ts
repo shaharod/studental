@@ -42,6 +42,26 @@ async function fromMailpit(email: string, after: number): Promise<Found[]> {
   return out;
 }
 
+/** Subjects of every email to `email` since `after` (ms), from the outbox folder or Mailpit. */
+export async function emailSubjects(email: string, after: number): Promise<string[]> {
+  const dir = process.env.E2E_OUTBOX_DIR;
+  if (dir) {
+    const files = await readdir(dir).catch(() => [] as string[]);
+    const out: string[] = [];
+    for (const f of files) {
+      if (!f.endsWith(".json") || !(Number(f.split("-")[0]) >= after - 1000)) continue;
+      const mail = JSON.parse(await readFile(path.join(dir, f), "utf8")) as { to: string; subject: string };
+      if (mail.to.toLowerCase() === email.toLowerCase()) out.push(mail.subject);
+    }
+    return out;
+  }
+  const url = `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=50`;
+  const res = await fetch(url);
+  if (!res.ok) return [];
+  const body = (await res.json()) as { messages?: { Subject: string; Created: string }[] };
+  return (body.messages ?? []).filter((m) => Date.parse(m.Created) >= after - 1000).map((m) => m.Subject);
+}
+
 /** The newest login code emailed to `email` since `after` (ms). Waits for it to arrive. */
 export async function readLoginCode(email: string, after: number): Promise<string> {
   let code = "";
@@ -65,13 +85,16 @@ export async function enterLoginCode(page: Page, email: string, sentAfter: numbe
 
 /**
  * Email + password on the login page, then the emailed code if this browser gets asked for one
- * (a new browser always does; a trusted one doesn't).
+ * (a new browser always does; a trusted one doesn't). A refused login returns at once, error shown.
  */
 export async function logInWithPassword(page: Page, email: string, password: string): Promise<void> {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   const started = Date.now();
   await page.getByRole("button", { name: "Log in", exact: true }).click();
-  await page.waitForURL((u) => u.pathname !== "/login");
+  // Either the login moves on (code page or Home), or it stays with an error (e.g. a wrong password).
+  const left = page.waitForURL((u) => u.pathname !== "/login").then(() => true);
+  const refused = page.locator("p[role=alert]").waitFor().then(() => false, () => true);
+  if (!(await Promise.race([left, refused]))) return;
   if (new URL(page.url()).pathname === "/login/code") await enterLoginCode(page, email, started);
 }

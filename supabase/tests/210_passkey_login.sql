@@ -1,7 +1,7 @@
 -- Revision 4 step 2: the "fully logged in" claim (sd_ok), the emailed code, trusted browsers,
 -- approved passkeys (migration 32). Limits are test inputs passed as arguments, like the server does.
 begin;
-select plan(27);
+select plan(29);
 
 select tests.create_user('callie@test.local') as cal \gset
 select tests.create_user('arizona@test.local') as ari \gset
@@ -76,6 +76,16 @@ select lives_ok($$select public.sd_pre_request()$$, 'a full login passes');
 select tests.reset_role();
 select tests.act_as_anon();
 select lives_ok($$select public.sd_pre_request()$$, 'a visitor (the booking page) passes');
+select tests.reset_role();
+
+-- A removed device's session: blocked at the door, except for this_device() (it learns 'removed').
+insert into private.revoked_sessions (session_id, user_id) values (:'s2', :'cal');
+select tests.act_as(:'cal');
+select set_config('request.jwt.claims', (current_setting('request.jwt.claims')::jsonb || jsonb_build_object('session_id', :'s2'))::text, true);
+select set_config('request.path', '/patients', true);
+select throws_ok($$select public.sd_pre_request()$$, '42501', 'not fully logged in', 'a removed device gets nothing');
+select set_config('request.path', '/rpc/this_device', true);
+select lives_ok($$select public.sd_pre_request()$$, 'a removed device may still ask this_device');
 select tests.reset_role();
 
 -- Nobody but the server may call these.

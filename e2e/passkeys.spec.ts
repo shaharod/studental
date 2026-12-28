@@ -5,7 +5,7 @@
  */
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
-import { logOut, openAccountSettings } from "./account";
+import { backFromSettingsScreen, logOut, openAccountSettings } from "./account";
 import { enterLoginCode } from "./login-code";
 import { closeWelcome, welcomeDialog } from "./welcome";
 
@@ -84,8 +84,8 @@ test("passkey: offered after a password login, then logs in with Face ID; remove
   await list.getByRole("button", { name: "Remove Meredith's Phone" }).click();
   await page.getByRole("dialog", { name: "Remove Meredith's Phone?" }).getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No passkeys yet.")).toBeVisible();
-  await page.getByRole("link", { name: "Account Settings" }).click();
-  await page.getByRole("link", { name: "Back" }).click();
+  await backFromSettingsScreen(page);
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
   await logOut(page, "this device");
   await page.getByRole("button", { name: "Log In with Passkey" }).click();
   await expect(page.locator("p[role=alert]")).toContainText("isn't set up for Studental");

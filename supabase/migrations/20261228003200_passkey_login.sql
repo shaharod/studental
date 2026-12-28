@@ -92,6 +92,12 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   if coalesce(auth.jwt() ->> 'role', '') = 'authenticated' and not private.session_ok() then
+    -- A removed device's session (fully logged in, then revoked) may still ask this_device(),
+    -- which answers only 'removed', so our app wipes its names there and logs out.
+    if coalesce((auth.jwt() ->> 'sd_ok')::boolean, false) and private.session_revoked()
+       and current_setting('request.path', true) = '/rpc/this_device' then
+      return;
+    end if;
     raise exception 'not fully logged in' using errcode = '42501', hint = 'enter the emailed login code';
   end if;
 end $$;

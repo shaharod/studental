@@ -25,8 +25,13 @@ export async function backFromSettingsScreen(page: Page): Promise<void> {
 /** Account menu → Log Out → Log Out ("this device"), or Account Settings → "Log out of all devices" → confirm. */
 export async function logOut(page: Page, where: "this device" | "all devices"): Promise<void> {
   if (where === "this device") {
-    await page.getByRole("button", { name: "Account" }).click();
-    await page.getByRole("menuitem", { name: "Log Out" }).click();
+    // Retry opening the menu: a click that lands while the page is still loading opens nothing.
+    const item = page.getByRole("menuitem", { name: "Log Out" });
+    await expect(async () => {
+      if (!(await item.isVisible())) await page.getByRole("button", { name: "Account" }).click();
+      await expect(item).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
+    await item.click();
     await page.getByRole("dialog", { name: "Log out of this device?" }).getByRole("button", { name: "Log Out" }).click();
     return;
   }

@@ -49,7 +49,10 @@ async function closeWelcomeIfShown(page: Page) {
 }
 
 async function newDevice(browser: Browser) {
-  const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": ip() } });
+  // No service worker here: with it, Playwright's Chromium tab crashes on the way to the login page
+  // right after a removed device wipes its copy (an old crash, also on main; the offline specs cover
+  // the service worker).
+  const context = await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": ip() }, serviceWorkers: "block" });
   return { context, page: await context.newPage() };
 }
 
