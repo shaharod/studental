@@ -63,7 +63,7 @@ export function EditPatientDialog({
         <p className="text-xs text-zinc-600 dark:text-zinc-400">
           {local.syncOnHere
             ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-            : "Saved only on this device. Never sent to the server."}
+            : "Saved on this device. Sent locked to your other devices once this device is added."}
         </p>
         <Button
           variant="primary"
@@ -71,7 +71,7 @@ export function EditPatientDialog({
           onClick={async () => {
             setBusy(true);
             const { queued } = await local.save({ patientId, code, name, phone });
-            onSaved(queued ? SAVED_WILL_SEND : local.syncOnHere ? `${code} saved on all your devices.` : `${code} saved on this device.`);
+            onSaved(local.locked ? `${code} saved on this device. It goes to your other devices once this device is added.` : queued ? SAVED_WILL_SEND : local.syncOnHere ? `${code} saved on all your devices.` : `${code} saved on this device.`);
           }}
         >
           {samePhone.length > 0 ? "Save anyway" : "Save"}

@@ -28,8 +28,8 @@ select public.create_appointment('patient', tests.slot(10), tests.slot(10 + :d),
 select patient_id as p2 from public.appointments where id = :'a2' \gset
 select public.create_appointment('patient', tests.slot(20), tests.slot(20 + :d), 'main', :'p2', null, 'Scaling') as a3 \gset
 select public.cancel_appointment(:'a3');
-select public.start_patient_sync('check-alice');
-select public.save_patient_details(:'p2', 'locked-2');
+select public.register_first_device(repeat('A', 87), 'Mac · Chrome', 'w1.' || repeat('A', 87) || '.iv.sealed', repeat('P', 43));
+select public.save_patient_details(:'p2', 'locked-2', 1, repeat('P', 43));
 select tests.reset_role();
 
 -- 1. Who may mark and merge.

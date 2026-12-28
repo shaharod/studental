@@ -24,8 +24,8 @@ select public.add_availability(tests.slot(0), tests.slot(40));
 select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, :'bob', 'Filling') as a1 \gset
 select patient_id as p from public.appointments where id = :'a1' \gset
 select public.create_appointment('patient', tests.slot(10), tests.slot(10 + :d), 'main', :'p', :'bob', 'Check-up') as a2 \gset
-select public.start_patient_sync('check-alice');
-select public.save_patient_details(:'p', 'locked-1');
+select public.register_first_device(repeat('A', 87), 'Mac · Chrome', 'w1.' || repeat('A', 87) || '.iv.sealed', repeat('P', 43));
+select public.save_patient_details(:'p', 'locked-1', 1, repeat('P', 43));
 select tests.reset_role();
 
 -- 1. Without asking to cancel, upcoming appointments still refuse (as before).

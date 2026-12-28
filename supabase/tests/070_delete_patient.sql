@@ -24,8 +24,8 @@ select tests.act_as(:'alice');
 select public.add_availability(tests.slot(0), tests.slot(40));
 select public.create_appointment('patient', tests.slot(0), tests.slot(:d), 'main', null, :'bob', 'Filling') as upcoming \gset
 select patient_id as p from public.appointments where id = :'upcoming' \gset
-select public.start_patient_sync('check-alice');
-select public.save_patient_details(:'p', 'locked-1');
+select public.register_first_device(repeat('A', 87), 'Mac · Chrome', 'w1.' || repeat('A', 87) || '.iv.sealed', repeat('P', 43));
+select public.save_patient_details(:'p', 'locked-1', 1, repeat('P', 43));
 select tests.reset_role();
 
 -- 1. Not the owner: the partner and an outsider can't delete.

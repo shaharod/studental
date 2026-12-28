@@ -7,12 +7,13 @@ import { useState } from "react";
 import { saveFile } from "@/components/patients/save-file";
 import { DownloadIcon } from "@/components/ui/icons";
 import { myDataFileName, withLocalNames, type LocalName } from "@/lib/legal/my-data";
-import { openPatientStore } from "@/lib/patients/local-store";
+import { openPatientStore, wipeDue } from "@/lib/patients/local-store";
 import { getMyDataExport } from "@/server/auth/account-actions";
 
 type Props = { userId: string; patientsDbName: string; filePrefix: string; timeZone: string };
 
 async function localNames(dbName: string, userId: string): Promise<LocalName[]> {
+  if (wipeDue(dbName, userId)) return []; // this device was removed: its names are being wiped
   try {
     const store = await openPatientStore(dbName, userId);
     try {

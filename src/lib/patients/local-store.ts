@@ -1,11 +1,10 @@
 /**
  * The patient list on THIS device (browser IndexedDB): patient code -> name + phone.
- * Also this device's copy of my recovery key, once sync is on (Revision 3).
  *
  * Nothing in this file talks to the server. Each account gets its own database,
- * so two people sharing a device don't see each other's names or keys.
+ * so two people sharing a device don't see each other's names.
  *
- * Offline changes (O2): with sync on, a change saved here but not yet uploaded is marked "unsent"
+ * Offline changes (O2): a change saved here but not yet uploaded is marked "unsent"
  * (patient id + the version's updatedAt, in the meta store). The marks are never locked, uploaded
  * or exported: they only say how many changes wait to be sent.
  */
@@ -13,9 +12,8 @@ import { openDB, type IDBPDatabase } from "idb";
 import type { LocalPatient } from "./backup";
 
 const STORE = "patients";
-/** Small values for this device, e.g. the recovery key. Added in version 2. */
+/** Small values for this device (the unsent marks). Added in version 2. */
 const META = "meta";
-const RECOVERY_KEY = "recoveryKey";
 /** O2: patientId -> updatedAt of the version not uploaded yet. */
 const UNSENT = "unsent";
 const DB_VERSION = 2;
@@ -25,27 +23,35 @@ export type PatientStore = {
   put(patient: LocalPatient): Promise<void>;
   putMany(patients: LocalPatient[]): Promise<void>;
   remove(patientId: string): Promise<void>;
-  /** My recovery key on this device (text, e.g. "K7QM-…"), or null if sync isn't set up here. */
-  getRecoveryKey(): Promise<string | null>;
-  setRecoveryKey(key: string | null): Promise<void>;
   /** O2: the changes saved here that the server doesn't have yet (patientId -> that version's updatedAt). */
   getUnsent(): Promise<Record<string, number>>;
   /** O2: this version of the patient waits to be uploaded. */
   markUnsent(patient: Pick<LocalPatient, "patientId" | "updatedAt">): Promise<void>;
   /** O2: these versions reached the server: clears their marks (and older ones; never a newer change). */
   clearUnsent(sent: Pick<LocalPatient, "patientId" | "updatedAt">[]): Promise<void>;
-  /** O2: forgets every mark (sync turned off on this device). */
+  /** O2: forgets every mark. */
   clearAllUnsent(): Promise<void>;
-  /** Forgets every name and phone on this device (used by "Remove this device"). */
+  /** Forgets every name and phone on this device. */
   clear(): Promise<void>;
   close(): void;
 };
 
-export async function openPatientStore(dbName: string, userId: string): Promise<PatientStore> {
+/**
+ * Opens this account's list. `onClosed`: told when the list was closed from outside (it's being wiped, e.g. this
+ * device was removed): the connection lets go at once, so the wipe isn't blocked.
+ */
+export async function openPatientStore(dbName: string, userId: string, onClosed?: () => void): Promise<PatientStore> {
   const db: IDBPDatabase = await openDB(`${dbName}-${userId}`, DB_VERSION, {
     upgrade(database, oldVersion) {
       if (oldVersion < 1) database.createObjectStore(STORE, { keyPath: "patientId" });
       if (oldVersion < 2) database.createObjectStore(META);
+    },
+    blocking() {
+      db.close();
+      onClosed?.();
+    },
+    terminated() {
+      onClosed?.();
     },
   });
   return {
@@ -58,11 +64,6 @@ export async function openPatientStore(dbName: string, userId: string): Promise<
       await Promise.all([...patients.map((p) => tx.store.put(p)), tx.done]);
     },
     remove: (patientId) => db.delete(STORE, patientId),
-    getRecoveryKey: async () => ((await db.get(META, RECOVERY_KEY)) as string | undefined) ?? null,
-    setRecoveryKey: async (key) => {
-      if (key === null) await db.delete(META, RECOVERY_KEY);
-      else await db.put(META, key, RECOVERY_KEY);
-    },
     getUnsent: async () => ((await db.get(META, UNSENT)) as Record<string, number> | undefined) ?? {},
     markUnsent: async ({ patientId, updatedAt }) => {
       const tx = db.transaction(META, "readwrite");
@@ -85,6 +86,7 @@ export async function openPatientStore(dbName: string, userId: string): Promise<
 
 /** O2: how many patient changes on this device wait to be uploaded (0 when the store can't be opened). */
 export async function countUnsent(dbName: string, userId: string): Promise<number> {
+  if (wipeDue(dbName, userId)) return 0;
   try {
     const s = await openPatientStore(dbName, userId);
     try {
@@ -95,6 +97,63 @@ export async function countUnsent(dbName: string, userId: string): Promise<numbe
   } catch {
     return 0;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Wiping the names on this device (Revision 4: this device was removed from my devices).
+// A flag in localStorage says a wipe is due, set BEFORE the wipe starts and cleared only once it's done:
+// if the app closes or the wipe is blocked, the next start finishes it, and the list never opens meanwhile.
+// ---------------------------------------------------------------------------
+
+const wipeFlag = (dbName: string, userId: string) => `${dbName}-${userId}-wipe`;
+
+/** Told on window after this account's names on this device were wiped (open lists empty themselves). */
+export const PATIENTS_WIPED_EVENT = "studental-patients-wiped";
+
+/** Is a wipe of this account's names due on this device? (The list must not show them.) */
+export function wipeDue(dbName: string, userId: string): boolean {
+  try {
+    return localStorage.getItem(wipeFlag(dbName, userId)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Deletes this account's names on this device and waits until the browser has really done it (a delete that is
+ * "blocked" by another open copy isn't done). true when done; false if it couldn't finish within `waitMs`
+ * (the flag stays, so the next start tries again).
+ */
+export async function wipePatientStore(dbName: string, userId: string, waitMs: number): Promise<boolean> {
+  try {
+    localStorage.setItem(wipeFlag(dbName, userId), "1");
+  } catch {
+    // no localStorage (very rare): still wipe now
+  }
+  window.dispatchEvent(new Event(PATIENTS_WIPED_EVENT)); // open lists here close and empty themselves first
+  const done = await new Promise<boolean>((resolve) => {
+    if (typeof indexedDB === "undefined") return resolve(true);
+    const timer = setTimeout(() => resolve(false), waitMs);
+    const req = indexedDB.deleteDatabase(`${dbName}-${userId}`);
+    req.onsuccess = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    req.onerror = () => {
+      clearTimeout(timer);
+      resolve(false);
+    };
+    // onblocked: keep waiting; the others are told (blocking) and let go, then onsuccess comes.
+  });
+  if (done) {
+    try {
+      localStorage.removeItem(wipeFlag(dbName, userId));
+    } catch {
+      // nothing to clear
+    }
+    window.dispatchEvent(new Event(PATIENTS_WIPED_EVENT));
+  }
+  return done;
 }
 
 /** O2: told on window when the unsent marks may have changed (the sign's count reads them again). */

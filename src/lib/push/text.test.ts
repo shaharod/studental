@@ -51,6 +51,17 @@ describe("push text", () => {
     expect(p.url).toBe(inboxRoute("schedule"));
   });
 
+  it("a new device says which device, nothing else", () => {
+    const p = pushPayload(
+      { kind: "schedule_notice", sourceKey: "n4", noticeKind: "device_added", actorName: "Meredith", deviceName: "Safari on iPhone", opened: [], removed: [], badge: 1 },
+      o,
+    );
+    expect(p.title).toBe(PUSH_TITLES.deviceAdded);
+    expect(p.body).toBe("Safari on iPhone");
+    expect(p.url).toBe(inboxRoute("schedule"));
+    expect(p.tag).toBe("notice-n4");
+  });
+
   it("an approval has its own title", () => {
     const p = pushPayload(
       { kind: "schedule_notice", sourceKey: "n2", noticeKind: "approved", actorName: "Cristina", opened: [{ start: at("2026-12-20T10:00"), end: at("2026-12-20T13:00") }], removed: [], badge: 0 },

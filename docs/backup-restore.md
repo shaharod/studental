@@ -23,7 +23,7 @@ It is kept for `backup.keepDays` days. Inside:
 | `schema.sql`, `roles.sql` | Reference only. Don't restore from `schema.sql`: it leaves out the triggers on `auth.users`, so new sign-ups would get no profile. |
 
 Patient names and phones are not in it in readable form. The server only ever has them locked
-with each owner's recovery key.
+with each owner's data key, which only the owner's devices can open.
 
 ## One-time setup (the owner)
 

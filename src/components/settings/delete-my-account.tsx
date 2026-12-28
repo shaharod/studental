@@ -14,8 +14,8 @@ import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
 import { deleteMyAccount } from "@/server/auth/account-actions";
 
-/** Removes this account's patient names and phones from this device. */
-function deletePatientNames(dbName: string, userId: string): Promise<void> {
+/** Removes one of this account's databases on this device (patient names and phones; this device's key pair). */
+function deleteLocalDb(dbName: string, userId: string): Promise<void> {
   return new Promise((resolve) => {
     if (typeof indexedDB === "undefined") return resolve();
     const req = indexedDB.deleteDatabase(`${dbName}-${userId}`);
@@ -23,7 +23,18 @@ function deletePatientNames(dbName: string, userId: string): Promise<void> {
   });
 }
 
-export function DeleteMyAccount({ userId, patientsDbName, loginHref }: { userId: string; patientsDbName: string; loginHref: string }) {
+export function DeleteMyAccount({
+  userId,
+  patientsDbName,
+  keyDbName,
+  loginHref,
+}: {
+  userId: string;
+  patientsDbName: string;
+  /** config devices.localDbName: this device's key pair (Revision 4). */
+  keyDbName: string;
+  loginHref: string;
+}) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -47,7 +58,8 @@ export function DeleteMyAccount({ userId, patientsDbName, loginHref }: { userId:
     await turnOffOnLogout().catch(() => {});
     await clearOutboxOnLogout().catch(() => {});
     await wipeOfflineData().catch(() => {});
-    await deletePatientNames(patientsDbName, userId);
+    await deleteLocalDb(patientsDbName, userId);
+    await deleteLocalDb(keyDbName, userId);
     window.location.assign(loginHref);
   };
 

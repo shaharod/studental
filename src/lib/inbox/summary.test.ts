@@ -63,6 +63,7 @@ describe("noticeLine", () => {
   it("both", () => expect(noticeLine(notice({ opened: [span], removed: [span] }))).toBe("Cristina changed shared slots"));
   it("name change", () =>
     expect(noticeLine(notice({ kind: "name_change", names: { old: "Cristina Yang", new: "Cristina Shepherd" } }))).toBe("Cristina Yang changed their name"));
+  it("device added", () => expect(noticeLine(notice({ kind: "device_added", deviceName: "iPhone · Safari" }))).toBe("New device added"));
   it("approved", () => expect(noticeLine(notice({ kind: "approved", opened: [span] }))).toBe("Cristina approved your open slots"));
 });
 

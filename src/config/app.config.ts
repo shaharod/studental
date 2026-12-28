@@ -45,12 +45,13 @@ export const defaults = {
     codeAlphabet: "ABCDEFGHJKMNPQRSTUVWXYZ23456789",
     /** Name of the on-device database (IndexedDB) that keeps names/phones. The user id is appended. */
     localDbName: "studental-patients",
+    /** Wiping the names on this device (it was removed from my devices) waits at most this long for other
+     *  open copies of the app to let go of them; if it can't finish, it tries again on the next start. */
+    wipeWaitMs: 5000,
     /** Start of the backup file name; the date is appended. */
     backupFilePrefix: "studental-patients-backup",
     /** Start of the Export file name (My Patients → Export); the date is appended. */
     exportFilePrefix: "Studental patients",
-    /** Start of the recovery sheet's file name (Account Settings → Download recovery sheet, stage E2); the date is appended. */
-    recoverySheetFilePrefix: "Studental recovery sheet",
     /** Show the backup file (save/load on My Patients, and the hints that mention it).
      *  Hidden for now (user, 2026-12-12); the code stays. */
     backupFileOn: false,
@@ -71,25 +72,37 @@ export const defaults = {
       /** Show at most this many look-alike patients. */
       maxShown: 3,
     },
-    /** Longest locked (encrypted) text the server accepts for one patient's name + phone, and for the
-     *  "key check" that tells a device whether a pasted recovery key is the right one. The server can't
+    /** Longest locked (encrypted) text the server accepts for one patient's name + phone. The server can't
      *  read this text; the limit only stops junk. Also enforced by the database. */
     lockedMaxChars: 2000,
-    /** Syncing names between MY devices, locked with a recovery key (Revision 3). */
-    sync: {
-      /** Random bytes in a recovery key (16 = 128 bits, far beyond guessing). */
-      recoveryKeyBytes: 16,
-      /** 32 characters (5 bits each), no look-alikes (0/O, 1/I). */
-      recoveryKeyAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
-      /** The key is shown in groups of this many characters, with dashes between. */
-      recoveryKeyGroup: 4,
-      /** Turning sync on asks for the key's last few characters, so saving it can't be skipped. */
-      confirmChars: 4,
-    },
   },
   profile: {
     /** Longest first name, and longest last name (characters). */
     nameMaxLength: 40,
+  },
+  /** Device keys (Revision 4): each device has its own key pair; a new device is approved by one I
+   *  already have (QR code or short code). No recovery key. */
+  devices: {
+    /** On-device database (IndexedDB) that keeps THIS device's private key (never exportable). User id appended. */
+    localDbName: "studental-device-key",
+    /** An "Add This Device" request (QR / short code) works for this many minutes. Mirrored to the DB. */
+    requestMin: 10,
+    /** At most this many open (not expired) requests per user at once. Mirrored to the DB. */
+    maxOpenRequests: 5,
+    /** At most this many devices per user. Mirrored to the DB. */
+    maxDevices: 10,
+    /** While "Add This Device" is open, it checks this often whether it was approved. */
+    approvalCheckSec: 3,
+    /** Short code (no camera): characters made from the device's public key (5 bits each; 10 = 50 bits). */
+    codeChars: 10,
+    /** Short code is shown in groups of this many characters, with a dash between. */
+    codeGroup: 5,
+    /** 32 characters, no look-alikes (0/O, 1/I). */
+    codeAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+    /** Longest device name (characters), e.g. "iPhone · Safari". Mirrored to the DB. */
+    nameMaxLength: 40,
+    /** Longest locked data-key text the server accepts. Mirrored to the DB. */
+    wrappedMaxChars: 400,
   },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
@@ -359,6 +372,8 @@ export const defaults = {
   email: {
     /** Send "New login to your account" when someone logs in from a device not seen before (the audit log knows the devices, L4). */
     newLoginOn: true,
+    /** Send "New device added" when one of my devices approves a new one (Revision 4). */
+    newDeviceOn: true,
     /** Give up sending an email after this long (the login itself never waits longer). */
     sendTimeoutMs: 8000,
     /** The sender's display name ("Studental <app address>"). */
@@ -437,6 +452,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_REQUIRE_MFA: ["auth", "requireMfa"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
+  STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
@@ -470,9 +486,9 @@ export const configSchema = z
       codeLength: positiveInt,
       codeAlphabet: z.string().min(10),
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      wipeWaitMs: positiveInt,
       backupFilePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
       exportFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
-      recoverySheetFilePrefix: z.string().regex(/^[A-Za-z][A-Za-z0-9 -]*$/),
       backupFileOn: z.boolean(),
       nameCheckMinLetters: positiveInt,
       lookAlike: z.object({
@@ -483,14 +499,20 @@ export const configSchema = z
         maxShown: positiveInt,
       }),
       lockedMaxChars: positiveInt,
-      sync: z.object({
-        recoveryKeyBytes: positiveInt,
-        recoveryKeyAlphabet: z.string().length(32),
-        recoveryKeyGroup: positiveInt,
-        confirmChars: positiveInt,
-      }),
     }),
     profile: z.object({ nameMaxLength: positiveInt }),
+    devices: z.object({
+      localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      requestMin: positiveInt,
+      maxOpenRequests: positiveInt,
+      maxDevices: positiveInt,
+      approvalCheckSec: positiveInt,
+      codeChars: positiveInt,
+      codeGroup: positiveInt,
+      codeAlphabet: z.string().length(32),
+      nameMaxLength: positiveInt,
+      wrappedMaxChars: positiveInt,
+    }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({
       loggedDays: positiveInt,
@@ -611,6 +633,7 @@ export const configSchema = z
     }),
     email: z.object({
       newLoginOn: booleanFlag,
+      newDeviceOn: booleanFlag,
       sendTimeoutMs: positiveInt,
       fromName: z.string().min(1),
       confirmPath: z.string().regex(/^(\/[a-z][a-z0-9-]*)+$/),

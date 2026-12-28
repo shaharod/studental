@@ -43,7 +43,7 @@ The point of the app: the two partners plan their patients **together**, in time
 
 ### Patients stay private: names never readable by the server
 - The shared calendar works with a random **patient code** such as `P-7K2M`. Your partner, and any device of yours without the name, sees only the code.
-- The name and phone live on the devices of the student who owns the patient. **Sync between my own devices** (phone and computer) sends them only **locked with a recovery key** that never leaves those devices; the server, and the operator, hold no key.
+- The name and phone live on the devices of the student who owns the patient. **Sync between my own devices** (phone and computer) sends them only **locked with a key that only those devices hold**: each device has its own key pair, and a new device is approved from one I already use (QR code or a short code). The server, and the operator, hold no key.
 - **My Patients:** a list with search (tap a phone to call), a **page per patient** with their appointments, editing, and deleting (with their upcoming appointments if needed).
 - **No duplicates:** booking a new patient who looks like one you have (same phone, same name, a typo) asks "Already in My Patients?". **Find Duplicates** lists look-alike pairs and merges them; **Find Similar** on a patient's page shows that patient's look-alikes.
 - **Export to Excel:** a readable file with a Patients sheet and an Appointments sheet, built on the device so names never reach the server.
@@ -92,7 +92,7 @@ The full plan, including the data model and the reasoning behind each decision, 
 
 - **[Next.js](https://nextjs.org/)** (TypeScript) with **Tailwind CSS**: one app for both the screens and the server code. Hosted on **Vercel** in the EU (Dublin).
 - **[Supabase](https://supabase.com/)** (Postgres, EU region: Ireland) for the shared calendar and login.
-- **FullCalendar** for the calendar views. Patient names are kept in the device's own browser storage (IndexedDB), and synced between my devices only locked (AES-GCM) with my own recovery key.
+- **FullCalendar** for the calendar views. Patient names are kept in the device's own browser storage (IndexedDB), and synced between my devices only locked (AES-GCM) with a data key that each of my devices keeps locked with its own key pair (ECDH P-256).
 
 Some engineering choices I'm proud of:
 

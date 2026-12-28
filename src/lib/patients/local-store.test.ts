@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto"; // an in-memory IndexedDB, as in a browser
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { countUnsent, openPatientStore } from "./local-store";
+import { countUnsent, openPatientStore, PATIENTS_WIPED_EVENT, wipeDue, wipePatientStore } from "./local-store";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -35,19 +35,7 @@ describe("on-device patient store", () => {
   });
 });
 
-describe("recovery key on this device", () => {
-  it("is empty at first, then kept, then removed", async () => {
-    const store = await openPatientStore(appConfig.patients.localDbName, "44444444-4444-4444-8444-444444444444");
-    expect(await store.getRecoveryKey()).toBeNull();
-    await store.setRecoveryKey("ABCD-EFGH");
-    expect(await store.getRecoveryKey()).toBe("ABCD-EFGH");
-    await store.setRecoveryKey(null);
-    expect(await store.getRecoveryKey()).toBeNull();
-    store.close();
-  });
-});
-
-describe("Remove this device", () => {
+describe("Clearing this device", () => {
   it("clears only this account's names on this device", async () => {
     const C = "55555555-5555-4555-8555-555555555555";
     const D = "66666666-6666-4666-8666-666666666666";
@@ -81,5 +69,34 @@ describe("Remove this device", () => {
     // Marks never show up among the patients (nothing to lock, upload or export).
     expect(await store.all()).toEqual([]);
     store.close();
+  });
+});
+
+describe("wiping this device's names (it was removed from my devices)", () => {
+  it("finishes even while the list is open elsewhere, which closes and is told", async () => {
+    const items = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => items.get(k) ?? null,
+      setItem: (k: string, v: string) => items.set(k, v),
+      removeItem: (k: string) => items.delete(k),
+    });
+    vi.stubGlobal("window", new EventTarget());
+    const told: string[] = [];
+    window.addEventListener(PATIENTS_WIPED_EVENT, () => told.push("wiped"));
+    const E = "77777777-7777-4777-8777-777777777777";
+    const db = appConfig.patients.localDbName;
+    let closed = false;
+    const open = await openPatientStore(db, E, () => (closed = true)); // e.g. the list on another page or tab
+    await open.put(patient);
+    expect(wipeDue(db, E)).toBe(false);
+
+    expect(await wipePatientStore(db, E, appConfig.patients.wipeWaitMs)).toBe(true);
+    expect(closed).toBe(true);
+    expect(wipeDue(db, E)).toBe(false); // done: no wipe left for the next start
+    expect(told).toEqual(["wiped", "wiped"]); // before (lists let go) and after (lists reopen empty)
+    const again = await openPatientStore(db, E);
+    expect(await again.all()).toEqual([]);
+    again.close();
+    vi.unstubAllGlobals();
   });
 });
