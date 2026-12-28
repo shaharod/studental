@@ -48,6 +48,8 @@ export function calendarSettings(): CalendarSettings {
       requestMin: appConfig.devices.requestMin,
       nameMaxLength: appConfig.devices.nameMaxLength,
       secretBytes: appConfig.devices.secretBytes,
+      codeIterations: appConfig.devices.codeIterations,
+      pendingSlackSec: appConfig.devices.pendingSlackSec,
     },
     booking: {
       defaultDurationMin: appointment.defaultDurationMin,

@@ -243,12 +243,28 @@ export function checkWrapTag(o: { secret: string; userId: string; publicKey: Pub
   return hmacOk(o.secret, tagMessage(o), o.tag);
 }
 
-/** The new device's seal of its public key with the typed code (the approver checks the key the server gives it). */
-export function codeSeal(code: string, publicKey: PublicKeyText): Promise<string> {
-  return hmac(code, `${CODE_SEAL_INFO}:${publicKey}`);
+/**
+ * The typed code, stretched: PBKDF2-SHA256(code, salt = user + the new device's public key, `iterations` from config
+ * devices.codeIterations) → 32 bytes, base64url. Each guess costs that much work, so the short code can't be found
+ * from what the database keeps within the request's few minutes (see the step 3 security review). Used as the secret
+ * for the request seal and for the approved key's tag.
+ */
+export async function stretchCode(o: { code: string; userId: string; publicKey: PublicKeyText; iterations: number }): Promise<string> {
+  const base = await crypto.subtle.importKey("raw", enc.encode(o.code), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`${CODE_SEAL_INFO}:${o.userId}:${o.publicKey}`), iterations: o.iterations },
+    base,
+    256,
+  );
+  return toB64u(new Uint8Array(bits));
 }
-export function checkCodeSeal(code: string, publicKey: PublicKeyText, seal: string | null | undefined): Promise<boolean> {
-  return hmacOk(code, `${CODE_SEAL_INFO}:${publicKey}`, seal);
+
+/** The new device's seal of its public key with the stretched code (the approver checks the key the server gives it). */
+export function codeSeal(codeKey: string, publicKey: PublicKeyText): Promise<string> {
+  return hmac(codeKey, `${CODE_SEAL_INFO}:${publicKey}`);
+}
+export function checkCodeSeal(codeKey: string, publicKey: PublicKeyText, seal: string | null | undefined): Promise<boolean> {
+  return hmacOk(codeKey, `${CODE_SEAL_INFO}:${publicKey}`, seal);
 }
 
 /** A random short code (no camera): codeChars characters from codeAlphabet, grouped. A one-time secret. */

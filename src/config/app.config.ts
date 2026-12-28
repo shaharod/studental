@@ -105,6 +105,12 @@ export const defaults = {
     wrappedMaxChars: 400,
     /** A device's random secret (seals, step 3), and the one-time secret in the QR code: this many random bytes. */
     secretBytes: 32,
+    /** The typed code is stretched with this many PBKDF2-SHA256 rounds (each guess costs that much; ~0.5 s on a phone). */
+    codeIterations: 600000,
+    /** The new device stops accepting its code this many seconds after the request's minutes (clocks differ a little). */
+    pendingSlackSec: 60,
+    /** A device remembers this many of its login sessions (all are logged out when it's removed). Mirrored to the DB. */
+    sessionsKept: 10,
   },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
@@ -538,6 +544,9 @@ export const configSchema = z
       nameMaxLength: positiveInt,
       wrappedMaxChars: positiveInt,
       secretBytes: z.number().int().min(16).max(64),
+      codeIterations: z.number().int().min(100000),
+      pendingSlackSec: positiveInt,
+      sessionsKept: positiveInt,
     }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({

@@ -12,6 +12,7 @@ import {
   newDeviceSecret,
   newShortCode,
   openSecretBox,
+  stretchCode,
   parseQrText,
   parseShortCode,
   publicKeyText,
@@ -140,16 +141,23 @@ describe("short code (a random one-time secret)", () => {
     expect(parseShortCode("0" + plain.slice(1), f)).toBeNull(); // 0 is not in the alphabet
   });
 
-  it("seals the new device's key: the approver can tell a key the server swapped in", async () => {
+  it("is stretched (slow on purpose) and seals the new device's key: a key the server swapped in fails", async () => {
     const real = (await device()).pub;
     const fake = (await device()).pub;
     const code = newShortCode(f);
-    const seal = await codeSeal(code, real);
+    const iterations = 1000; // the real count (config) is slow on purpose; the maths is the same
+    const key = await stretchCode({ code, userId: U1, publicKey: real, iterations });
+    expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await stretchCode({ code, userId: U1, publicKey: real, iterations })).toBe(key);
+    expect(await stretchCode({ code, userId: U2, publicKey: real, iterations })).not.toBe(key); // salted with the user
+    expect(await stretchCode({ code, userId: U1, publicKey: fake, iterations })).not.toBe(key); // and the device
+    const seal = await codeSeal(key, real);
     expect(seal).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(await checkCodeSeal(code, real, seal)).toBe(true);
-    expect(await checkCodeSeal(code, fake, seal)).toBe(false);
-    expect(await checkCodeSeal(newShortCode(f), real, seal)).toBe(false);
-    expect(await checkCodeSeal(code, real, null)).toBe(false);
+    expect(await checkCodeSeal(key, real, seal)).toBe(true);
+    expect(await checkCodeSeal(key, fake, seal)).toBe(false);
+    const other = await stretchCode({ code: newShortCode(f), userId: U1, publicKey: real, iterations });
+    expect(await checkCodeSeal(other, real, seal)).toBe(false);
+    expect(await checkCodeSeal(key, real, null)).toBe(false);
   });
 });
 
