@@ -1,5 +1,5 @@
 /**
- * Start Over, the second-device banner and the unknown-device note (Revision 4 step 3).
+ * Start Over, the second-device banner, the unknown-device note and a device whose key fails its check (Revision 4 step 3).
  * Device 1 signs up and adds a patient with a name. Device 2 logs in → Add This Device → Start Over:
  * the old name is gone, the patient's code stays, device 1 is logged out, and new names work on device 2.
  */
@@ -20,6 +20,11 @@ const HOUR = Math.max(1, Math.round(60 / gridMin));
 const LOCKED = "Patient names are locked on this device.";
 
 const rand = () => Math.floor(Math.random() * 250) + 1;
+
+/** Straight into the local database, past the app: what a database-only break-in could do. */
+function sql(query: string): string {
+  return execFileSync("docker", ["exec", "supabase_db_studental", "psql", "-U", "postgres", "-tA", "-v", "ON_ERROR_STOP=1", "-c", query], { encoding: "utf8" });
+}
 
 /** Today, `steps` grid steps after the time the calendar opens at. */
 function slot(steps: number) {
@@ -174,12 +179,11 @@ test("a device row planted in the database is found and removed", async ({ brows
   await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
 
   // What a database-only break-in could do: copy my row with another public key. Its seal can't be right.
-  const planted = execFileSync("docker", [
-    "exec", "supabase_db_studental", "psql", "-U", "postgres", "-tA", "-c",
+  const planted = sql(
     `insert into public.user_devices (user_id, public_key, name, wrapped_key, key_version, secret_box, wrapped_tag)
      select d.user_id, d.public_key || 'x', 'Planted', d.wrapped_key, d.key_version, d.secret_box, d.wrapped_tag
      from public.user_devices d join auth.users u on u.id = d.user_id where u.email = '${email}' returning name`,
-  ], { encoding: "utf8" });
+  );
   expect(planted).toContain("Planted");
 
   await page.goto("/account/devices");
@@ -189,5 +193,41 @@ test("a device row planted in the database is found and removed", async ({ brows
   await expect(page.getByText("Planted")).toHaveCount(0);
   await note.getByRole("button", { name: "OK" }).click();
   await expect(note).toHaveCount(0);
+  await context.close();
+});
+
+test("a device row put back without its seals isn't trusted; the device can be set up again", async ({ browser }) => {
+  const { context, page } = await newDevice(browser);
+  const email = `unsealed-${Date.now()}-${rand()}@test.local`;
+  await signUp(page, email);
+  await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+
+  // psql runs one -c text as one transaction, so the device never sees the moment without a row.
+  sql(
+    `create temp table was as select d.* from public.user_devices d join auth.users u on u.id = d.user_id where u.email = '${email}';
+     delete from public.user_devices where id in (select id from was);
+     insert into public.user_devices (user_id, public_key, name, wrapped_key, key_version)
+     select user_id, public_key, name, wrapped_key, key_version from was;`,
+  );
+
+  // Not unlocked: the note says why, on Home and on My Patients.
+  const problem = page.getByRole("note", { name: "Problem with this device" });
+  await page.goto("/patients");
+  await expect(problem).toContainText("couldn't confirm that its key came from one of your devices", { timeout: 20_000 });
+  await page.goto("/");
+  await expect(problem).toBeVisible({ timeout: 20_000 });
+
+  // Cancel keeps it; then for real: the page reloads and this device waits for approval like a new one.
+  await problem.getByRole("button", { name: "Set Up This Device Again" }).click();
+  const confirm = page.getByRole("dialog", { name: "Set Up This Device Again?" });
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(problem).toBeVisible();
+  await problem.getByRole("button", { name: "Set Up This Device Again" }).click();
+  await confirm.getByRole("button", { name: "Set Up Again" }).click();
+  await expect(page.getByText(LOCKED)).toBeVisible({ timeout: 20_000 });
+  await expect(problem).toHaveCount(0);
+  await page.getByRole("link", { name: "Add This Device" }).click();
+  await expect(page.getByLabel("Device code")).toBeVisible();
   await context.close();
 });

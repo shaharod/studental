@@ -106,7 +106,7 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
             />
           </label>
           <div className="flex gap-2">
-            <Button type="submit" variant="primary" size="small" disabled={busy || code.trim() === ""}>Next</Button>
+            <Button type="submit" variant="primary" size="small" disabled={busy || code.trim() === ""}>{busy && !found ? "Checking…" : "Next"}</Button>
             <Button size="small" onClick={() => setMode("scan")}>Scan Instead</Button>
           </div>
         </form>
