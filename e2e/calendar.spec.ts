@@ -49,7 +49,11 @@ async function signUp(browser: Browser, name: string) {
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
-  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
+  // Home opens first. A tap during the page's start-up is sometimes lost (about 1 in 8 runs): tap again until the calendar opens.
+  await expect(async () => {
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    await expect(page).toHaveURL(/\/calendar$/, { timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
   return { page, email, context };
 }
 
@@ -324,7 +328,11 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
     await phone.goto("/login");
     await logInWithPassword(phone, alice.email, PASSWORD);
     await closeWelcome(phone);
-    await phone.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
+    // Home opens first. A tap during the page's start-up is sometimes lost (about 1 in 8 runs): tap again until the calendar opens.
+    await expect(async () => {
+      await phone.getByRole("link", { name: "Calendar", exact: true }).click();
+      await expect(phone).toHaveURL(/\/calendar$/, { timeout: 3_000 });
+    }).toPass({ timeout: 15_000 });
     await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
     await phone.getByRole("link", { name: "My Patients" }).click();
     await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
@@ -356,7 +364,10 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await alice.page.getByRole("dialog").getByRole("button", { name: "Delete patient" }).click();
   await expect(alice.page).toHaveURL(/\/patients$/);
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toHaveCount(0);
-  const { count } = await db().from("patients").select("id", { count: "exact", head: true }).eq("code", code);
+  // Codes are short and only unique per person: look at Alice's patients only (other test users may share it).
+  const { data: users } = await db().auth.admin.listUsers({ perPage: 1000 });
+  const aliceId = users!.users.find((u) => u.email === alice.email)!.id;
+  const { count } = await db().from("patients").select("id", { count: "exact", head: true }).eq("code", code).eq("owner_user_id", aliceId);
   expect(count).toBe(0);
 
   // The privacy promise: the name and phone never left Alice's browser.
@@ -383,7 +394,11 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
+  // Home opens first. A tap during the page's start-up is sometimes lost (about 1 in 8 runs): tap again until the calendar opens.
+  await expect(async () => {
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    await expect(page).toHaveURL(/\/calendar$/, { timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
   // The whole day is shown, but only the hours scroll: the page doesn't, so the greeting, the
   // toolbar and the row of dates stay put. It opens with openAt right under the dates.
   const openRow = page.locator(`td.fc-timegrid-slot-lane[data-time="${openAt}:00"]`);
