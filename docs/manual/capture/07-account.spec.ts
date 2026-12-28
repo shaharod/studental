@@ -1,11 +1,12 @@
 /**
  * Chapter 10: Account Settings, and a new phone. Edit Name, Delete My Account (asked, not done), Remove a partner (asked, not done),
- * Log out of all devices (asked, not done), Remove this device (asked, not done). Then Meredith
- * logs in on a new phone: codes only until she adds the phone with her recovery key. Last: the
- * Notifications switch on This Device, as in the installed app.
+ * Log out of all devices (asked, not done). Then Meredith logs in on a new phone: codes only until her
+ * first phone approves it (Add This Device → Approve a Device → type the code). Then My Devices with
+ * both phones, and removing one (asked, not done). Last: the Notifications switch on This Device, as in the installed app.
  */
 import { expect, test } from "@playwright/test";
-import { MEREDITH, PASSWORD, PATIENTS, closeWelcome, phone, readKey, shot, tab } from "./helpers";
+import { execFileSync } from "node:child_process";
+import { MEREDITH, PASSWORD, PATIENTS, LOCAL_DB_CONTAINER, closeWelcome, phone, shot, tab } from "./helpers";
 
 test("account settings and a new phone", async ({ browser }) => {
   const m = await phone(browser, MEREDITH);
@@ -32,13 +33,14 @@ test("account settings and a new phone", async ({ browser }) => {
   await shot(m.page, "partners-remove");
   await m.page.getByRole("dialog", { name: "Remove Cristina as Partner?" }).getByRole("button", { name: "Cancel", exact: true }).click();
 
-  await m.page.goto("/account/sync");
-  await m.page.getByRole("button", { name: "Remove this device" }).click();
-  await shot(m.page, "sync-remove");
-  await m.page.getByRole("dialog", { name: "Remove This Device?" }).getByRole("button", { name: "Cancel", exact: true }).click();
-
-  // A new phone: log in, the names show as codes until the phone has the recovery key.
-  const n = await phone(browser, MEREDITH, true);
+  // A new phone: log in, the names show as codes until the first phone approves it.
+  // (A re-run of this file only: the extra phone from the last run goes, so the first phone is the only one.)
+  execFileSync("docker", ["exec", "-i", LOCAL_DB_CONTAINER, "psql", "-U", "postgres", "-q", "-v", "ON_ERROR_STOP=1"], {
+    input: `delete from public.user_devices d using auth.users u
+      where u.id = d.user_id and u.email = '${MEREDITH.email}'
+        and d.id <> (select id from public.user_devices where user_id = u.id order by created_at limit 1);`,
+  });
+  const n = await phone(browser, MEREDITH, true, "meredith-new");
   await n.context.addInitScript(() => localStorage.setItem("sd_install_banner_snoozed_at", String(Date.now())));
   await n.page.goto("/login");
   await n.page.getByLabel("Email").fill(MEREDITH.email);
@@ -46,28 +48,55 @@ test("account settings and a new phone", async ({ browser }) => {
   await n.page.getByRole("button", { name: "Log in" }).click();
   await closeWelcome(n.page);
   await tab(n.page, "My Patients");
-  await shot(n.page, "newphone-patients");
-  await n.page.goto("/account/sync");
-  await expect(n.page.getByRole("button", { name: "Add this device" })).toBeVisible();
-  await shot(n.page, "newphone-sync", n.page.getByRole("button", { name: "Add this device" }));
-  await n.page.getByRole("button", { name: "Add this device" }).click();
-  const add = n.page.getByRole("dialog", { name: "Add This Device" });
-  await add.getByLabel("Recovery key").fill(readKey());
-  await shot(n.page, "newphone-key", add.getByRole("button", { name: "Add this device" }));
-  await add.getByRole("button", { name: "Add this device" }).click();
-  await expect(n.page.getByText(/This device is added/)).toBeVisible();
+  const addLink = n.page.getByRole("link", { name: "Add This Device" });
+  await expect(addLink).toBeVisible({ timeout: 20_000 });
+  await shot(n.page, "newphone-patients", addLink);
+  await addLink.click();
+  await expect(n.page.getByRole("img", { name: "QR code to approve this device" })).toBeVisible();
+  const code = (await n.page.getByLabel("Device code").innerText()).trim();
+  await shot(n.page, "newphone-qr", n.page.getByLabel("Device code"));
+
+  // The first phone: Account Settings → My Devices → Approve a Device.
+  await m.page.goto("/account/devices");
+  await expect(m.page.getByRole("heading", { name: "My Devices" })).toBeVisible();
+  await m.page.getByRole("link", { name: "Approve a Device" }).click();
+  await expect(m.page.getByRole("heading", { name: "Approve a Device" })).toBeVisible();
+  await shot(m.page, "approve-start");
+  await m.page.getByRole("button", { name: "Type the Code" }).click();
+  await m.page.getByLabel("Code on the new device").fill(code);
+  await m.page.getByRole("button", { name: "Next" }).click();
+  const confirm = m.page.getByRole("dialog", { name: /^Add .+\?$/ });
+  await expect(confirm.getByLabel("Code to check")).toHaveText(code);
+  await shot(m.page, "approve-confirm", confirm.getByLabel("Code to check"));
+  await confirm.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(m.page.locator("p[role=status]")).toContainText("is added");
+
+  // The new phone moves on by itself, and shows the names.
+  await expect(n.page.locator("p[role=status]")).toContainText("This device is added", { timeout: 20_000 });
   await shot(n.page, "newphone-added");
   await n.page.goto("/patients");
-  await expect(n.page.getByText(PATIENTS.denny.name)).toBeVisible();
+  await expect(n.page.getByText(PATIENTS.denny.name)).toBeVisible({ timeout: 20_000 });
   await shot(n.page, "newphone-names");
 
+  // My Devices with both phones; removing one (asked, not done).
+  await m.page.goto("/account/devices");
+  const list = m.page.getByRole("list", { name: "My devices" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  const other = list.getByRole("listitem").filter({ hasNot: m.page.getByText("This Device") });
+  await shot(m.page, "devices-two", [other.getByRole("button", { name: /^Rename / }), other.getByRole("button", { name: /^Remove / })]);
+  await other.getByRole("button", { name: /^Remove / }).click();
+  await shot(m.page, "devices-remove");
+  await m.page.getByRole("dialog", { name: /^Remove .+\?$/ }).getByRole("button", { name: "Cancel", exact: true }).click();
+  await n.context.close();
+
   // Notifications (N1): in the installed app. The picture's phone acts as the Home Screen app.
-  const d = await phone(browser, MEREDITH);
+  const d = { context: m.context, page: null as unknown as Awaited<ReturnType<typeof m.context.newPage>> };
   // Headless Chrome answers "denied" for notifications; a real phone that hasn't been asked says "default".
   await d.context.addInitScript(() => {
     Object.defineProperty(navigator, "standalone", { get: () => true });
     Object.defineProperty(Notification, "permission", { get: () => "default" });
   });
+  d.page = await d.context.newPage();
   await d.page.goto("/account/device");
   const notifications = d.page.getByRole("switch", { name: "Notifications" });
   await expect(notifications).toBeVisible();

@@ -86,7 +86,7 @@
   <h2>Contents</h2>
   <ol>
     <li><a href="#start">Getting Started <span>account, installing, the tabs, the Inbox, no internet</span></a></li>
-    <li><a href="#key">Your Recovery Key <span>sync, a new phone, notifications</span></a></li>
+    <li><a href="#key">Your Devices <span>a new phone, removing a device, notifications</span></a></li>
     <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
     <li><a href="#slots">Calendar: Open Slots <span>when you're free, who sees it, week templates, partner notices</span></a></li>
     <li><a href="#book">Calendar: Appointments <span>booking, editing, what your partner sees</span></a></li>
@@ -224,13 +224,13 @@
     <h3>Logging In, and the Welcome Message</h3>
     <div class="row">
       <div class="text">
-        <p>Log in with your email and password. After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. On a device that has your recovery key, it can also show the key (chapter 2). Tap <b>OK</b> to go on.</p>
+        <p>Log in with your email and password. After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. Tap <b>OK</b> to go on.</p>
         <p>When you log in on a phone or computer you haven't used before, Studental emails you <b>“New login to your Studental account”</b>. Not you? Change your password and log out of all devices (chapter 10).</p>
         <p>To log out of this phone: person icon → <b>Log Out</b> → <b>Log Out</b>. If you don't open Studental on a device for <span data-config="auth.idleLogoutDays">14</span> days, it logs you out there by itself.</p>
-        <div class="note">Studental will never ask for your password or recovery key. Don't share them with anyone, even if a message seems to come from Studental or from your partner.</div>
+        <div class="note">Studental will never ask for your password. Don't share it with anyone, even if a message seems to come from Studental or from your partner.</div>
       </div>
       <figure><img src="../../public/manual/shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message, with the key shown.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message.</figcaption></figure>
     </div>
   </section>
 
@@ -244,7 +244,7 @@
           <li>Open the email from Studental and tap its link. It works once, and only for a short time.</li>
           <li><b>Choose a New Password</b> opens. Type the new password twice and tap <b>Save Password</b>. This screen opens only from the email's link, so to change your password at any time, use Forgot password? too.</li>
         </ol>
-        <p>Studental then emails you that the password was changed. Your patient names aren't affected: they're locked with your recovery key, not your password.</p>
+        <p>Studental then emails you that the password was changed. Your patient names aren't affected: they're locked with a key that only your devices hold, not with your password.</p>
       </div>
       <figure><img src="../../public/manual/shots/start-forgot.png" alt=""><figcaption>Forgot Password.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-check-email.png" alt=""><figcaption>Check Your Email.</figcaption></figure>
@@ -284,63 +284,69 @@
   </section>
 </div>
 
-<!-- ───────────────────────────── 2. Recovery Key ───────────────────────────── -->
+<!-- ───────────────────────────── 2. Your Devices ───────────────────────────── -->
 <div class="chapter" id="key" data-chapter="key">
   <header>
     <div class="num">Chapter 2<a class="to-toc" href="#contents">↑ Contents</a></div>
-    <h2>Your Recovery Key</h2>
-    <p>Patient names and phones are health information. Studental keeps them so that only you can ever read them.</p>
+    <h2>Your Devices</h2>
+    <p>Patient names and phones are health information. Studental keeps them so that only your own devices can ever read them.</p>
   </header>
 
   <section class="step" data-step="key.why">
-    <h3>Why There Is a Key</h3>
-    <p>A patient's name and phone number are saved on the device where you type them. To see them on your other devices too (say, your phone and a laptop), turn on <b>Sync Across My Devices</b>. Your device then locks each name with your <b>recovery key</b> before sending it, and your other devices unlock it.</p>
+    <h3>How Names Stay Private</h3>
+    <p>When you type a patient's name and phone, your device <b>locks</b> them before sending them, and your other devices unlock them. You don't have to do anything: it starts by itself on your first phone.</p>
     <ul>
-      <li>The key is made on your phone and <b>never leaves your devices</b>. The server only ever stores locked gibberish.</li>
+      <li>Only <b>your devices</b> hold the key. The server only ever stores locked gibberish, so Studental can't read the names, and neither can anyone who breaks into it.</li>
       <li>Your partner never gets your key. On shared appointments they see the patient code.</li>
-      <li><b>Nobody can reset it for you</b>, Studental included. That's what keeps the names private, and it's why saving the key matters.</li>
+      <li>A <b>new phone or computer</b> gets the key only when one of your devices approves it (next steps).</li>
     </ul>
   </section>
 
-  <section class="step" data-step="key.turn-on">
-    <h3>Turn On Sync and Save Your Key</h3>
+  <section class="step" data-step="key.devices">
+    <h3>My Devices</h3>
     <div class="row">
       <div class="text">
-        <ol>
-          <li>Person icon → <b>Account Settings</b> → <b>Sync Across My Devices</b>.</li>
-          <li>Tap <b>Turn on sync</b>. Your new key appears once, with a red warning.</li>
-          <li><b>Save it somewhere safe, and not only on this phone.</b> <b>Email it to myself</b> opens your own mail app with the key ready to send to yourself (it never goes through Studental). A password manager or paper works too.</li>
-          <li>Tap <b>I saved it</b>, then type the key's <b>last 4 characters</b>. This makes sure you really saved it.</li>
-          <li>Tap <b>Turn on sync</b>. Done: “✓ Synced on this device”.</li>
-        </ol>
+        <p>Person icon → <b>Account Settings</b> → <b>My Devices</b> lists every phone and computer that can read your patient names. The one you're holding says <b>This Device</b>.</p>
       </div>
-      <figure><img src="../../public/manual/shots/sync-off.png" alt=""><figcaption>Sync is off on a new account.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/devices-one.png" alt=""><figcaption>A new account: one device.</figcaption></figure>
     </div>
-    <div class="shots">
-      <figure><img src="../../public/manual/shots/sync-key.png" alt=""><figcaption>Your key, shown once. Save it.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/sync-confirm.png" alt=""><figcaption>Type the last 4 characters.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/sync-on.png" alt=""><figcaption>Synced. The key icon shows it again.</figcaption></figure>
-    </div>
-  </section>
-
-  <section class="step" data-step="key.show-again">
-    <h3>See Your Key Again</h3>
-    <p>On any device that's synced: Account Settings → Sync Across My Devices → the <b>key icon</b> next to “Show my recovery key”. The <b>copy icon</b> copies it. The <b>download icon</b> next to “Download recovery sheet” saves a one-page PDF with your key and the steps for a new device. Keep that file somewhere only you can open.</p>
   </section>
 
   <section class="step" data-step="key.new-device">
     <h3>A New Phone or Computer</h3>
-    <p>Log in on the new device. Until you add your key there, your patients show as <b>“No name yet”</b> with their codes. Your appointments and courses are all there already.</p>
+    <p>Log in on the new device. Your appointments and courses are all there already, but patients show as <b>codes</b> and a box says <b>Patient names are locked on this device</b>.</p>
     <ol>
-      <li>Account Settings → <b>Sync Across My Devices</b> → <b>Add this device</b>.</li>
-      <li>Paste or type your recovery key and tap <b>Add this device</b>. The names appear.</li>
+      <li>On the new device, tap <b>Add This Device</b>. It shows a <b>QR code</b> and a short code under it, which work for <span data-config="devices.requestMin">10</span> minutes.</li>
+      <li>On a device you already use: Account Settings → My Devices → <b>Approve a Device</b>. Tap <b>Scan QR Code</b> and point the camera at the new screen, or tap <b>Type the Code</b> and type the code.</li>
+      <li>Check the code in <b>Add …?</b> matches the new screen, and tap <b>Add</b>.</li>
+      <li>The new device moves on by itself: <b>This device is added</b>, and the names appear.</li>
     </ol>
     <div class="shots">
       <figure><img src="../../public/manual/shots/newphone-patients.png" alt=""><figcaption>New phone: codes only.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/newphone-key.png" alt=""><figcaption>Paste the key.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/newphone-names.png" alt=""><figcaption>The names are back.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/newphone-qr.png" alt=""><figcaption>Add This Device.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/approve-start.png" alt=""><figcaption>On your first phone: Approve a Device.</figcaption></figure>
     </div>
-    <div class="warn"><b>If you lose your key and all your devices,</b> your patient names are gone for good. Codes, appointments and course progress stay, because they're on the server.</div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/approve-confirm.png" alt=""><figcaption>Check the code, then Add.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/newphone-added.png" alt=""><figcaption>The new phone is added.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/newphone-names.png" alt=""><figcaption>The names are there.</figcaption></figure>
+    </div>
+    <div class="note">Only approve a device you're holding yourself. Studental will never ask you to approve a device or send anyone a code. Your other devices get a <b>“New device added”</b> message in the Inbox and by email: not you? Remove it (next step) and change your password.</div>
+    <div class="warn"><b>If you lose every device,</b> your patient names are gone for good: nobody holds another key, Studental included. Codes, appointments and course progress stay, because they're on the server. Keep Studental on at least two devices (say, your phone and a laptop).</div>
+  </section>
+
+  <section class="step" data-step="key.remove">
+    <h3>Rename or Remove a Device</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li>The <b>pencil</b> renames a device, e.g. “My laptop”.</li>
+          <li>The red <b>trash can</b> removes a lost or old device (not the one you're holding). Your devices change the key at once, so the removed one can't read names added from now on, and it's logged out. Names it already had are wiped from it the next time it goes online.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/devices-two.png" alt=""><figcaption>Two devices: pencil and trash can.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/devices-remove.png" alt=""><figcaption>Remove a device.</figcaption></figure>
+    </div>
   </section>
 
   <section class="step" data-step="key.device">
@@ -717,7 +723,7 @@
     <h3>The List</h3>
     <div class="row">
       <div class="text">
-        <p>Each row shows the name, the code and the phone. A line at the top says whether names sync to your other devices.</p>
+        <p>Each row shows the name, the code and the phone. A line at the top says the names and phones are synced, locked, to your other devices.</p>
         <p>Use the <b>search box</b> to find a patient by name, phone or code. Tap a patient to open their page.</p>
         <p>At the top right: <b>Find Duplicates</b> and <b>Export</b> (below).</p>
       </div>
@@ -960,7 +966,7 @@
       <div class="text">
         <ul>
           <li><b>Your name</b>, with a <b>pencil</b> to edit it. Your partner sees your first name.</li>
-          <li><b>Partners</b> (chapter 3), <b>Sync Across My Devices</b> (chapter 2) and <b>This Device</b>.</li>
+          <li><b>Partners</b> (chapter 3), <b>My Devices</b> (chapter 2) and <b>This Device</b>.</li>
           <li><b>Download My Data</b> (next step).</li>
           <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time. When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
           <li><b>Log out of all devices</b> (red): logs you out on every phone and computer, this one too. Use it if you lose a phone.</li>
@@ -991,11 +997,10 @@
         <ul>
           <li><b>Log out of this phone:</b> person icon → <b>Log Out</b>.</li>
           <li><b>Log out everywhere:</b> Account Settings → <b>Log out of all devices</b> → <b>Log out everywhere</b>.</li>
-          <li><b>Remove this device</b> (Sync Across My Devices, at the bottom): this device forgets your recovery key and patient names. Your other devices keep them. Use it before giving a phone away. Adding it back needs your key.</li>
+          <li><b>Remove a device</b> (My Devices, chapter 2): from another of your devices, tap its red trash can. Use it for a lost phone, or before giving one away.</li>
         </ul>
       </div>
       <figure><img src="../../public/manual/shots/account-logout-all.png" alt=""><figcaption>Log out of all devices.</figcaption></figure>
-      <figure><img src="../../public/manual/shots/sync-remove.png" alt=""><figcaption>Remove this device.</figcaption></figure>
     </div>
   </section>
 
@@ -1077,15 +1082,15 @@
   </header>
   <dl class="faq">
     <dt>I see codes and “No name yet” instead of names.</dt>
-    <dd>This device doesn't have your recovery key yet. Account Settings → Sync Across My Devices → Add this device, then paste your key (chapter 2).</dd>
+    <dd>This device isn't added yet. Tap Add This Device, then approve it from a device you already use (chapter 2).</dd>
     <dt>I forgot my password.</dt>
-    <dd>Tap Forgot password? on the login screen and follow the link in the email (chapter 1). Your patient names stay: they're locked with your recovery key, not your password.</dd>
+    <dd>Tap Forgot password? on the login screen and follow the link in the email (chapter 1). Your patient names stay: they're locked with a key only your devices hold, not with your password.</dd>
     <dt>I didn't get Studental's email.</dt>
-    <dd>Check the spam folder. Emails come from Studental. Studental will never ask for your password or recovery key.</dd>
+    <dd>Check the spam folder. Emails come from Studental. Studental will never ask for your password.</dd>
     <dt>I lost my phone.</dt>
-    <dd>Log in on another device and tap Account Settings → Log out of all devices. Then add the new device with your recovery key. Appointments and courses are safe on the server.</dd>
-    <dt>I lost my recovery key.</dt>
-    <dd>If any of your devices is still synced, open Account Settings → Sync Across My Devices there and tap the key icon to see it again. If no device has it, nobody can recover it, and the names are gone. Your codes, appointments and courses stay.</dd>
+    <dd>On another of your devices: Account Settings → My Devices → the red trash can next to the lost phone. Then add your new phone from there (chapter 2). Appointments and courses are safe on the server.</dd>
+    <dt>I lost every device.</dt>
+    <dd>Log in on a new one: your codes, appointments and courses are all there, but the patient names can't be unlocked, because no device holds the key any more. That's why it's worth keeping Studental on at least two devices.</dd>
     <dt>Why can't I book at this time?</dt>
     <dd>Every appointment needs an open slot for you, and for your partner if they're joining. Add an open slot, or book without your partner (chapter 5).</dd>
     <dt>Why can't I change my partner's appointment?</dt>

@@ -1,6 +1,6 @@
 /**
  * Chapter 3: partners. Meredith makes an invite link; Cristina opens it, signs up and joins;
- * Meredith's screen says she joined. Cristina also turns on sync (no pictures: chapter 2 shows it).
+ * Meredith's screen says she joined.
  */
 import { expect, test } from "@playwright/test";
 import { CRISTINA, MEREDITH, PASSWORD, phone, savePhone, shot } from "./helpers";
@@ -46,16 +46,6 @@ test("partners: invite and join", async ({ browser }) => {
   // Join a Partner (pasting a link): the screen only.
   await m.page.goto("/account/partners/join");
   await shot(m.page, "partners-paste");
-
-  // Cristina turns on sync too.
-  await c.page.goto("/account/sync");
-  await c.page.getByRole("button", { name: "Turn on sync" }).click();
-  const setup = c.page.getByRole("dialog", { name: "Sync Across My Devices" });
-  const key = ((await setup.getByLabel("Your recovery key").textContent()) ?? "").trim();
-  await setup.getByRole("button", { name: "I saved it" }).click();
-  await setup.getByLabel(/^Last \d+ characters$/).fill(key.replace(/[\s-]/g, "").slice(-4));
-  await setup.getByRole("button", { name: "Turn on sync" }).click();
-  await expect(c.page.getByText("✓ Synced on this device")).toBeVisible();
 
   await savePhone(m.context, MEREDITH);
   await savePhone(c.context, CRISTINA);
