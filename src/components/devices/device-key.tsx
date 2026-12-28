@@ -54,8 +54,16 @@ export type DeviceKeyStatus =
   | { kind: "removed" } // removed from another device: local names wiped, logging out
   | { kind: "error"; message: string };
 
+/** Something the screens show once (then dismissNotice). */
+export type DeviceNotice = { kind: "unknownRemoved"; count: number };
+
 export type DeviceKey = {
   status: DeviceKeyStatus;
+  /** e.g. an unknown device was found on my list (no valid seal) and removed. */
+  notice: DeviceNotice | null;
+  dismissNotice(): void;
+  /** Lost every device: this device (needs approval) becomes my only device with a new data key. Names saved before are deleted. */
+  startOver(): Promise<{ ok: true } | { ok: false; error: string }>;
   /** This device's public key (for the QR code / short code). null while loading. */
   publicKey: PublicKeyText | null;
   /** New device: start an approval request; resolves with what the QR code / short code need. */
@@ -408,9 +416,14 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     [userId, check, set],
   );
 
+  // STAND-IN (step 3): the lead fills these in.
+  const [notice, setNotice] = useState<DeviceNotice | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  const startOver = useCallback(async () => ({ ok: false as const, error: "Not built yet." }), []);
+
   const value = useMemo<DeviceKey>(
-    () => ({ status, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
-    [status, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck],
+    () => ({ status, notice, dismissNotice, startOver, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
+    [status, notice, dismissNotice, startOver, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

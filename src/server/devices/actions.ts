@@ -125,7 +125,7 @@ export async function listDeviceRequests(): Promise<ActionResult<DeviceRequest[]
   const { data, error } = await supabase.rpc("my_device_requests");
   if (error) return fail("my_device_requests", error);
   const rows = (data ?? []) as { id: string; name: string; public_key: string; expires_at: string }[];
-  return { ok: true, data: rows.map((r) => ({ id: r.id, name: r.name, publicKey: r.public_key, expiresAt: r.expires_at })) };
+  return { ok: true, data: rows.map((r) => ({ id: r.id, name: r.name, publicKey: r.public_key, expiresAt: r.expires_at, codeSeal: null })) };
 }
 
 /**
@@ -249,5 +249,18 @@ export async function forgetThisDevice(key: PublicKeyText, keyProof: string): Pr
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("forget_this_device", { p_public_key: key, p_proof: keyProof });
   if (error) return fail("forget_this_device", error);
+  return { ok: true, data: null };
+}
+
+/** Second-device banner (step 3): show it? (exactly one device, not "never", not snoozed until tomorrow). STAND-IN. */
+export async function getDeviceNudge(): Promise<ActionResult<{ show: boolean }>> {
+  await requireUser();
+  return { ok: true, data: { show: false } };
+}
+
+/** Second-device banner: "later" = hide until the next calendar day, "never" = hide for good (saved on the account). STAND-IN. */
+export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionResult> {
+  if (choice !== "later" && choice !== "never") return { ok: false, error: BAD };
+  await requireUser();
   return { ok: true, data: null };
 }

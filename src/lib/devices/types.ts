@@ -28,6 +28,8 @@ export type DeviceRequest = {
   name: string;
   publicKey: PublicKeyText;
   expiresAt: string; // ISO time
+  /** HMAC(typed code, publicKey) made by the new device: the approver checks the key with it (internal; screens ignore it). */
+  codeSeal: string | null;
 };
 
 /** What a device gets about itself from the server. */
