@@ -1,8 +1,9 @@
 /**
- * Start Over and the second-device banner (Revision 4 step 3).
+ * Start Over, the second-device banner and the unknown-device note (Revision 4 step 3).
  * Device 1 signs up and adds a patient with a name. Device 2 logs in → Add This Device → Start Over:
  * the old name is gone, the patient's code stays, device 1 is logged out, and new names work on device 2.
  */
+import { execFileSync } from "node:child_process";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
@@ -163,5 +164,30 @@ test("one device only: the second-device banner, until Never Show Again", async 
   }
 
   await choose("Never Show Again");
+  await context.close();
+});
+
+test("a device row planted in the database is found and removed", async ({ browser }) => {
+  const { context, page } = await newDevice(browser);
+  const email = `planted-${Date.now()}-${rand()}@test.local`;
+  await signUp(page, email);
+  await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+
+  // What a database-only break-in could do: copy my row with another public key. Its seal can't be right.
+  const planted = execFileSync("docker", [
+    "exec", "supabase_db_studental", "psql", "-U", "postgres", "-tA", "-c",
+    `insert into public.user_devices (user_id, public_key, name, wrapped_key, key_version, secret_box, wrapped_tag)
+     select d.user_id, d.public_key || 'x', 'Planted', d.wrapped_key, d.key_version, d.secret_box, d.wrapped_tag
+     from public.user_devices d join auth.users u on u.id = d.user_id where u.email = '${email}' returning name`,
+  ], { encoding: "utf8" });
+  expect(planted).toContain("Planted");
+
+  await page.goto("/account/devices");
+  const note = page.getByRole("status").filter({ hasText: "An unknown device was found and removed." });
+  await expect(note).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("list", { name: "My devices" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByText("Planted")).toHaveCount(0);
+  await note.getByRole("button", { name: "OK" }).click();
+  await expect(note).toHaveCount(0);
   await context.close();
 });
