@@ -10,6 +10,8 @@ export const ROUTES = {
   signup: "/signup",
   mfaEnroll: "/mfa/enroll",
   mfaVerify: "/mfa/verify",
+  /** Revision 4 step 2: the emailed 6-digit code after a password login. */
+  loginCode: "/login/code",
   /** L2: ask for a reset link by email; then "check your email"; the link logs in and opens Reset Password. */
   forgotPassword: "/forgot-password",
   checkEmail: "/check-email",

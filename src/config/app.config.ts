@@ -136,8 +136,34 @@ export const defaults = {
     idleTouchMin: 5,
     /** Choose a New Password works only this long after the reset-email link was opened (L6 M3). */
     resetWindowMin: 15,
+    /** The 6-digit code we email after a password login (Revision 4 step 2). A passkey login
+     *  never needs it. */
+    loginCode: {
+      /** Digits in the code. */
+      length: 6,
+      /** The code works this long after it was sent. */
+      validMin: 10,
+      /** Wrong tries on one code before it stops working (a new one must be sent). */
+      maxTries: 5,
+      /** "Send a New Code" waits this long after the last one. */
+      resendSec: 60,
+      /** A browser that passed the code skips it for this many days (user, 2026-12-28), then
+       *  asks once more. A new browser always gets the code. */
+      trustDays: 14,
+    },
+    /** Passkey login: Face ID / fingerprint / phone PIN (Supabase's own passkeys). */
+    passkey: {
+      /** Longest passkey name ("iPhone"). */
+      nameMaxLength: 40,
+      /** Most passkeys one person may keep. */
+      maxPerUser: 10,
+      /** "Log in with Face ID next time?": after Not Now, this device asks again only after this many days. */
+      offerAgainDays: 30,
+      /** Where this device remembers Not Now (localStorage). */
+      offerDismissKey: "sd-passkey-offer",
+    },
     lockout: {
-      /** Failed attempts (password or 2FA code) per account within windowMin before locking. */
+      /** Failed attempts (password or emailed code) per account within windowMin before locking. */
       maxAttempts: 5,
       /** Failed attempts from one IP address (any accounts) within windowMin before blocking it. */
       maxAttemptsPerIp: 20,
@@ -526,6 +552,19 @@ export const configSchema = z
       idleTouchMin: positiveInt,
       resetWindowMin: positiveInt,
       idleLogoutDays: positiveInt,
+      loginCode: z.object({
+        length: positiveInt.min(6).max(10),
+        validMin: positiveInt,
+        maxTries: positiveInt,
+        resendSec: positiveInt,
+        trustDays: positiveInt,
+      }),
+      passkey: z.object({
+        nameMaxLength: positiveInt,
+        maxPerUser: positiveInt,
+        offerAgainDays: positiveInt,
+        offerDismissKey: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      }),
       lockout: z.object({
         maxAttempts: positiveInt,
         maxAttemptsPerIp: positiveInt,

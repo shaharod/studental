@@ -244,17 +244,17 @@
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "lower_upper_letters_digits",
 
-    // Configure passkey sign-ins.
-    // "passkey": {
-    //   "enabled": false
-    // },
+    // Passkey login (Revision 4 step 2): Face ID / fingerprint / phone PIN.
+    "passkey": {
+      "enabled": true
+    },
 
-    // Configure WebAuthn relying party settings (required when passkey is enabled).
-    // "webauthn": {
-    //   "rp_display_name": "Supabase",
-    //   "rp_id": "localhost",
-    //   "rp_origins": ["http://127.0.0.1:3000"]
-    // },
+    // Passkeys belong to one web address (rp_id). Locally: localhost (dev :3000, e2e build :3100).
+    "webauthn": {
+      "rp_display_name": "Studental",
+      "rp_id": "localhost",
+      "rp_origins": ["http://localhost:3000", "http://localhost:3100"]
+    },
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
@@ -394,8 +394,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": true,
-        "verify_enabled": true
+        "enroll_enabled": false,
+        "verify_enabled": false
       },
 
       // Configure MFA via Phone Messaging
