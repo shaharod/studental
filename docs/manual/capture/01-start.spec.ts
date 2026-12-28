@@ -1,12 +1,12 @@
 /**
- * Chapter 1–2: sign up, log in, install the app, the welcome message, and the recovery key
- * (turning on Sync Across My Devices). Starts from scratch: the two demo students are removed first.
+ * Chapter 1–2: sign up, log in, install the app, the welcome message, and My Devices
+ * (the first phone sets itself up by itself). Starts from scratch: the two demo students are removed first.
  */
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { CRISTINA, LOCAL_DB_CONTAINER, MEREDITH, PASSWORD, closeWelcome, phone, saveKey, savePhone, shot } from "./helpers";
+import { CRISTINA, LOCAL_DB_CONTAINER, MEREDITH, PASSWORD, closeWelcome, phone, savePhone, shot } from "./helpers";
 
-test("getting started and the recovery key", async ({ browser }) => {
+test("getting started and my devices", async ({ browser }) => {
   // A clean start: remove the demo students from the last run (only these two made-up accounts).
   // Straight in the local database (the app never deletes accounts; their workspaces hold them).
   const emails = [MEREDITH.email, CRISTINA.email].map((e) => `'${e}'`).join(",");
@@ -58,25 +58,11 @@ test("getting started and the recovery key", async ({ browser }) => {
   await expect(page.getByRole("heading", { name: "Account Settings" })).toBeVisible();
   await shot(page, "account-settings-new");
 
-  // Sync Across My Devices: the recovery key.
-  await page.getByRole("link", { name: "Sync Across My Devices" }).click();
-  await expect(page.getByRole("button", { name: "Turn on sync" })).toBeVisible();
-  await shot(page, "sync-off", page.getByRole("button", { name: "Turn on sync" }));
-  await page.getByRole("button", { name: "Turn on sync" }).click();
-  const setup = page.getByRole("dialog", { name: "Sync Across My Devices" });
-  await expect(setup.getByLabel("Your recovery key")).toBeVisible();
-  const key = ((await setup.getByLabel("Your recovery key").textContent()) ?? "").trim();
-  saveKey(key);
-  await shot(page, "sync-key", setup.getByLabel("Your recovery key"));
-  await setup.getByRole("button", { name: "I saved it" }).click();
-  const last = key.replace(/[\s-]/g, "").slice(-4);
-  await setup.getByLabel(/^Last \d+ characters$/).fill(last);
-  await shot(page, "sync-confirm");
-  await setup.getByRole("button", { name: "Turn on sync" }).click();
-  await expect(page.getByText("✓ Synced on this device")).toBeVisible();
-  await page.getByRole("button", { name: "Show my recovery key" }).click();
-  await shot(page, "sync-on", page.getByRole("button", { name: "Hide my recovery key" }));
-  await page.getByRole("button", { name: "Hide my recovery key" }).click();
+  // My Devices: this phone set itself up at sign-up (Revision 4).
+  await page.getByRole("link", { name: "My Devices" }).click();
+  await expect(page.getByRole("heading", { name: "My Devices" })).toBeVisible();
+  await expect(page.getByText("This Device")).toBeVisible();
+  await shot(page, "devices-one", page.getByText("This Device"));
 
   // This Device.
   await page.getByRole("link", { name: "Account Settings" }).click();
@@ -112,7 +98,6 @@ test("getting started and the recovery key", async ({ browser }) => {
   await page.getByRole("button", { name: /Log in/i }).click();
   const welcome = page.getByRole("dialog", { name: "Welcome!" });
   await expect(welcome).toBeVisible();
-  await welcome.getByRole("button", { name: "Show my recovery key" }).click();
   await shot(page, "start-welcome");
   await closeWelcome(page);
 

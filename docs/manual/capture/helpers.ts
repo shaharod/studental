@@ -2,12 +2,12 @@
  * Shared parts of the manual's screenshot story: the made-up people, taking a picture (with a red
  * ring around the thing being explained), and keeping each person's phone between the files.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
-import { expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { chromium, devices, expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { appConfig } from "../../../src/config/app.config";
 
 process.loadEnvFile(".env.local");
@@ -107,23 +107,41 @@ export async function shot(page: Page, name: string, ring?: Locator | Locator[])
   await page.evaluate(() => document.querySelectorAll("[data-manual-ring]").forEach((d) => d.remove()));
 }
 
-/** A phone for one person: a new one, or the one saved at the end of the last file (logged in, names on it). */
-export async function phone(browser: Browser, who: Person | "patient", fresh = false): Promise<{ context: BrowserContext; page: Page }> {
-  const file = join(STATE, `${typeof who === "string" ? who : who.key}.json`);
-  const context = await browser.newContext({
+/** The app under test (same as playwright.config.ts: a production build on its own port). */
+const BASE_URL = `http://localhost:${Number(process.env.MANUAL_PORT ?? 3100)}`;
+/** Each person's phone is a real browser profile on disk, kept between the files: its device key (Revision 4)
+ *  is a browser key that can't be copied out, so a saved login state alone would make every file a new device. */
+const openPhones = new Map<string, BrowserContext>();
+
+/**
+ * A phone for one person: the one kept from the last file (logged in, device added, names on it), or a new
+ * one (`fresh`). `profile` names a SECOND phone of the same person (e.g. "meredith-new"), always fresh.
+ */
+export async function phone(_browser: Browser, who: Person, fresh = false, profile?: string): Promise<{ context: BrowserContext; page: Page }> {
+  const dir = join(STATE, `phone-${profile ?? who.key}`);
+  // One browser per profile at a time: close the one a file before left open.
+  await openPhones.get(dir)?.close().catch(() => {});
+  openPhones.delete(dir);
+  if (fresh || profile) rmSync(dir, { recursive: true, force: true });
+  const context = await chromium.launchPersistentContext(dir, {
+    ...devices["iPhone 13"],
+    deviceScaleFactor: 2,
+    baseURL: BASE_URL,
     extraHTTPHeaders: { "x-forwarded-for": VISITOR_IP },
-    ...(fresh ? {} : { storageState: file }),
   });
+  openPhones.set(dir, context);
   // Safety: these phones never reach the live site.
   await context.route(`${LIVE_ORIGIN}/**`, (route) => route.abort());
   // No "Install Studental" bar in the pictures (chapter 1 shows it on purpose, on a fresh phone).
   if (!fresh) await context.addInitScript(() => localStorage.setItem("sd_install_banner_snoozed_at", String(Date.now())));
-  return { context, page: await context.newPage() };
+  return { context, page: context.pages()[0] ?? (await context.newPage()) };
 }
 
-/** Keeps this person's phone (login and the patient names on it) for the next file. */
+/** Kept for the files' last step: the phone's profile is already on disk, so this only closes it. */
 export async function savePhone(context: BrowserContext, who: Person) {
-  await context.storageState({ path: join(STATE, `${who.key}.json`), indexedDB: true });
+  void who;
+  for (const [dir, c] of openPhones) if (c === context) openPhones.delete(dir);
+  await context.close();
 }
 
 /** Closes the welcome message (shown right after a login) if it's there. */
@@ -188,10 +206,6 @@ export async function scrollHoursTo(page: Page, time: string) {
   }, time);
   await page.waitForTimeout(500);
 }
-
-/** Meredith's recovery key, kept between the files (chapter 7 adds a new phone with it). */
-export const saveKey = (key: string) => writeFileSync(join(STATE, "key.txt"), key);
-export const readKey = () => readFileSync(join(STATE, "key.txt"), "utf8");
 
 /** A person's user id (from the local database). */
 export async function userId(who: Person): Promise<string> {
