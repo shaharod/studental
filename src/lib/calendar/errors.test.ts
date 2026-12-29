@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { friendlyError } from "./errors";
+import { getMessages } from "@/lib/i18n/messages";
 
 const limits = appConfig.appointment;
 
@@ -26,5 +27,17 @@ describe("friendlyError", () => {
   });
   it("never echoes an unknown database message", () => {
     expect(friendlyError({ code: "XX000", message: "internal detail" }, limits)).not.toContain("internal detail");
+  });
+});
+
+describe("friendlyError in Hebrew", () => {
+  const he = getMessages("he", null);
+  it("uses the caller's texts, with names", () => {
+    expect(friendlyError({ code: "23P01", message: "x" }, limits, undefined, he)).toBe(he.errors.overlap);
+    const both = friendlyError({ code: "23514", message: "not available at that time: Alice, Bob" }, limits, "Alice", he);
+    expect(both).toContain("אצלך ואצל Bob");
+  });
+  it("unknown errors fall back to the Hebrew generic text", () => {
+    expect(friendlyError({ code: "XX000", message: "internal detail" }, limits, undefined, he)).toBe(he.errors.generic);
   });
 });

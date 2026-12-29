@@ -8,7 +8,10 @@ const sendNotification = vi.fn();
 vi.mock("web-push", () => ({ default: { sendNotification: (...a: unknown[]) => sendNotification(...a) } }));
 
 const rpc = vi.fn();
-vi.mock("@/server/admin/supabase-admin", () => ({ createAdminClient: () => ({ rpc }) }));
+/** The recipients' profiles (language choice); none = not chosen (default language). */
+let profiles: { user_id: string; locale: string | null; address_as: string | null }[] = [];
+const from = () => ({ select: () => ({ in: async () => ({ data: profiles, error: null }) }) });
+vi.mock("@/server/admin/supabase-admin", () => ({ createAdminClient: () => ({ rpc, from }) }));
 
 const { sendWaitingPush } = await import("./push-send");
 
@@ -43,6 +46,7 @@ describe("sendWaitingPush", () => {
   beforeEach(() => {
     rpc.mockReset();
     sendNotification.mockReset();
+    profiles = [];
     process.env.VAPID_PUBLIC_KEY = "pub";
     process.env.VAPID_PRIVATE_KEY = "priv";
   });
@@ -83,5 +87,14 @@ describe("sendWaitingPush", () => {
     queue([row(5, [device(6)])]);
     await sendWaitingPush();
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("writes the notification in the recipient's language (profiles.locale)", async () => {
+    profiles = [{ user_id: "u1", locale: "he", address_as: null }];
+    queue([row(5, [device(1)])]);
+    sendNotification.mockResolvedValue({});
+    await sendWaitingPush();
+    const { he } = await import("@/lib/i18n/messages/notices");
+    expect(JSON.parse(sendNotification.mock.calls[0][1]).title).toBe(he.lineBookingRequest);
   });
 });

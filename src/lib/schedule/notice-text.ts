@@ -1,6 +1,6 @@
 /**
  * Shared-slot notices (M2-D): the words the inbox shows. Pure functions (no screen, no server), so
- * they are unit-tested. Times are written in the calendar's time zone, in English.
+ * they are unit-tested. Times are written in the calendar's time zone, in the reader's language (texts = t.notices).
  *
  * A notice sentence groups the spans by weekday and local hours:
  *   repeating weeks  → "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun."
@@ -13,7 +13,13 @@
  * Past `maxGroups` groups (weekday groups or dates) it ends with "and more".
  */
 import { DateTime } from "luxon";
+import { getMessages, type Messages } from "@/lib/i18n/messages";
 import type { NoticeOutcome, ScheduleNotice, Span } from "./types";
+
+/** The words (catalog area `notices`), already in the reader's language: `t.notices`. */
+export type NoticeTexts = Messages["notices"];
+/** English, for callers that don't pass texts yet. */
+const english = (): NoticeTexts => getMessages("en", null).notices;
 
 export type NoticeTextOptions = {
   timeZone: string;
@@ -23,7 +29,11 @@ export type NoticeTextOptions = {
   now: string;
   /** How many groups a sentence lists before "and more". */
   maxGroups: number;
+  /** The words in the reader's language (`t.notices`); English when left out. */
+  texts?: NoticeTexts;
 };
+
+const tx = (o: Pick<NoticeTextOptions, "texts">): NoticeTexts => o.texts ?? english();
 
 /** One span in local terms. weekday: 0 = Sunday … 6 = Saturday. */
 type Local = { date: string; weekday: number; hours: string; start: DateTime };
@@ -37,10 +47,10 @@ function toLocal(s: Span, o: NoticeTextOptions): Local {
 }
 
 /** "a", "a and b", "a, b and c"; past `max` items: "a, b, c and more". */
-function joinList(items: string[], max: number): string {
-  if (items.length > max) return `${items.slice(0, max).join(", ")} and more`;
+function joinList(items: string[], max: number, w: NoticeTexts): string {
+  if (items.length > max) return `${items.slice(0, max).join(", ")} ${w.andMore}`;
   if (items.length <= 1) return items.join("");
-  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+  return `${items.slice(0, -1).join(", ")} ${w.and(items[items.length - 1])}`;
 }
 
 const unique = <T,>(xs: T[]) => [...new Set(xs)];
@@ -63,13 +73,14 @@ function rangeText(first: DateTime, last: DateTime, o: NoticeTextOptions): strin
 
 /** What a list of spans covers, without the verb: "Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun". */
 export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
+  const w = tx(o);
   const ls = spans.map((s) => toLocal(s, o)).sort((x, y) => x.start.toMillis() - y.start.toMillis());
   if (ls.length === 0) return "";
   const dates = unique(ls.map((l) => l.date));
   const onDate = (d: string) => ls.filter((l) => l.date === d);
   const firstOf = (d: string) => onDate(d)[0].start;
 
-  if (dates.length === 1) return `${dayText(ls[0].start, o)}, ${joinList(hoursOf(ls), Infinity)}`;
+  if (dates.length === 1) return `${dayText(ls[0].start, o)}, ${joinList(hoursOf(ls), Infinity, w)}`;
 
   // Weekly: some weekday comes on two or more dates.
   const weekdays = unique(dates.map((d) => onDate(d)[0].weekday));
@@ -79,8 +90,8 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     // A few separate dates: list them (with their hours once, if all share the same hours).
     const perDate = dates.map((d) => ({ d, hours: hoursOf(onDate(d)).join(", ") }));
     const sameHours = unique(perDate.map((p) => p.hours)).length === 1;
-    if (sameHours) return `${joinList(dates.map((d) => dayText(firstOf(d), o)), o.maxGroups)}, ${perDate[0].hours}`;
-    return joinList(perDate.map((p) => `${dayText(firstOf(p.d), o)} ${p.hours}`), o.maxGroups);
+    if (sameHours) return `${joinList(dates.map((d) => dayText(firstOf(d), o)), o.maxGroups, w)}, ${perDate[0].hours}`;
+    return joinList(perDate.map((p) => `${dayText(firstOf(p.d), o)} ${p.hours}`), o.maxGroups, w);
   }
 
   // A weekday whose hours differ between its dates: one group per weekday + hours, each with its own
@@ -100,8 +111,8 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     const runText = (r: (typeof runs)[number]) =>
       r.dates.length === 1
         ? `${dayText(firstOf(r.dates[0]), o)} ${r.hours}`
-        : `${firstOf(r.dates[0]).toFormat("cccc")}s ${r.hours} (${rangeText(firstOf(r.dates[0]), firstOf(r.dates[r.dates.length - 1]), o)})`;
-    return joinList(runs.map(runText), o.maxGroups);
+        : `${w.weekdayPlural(r.weekday, firstOf(r.dates[0]).toFormat("cccc"))} ${r.hours} (${rangeText(firstOf(r.dates[0]), firstOf(r.dates[r.dates.length - 1]), o)})`;
+    return joinList(runs.map(runText), o.maxGroups, w);
   }
 
   // Repeating: weekdays with the same hours go together ("Sundays and Thursdays, 10:00–13:00").
@@ -112,10 +123,10 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     if (g) g.weekdays.push(w);
     else groups.push({ weekdays: [w], hours });
   }
-  const plural = (w: number) => `${ls.find((l) => l.weekday === w)!.start.toFormat("cccc")}s`;
+  const plural = (d: number) => w.weekdayPlural(d, ls.find((l) => l.weekday === d)!.start.toFormat("cccc"));
   const range = rangeText(ls[0].start, ls[ls.length - 1].start, o);
-  if (groups.length === 1) return `${joinList(groups[0].weekdays.map(plural), Infinity)}, ${groups[0].hours}, ${range}`;
-  return `${joinList(groups.map((g) => `${joinList(g.weekdays.map(plural), Infinity)} ${g.hours}`), o.maxGroups)}, ${range}`;
+  if (groups.length === 1) return `${joinList(groups[0].weekdays.map(plural), Infinity, w)}, ${groups[0].hours}, ${range}`;
+  return `${joinList(groups.map((g) => `${joinList(g.weekdays.map(plural), Infinity, w)} ${g.hours}`), o.maxGroups, w)}, ${range}`;
 }
 
 /** The notice's sentence: "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun." */
@@ -124,36 +135,35 @@ export function noticeSentence(
   o: NoticeTextOptions,
 ): string {
   const who = n.actorName;
-  if (n.kind === "device_added") return deviceAddedSentence(n.deviceName);
-  if (n.kind === "start_over") return startOverSentence(n.deviceName);
+  const w = tx(o);
+  if (n.kind === "device_added") return deviceAddedSentence(n.deviceName, w);
+  if (n.kind === "start_over") return startOverSentence(n.deviceName, w);
   // A fixed sentence, so a partner always sees who someone was before a rename (anti-scam, M5).
-  if (n.kind === "name_change") return nameChangeSentence(n.names, who);
-  if (n.kind === "approved") return `${who} approved your open slots: ${describeSpans(n.opened, o)}.`;
+  if (n.kind === "name_change") return nameChangeSentence(n.names, who, w);
+  if (n.kind === "approved") return w.approved(who, describeSpans(n.opened, o));
   if (n.opened.length > 0 && n.removed.length > 0) {
     const all = [...n.opened, ...n.removed].map((s) => toLocal(s, o));
     if (unique(all.map((l) => l.date)).length === 1) {
-      const opened = joinList(hoursOf(n.opened.map((s) => toLocal(s, o))), Infinity);
-      const removed = joinList(hoursOf(n.removed.map((s) => toLocal(s, o))), Infinity);
-      return `${who} changed ${dayText(all[0].start, o)}: opened ${opened}, removed ${removed}.`;
+      const opened = joinList(hoursOf(n.opened.map((s) => toLocal(s, o))), Infinity, w);
+      const removed = joinList(hoursOf(n.removed.map((s) => toLocal(s, o))), Infinity, w);
+      return w.changedDay(who, dayText(all[0].start, o), opened, removed);
     }
-    return `${who} opened ${describeSpans(n.opened, o)}, and removed ${describeSpans(n.removed, o)}.`;
+    return w.openedAndRemoved(who, describeSpans(n.opened, o), describeSpans(n.removed, o));
   }
-  if (n.opened.length > 0) return `${who} opened ${describeSpans(n.opened, o)}.`;
-  if (n.removed.length > 0) return `${who} removed ${describeSpans(n.removed, o)}.`;
-  return `${who} changed shared slots.`;
+  if (n.opened.length > 0) return w.opened(who, describeSpans(n.opened, o));
+  if (n.removed.length > 0) return w.removed(who, describeSpans(n.removed, o));
+  return w.changedShared(who);
 }
 
 /** "Cristina Yang changed their name to Cristina Shepherd." (the partner's full names). */
-export function nameChangeSentence(names: ScheduleNotice["names"], fallback: string): string {
-  return names ? `${names.old} changed their name to ${names.new}.` : `${fallback} changed their name.`;
+export function nameChangeSentence(names: ScheduleNotice["names"], fallback: string, w: NoticeTexts = english()): string {
+  return names ? w.nameChanged(names.old, names.new) : w.nameChangedShort(fallback);
 }
 
 /** "New device added: iPhone · Safari." (a device added to my own account; a security alert). */
-export function deviceAddedSentence(deviceName: string | null | undefined): string {
+export function deviceAddedSentence(deviceName: string | null | undefined, w: NoticeTexts = english()): string {
   const name = deviceName?.trim();
-  return name
-    ? `New device added: ${name}. If it wasn't you, remove it under Account Settings → My Devices and change your password.`
-    : "A new device was added. If it wasn't you, remove it under Account Settings → My Devices and change your password.";
+  return name ? w.deviceAdded(name) : w.deviceAddedUnnamed;
 }
 
 /** When the notice arrived, short: "Today, 08:15", "Yesterday, 18:40", "Thu 17 Dec, 09:00". */
@@ -162,8 +172,8 @@ export function arrivedText(createdAt: string, o: NoticeTextOptions): string {
   const today = DateTime.fromISO(o.now, { zone: o.timeZone }).startOf("day");
   const day = t.startOf("day");
   const time = t.toFormat("HH:mm");
-  if (+day === +today) return `Today, ${time}`;
-  if (+day === +today.minus({ days: 1 })) return `Yesterday, ${time}`;
+  if (+day === +today) return tx(o).today(time);
+  if (+day === +today.minus({ days: 1 })) return tx(o).yesterday(time);
   return `${dayText(t, o)}, ${time}`;
 }
 
@@ -186,14 +196,14 @@ export function noticeButtons(
 }
 
 /** The button's words. */
-export function buttonLabel(b: NoticeButton, actorName: string): string {
+export function buttonLabel(b: NoticeButton, actorName: string, w: NoticeTexts = english()): string {
   switch (b) {
     case "open_same":
-      return "Open the Same";
+      return w.openSame;
     case "remove_mine":
-      return "Remove Mine Too";
+      return w.removeMine;
     case "stop_showing":
-      return `Stop Showing It to ${actorName}`;
+      return w.stopShowing(actorName);
   }
 }
 
@@ -206,8 +216,12 @@ export const OUTCOME_WORD: Record<NoticeOutcome, string | null> = {
   ok: null,
 };
 
+/** The outcome word in the reader's language (old "ok" answers: none). Replaces OUTCOME_WORD. */
+export function outcomeWord(outcome: NoticeOutcome, w: NoticeTexts = english()): string | null {
+  return outcome === "ok" ? null : w.outcome[outcome];
+}
+
 /** Start Over (step 3): my account started over on a new device; names saved before were deleted. */
-export function startOverSentence(deviceName: string | null | undefined): string {
-  const on = deviceName?.trim() ? ` on ${deviceName.trim()}` : "";
-  return `Your account started over${on}: patient names saved before were deleted and your other devices were removed. If it wasn't you, change your password now.`;
+export function startOverSentence(deviceName: string | null | undefined, w: NoticeTexts = english()): string {
+  return w.startOver(deviceName?.trim() ?? "");
 }
