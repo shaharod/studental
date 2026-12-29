@@ -6,12 +6,12 @@
  */
 import { expect, test } from "@playwright/test";
 import { appConfig } from "../../../src/config/app.config";
-import { MEREDITH, phone, shot, tab } from "./helpers";
+import { MEREDITH, T, greeting, like, phone, rx, shot, tab } from "./helpers";
 
 test("using the app without internet", async ({ browser }) => {
   const { context, page } = await phone(browser, MEREDITH);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /, Meredith!$/ })).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
 
   // Online: the app saves its copy (the main pages and every course page) in the background.
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -30,22 +30,22 @@ test("using the app without internet", async ({ browser }) => {
 
   await context.setOffline(true);
   await page.reload();
-  const bar = page.locator("p[role=status]", { hasText: /^Offline/ });
+  const bar = page.locator("p[role=status]", { hasText: new RegExp(`^${rx(T.offline.offline)}`) });
   await expect(bar).toBeVisible();
   await shot(page, "offline-home", bar);
 
-  await tab(page, "Courses");
+  await tab(page, "courses");
   await page.locator("main a[href^='/courses/']").first().click();
-  const needs = page.locator("main button[title*='Add Requirement'][title*='Needs internet']").first();
+  const needs = page.getByRole("main").getByTitle(T.offline.needsInternetFor(T.courses.addRequirementButton)).first();
   await expect(needs).toBeVisible();
   await shot(page, "offline-needs-internet", needs);
 
   // A change that waits (O2): log a procedure offline; the bar counts it until it's sent.
-  await page.locator("main button[aria-label^='Log ']").first().click();
-  const log = page.getByRole("dialog", { name: "Log Procedure" });
-  await log.getByRole("button", { name: /^Log/ }).last().click();
-  await expect(page.locator("p[role=status]", { hasText: "Saved on this device" })).toBeVisible();
-  const waiting = page.locator("p[role=status]", { hasText: /1 change waiting to send/ });
+  await page.getByRole("main").getByRole("button", { name: like(T.courses.logProcedure("§")) }).first().click();
+  const log = page.getByRole("dialog", { name: T.courses.logTitle });
+  await log.getByRole("button", { name: new RegExp(`^${rx(T.courses.log)}`) }).last().click();
+  await expect(page.locator("p[role=status]", { hasText: T.offline.savedWillSend })).toBeVisible();
+  const waiting = page.locator("p[role=status]", { hasText: T.offline.waitingToSend(1) });
   await expect(waiting).toBeVisible();
   await shot(page, "offline-waiting", waiting);
 

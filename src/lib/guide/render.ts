@@ -1,13 +1,16 @@
 /**
  * The user guide's text, ready for the in-app guide page (src/app/(settings)/guide).
  *
- * The text is written once, in docs/manual/manual.html (the PDF is made from the same file).
- * `npm run manual:build` copies its body into body.generated.ts; this file turns it into what the page shows:
+ * The text is written once per language, in docs/manual/manual.html and manual.he.html (the PDFs are made from the same files).
+ * `npm run manual:build` copies their bodies into body.generated.ts; this file turns it into what the page shows:
  *  - pictures point at the app's own copy (public/manual/shots → /manual/shots) and load only when scrolled to;
  *  - numbers from the app's settings (<span data-config="booking.pastKeepDays">30</span>) are filled in,
  *    so the guide never says a number the app no longer uses.
  */
 import { appConfig } from "../../config/app.config.ts";
+
+/** The guide's text file per language, in docs/manual/. Same steps, same pictures (a test checks it). */
+export const MANUAL_FILES = { en: "manual.html", he: "manual.he.html" } as const;
 
 /** How manual.html points at the pictures (from docs/manual/ to public/). */
 export const MANUAL_PUBLIC_PREFIX = "../../public/";

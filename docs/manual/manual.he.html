@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>המדריך למשתמש של Studental</title>
+<!--
+  The Studental user guide in Hebrew. The same guide as manual.html, step by step (same data-step names, pictures and
+  numbers; a test checks it). Change both together. Neutral wording ("יש ל…"); words as in the app's Hebrew catalog
+  (src/lib/i18n/messages). Pictures: public/manual/shots/he/ (npm run manual:shots:he).
+  Example people are Grey's Anatomy characters; never real names.
+-->
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Arial Hebrew", Arial, sans-serif; color: #18181b; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  p { margin: 0 0 2.2mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-inline-start: 5mm; }
+  li { margin-bottom: 1mm; }
+  b { font-weight: 600; }
+
+  .cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; page-break-after: always; }
+  .cover .tag { font-size: 11pt; color: #71717a; letter-spacing: .08em; text-transform: uppercase; }
+  .cover h1 { font-size: 40pt; font-weight: 700; margin: 4mm 0 3mm; }
+  .cover .sub { font-size: 15pt; color: #3f3f46; max-width: 130mm; }
+  .cover .shots { margin-top: 14mm; display: flex; gap: 6mm; }
+  .cover .shots img { width: 46mm; }
+
+  .toc { page-break-after: always; }
+  .toc h2 { font-size: 20pt; margin-bottom: 6mm; }
+  .toc ol { padding-left: 0; list-style: none; counter-reset: ch; }
+  .toc li { counter-increment: ch; font-size: 12pt; border-bottom: 0.3mm solid #e4e4e7; display: flex; gap: 4mm; }
+  .toc li::before { content: counter(ch); color: #a1a1aa; width: 7mm; padding: 2.2mm 0; }
+  .toc li a { flex: 1; display: flex; gap: 4mm; padding: 2.2mm 0; color: inherit; text-decoration: none; }
+  .toc li span { color: #71717a; font-size: 10pt; margin-inline-start: auto; }
+
+  .chapter { page-break-before: always; }
+  .chapter > header { border-bottom: 0.6mm solid #18181b; padding-bottom: 3mm; margin-bottom: 5mm; }
+  .chapter > header .num { display: flex; justify-content: space-between; align-items: baseline; font-size: 10pt; color: #71717a; letter-spacing: .08em; text-transform: uppercase; }
+  .chapter > header .to-toc { color: #71717a; text-decoration: none; letter-spacing: 0; text-transform: none; }
+  .chapter > header h2 { font-size: 22pt; margin-top: 1mm; }
+  .chapter > header p { color: #52525b; margin: 2mm 0 0; font-size: 11pt; }
+
+  section.step { break-inside: avoid; margin-bottom: 7mm; }
+  section.step h3 { font-size: 13pt; margin-bottom: 2mm; }
+  .row { display: flex; gap: 5mm; align-items: flex-start; }
+  .row .text { flex: 1; min-width: 0; }
+  figure { margin: 0; width: 48mm; flex: none; }
+  figure img { width: 100%; display: block; border: 0.3mm solid #d4d4d8; border-radius: 4mm; }
+  figcaption { font-size: 8.5pt; color: #71717a; margin-top: 1.5mm; line-height: 1.35; }
+  .shots { display: flex; gap: 5mm; margin-top: 3mm; }
+  .shots figure { width: 52mm; }
+  .shots figure.wide { width: 100%; max-width: 110mm; }
+  .shots figure.wide img { border-radius: 2mm; }
+  .note { background: #f4f4f5; border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
+  .warn { background: #fef2f2; border: 0.4mm solid #dc2626; color: #7f1d1d; border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
+  .key { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: .8mm; vertical-align: -0.4mm; margin-inline-end: 1mm; }
+  .k-green { background: #b9f5cf; } .k-grey { background: #eeeeee; } .k-dark { background: #52525b; }
+  .k-outline { border: 0.4mm solid #52525b; } .k-dashed { border: 0.4mm dashed #52525b; }
+  .people { display: flex; gap: 6mm; margin: 3mm 0; }
+  .people div { flex: 1; background: #f4f4f5; border-radius: 2.5mm; padding: 3mm 4mm; font-size: 10pt; }
+  .duo { display: flex; gap: 6mm; margin-top: 3mm; }
+  .duo > div { flex: 1; }
+  .duo .who { font-size: 9pt; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #52525b; margin-bottom: 1.5mm; }
+  .duo figure { width: 100%; max-width: 58mm; }
+  dl.faq dt { font-weight: 600; margin-top: 4mm; }
+  dl.faq dd { margin: 1mm 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ───────────────────────────── Cover ───────────────────────────── -->
+<div class="cover">
+  <div class="tag">מדריך למשתמש</div>
+  <h1>Studental</h1>
+  <div class="sub">לתכנן את זמן הקליניקה עם השותף, לשמור על פרטיות המטופלים, ולעקוב אחרי כל דרישה בכל קורס: ישר מהטלפון.</div>
+  <div class="shots">
+    <img src="../../public/manual/shots/he/home.png" alt="">
+    <img src="../../public/manual/shots/he/cal-booked.png" alt="">
+    <img src="../../public/manual/shots/he/course-page-after.png" alt="">
+  </div>
+</div>
+
+<!-- ───────────────────────────── Contents ───────────────────────────── -->
+<div class="toc" id="contents">
+  <h2>תוכן העניינים</h2>
+  <ol>
+    <li><a href="#start">צעדים ראשונים <span>חשבון, התקנה, שפה, תיבת הודעות, בלי אינטרנט</span></a></li>
+    <li><a href="#key">המכשירים שלך <span>טלפון חדש, הסרת מכשיר, התראות</span></a></li>
+    <li><a href="#partners">שותפים <span>הזמנה, הצטרפות, הסרה</span></a></li>
+    <li><a href="#slots">יומן: חלונות פנויים <span>מתי יש זמן, מי רואה, תבניות שבוע, הודעות מהשותף</span></a></li>
+    <li><a href="#book">יומן: תורים <span>קביעה, עריכה, מה השותף רואה</span></a></li>
+    <li><a href="#home">בית <span>היום במבט אחד</span></a></li>
+    <li><a href="#patients">המטופלים שלי <span>רשימה, דף מטופל, כפילויות, ייצוא</span></a></li>
+    <li><a href="#courses">קורסים <span>דרישות, תיעוד, בדיקה</span></a></li>
+    <li><a href="#link">קישור לקביעת תור <span>המטופלים בוחרים מועד בעצמם</span></a></li>
+    <li><a href="#account">הגדרות חשבון <span>שם, שפה, הנתונים שלך, התנתקות, מחיקת החשבון</span></a></li>
+    <li><a href="#example">דוגמה: שתי שותפות מתכננות שבוע <span>כל התהליך, בשני הטלפונים</span></a></li>
+    <li><a href="#faq">שאלות <span>תשובות קצרות</span></a></li>
+  </ol>
+</div>
+
+<!-- ───────────────────────────── 1. Getting Started ───────────────────────────── -->
+<div class="chapter" id="start" data-chapter="start">
+  <header>
+    <div class="num">פרק 1<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>צעדים ראשונים</h2>
+    <p>Studental הוא יומן ומעקב התקדמות לסטודנטים לרפואת שיניים שעובדים בזוגות: אחד בתפקיד <b>מטפל ראשי</b> (המטופל שלו), והשני בתפקיד <b>סייע</b>.</p>
+  </header>
+
+  <section class="step" data-step="start.about">
+    <h3>הרעיון בדקה אחת</h3>
+    <ul>
+      <li><b>חלונות פנויים:</b> מסמנים מתי יש לך זמן לקליניקה, והשותף מסמן אצלו. כששניכם פנויים, היומן נצבע <span class="key k-green"></span>בירוק, ושם קובעים תורים יחד.</li>
+      <li><b>המטופלים נשארים שלך.</b> השמות ומספרי הטלפון נשמרים במכשירים שלך, נעולים במפתח שנמצא רק אצלך. השותף, בית הספר ואפילו Studental רואים רק <b>קוד מטופל</b> קצר, למשל <b>P-H75F</b>.</li>
+      <li><b>קורסים:</b> רושמים מה כל קורס דורש (5 סתימות קומפוזיט, 2 השחזות לכתר…). אחרי כל תור סופרים אותו לקורס ורואים את ההתקדמות.</li>
+    </ul>
+    <p>במדריך הזה <b>מרדית גריי</b> היא "המשתמשת", ו<b>כריסטינה יאנג</b> היא השותפה שלה לקליניקה.</p>
+  </section>
+
+  <section class="step" data-step="start.signup">
+    <h3>יצירת חשבון</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li>לפתוח בטלפון את <b dir="ltr">studental.vercel.app</b>.</li>
+          <li>להקיש על <b>הרשמה</b> מתחת לטופס ההתחברות.</li>
+          <li>להזין שם פרטי, שם משפחה, אימייל וסיסמה: לפחות <span data-config="auth.passwordMinLength">10</span> תווים, עם אות לטינית קטנה, אות לטינית גדולה וספרה.</li>
+          <li>לסמן את התיבה של <b>מדיניות הפרטיות</b> ו<b>תנאי השימוש</b> (הקשה על השם פותחת את הטקסט לקריאה).</li>
+          <li>להקיש על <b>יצירת חשבון</b>. נפתח המסך <b>בדיקת האימייל</b>: יש לפתוח את האימייל מ-Studental ולהקיש על הקישור שבו כדי לאשר את הכתובת. במסך ההתחברות תופיע הודעה שהכתובת אושרה. מתחברים (בפעם הראשונה עם קוד שנשלח באימייל, ראו "התחברות" בהמשך) ומגיעים למסך הבית.</li>
+        </ol>
+        <p>השותף רואה באפליקציה את <b>השם הפרטי</b> שלך, ולכן כדאי לבחור את השם שהוא מכיר. בשמות מותרות אותיות בלבד (וגם רווחים, מקפים וגרשים). אפשר לשנות את השם אחר כך בהגדרות חשבון.</p>
+        <p>לא הגיע אימייל? כדאי לבדוק בתיקיית הספאם. עד לאישור הכתובת, ניסיון להתחבר רק יזכיר לפתוח את האימייל.</p>
+        <div class="note">קיבלת מהשותף קישור הזמנה? עדיף לפתוח אותו במקום: הוא מוביל להרשמה וגם מחבר ביניכם כשותפים (פרק 3).</div>
+      </div>
+      <figure><img src="../../public/manual/shots/he/start-signup.png" alt=""><figcaption>טופס ההרשמה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.install">
+    <h3>הוספת האפליקציה למסך הבית</h3>
+    <p>Studental לא נמצא בחנות האפליקציות. במקום זה מוסיפים את האתר למסך הבית, ואז הוא נפתח במסך מלא מסמל משלו, כמו כל אפליקציה. <b>כדאי לעשות את זה כבר ביום הראשון.</b> טלפונים עלולים למחוק נתונים של אתרים שלא הותקנו, ובנתונים האלה נמצאים שמות המטופלים שלך.</p>
+    <div class="row">
+      <div class="text">
+        <p><b>אייפון (ספארי או כרום):</b></p>
+        <ol>
+          <li>להקיש על השורה שלמעלה: <b>התקנת Studental במכשיר הזה</b>.</li>
+          <li>לפעול לפי השלבים: להקיש על הכפתור <b>שיתוף</b> (בספארי: בתחתית המסך; בכרום: ליד שורת הכתובת).</li>
+          <li>לגלול למטה ולהקיש על <b>הוספה למסך הבית</b>, ואז על <b>הוספה</b>.</li>
+          <li>מעכשיו פותחים את Studental מהסמל שלו.</li>
+        </ol>
+        <p><b>אנדרואיד (כרום):</b> השורה פותחת כפתור <b>התקנת האפליקציה</b>. אם הוא לא מופיע, יש להקיש על התפריט של כרום <b>⋮</b> ← <b>התקנת האפליקציה</b> (או <b>הוספה למסך הבית</b>).</p>
+        <p>הקשת על <b>לא עכשיו</b>? השלבים נמצאים גם בהגדרות חשבון ← <b>המכשיר הזה</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/start-home-new.png" alt=""><figcaption>שורת ההתקנה בחשבון חדש.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-install-steps.png" alt=""><figcaption>השלבים, באייפון.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.tabs">
+    <h3>איך מתמצאים באפליקציה</h3>
+    <div class="row">
+      <div class="text">
+        <p>בשורה שבתחתית המסך יש ארבע לשוניות:</p>
+        <ul>
+          <li><b>בית:</b> התורים של היום וההתקדמות בקורסים.</li>
+          <li><b>יומן:</b> החלונות הפנויים והתורים שלך.</li>
+          <li><b>מטופלים:</b> המטופלים שלך, לכל אחד דף משלו.</li>
+          <li><b>קורסים:</b> הדרישות ומה שכבר בוצע.</li>
+        </ul>
+        <p>בחלק העליון:</p>
+        <ul>
+          <li><b>העיגול עם ראשי התיבות שלך</b> (מימין) פותח את תפריט החשבון: <b>הגדרות חשבון</b>, <b>מדריך למשתמש</b>, השפה (<b>עברית</b> או <b>English</b>) ו<b>התנתקות</b>.</li>
+          <li><b>סמל תיבת ההודעות</b> (משמאל) פותח את תיבת ההודעות. מספר אדום מראה כמה הודעות עוד לא נפתחו.</li>
+        </ul>
+        <p>בדפים פנימיים, כמו דף של מטופל או של קורס, כפתור החץ העגול שלמעלה מחזיר אחורה.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/account-menu.png" alt=""><figcaption>תפריט החשבון, פתוח.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.computer">
+    <h3>במחשב</h3>
+    <p>פותחים את אותה כתובת, <b dir="ltr">studental.vercel.app</b>, בדפדפן של המחשב. הכול נמצא בסרגל שמימין: ארבע הלשוניות, <b>תיבת הודעות</b> ו<b>מדריך למשתמש</b>. למטה נמצאים <b>שפה</b> והשם שלך, שפותח את תפריט החשבון.</p>
+    <div class="shots">
+      <figure class="wide"><img src="../../public/manual/shots/he/start-computer.png" alt=""><figcaption>מסך הבית במחשב.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.language">
+    <h3>עברית או אנגלית</h3>
+    <div class="row">
+      <div class="text">
+        <p>Studental נפתח בשפה של הטלפון. כדי להחליף:</p>
+        <ul>
+          <li><b>לפני ההתחברות:</b> להקיש על <b>עברית</b> או <b>English</b> בתחתית מסך ההתחברות.</li>
+          <li><b>בתוך האפליקציה:</b> העיגול עם ראשי התיבות שלך ← <b>עברית</b> או <b>English</b>. במחשב: <b>שפה</b>, מעל השם שלך.</li>
+          <li>או הגדרות חשבון ← <b>שפה</b>.</li>
+        </ul>
+        <p>הבחירה נשמרת בחשבון, ולכן כל המכשירים, האימיילים וההתראות עוברים לשפה הזו. גם המדריך הזה מתחלף.</p>
+        <p>בעברית פונים אחרת לגברים ולנשים. במסך השפה, תחת <b>איך לפנות אליי</b>, אפשר לבחור <b>בלשון זכר</b> או <b>בלשון נקבה</b>. עד שבוחרים, האפליקציה משתמשת בניסוח ניטרלי.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/account-language.png" alt=""><figcaption>הגדרות חשבון ← שפה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.inbox">
+    <h3>תיבת ההודעות</h3>
+    <div class="row">
+      <div class="text">
+        <p>מקישים על <b>סמל תיבת ההודעות</b> למעלה משמאל. התיבה נפתחת במסך משלה, וכפתור החץ מחזיר למקום הקודם. יש בה שלושה חלקים:</p>
+        <ul>
+          <li><b>כללי:</b> שינויים של השותפים בחלונות הפנויים שהם משתפים איתך (פרק 4), הודעה כששותף משנה את שמו, והודעות על המכשירים שלך (פרק 2).</li>
+          <li><b>בקשות תור:</b> בקשות ממטופלים (פרק 9).</li>
+          <li><b>ארכיון:</b> הודעות ישנות משני החלקים, ולכל אחת מצוין מאיפה הגיעה.</li>
+        </ul>
+        <p>בטלפון אלה לשוניות בראש המסך; במחשב הרשימה וההודעה הפתוחה מוצגות זו לצד זו.</p>
+        <p>הודעה שעוד לא נפתחה מופיעה <b>בהדגשה</b>, עם נקודה כחולה. מקישים עליה כדי לקרוא ולענות; אחרי הפתיחה היא בכתב רגיל.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/inbox-badge.png" alt=""><figcaption>יש משהו חדש.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/inbox-tabs.png" alt=""><figcaption>תיבת ההודעות בטלפון.</figcaption></figure>
+    </div>
+    <div class="row" style="margin-top:3mm">
+      <div class="text">
+        <p>לכל הודעה יש כפתור <b>⋯</b>, ברשימה וגם בהודעה הפתוחה: <b>העברה לארכיון</b>, <b>סימון כלא נקראה</b> (סמל המעטפה, להודעה שכבר נפתחה) ו<b>מחיקה</b>. לפני מחיקה של בקשת תור שעוד ממתינה תופיע שאלה, כי המחיקה דוחה את הבקשה.</p>
+        <p>הודעה עוברת לארכיון לבד <span data-config="inbox.keepDays">7</span> ימים אחרי השינוי האחרון בה (בקשה שעוד ממתינה לך נשארת עד שמחליטים או עד שהמועד עובר). הארכיון שומר הודעות <span data-config="inbox.archiveKeepDays">30</span> ימים, ואז הן נמחקות.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/inbox-unread-read.png" alt=""><figcaption>הדגשה ונקודה כחולה = עוד לא נפתחה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/inbox-row-menu.png" alt=""><figcaption>תפריט ⋯.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure class="wide"><img src="../../public/manual/shots/he/inbox-wide.png" alt=""><figcaption>תיבת ההודעות במחשב.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.guide">
+    <h3>המדריך הזה באפליקציה</h3>
+    <div class="row">
+      <div class="text">
+        <p>כדי לקרוא את המדריך באפליקציה: העיגול עם ראשי התיבות שלך ← <b>מדריך למשתמש</b> (במחשב: <b>מדריך למשתמש</b> בסרגל הצד). הוא נמצא גם בהגדרות חשבון. הקשה על פרק בתוכן העניינים קופצת אליו, וכפתור החץ מחזיר אחורה.</p>
+        <p><b>סמל ההורדה</b> למעלה משמאל שומר את המדריך כקובץ PDF, לשמירה או להדפסה. המדריך וה-PDF הם בשפה שבה האפליקציה מוצגת.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/start-guide-icon.png" alt=""><figcaption>מדריך למשתמש בתפריט החשבון.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-guide.png" alt=""><figcaption>המדריך, עם סמל ההורדה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.login">
+    <h3>התחברות והודעת הפתיחה</h3>
+        <p>יש שתי דרכים להתחבר:</p>
+        <ul>
+          <li><b>התחברות עם מפתח גישה</b> (הכפתור העליון): Face ID, טביעת אצבע או קוד הנעילה של הטלפון. בלי סיסמה ובלי קוד. מקבלים מפתח גישה כשמפעילים אותו אחרי התחברות (השלב הבא).</li>
+          <li><b>אימייל וסיסמה</b>, ואז <b>התחברות</b>. בטלפון או במחשב שעוד לא התחברו בו כך, נפתח המסך <b>בדיקת האימייל</b>: Studental שולח באימייל קוד בן <span data-config="auth.loginCode.length">6</span> ספרות. מקלידים אותו תחת <b>קוד</b> ומקישים על <b>המשך</b>. הקוד בתוקף ל-<span data-config="auth.loginCode.validMin">10</span> דקות; <b>שליחת קוד חדש</b> שולחת קוד נוסף. אחר כך המכשיר הזה לא יבקש קוד במשך <span data-config="auth.loginCode.trustDays">14</span> ימים.</li>
+        </ul>
+        <p>אחרי כל התחברות, הודעה קצרה, <b>ברוכים הבאים!</b>, מזכירה שהאפליקציה שומרת מידע רגיש. מקישים על <b>אישור</b> כדי להמשיך.</p>
+        <p>הגיע אימייל עם קוד שלא ביקשת, או אימייל <b>"התחברות חדשה לחשבון Studental שלך"</b> בלי שהתחברת? מישהו יודע את הסיסמה שלך: יש לשנות אותה ולהתנתק מכל המכשירים (פרק 10).</p>
+        <p>כדי להתנתק מהטלפון הזה: העיגול עם ראשי התיבות שלך ← <b>התנתקות</b> ← <b>התנתקות</b>. אם Studental לא נפתח במכשיר במשך <span data-config="auth.idleLogoutDays">14</span> ימים, הוא מתנתק שם לבד.</p>
+        <div class="note">Studental לעולם לא יבקש את הסיסמה או את קוד ההתחברות שלך. אין למסור אותם לאף אחד, גם אם נראה שההודעה הגיעה מ-Studental או מהשותף שלך.</div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/start-login.png" alt=""><figcaption>מסך ההתחברות.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-code.png" alt=""><figcaption>בדיקת האימייל: הקוד.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-welcome.png" alt=""><figcaption>הודעת הפתיחה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.passkey">
+    <h3>התחברות עם מפתח גישה</h3>
+        <p>אחרי התחברות עם סיסמה, Studental שואל <b>להתחבר עם מפתח גישה בפעם הבאה?</b> מקישים על <b>הפעלה</b> ומאשרים עם Face ID, טביעת אצבע או קוד הנעילה. מעכשיו אפשר להקיש על <b>התחברות עם מפתח גישה</b> במסך ההתחברות באותו מכשיר. אחרי <b>לא עכשיו</b> השאלה תחזור בעוד <span data-config="auth.passkey.offerAgainDays">30</span> ימים.</p>
+        <p>מפתח הגישה נשאר בטלפון (או במנהל הסיסמאות): Studental אף פעם לא רואה אותו.</p>
+        <p>הגדרות חשבון ← <b>מפתחות גישה</b> מציג את מפתחות הגישה שלך, ומתי כל אחד נוסף ומתי השתמשו בו לאחרונה:</p>
+        <ul>
+          <li><b>הוספת מפתח גישה</b>: מפתח למכשיר הזה.</li>
+          <li><b>העיפרון</b> משנה את השם; <b>פח האשפה</b> האדום מסיר את המפתח (ואי אפשר להתחבר איתו יותר).</li>
+        </ul>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/start-passkey-offer.png" alt=""><figcaption>הפעלת מפתח גישה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/account-passkeys.png" alt=""><figcaption>הגדרות חשבון ← מפתחות גישה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-login-passkey.png" alt=""><figcaption>בפעם הבאה: התחברות עם מפתח גישה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.forgot">
+    <h3>שכחת סיסמה?</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li>במסך ההתחברות, להקיש על <b>שכחת סיסמה?</b></li>
+          <li>להזין את האימייל ולהקיש על <b>שליחת קישור</b>.</li>
+          <li>לפתוח את האימייל מ-Studental ולהקיש על הקישור. הוא פועל פעם אחת, ולזמן קצר בלבד.</li>
+          <li>נפתח המסך <b>בחירת סיסמה חדשה</b>. מקלידים את הסיסמה החדשה פעמיים ומקישים על <b>שמירת הסיסמה</b>. המסך הזה נפתח רק מהקישור שבאימייל, ולכן גם כדי סתם להחליף סיסמה משתמשים ב"שכחת סיסמה?".</li>
+        </ol>
+        <p>אחר כך Studental שולח אימייל שהסיסמה שונתה. שמות המטופלים לא נפגעים: הם נעולים במפתח שנמצא רק במכשירים שלך, לא בסיסמה.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/start-forgot.png" alt=""><figcaption>שכחתי סיסמה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-check-email.png" alt=""><figcaption>בדיקת האימייל.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.offline">
+    <h3>בלי אינטרנט</h3>
+    <div class="row">
+      <div class="text">
+        <p>כשאין אינטרנט (או כשהאפליקציה לא מגיעה לשרת), היא עדיין נפתחת ומציגה את מה ששמרה בפעם האחרונה שהיה חיבור: בית, היומן, המטופלים שלי, הקורסים, וכל דף של מטופל ושל קורס.</p>
+        <p>שורה קטנה למעלה אומרת <b>אין חיבור, עודכן לאחרונה</b> ואת השעה. ביומן נשמרים <span data-config="offline.weeksBack">2</span> שבועות אחורה ו-<span data-config="offline.weeksAhead">4</span> שבועות קדימה.</p>
+        <p>רוב הפעולות שצריכות את השרת (קביעה, הזזה או ביטול של תורים, חלונות פנויים, כל מה שקשור לשותף, הוספה או מחיקה של מטופלים, עריכת קורסים) מופיעות באפור ואי אפשר להקיש עליהן עד שהחיבור חוזר. עדיין אפשר לראות הכול.</p>
+        <p>כשהאינטרנט חוזר, השורה נעלמת והאפליקציה מתעדכנת לבד. התנתקות מוחקת את העותק השמור מהמכשיר.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/offline-home.png" alt=""><figcaption>אין חיבור: השורה שלמעלה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/offline-needs-internet.png" alt=""><figcaption>באפור: נדרש חיבור לאינטרנט.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.offline-changes">
+    <h3>שינויים שממתינים</h3>
+    <div class="row">
+      <div class="text">
+        <p>שלושה דברים עובדים גם בלי אינטרנט:</p>
+        <ul>
+          <li><b>עריכת השם או הטלפון של מטופל.</b></li>
+          <li><b>אישור</b> או <b>דחייה</b> של בקשת תור. התשובה לוואטסאפ מופיעה כרגיל, ווואטסאפ שולח אותה כשהחיבור חוזר.</li>
+          <li><b>תיעוד טיפול</b> בקורס.</li>
+        </ul>
+        <p>האפליקציה אומרת <b>נשמר במכשיר הזה. יישלח כשהחיבור יחזור.</b> השינוי מופיע מיד (טיפול שתועד נספר, עם <b>ממתין לשליחה</b> קטן באפור), והשורה שלמעלה סופרת מה ממתין: <b>שינוי אחד ממתין לשליחה</b>.</p>
+        <p>כשהאינטרנט חוזר, השינויים נשלחים לבד והספירה נעלמת. אם אי אפשר לשמור אחד מהם (למשל, בקשה שהמועד שלה כבר עבר), הודעה אומרת <b>לא נשמר</b> ולמה; מקישים על <b>אישור</b> כדי לסגור אותה.</p>
+        <p>שינויים שעוד לא נשלחו נמחקים בהתנתקות, ולכן האפליקציה מזהירה קודם.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/offline-waiting.png" alt=""><figcaption>טיפול שתועד בלי אינטרנט, ממתין לשליחה.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 2. Your Devices ───────────────────────────── -->
+<div class="chapter" id="key" data-chapter="key">
+  <header>
+    <div class="num">פרק 2<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>המכשירים שלך</h2>
+    <p>שמות וטלפונים של מטופלים הם מידע רפואי. Studental שומר אותם כך שרק המכשירים שלך יכולים לקרוא אותם.</p>
+  </header>
+
+  <section class="step" data-step="key.why">
+    <h3>איך השמות נשארים פרטיים</h3>
+    <p>כשמקלידים שם וטלפון של מטופל, המכשיר <b>נועל</b> אותם לפני השליחה, והמכשירים האחרים שלך פותחים אותם. אין צורך לעשות דבר: זה מתחיל לבד בטלפון הראשון.</p>
+    <ul>
+      <li>המפתח נמצא רק ב<b>מכשירים שלך</b>. השרת שומר רק טקסט נעול חסר משמעות, ולכן Studental לא יכול לקרוא את השמות, וגם לא מי שיפרוץ אליו.</li>
+      <li>השותף אף פעם לא מקבל את המפתח שלך. בתורים משותפים הוא רואה את קוד המטופל.</li>
+      <li><b>טלפון או מחשב חדש</b> מקבל את המפתח רק כשאחד המכשירים שלך מאשר אותו (בשלבים הבאים).</li>
+    </ul>
+  </section>
+
+  <section class="step" data-step="key.devices">
+    <h3>המכשירים שלי</h3>
+    <div class="row">
+      <div class="text">
+        <p>העיגול עם ראשי התיבות שלך ← <b>הגדרות חשבון</b> ← <b>המכשירים שלי</b> מציג כל טלפון ומחשב שיכול לקרוא את שמות המטופלים שלך. ליד המכשיר שבידיים שלך כתוב <b>המכשיר הזה</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/devices-one.png" alt=""><figcaption>חשבון חדש: מכשיר אחד.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="key.new-device">
+    <h3>טלפון או מחשב חדש</h3>
+    <p>מתחברים במכשיר החדש. התורים והקורסים כבר שם, אבל המטופלים מופיעים כ<b>קודים</b>, ותיבה אומרת <b>שמות המטופלים נעולים במכשיר הזה</b>.</p>
+    <ol>
+      <li>במכשיר החדש, להקיש על <b>הוספת המכשיר הזה</b>. יופיעו <b>קוד QR</b> ומתחתיו קוד קצר, בתוקף ל-<span data-config="devices.requestMin">10</span> דקות.</li>
+      <li>במכשיר שכבר בשימוש: הגדרות חשבון ← המכשירים שלי ← <b>אישור מכשיר</b>. להקיש על <b>סריקת קוד QR</b> ולכוון את המצלמה אל המסך החדש, או להקיש על <b>הקלדת הקוד</b> ולהקליד אותו.</li>
+      <li>בחלון <b>להוסיף את…?</b> להקיש על <b>הוספה</b>.</li>
+      <li>המכשיר החדש ממשיך לבד: <b>המכשיר הזה נוסף</b>, והשמות מופיעים.</li>
+    </ol>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/newphone-patients.png" alt=""><figcaption>טלפון חדש: קודים בלבד.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/newphone-qr.png" alt=""><figcaption>הוספת המכשיר הזה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/approve-start.png" alt=""><figcaption>בטלפון הראשון: אישור מכשיר.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/approve-confirm.png" alt=""><figcaption>הוספת הטלפון החדש.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/newphone-added.png" alt=""><figcaption>הטלפון החדש נוסף.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/newphone-names.png" alt=""><figcaption>השמות מופיעים.</figcaption></figure>
+    </div>
+    <div class="note">יש לאשר רק מכשיר שנמצא בידיים שלך. Studental לעולם לא יבקש לאשר מכשיר או לשלוח קוד למישהו. המכשירים האחרים שלך מקבלים הודעה <b>"נוסף מכשיר חדש"</b> בתיבת ההודעות ובאימייל: לא ביצעת את זה? יש להסיר אותו (בהמשך הפרק) ולשנות את הסיסמה.</div>
+    <div class="warn"><b>אם כל המכשירים אבדו,</b> שמות המטופלים אבודים לתמיד: לאף אחד אין מפתח נוסף, גם לא ל-Studental. הקודים, התורים וההתקדמות בקורסים נשארים, כי הם בשרת. כדאי להחזיק את Studental בשני מכשירים לפחות (למשל, הטלפון ומחשב נייד).</div>
+  </section>
+
+  <section class="step" data-step="key.second-device">
+    <h3>תזכורת להוסיף מכשיר שני</h3>
+    <div class="row">
+      <div class="text">
+        <p>כל עוד יש רק מכשיר אחד, מסך הבית מציג <b>תזכורת</b> להוסיף מכשיר שני כגיבוי.</p>
+        <ul>
+          <li><b>להזכיר בפעם הבאה:</b> התזכורת מוסתרת עד מחר.</li>
+          <li><b>לא להציג שוב:</b> היא נעלמת לתמיד (אלא אם מבצעים התחלה מחדש).</li>
+        </ul>
+        <p>כדי להוסיף את המכשיר השני, מתחברים בו וממשיכים לפי השלבים שלמעלה.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/home-second-device.png" alt=""><figcaption>התזכורת במסך הבית.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="key.start-over">
+    <h3>כל המכשירים אבדו: התחלה מחדש</h3>
+    <div class="row">
+      <div class="text">
+        <p>אם אין יותר אף מכשיר שהיה בשימוש, מתחברים במכשיר חדש, מקישים על <b>הוספת המכשיר הזה</b>, ולמטה על <b>התחלה מחדש</b>. (יש עדיין מכשיר ישן? עדיף לאשר ממנו את החדש.)</p>
+        <ul>
+          <li>השמות והטלפונים של המטופלים שנשמרו קודם נמחקים לצמיתות.</li>
+          <li>קודי המטופלים, התורים, הטיפולים והקורסים נשארים.</li>
+          <li>כל שאר המכשירים מוסרים ומנותקים, וזה נשאר המכשיר היחיד שלך.</li>
+        </ul>
+        <p>מקישים על <b>התחלה מחדש</b>, מאשרים, ומקלידים את הקוד שנשלח באימייל (בתוקף ל-<span data-config="auth.loginCode.validMin">10</span> דקות). אחר כך בתיבת ההודעות מופיע <b>בוצעה התחלה מחדש</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/start-over.png" alt=""><figcaption>התחלה מחדש.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/start-over-code.png" alt=""><figcaption>הקוד מהאימייל.</figcaption></figure>
+    </div>
+    <div class="note">האימייל מזהיר גם למקרה שמישהו אחר ביקש. לא ביקשת התחלה מחדש? יש להתעלם מהקוד ולשנות את הסיסמה.</div>
+  </section>
+
+  <section class="step" data-step="key.problems">
+    <h3>כשאי אפשר לפתוח את המפתח של המכשיר</h3>
+    <p>לפעמים מכשיר לא מצליח לפתוח את המפתח של עצמו (למשל, אחרי שהדפדפן מחק את הנתונים שלו). אז התיבה במסך המטופלים מציעה <b>הגדרת המכשיר מחדש</b>: המכשיר שוכח את המפתח ואת השמות שבו, ומוסיפים אותו שוב ממכשיר אחר, או מבצעים התחלה מחדש.</p>
+    <p>אם Studental מוצא ברשימה מכשיר שאף אחד מהמכשירים שלך לא הוסיף, הוא מסיר אותו לבד ומודיע על זה במסך הבית ובמכשירים שלי: <b>נמצא מכשיר לא מוכר והוא הוסר</b>. מקישים על <b>אישור</b>. אם זה חוזר על עצמו, יש לשנות את הסיסמה.</p>
+  </section>
+
+  <section class="step" data-step="key.remove">
+    <h3>שינוי שם או הסרה של מכשיר</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li><b>העיפרון</b> משנה את שם המכשיר, למשל "המחשב הנייד שלי".</li>
+          <li><b>פח האשפה</b> האדום מסיר מכשיר שאבד או ישן (לא את זה שבידיים שלך). המכשירים שלך מחליפים מיד את המפתח, ולכן המכשיר שהוסר לא יכול לקרוא שמות שיתווספו מעכשיו, והוא מנותק. השמות שכבר היו בו נמחקים בפעם הבאה שהוא מתחבר לאינטרנט.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/devices-two.png" alt=""><figcaption>שני מכשירים: עיפרון ופח אשפה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/devices-remove.png" alt=""><figcaption>הסרת מכשיר.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="key.device">
+    <h3>המכשיר הזה</h3>
+    <div class="row">
+      <div class="text">
+        <p>הגדרות חשבון ← <b>המכשיר הזה</b> מראה אם האפליקציה מותקנת בטלפון הזה, ואם לא, את שלבי ההתקנה.</p>
+        <p>אם כתוב שהמכשיר עלול למחוק את רשימת המטופלים כשנגמר בו המקום, יש להקיש על <b>בקשה מהמכשיר לשמור את הנתונים שלי</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/device.png" alt=""><figcaption>המכשיר הזה, לפני ההתקנה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="key.notifications">
+    <h3>התראות</h3>
+    <div class="row">
+      <div class="text">
+        <p>האפליקציה יכולה להודיע על דברים חדשים גם כשהיא סגורה: בקשת תור חדשה, או שינוי של שותף בחלונות שהוא משתף איתך.</p>
+        <ol>
+          <li>לפתוח את האפליקציה <b>המותקנת</b> (באייפון, התראות עובדות רק בה).</li>
+          <li>הגדרות חשבון ← <b>המכשיר הזה</b> ← להפעיל את <b>התראות</b>.</li>
+          <li>לאשר כשהטלפון שואל.</li>
+        </ol>
+        <p>מפעילים בכל טלפון או מחשב בנפרד. התנתקות מכבה את ההתראות באותו מכשיר.</p>
+        <p>התראה אף פעם לא מציגה שם, טלפון או טיפול של מטופל. היא אומרת רק מה קרה ומתי, למשל בקשת תור חדשה והמועד שלה, או "כריסטינה: נפתחו חלונות משותפים". הקשה עליה פותחת את תיבת ההודעות.</p>
+        <p>על סמל האפליקציה מופיע מספר אדום: אותה ספירה כמו בתיבת ההודעות.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/device-notifications.png" alt=""><figcaption>התראות, באפליקציה המותקנת.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 3. Partners ───────────────────────────── -->
+<div class="chapter" id="partners" data-chapter="partners">
+  <header>
+    <div class="num">פרק 3<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>שותפים</h2>
+    <p>מתחברים עם השותף לקליניקה כדי לראות מתי שניכם פנויים ולקבוע תורים יחד. אפשר יותר משותף אחד.</p>
+  </header>
+
+  <section class="step" data-step="partners.what">
+    <h3>מה השותף רואה</h3>
+    <ul>
+      <li>את החלונות הפנויים שמשותפים איתו, ואת התורים המשותפים שלכם.</li>
+      <li>בתורים האלה: את הטיפול ואת <b>קוד המטופל</b>. אף פעם לא את השם או הטלפון של המטופל שלך.</li>
+      <li>לא את שאר התורים, לא את הקורסים ולא את רשימת המטופלים.</li>
+      <li>לכל אחד נשאר היומן שלו. החיבור לא מזיז שום דבר.</li>
+    </ul>
+  </section>
+
+  <section class="step" data-step="partners.invite">
+    <h3>הזמנת שותף</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li>הגדרות חשבון ← <b>שותפים</b> ← <b>הוספת שותף</b>.</li>
+          <li>מופיע קישור חד-פעמי. מקישים על <b>סמל ההעתקה</b> (או על <b>סמל השיתוף</b>) ושולחים אותו לשותף, למשל בוואטסאפ.</li>
+          <li>כדאי להשאיר את המסך פתוח: כשהשותף מצטרף, כתוב <b>"כריסטינה: ההצטרפות הושלמה ✓"</b>.</li>
+        </ol>
+        <p>הקישור פועל <b>פעם אחת</b> ובתוקף ל-<b><span data-config="invite.expiryMin">15</span> דקות</b>. אם פג תוקפו, יש להקיש על <b>קישור חדש</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/partners-invite.png" alt=""><figcaption>קישור ההזמנה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/partners-joined.png" alt=""><figcaption>השותפה הצטרפה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="partners.join">
+    <h3>הצטרפות מקישור</h3>
+    <p>השותף פותח את הקישור. אם הוא לא מחובר, הוא מתחבר, או מקיש על <b>הרשמה</b> כדי ליצור קודם חשבון. אחר כך האפליקציה שואלת <b>"להוסיף את מרדית כשותף?"</b>. הקשה על <b>הצטרפות</b>, ואתם שותפים.</p>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/partners-open-link.png" alt=""><figcaption>פתיחת הקישור בלי להיות מחוברים.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/partners-join.png" alt=""><figcaption>הצטרפות.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/partners-list.png" alt=""><figcaption>מרדית מופיעה עכשיו ברשימת השותפים.</figcaption></figure>
+    </div>
+    <div class="note"><b>משתמשים באפליקציה המותקנת?</b> באייפון, הקשה על קישור פותחת את ספארי, ושם אולי אין חיבור לחשבון. במקום זה מעתיקים את הקישור, ובאפליקציה פותחים הגדרות חשבון ← שותפים ← <b>הצטרפות לשותף</b>, מדביקים אותו ומקישים על <b>הצטרפות</b>.</div>
+  </section>
+
+  <section class="step" data-step="partners.remove">
+    <h3>הסרת שותף</h3>
+    <div class="row">
+      <div class="text">
+        <p>במסך השותפים, מקישים על <b>פח האשפה האדום</b> ליד השם. החלון מסביר מה יקרה:</p>
+        <ul>
+          <li>תורים קודמים נשארים בהיסטוריה של שניכם.</li>
+          <li>כל תור קרוב משותף נשאר אצל המטפל הראשי שלו. השני מוסר ממנו.</li>
+          <li>כל אחד שומר את החלונות הפנויים והמטופלים שלו.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/partners-remove.png" alt=""><figcaption>לפני הסרת שותף מופיעה שאלה.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 4. Open Slots ───────────────────────────── -->
+<div class="chapter" id="slots" data-chapter="slots">
+  <header>
+    <div class="num">פרק 4<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>יומן: חלונות פנויים</h2>
+    <p>חלונות פנויים הם הזמנים שבהם אפשר לקבל מטופלים. כל תור נקבע בתוך חלון כזה.</p>
+  </header>
+
+  <section class="step" data-step="cal.basics">
+    <h3>איך זזים ביומן</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li><b>החצים</b> שליד "היום" עוברים לשבוע (או ליום) הקודם או הבא. אפשר גם <b>להחליק לצדדים</b>.</li>
+          <li><b>היום</b> חוזר לשבוע הנוכחי. התאריך של היום מסומן בעיגול אדום, וקו אדום מסמן את השעה עכשיו.</li>
+          <li><b>יום | שבוע</b> מחליף את התצוגה. בתצוגת יום יש מקום לכל הטקסט של כל תור.</li>
+          <li>החלקה <b>למעלה ולמטה</b> גוללת בין השעות.</li>
+          <li><b>תצוגה</b> קובעת מה מוצג (בהמשך). <b>חלונות פנויים</b> פותח את המסך שבו מסמנים את הזמן הפנוי.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/cal-empty.png" alt=""><figcaption>יומן חדש וריק.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/cal-day.png" alt=""><figcaption>תצוגת יום.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.add">
+    <h3>הוספת חלונות פנויים</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li>ביומן, להקיש על <b>חלונות פנויים</b>. תיבה למעלה אומרת <b>עריכת החלונות הפנויים שלך</b>.</li>
+          <li>לעבור לשבוע הרצוי עם החצים.</li>
+          <li>להקיש על הכפתור הכחול <b>+</b> (או על זמן ריק ביומן).</li>
+          <li>לקבוע <b>תאריך</b>, <b>משעה</b> ו<b>עד שעה</b>, ואז להקיש על <b>הוספת חלון פנוי</b>.</li>
+          <li>כשמסיימים, להקיש על <b>סיום</b>.</li>
+        </ol>
+        <p>חלון שחופף לחלון קיים או צמוד אליו מתחבר אליו.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/slots-screen-empty.png" alt=""><figcaption>מסך החלונות הפנויים.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/slots-add.png" alt=""><figcaption>הוספת חלון פנוי.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.visible-to">
+    <h3>מי רואה את החלון: גלוי ל</h3>
+    <div class="row">
+      <div class="text">
+        <p>לכל חלון יש <b>גלוי ל</b>:</p>
+        <ul>
+          <li><b>כל השותפים</b> (ברירת המחדל): כל שותף, גם שותפים שיתווספו בעתיד.</li>
+          <li><b>מהרשימה</b>: מקישים על החץ ומסמנים רק את השותפים שצריכים לראות. אם אף אחד לא מסומן, החלון גלוי רק לך, ואף שותף לא יכול לקבוע בו תור איתך.</li>
+        </ul>
+        <p>כדי לשנות חלון אחר כך, מקישים עליו במסך החלונות הפנויים. אפשר לשנות את השעות או את "גלוי ל" ולהקיש על <b>שמירת השינויים</b>, או להקיש על <b>הסרה</b> כדי למחוק אותו. אי אפשר להסיר חלון שיש בו תור של מטופל.</p>
+        <p>ביומן, על כל חלון שלך כתוב מי רואה אותו: <b>גלוי ל: כולם</b>, שם של שותף, או <b>רק לי</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/slots-edit.png" alt=""><figcaption>הקשה על חלון: מהרשימה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.match">
+    <h3>התאמה לחלון של השותף</h3>
+    <div class="row">
+      <div class="text">
+        <p>במסך החלונות הפנויים, הזמן הפנוי של השותף מופיע <span class="key k-dashed"></span><b>בקו מקווקו</b> ("זמן פנוי של כריסטינה") במקום שבו עוד אין לך חלון.</p>
+        <p>הקשה עליו פותחת את <b>התאמה לחלון הפנוי של כריסטינה</b>. השעות כבר מלאות; אפשר לקצר אותן, ואז להקיש על <b>גם לי זה מתאים</b>. הזמן הזה עכשיו משותף, וירוק בשני היומנים.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/slots-screen.png" alt=""><figcaption>יום חמישי: זמן פנוי של כריסטינה, בקו מקווקו.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/slots-match.png" alt=""><figcaption>התאמה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.templates">
+    <h3>תבניות שבוע</h3>
+    <div class="row">
+      <div class="text">
+        <p>תבנית היא שבוע של חלונות פנויים שחוזר על עצמו, למשל לסמסטר שלם. במסך החלונות הפנויים מקישים על <b>תבניות</b>, ואז על <b>תבנית חדשה</b>.</p>
+        <ul>
+          <li>נותנים לה שם, למשל "סמסטר א׳".</li>
+          <li>מקישים על <b>הוספת שורה</b> לכל חלון: היום, משעה, עד שעה, וגלוי ל (לכל שורה יכולים להיות שותפים אחרים).</li>
+          <li>מקישים על <b>שמירה</b>. העיפרון עורך תבנית; פח האשפה האדום מוחק אותה.</li>
+        </ul>
+        <p>כדי להשתמש בה, מקישים על <b>החלה</b>, בוחרים <b>מתאריך</b> ו<b>עד תאריך</b>, ומקישים על <b>החלה</b>. כל שבוע בתאריכים האלה מקבל את החלונות. זמנים שעברו, זמנים תפוסים וזמנים שכבר פתוחים מדולגים, ושום דבר שלך לא נמחק.</p>
+        <p>מכאן כל חלון הוא חלון רגיל: הסרה של אחד (חג, מבחן) משנה רק את התאריך הזה. שינוי או מחיקה של תבנית לא משנים חלונות שכבר נוספו ממנה; אפשר להחיל אותה שוב על תאריכים חדשים.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/slots-template-edit.png" alt=""><figcaption>תבנית חדשה: שורה לכל חלון.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/slots-templates.png" alt=""><figcaption>התבניות שלך.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/slots-template-apply.png" alt=""><figcaption>החלה על טווח תאריכים.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="slots.notices">
+    <h3>כששותף משנה חלונות משותפים</h3>
+    <div class="row">
+      <div class="text">
+        <p>אף אחד לא פותח זמן במקומך. כשכריסטינה מוסיפה, מסירה או משנה חלונות שגלויים לך, מגיעה <b>הודעה אחת</b> על מה שעשתה (לא אחת לכל חלון), תחת <b>כללי</b> בתיבת ההודעות (פרק 1). על חלונות שרק היא רואה לא מגיעה הודעה. הקשה על ההודעה מציגה את הזמנים:</p>
+        <ul>
+          <li><b>נפתחו חלונות:</b> הקשה על <b>לפתוח גם אצלי</b> פותחת לך את אותם זמנים, גלויים לה (זמנים תפוסים שלך מדולגים). היא מקבלת "מרדית: החלונות הפנויים שלך אושרו".</li>
+          <li><b>הוסרו חלונות:</b> מקישים על <b>להסיר גם אצלי</b> אם החלון המקביל שלך גלוי רק לה, או על <b>להפסיק להציג לכריסטינה</b> אם גם שותפים אחרים רואים אותו (אצלם הוא נשאר). רק אותן שעות משתנות.</li>
+        </ul>
+        <p>לא רוצים לשנות כלום? אפשר פשוט להשאיר: מספיק לפתוח את ההודעה. אחרי שעונים, הרשימה מראה מה נעשה. כשההתראות פועלות, מגיעה גם התראה לטלפון (פרק 2). השותפים שלך מקבלים אותן הודעות על השינויים שלך.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/inbox-opened-schedule.png" alt=""><figcaption>תיבת ההודעות של כריסטינה: מרדית פתחה חלונות.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/notice-open-same.png" alt=""><figcaption>לפתוח גם אצלי: בוצע.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/notice-approved.png" alt=""><figcaption>מרדית רואה שכריסטינה אישרה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="cal.colors">
+    <h3>מה אומרים הצבעים</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li><span class="key k-green"></span><b>ירוק:</b> לך ולשותף יש חלון פנוי. השם הקטן אומר מי. מקישים כאן כדי לקבוע תור יחד.</li>
+          <li><span class="key k-grey"></span><b>אפור בהיר:</b> רק לך יש חלון פנוי (מוסתר עד שמסמנים <b>רק שלי</b>).</li>
+          <li><span class="key k-dark"></span><b>תיבה כהה מלאה:</b> תור בתפקיד מטפל ראשי (המטופל שלך).</li>
+          <li><span class="key k-outline"></span><b>תיבה עם מסגרת:</b> תור בתפקיד סייע.</li>
+        </ul>
+        <p><b>תצוגה</b> פותחת חלונית עם תיבות סימון: ירוק לכל שותף, רק שלי, תורים עם כל שותף, ותורים בלי שותף. <b>בחירת הכול</b> ו<b>ניקוי</b> פועלים על כל קבוצה. נקודה קטנה ליד "תצוגה" אומרת שמשהו מוסתר. הבחירה נשמרת בחשבון, ולכן כל המכשירים מציגים אותו דבר.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/cal-shared.png" alt=""><figcaption>ירוק: למרדית ולכריסטינה יש חלון פנוי.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/cal-show-panel.png" alt=""><figcaption>חלונית התצוגה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/cal-just-mine.png" alt=""><figcaption>"רק שלי" מסומן: האפור הבהיר מופיע.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 5. Appointments ───────────────────────────── -->
+<div class="chapter" id="book" data-chapter="book">
+  <header>
+    <div class="num">פרק 5<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>יומן: תורים</h2>
+    <p>קובעים תור בזמן ירוק עם השותף, או לבד בחלון הפנוי שלך.</p>
+  </header>
+
+  <section class="step" data-step="book.new">
+    <h3>קביעת תור למטופל</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li><b>להקיש על זמן ירוק</b> (או על הכפתור הכחול <b>+</b>). נפתח <b>תור חדש</b>.</li>
+          <li><b>ראשי | סייע:</b> התפקיד שלך. כשבוחרים "ראשי" (מטפל ראשי), המטופל שלך.</li>
+          <li><b>עם:</b> השותף שמצטרף. מופיעים רק שותפים שפנויים באותו זמן. בתפקיד מטפל ראשי אפשר לבחור <b>בלי שותף</b>.</li>
+          <li><b>טיפול</b> (חובה), למשל "סתימת קומפוזיט". השותף רואה אותו, ולכן <b>אין לכתוב כאן את שם המטופל</b>. האפליקציה עוצרת ניסיון כזה (וגם לא מקבלת כתובות אינטרנט).</li>
+          <li>לבדוק את ה<b>תאריך</b>, <b>משעה</b> ו<b>עד שעה</b>.</li>
+          <li><b>+ הוספת מטופל</b> (חובה): ראו בהמשך.</li>
+          <li><b>+ הוספת קורס</b> (לא חובה): הקורס שהתור נחשב בו (פרק 8).</li>
+          <li>להקיש על <b>קביעה</b>. הודעה מציגה את קוד המטופל החדש, למשל "נקבע: P-H75F."</li>
+        </ol>
+      </div>
+      <figure><img src="../../public/manual/shots/he/book-new.png" alt=""><figcaption>תור חדש, שנפתח מזמן ירוק.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.patient">
+    <h3>הוספת מטופל</h3>
+    <div class="row">
+      <div class="text">
+        <p><b>מטופל חדש:</b> מקלידים שם וטלפון (שניהם חובה) ומקישים על <b>הוספת מטופל</b>. הם נשארים במכשירים שלך; השרת מקבל רק קוד חדש.</p>
+        <p><b>מטופל שכבר ברשימה:</b> מקישים על <b>זכוכית המגדלת</b> ליד שדה השם או הטלפון כדי לחפש במטופלים שלך, ובוחרים אחד.</p>
+        <p><b>כבר ברשימת המטופלים שלי?</b> אם המטופל החדש דומה למישהו מהרשימה (אותו טלפון או שם דומה), האפליקציה מציעה אותו. מקישים על <b>בחירת המטופל הזה</b>, או פשוט ממשיכים אם זה אדם אחר.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/book-patient.png" alt=""><figcaption>מטופל חדש.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/patients-look-alike.png" alt=""><figcaption>הצעה של מטופל דומה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.done">
+    <h3>השבוע שלך, אחרי הקביעה</h3>
+    <div class="row">
+      <div class="text">
+        <p>על כל תור מופיע הטיפול, ומתחתיו מי איתך: <b>"עם כריסטינה"</b> כשהתפקיד שלך הוא מטפל ראשי, <b>"בסיוע לכריסטינה"</b> כשהתפקיד הוא סייע.</p>
+        <p><b>הזזת תור:</b> מחזיקים עליו את האצבע לרגע, וגוררים לזמן חדש. רק המטפל הראשי יכול להזיז או לשנות תור.</p>
+        <p>היומן מתעדכן לבד כל דקה, כך ששינויים של השותף מופיעים בלי לרענן.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/book-ready.png" alt=""><figcaption>אפשר לקבוע.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/cal-booked.png" alt=""><figcaption>השבוע עם התורים.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.assistant">
+    <h3>קביעת תור בתפקיד סייע</h3>
+    <div class="row">
+      <div class="text">
+        <p>בוחרים <b>סייע</b> למעלה. עכשיו <b>עם</b> הוא שדה חובה, והמטופל שייך לשותף. לא מקלידים שם, כי הוא נמצא במכשירים של השותף. <b>הוספת מטופל</b> מציעה רק <b>מטופל חדש</b>, והשותף מוסיף את השם בטלפון שלו (בתוך התור, תחת עריכה).</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/book-assistant-patient.png" alt=""><figcaption>המטופל של כריסטינה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/book-assistant.png" alt=""><figcaption>קביעה בתפקיד סייע.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.cant">
+    <h3>כשאי אפשר לקבוע שם</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li><b>רק לך יש חלון פנוי</b> (אפור בהיר): "אין לכריסטינה חלון פנוי". הקשה על <b>קביעה בלי כריסטינה</b> קובעת תור לבד.</li>
+          <li><b>אין לך חלון פנוי</b>: "אין חלון פנוי". הקשה על <b>יש להוסיף קודם חלון פנוי</b> פותחת את הוספת חלון פנוי באותו זמן.</li>
+          <li>הכפתור <b>+</b> קובע בזמן הירוק הראשון בשבוע המוצג. אם אין זמן ירוק באותו שבוע, גם הוא עונה "אין חלון פנוי".</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/cal-only-me.png" alt=""><figcaption>רק לך יש חלון פנוי.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/cal-no-slot.png" alt=""><figcaption>אין חלון פנוי.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.edit">
+    <h3>פתיחה, שינוי או ביטול של תור</h3>
+    <div class="row">
+      <div class="text">
+        <p>הקשה על תור מציגה אותו: מתי, המטופל (השם, וטלפון שאפשר להקיש עליו כדי להתקשר, במכשירים שלך), מי המטפל הראשי ומי הסייע, והקורס.</p>
+        <p>מקישים על <b>עריכה</b> כדי לשנות את הטיפול, את הזמן, או את השם והטלפון של המטופל, ואז על <b>שמירת השינויים</b>.</p>
+        <p>כדי לבטל: <b>עריכה</b> ← <b>ביטול התור</b> ← <b>כן, לבטל</b>. התור נמחק גם מהיומן של השותף.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/appt-box.png" alt=""><figcaption>התור.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/appt-edit.png" alt=""><figcaption>עריכה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.add-to-calendar">
+    <h3>העתקה ליומן של הטלפון</h3>
+    <div class="row">
+      <div class="text">
+        <p>רוצים לראות את התור ליד שאר הדברים של היום? מקישים עליו, ואז על <b>הוספה ליומן</b>:</p>
+        <ul>
+          <li><b>אייפון או מק:</b> האירוע נפתח ביומן של אפל. בוחרים יומן ומוסיפים. (במחשבים אחרים יורד קובץ יומן: פותחים אותו.)</li>
+          <li><b>אנדרואיד:</b> יומן Google נפתח עם האירוע מלא. מקישים שם על <b>שמירה</b>.</li>
+        </ul>
+        <p>באירוע יש את הטיפול, את הזמן ואת <b>קוד המטופל</b>. השם והטלפון של המטופל אף פעם לא מופיעים בו.</p>
+        <div class="note">זה עותק חד-פעמי. אם התור זז או מתבטל ב-Studental, יש לשנות אותו גם ביומן של הטלפון.</div>
+      </div>
+      <figure><img src="../../public/manual/shots/he/appt-calendar.png" alt=""><figcaption>הוספה ליומן.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.partner-view">
+    <h3>מה השותף רואה</h3>
+    <div class="row">
+      <div class="text">
+        <p>אותם תורים מופיעים ביומן של כריסטינה, מהצד השני. כשמרדית היא המטפלת הראשית, התיבה אצל כריסטינה עם מסגרת וכתוב בה "בסיוע למרדית". כשכריסטינה היא המטפלת הראשית, התיבה מלאה.</p>
+        <p>כשהיא פותחת תור של מרדית, היא רואה את <b>קוד המטופל</b> ולא את השם, והערה שרק מרדית יכולה לשנות אותו.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/cal-partner-view.png" alt=""><figcaption>היומן של כריסטינה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/appt-partner-box.png" alt=""><figcaption>כריסטינה רואה את הקוד.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 6. Home ───────────────────────────── -->
+<div class="chapter" id="home" data-chapter="home">
+  <header>
+    <div class="num">פרק 6<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>בית</h2>
+    <p>האפליקציה נפתחת כאן: היום שלך במבט אחד.</p>
+  </header>
+
+  <section class="step" data-step="home.today">
+    <h3>היום</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li>התורים של היום לפי הסדר. תורים שהסתיימו אפורים, וקו אדום עם השעה מפריד בינם לבין מה שבהמשך.</li>
+          <li>על כל תור: השעה, שם המטופל (או הקוד, בתפקיד סייע), הטיפול והתפקיד שלך.</li>
+          <li>הקשה על <b>סמל הטלפון</b> מתקשרת למטופל. הקשה על התור פותחת את דף המטופל.</li>
+          <li>אין תורים היום? מסך הבית מציג את התור הבא, או <b>פתיחת היומן</b>.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/home.png" alt=""><figcaption>מסך הבית ביום קליניקה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="home.courses">
+    <h3>הקורסים שלי במסך הבית</h3>
+    <div class="row">
+      <div class="text">
+        <p>מתחת ל"היום", לכל קורס פעיל יש פס התקדמות (צבע לכל דרישה), מה עוד נדרש, ו<b>"1 לבדיקה"</b> כשתור שעבר מחכה להיספר. הקשה על קורס פותחת אותו; <b>הכול</b> פותח את הרשימה המלאה.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/home-courses.png" alt=""><figcaption>ההתקדמות בקורסים במסך הבית.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 7. My Patients ───────────────────────────── -->
+<div class="chapter" id="patients" data-chapter="patients">
+  <header>
+    <div class="num">פרק 7<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>המטופלים שלי</h2>
+    <p>כל מטופל שקבעת לו תור בתפקיד מטפל ראשי, וגם מטופלים שהוספת לבד.</p>
+  </header>
+
+  <section class="step" data-step="patients.list">
+    <h3>הרשימה</h3>
+    <div class="row">
+      <div class="text">
+        <p>בכל שורה יש שם, קוד וטלפון. שורה מתחת לרשימה אומרת שהשמות והטלפונים מסונכרנים, נעולים, עם המכשירים האחרים שלך.</p>
+        <p>ב<b>שדה החיפוש</b> מחפשים מטופל לפי שם, טלפון או קוד. הקשה על מטופל פותחת את הדף שלו.</p>
+        <p>בחלק העליון: <b>סמל הקובץ</b> מייצא לאקסל, ו<b>סמל האדם עם הפלוס</b> מוסיף מטופל. <b>חיפוש כפילויות</b> נמצא מעל הרשימה (על שלושתם בהמשך).</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/patients-list.png" alt=""><figcaption>המטופלים שלי.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/patients-search.png" alt=""><figcaption>חיפוש "דוק".</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="patients.add">
+    <h3>הוספת מטופל לרשימה</h3>
+    <div class="row">
+      <div class="text">
+        <p>כדי להוסיף מטופל לפני שקובעים לו תור, מקישים על <b>סמל האדם עם הפלוס</b> הכחול שלמעלה, מקלידים שם וטלפון ומקישים על <b>הוספת מטופל</b>.</p>
+        <p>אם מישהו דומה כבר ברשימה, החלון מציג אותו קודם, עם <b>פתיחה</b>, כדי לא להוסיף את אותו אדם פעמיים.</p>
+        <p>אפשר להוסיף מטופל גם בזמן קביעת תור (פרק 5).</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/patients-add.png" alt=""><figcaption>הוספת מטופל.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="patients.page">
+    <h3>הדף של המטופל</h3>
+    <div class="row">
+      <div class="text">
+        <p>למעלה מופיעים השם והקוד, ומתחתם כפתורים עגולים:</p>
+        <ul>
+          <li><b>שיחה</b> אל המטופל.</li>
+          <li><b>קישור לקביעת תור:</b> המטופל בוחר מועד בעצמו (פרק 9).</li>
+          <li><b>עריכה</b> של השם והטלפון.</li>
+          <li><b>חיפוש דומים:</b> מטופלים שלך שדומים למטופל הזה.</li>
+          <li><b>מחיקה</b> של המטופל (באדום).</li>
+        </ul>
+        <p>מתחת: הטלפון (הקשה מתקשרת), ואז <b>תורים קרובים</b> ו<b>תורים קודמים</b>. הקשה על תור מציגה את הפרטים שלו, <b>הצגה ביומן</b> ו<b>ביטול התור</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/patient-page.png" alt=""><figcaption>הדף של דני דוקט.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/patient-edit.png" alt=""><figcaption>עריכת שם וטלפון.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/patient-appointment.png" alt=""><figcaption>הפרטים של תור.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="patients.duplicates">
+    <h3>חיפוש כפילויות ואיחוד</h3>
+    <div class="row">
+      <div class="text">
+        <p>אותו אדם נרשם פעמיים בטעות? מקישים על <b>חיפוש כפילויות</b>. האפליקציה מציגה זוגות שנראים דומים (אותו טלפון, או שמות דומים), זוג אחד בכל פעם:</p>
+        <ul>
+          <li><b>איחוד…</b>: בוחרים איזה שם יישאר, ומקישים על <b>איחוד המטופלים</b>. התורים עוברים למטופל שנשאר.</li>
+          <li><b>לא אותו אדם</b>: הזוג הזה לא יוצע שוב.</li>
+          <li><b>לדלג בינתיים</b>: להחליט אחר כך.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/patients-duplicates.png" alt=""><figcaption>זוג לבדיקה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/patients-merge.png" alt=""><figcaption>איחוד.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="patients.export">
+    <h3>ייצוא לאקסל</h3>
+    <div class="row">
+      <div class="text">
+        <p><b>סמל הקובץ</b> בראש המסך "המטופלים שלי", ואז <b>שמירת הקובץ</b>, שומר קובץ אקסל עם המטופלים והתורים שלהם. הוא נוצר בטלפון שלך, אף פעם לא בשרת.</p>
+        <p>בקובץ יש שמות, טלפונים וטיפולים יחד, ולכן יש לשמור אותו בפרטיות ולא לשלוח אותו לאף אחד.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/patients-export.png" alt=""><figcaption>לפני הייצוא מופיעה אזהרה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="patients.delete">
+    <h3>מחיקת מטופל</h3>
+    <div class="row">
+      <div class="text">
+        <p>מקישים על <b>מחיקה</b> (פח האשפה האדום) בדף המטופל. החלון מציג את התורים הקרובים שלו, שיבוטלו גם הם (ויימחקו מהיומן של השותף). הפעולה מוחקת את המטופל, את התורים הקודמים שלו, ואת השם והטלפון שלו בכל המכשירים שלך. <b>אי אפשר לבטל אותה.</b></p>
+        <p>אם השותף שלך הוא המטפל הראשי בתור קרוב עם המטופל הזה, האפליקציה לא תמחק אותו.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/patient-delete.png" alt=""><figcaption>לפני המחיקה מופיעה שאלה.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 8. Courses ───────────────────────────── -->
+<div class="chapter" id="courses" data-chapter="courses">
+  <header>
+    <div class="num">פרק 8<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>קורסים</h2>
+    <p>הקורסים הם אישיים: השותף אף פעם לא רואה אותם.</p>
+  </header>
+
+  <section class="step" data-step="courses.add">
+    <h3>הוספת קורס והדרישות שלו</h3>
+    <ol>
+      <li>לפתוח את הלשונית <b>קורסים</b> ולהקיש על <b>+ הוספת קורס</b>. להקליד את השם ולהקיש על <b>הוספת קורס</b>.</li>
+      <li>בדף הקורס, להקיש על <b>+ הוספת דרישה</b>. להזין <b>טיפול</b> ו<b>כמה</b>, ולבחור מתי זה <b>נחשב</b>: בתפקיד <b>מטפל ראשי</b>, <b>סייע</b>, או <b>כל תפקיד</b>.</li>
+      <li>לחזור על זה לכל דרישה.</li>
+    </ol>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/courses-add.png" alt=""><figcaption>הוספת קורס.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/course-new.png" alt=""><figcaption>קורס חדש.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/course-add-requirement.png" alt=""><figcaption>הוספת דרישה.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="courses.page">
+    <h3>דף הקורס</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li>למעלה: ההתקדמות הכוללת ("1 מתוך 7 בוצעו · נשארו 6"). לכל דרישה צבע משלה בפס; האפור הוא מה שנשאר.</li>
+          <li>לכל דרישה יש נקודה ופס בצבע שלה, וכפתור <b>+ תיעוד</b> לתיעוד ידני. הוא מתאים לטיפולים שבוצעו לפני השימוש באפליקציה, או שלא נקבעו כאן.</li>
+          <li><b>"1 לבדיקה"</b>: תורים שעברו ומחכים לך (בהמשך). <b>"2 בוצעו"</b>: מה שכבר נספר.</li>
+          <li><b>השבוע</b> מציג את התורים שנקבעו לקורס הזה השבוע.</li>
+          <li>ליד השם: <b>עיפרון</b> לשינוי השם, <b>קופסה</b> להעברה לארכיון (מוסתר ממסך הבית, אבל נשמר), <b>פח אשפה אדום</b> למחיקה.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/course-page.png" alt=""><figcaption>קורס עם תור אחד לבדיקה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/course-log.png" alt=""><figcaption>תיעוד טיפול ידני.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="courses.review">
+    <h3>בדיקה: לספור או לדלג</h3>
+    <div class="row">
+      <div class="text">
+        <p>משייכים תור לקורס כשקובעים אותו (<b>+ הוספת קורס</b>), או אחר כך בחלון של התור (<b>קורס</b>). זה מוצג רק לך.</p>
+        <p>אחרי שהתור מסתיים, הוא מחכה בקורס הזה. מקישים על <b>"לבדיקה"</b> ובוחרים:</p>
+        <ul>
+          <li><b>לספור:</b> הטיפול נחשב לדרישה.</li>
+          <li><b>דילוג:</b> הוא לא נחשב (למשל, המטופל לא הגיע).</li>
+        </ul>
+        <p>שום דבר לא נספר לבד: ההחלטה שלך בכל פעם. תורים שהטיפול שלהם לא תואם אף דרישה מחכים תחת <b>טיפולים אחרים</b>, ושם בוחרים קודם את הדרישה.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/course-review.png" alt=""><figcaption>לבדיקה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/course-done.png" alt=""><figcaption>"2 בוצעו": אחד מתור, ואחד שתועד ידנית.</figcaption></figure>
+    </div>
+    <p>ברשימת "בוצעו", הקשה על תור פותחת אותו ביומן. פח האשפה האדום מוחק רישום שגוי: טיפול שתועד ידנית נמחק, ותור שנספר חוזר לבדיקה.</p>
+  </section>
+
+  <section class="step" data-step="courses.list">
+    <h3>כל הקורסים</h3>
+    <div class="row">
+      <div class="text">
+        <p>הלשונית "קורסים" מציגה כל קורס עם ההתקדמות הכוללת שלו וכמה תורים מחכים לבדיקה. קורסים בארכיון נמצאים למטה.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/courses-list.png" alt=""><figcaption>הקורסים שלי.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 9. Booking Link ───────────────────────────── -->
+<div class="chapter" id="link" data-chapter="link">
+  <header>
+    <div class="num">פרק 9<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>קישור לקביעת תור</h2>
+    <p>שולחים למטופל קישור, והוא בוחר מועד שנוח לו. התור נקבע רק אחרי אישור שלך.</p>
+  </header>
+
+  <section class="step" data-step="link.send">
+    <h3>שליחת קישור</h3>
+    <div class="row">
+      <div class="text">
+        <ol>
+          <li>לפתוח את דף המטופל (המטופלים שלי ← המטופל) ולהקיש על <b>קישור לקביעת תור</b>. נפתח <b>שליחת קישור לקביעת תור</b>.</li>
+          <li>למלא <b>טיפול</b>, <b>משך</b>, ואם רוצים גם <b>עם</b> (שותף) ו<b>קורס</b>, ואת התאריכים שמציעים (<b>מתאריך</b>, <b>עד תאריך</b>).</li>
+          <li>אם רוצים, להוסיף <b>כתובת</b> ו<b>הערה למטופל</b>. המטופל רואה אותן, ולכן בלי שמות, מספרי טלפון או כתובות אינטרנט.</li>
+          <li><b>מועדים להציע</b> מציג כל מועד שמתאים לחלונות הפנויים שלך (עם שותף: זמנים ששניכם פנויים). כולם מסומנים; מבטלים את הסימון של מועדים שלא רוצים להציע.</li>
+          <li>להקיש על <b>יצירת קישור</b>.</li>
+        </ol>
+      </div>
+      <figure><img src="../../public/manual/shots/he/link-form.png" alt=""><figcaption>שליחת קישור לקביעת תור.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/link-times.png" alt=""><figcaption>מועדים להציע.</figcaption></figure>
+    </div>
+    <div class="row" style="margin-top:3mm">
+      <div class="text">
+        <p><b>הקישור מוכן:</b> הקשה על <b>שליחה בוואטסאפ</b> פותחת צ'אט עם המטופל, עם הודעה מוכנה והקישור. או <b>העתקת ההודעה</b>, כדי לשלוח בדרך אחרת.</p>
+        <p>בדף המטופל מופיעים <b>קישורים לקביעת תור</b> והמצב של כל אחד ("ממתין למטופל", "ממתין לתשובה שלך", "נקבע"…). פח האשפה האדום מבטל קישור שעוד ממתין.</p>
+        <div class="note">השם והטלפון של המטופל נמצאים רק בהודעת הוואטסאפ שלך. השרת אף פעם לא מקבל אותם.</div>
+      </div>
+      <figure><img src="../../public/manual/shots/he/link-ready.png" alt=""><figcaption>הקישור מוכן.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/link-list.png" alt=""><figcaption>הקישור בדף המטופל.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="link.patient">
+    <h3>מה המטופל עושה</h3>
+    <p>המטופל פותח את הקישור. הוא לא צריך חשבון ולא מקליד כלום. הוא רואה את השם שלך, את המשך, את הכתובת ואת ההערה. הדף מוצג בשפה של הטלפון שלו, ואפשר להחליף בין עברית לאנגלית למטה. אחר כך:</p>
+    <ol>
+      <li><b>בחירת יום</b>, ואז <b>בחירת שעה</b>.</li>
+      <li>בדיקה, ואז הקשה על <b>שליחת בקשה</b>. בדף כתוב עכשיו <b>ממתין לאישור</b>: "האישור יגיע ממרדית בוואטסאפ."</li>
+    </ol>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/link-patient-times.png" alt=""><figcaption>בחירת שעה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/link-patient-confirm.png" alt=""><figcaption>לבקש את המועד הזה?</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/link-patient-waiting.png" alt=""><figcaption>ממתין לאישור שלך.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="link.approve">
+    <h3>אישור או דחייה</h3>
+    <p>על <b>סמל תיבת ההודעות</b> שלמעלה מופיע מספר אדום, וגם על סמל האפליקציה. כשההתראות פועלות, גם הטלפון מודיע (פרק 2). מקישים על סמל תיבת ההודעות, ואז על <b>בקשות תור</b>, ועל הבקשה:</p>
+    <ul>
+      <li><b>אישור:</b> התור נקבע. האפליקציה כותבת הודעת אישור עם המועד והכתובת. מקישים על <b>שליחה בוואטסאפ</b>, ואז על <b>סיום</b>.</li>
+      <li><b>דחייה:</b> המועד פנוי שוב. ההודעה מבקשת מהמטופל לבחור מועד אחר באותו קישור.</li>
+    </ul>
+    <p>בקשה נספרת במספר האדום עד שמאשרים או דוחים אותה. עד אז היא מופיעה גם ביומן כממתינה. השותף רואה רק שהיא ממתינה.</p>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/link-inbox.png" alt=""><figcaption>בקשה ממתינה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/inbox-opened-booking.png" alt=""><figcaption>אישור או דחייה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/link-approved.png" alt=""><figcaption>אושר: מעדכנים את המטופל.</figcaption></figure>
+    </div>
+    <div class="shots">
+      <figure class="wide"><img src="../../public/manual/shots/he/inbox-wide-booking.png" alt=""><figcaption>אותה בקשה במחשב.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="link.confirmed">
+    <h3>התור מאושר</h3>
+    <div class="row">
+      <div class="text">
+        <p>בדף של המטופל כתוב עכשיו <b>מאושר</b>, עם <b>הוספה ליומן שלי</b>. לביטול או לשינוי, המטופל פונה אליך.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/link-patient-confirmed.png" alt=""><figcaption>הדף של המטופל אחרי האישור.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="link.past">
+    <h3>בקשות שהוחלטו והארכיון</h3>
+    <p>בקשה שכבר הוחלטה נשארת בבקשות תור, בכתב רגיל, עם התוצאה שלה. בתוכה יש <b>פתיחת דף המטופל</b>. על כל אחת כתוב איך הסתיימה:</p>
+    <ul>
+      <li><b>אושרה</b> (ירוק): אישרת אותה, והתור נקבע.</li>
+      <li><b>נדחתה</b> (אדום): דחית אותה.</li>
+      <li><b>פג תוקף</b> (צהוב): המועד עבר לפני שהוחלט.</li>
+    </ul>
+    <p><b>⋯ ← העברה לארכיון</b> מעביר אותה ל<b>ארכיון</b> עכשיו, או שהיא עוברת לשם לבד אחרי <span data-config="inbox.keepDays">7</span> ימים. לפני מחיקה של בקשה שעוד ממתינה מופיעה השאלה <b>לדחות את הבקשה?</b></p>
+    <div class="shots">
+      <figure><img src="../../public/manual/shots/he/inbox-decided.png" alt=""><figcaption>בקשה שהוחלטה.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/inbox-decline-confirm.png" alt=""><figcaption>מחיקת בקשה ממתינה: לדחות את הבקשה?</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/inbox-archive.png" alt=""><figcaption>הארכיון.</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 10. Account Settings ───────────────────────────── -->
+<div class="chapter" id="account" data-chapter="account">
+  <header>
+    <div class="num">פרק 10<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>הגדרות חשבון</h2>
+    <p>העיגול עם ראשי התיבות שלך ← הגדרות חשבון.</p>
+  </header>
+
+  <section class="step" data-step="account.settings">
+    <h3>מסך ההגדרות</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li><b>השם שלך</b>, למעלה: הקשה עליו פותחת אותו לעריכה. השותף רואה את השם הפרטי.</li>
+          <li><b>שותפים</b> (פרק 3), <b>המכשירים שלי</b> (פרק 2), <b>מפתחות גישה</b> (פרק 1) ו<b>המכשיר הזה</b>.</li>
+          <li><b>שפה</b>: עברית או אנגלית, ואיך לפנות אליך (פרק 1).</li>
+          <li><b>הורדת הנתונים שלי</b> (השלב הבא), וה<b>מדריך למשתמש</b> הזה.</li>
+          <li><b>מדיניות פרטיות</b> ו<b>תנאי שימוש</b>: אפשר לקרוא אותם בכל זמן. כשהם משתנים, האפליקציה מבקשת לאשר את הנוסח החדש לפני שממשיכים (או שאפשר להתנתק).</li>
+          <li><b>התנתקות מכל המכשירים</b> (אדום): מנתקת אותך בכל טלפון ומחשב, גם בזה. מתאים כשטלפון אבד.</li>
+          <li><b>מחיקת החשבון שלי</b> (אדום, אחרון): ראו בסוף הפרק.</li>
+        </ul>
+        <p>אחרי שינוי השם, השותפים מקבלים הודעה בתיבת ההודעות עם השם הישן והחדש, כדי שאף אחד לא יוכל להתחזות אליך.</p>
+        <p>כפתור החץ העגול מחזיר לדף הקודם.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/account-settings.png" alt=""><figcaption>הגדרות חשבון.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/he/account-name.png" alt=""><figcaption>עריכת שם.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="account.download">
+    <h3>הורדת הנתונים שלי</h3>
+    <div class="row">
+      <div class="text">
+        <p>הגדרות חשבון ← <b>הורדת הנתונים שלי</b> שומר קובץ אחד עם כל מה ש-Studental שומר עליך: החשבון, המטופלים (כקודים), התורים, הקורסים, הקישורים לקביעת תור והבקשות. השמות והטלפונים של המטופלים שנמצאים במכשיר הזה מתווספים אליו.</p>
+        <p>הקובץ לא נעול. כדאי לשמור אותו במקום שרק לך יש גישה אליו, ולמחוק אותו כשמסיימים.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" data-step="account.logout">
+    <h3>התנתקות והסרת מכשיר</h3>
+    <div class="row">
+      <div class="text">
+        <ul>
+          <li><b>התנתקות מהטלפון הזה:</b> העיגול עם ראשי התיבות שלך ← <b>התנתקות</b>, ולאשר.</li>
+          <li><b>התנתקות מכל מקום:</b> הגדרות חשבון ← <b>התנתקות מכל המכשירים</b>, ולאשר.</li>
+          <li><b>הסרת מכשיר</b> (המכשירים שלי, פרק 2): ממכשיר אחר שלך, מקישים על פח האשפה האדום שלו. מתאים לטלפון שאבד, או לפני שמוסרים אותו למישהו.</li>
+        </ul>
+      </div>
+      <figure><img src="../../public/manual/shots/he/account-logout-all.png" alt=""><figcaption>התנתקות מכל המכשירים.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="account.delete">
+    <h3>מחיקת החשבון שלי</h3>
+    <div class="row">
+      <div class="text">
+        <p>הגדרות חשבון ← <b>מחיקת החשבון שלי</b> (למטה). הפעולה מוחקת מ-Studental את כל מה ששייך לך, מיד ולצמיתות: החשבון, היומן, החלונות הפנויים והתבניות, המטופלים והתורים שלהם, הקורסים, הקישורים לקביעת תור והבקשות, ושמות המטופלים במכשיר הזה.</p>
+        <ul>
+          <li>תורים קרובים של שותף שבהם התפקיד שלך הוא סייע נשארים אצלו, בלעדיך. תורים משותפים שבהם התפקיד שלך הוא מטפל ראשי נמחקים גם אצל השותף.</li>
+          <li>בתורים קודמים של השותפים יופיע במקומך <b>"שותף לשעבר"</b>.</li>
+          <li>במכשירים אחרים שמות המטופלים נשארים עד שמוחקים שם את נתוני האפליקציה.</li>
+        </ul>
+        <p>לאישור, מקלידים את הסיסמה ואת המילה <b dir="ltr">DELETE</b>, ומקישים על <b>מחיקת הכול</b>. רוצים עותק קודם? אפשר להשתמש בהורדת הנתונים שלי.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/he/account-delete.png" alt=""><figcaption>למחוק את החשבון שלי?</figcaption></figure>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 11. Example ───────────────────────────── -->
+<div class="chapter" id="example" data-chapter="example">
+  <header>
+    <div class="num">פרק 11<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>דוגמה: שתי שותפות מתכננות שבוע</h2>
+    <p>מרדית וכריסטינה מתכננות את הקליניקה של השבוע הבא, זו לצד זו.</p>
+  </header>
+
+  <section class="step" data-step="example.slots">
+    <h3>1. שתיהן מסמנות זמן פנוי</h3>
+    <p>כל אחת פותחת את <b>חלונות פנויים</b> בשבוע הבא ומוסיפה את הזמן הפנוי שלה. כריסטינה פנויה גם ביום חמישי, ולכן מרדית רואה את החלון הזה בקו מקווקו ומתאימה את עצמה אליו.</p>
+    <div class="duo">
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/slots-screen.png" alt=""><figcaption>החלונות שלה, ויום חמישי של כריסטינה (מקווקו).</figcaption></figure></div>
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/slots-match.png" alt=""><figcaption>"גם לי זה מתאים."</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="example.green">
+    <h3>2. הירוק מראה מתי אפשר לעבוד יחד</h3>
+    <p>בחזרה ביומן הרגיל, הזמנים המשותפים ירוקים בשני הטלפונים.</p>
+    <div class="duo">
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/cal-shared.png" alt=""><figcaption>ירוק, עם השם "כריסטינה".</figcaption></figure></div>
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/book-new.png" alt=""><figcaption>הקשה על ירוק: "עם כריסטינה" כבר נבחר.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="example.book">
+    <h3>3. מרדית קובעת, וכריסטינה רואה</h3>
+    <p>מרדית קובעת לדני דוקט תור לסתימת קומפוזיט, וכריסטינה מסייעת. היא קובעת גם עקירה <b>בתפקיד סייעת של כריסטינה</b>. היומן של כריסטינה מתעדכן לבד.</p>
+    <div class="duo">
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/cal-booked.png" alt=""><figcaption>מלא = המטופלים שלה; עם מסגרת = בתפקיד סייע.</figcaption></figure></div>
+      <div><div class="who">כריסטינה</div><figure><img src="../../public/manual/shots/he/cal-partner-view.png" alt=""><figcaption>אותו שבוע, מהצד של כריסטינה.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="example.privacy">
+    <h3>4. השם נשאר אצל מרדית</h3>
+    <div class="duo">
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/appt-box.png" alt=""><figcaption>שם וטלפון.</figcaption></figure></div>
+      <div><div class="who">כריסטינה</div><figure><img src="../../public/manual/shots/he/appt-partner-box.png" alt=""><figcaption>רק הקוד.</figcaption></figure></div>
+    </div>
+  </section>
+
+  <section class="step" data-step="example.after">
+    <h3>5. אחרי הקליניקה</h3>
+    <p>ביום עצמו, מסך הבית מציג את סדר היום עם כפתור חיוג לכל מטופל. אחר כך, כל תור ששויך לקורס מחכה לבדיקה. מרדית סופרת את הסתימה, והפס של "רפואה משמרת" מתקדם.</p>
+    <div class="duo">
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/home.png" alt=""><figcaption>יום קליניקה במסך הבית.</figcaption></figure></div>
+      <div><div class="who">מרדית</div><figure><img src="../../public/manual/shots/he/course-page-after.png" alt=""><figcaption>נספר: 2 מתוך 5 סתימות קומפוזיט.</figcaption></figure></div>
+    </div>
+  </section>
+</div>
+
+<!-- ───────────────────────────── 12. Questions ───────────────────────────── -->
+<div class="chapter" id="faq" data-chapter="faq">
+  <header>
+    <div class="num">פרק 12<a class="to-toc" href="#contents">↑ תוכן העניינים</a></div>
+    <h2>שאלות</h2>
+  </header>
+  <dl class="faq">
+    <dt>מופיעים קודים ו"ללא שם" במקום שמות.</dt>
+    <dd>המכשיר הזה עוד לא נוסף. מקישים על "הוספת המכשיר הזה", ומאשרים אותו ממכשיר שכבר בשימוש (פרק 2).</dd>
+    <dt>שכחתי את הסיסמה.</dt>
+    <dd>במסך ההתחברות מקישים על "שכחת סיסמה?" וממשיכים מהקישור שבאימייל (פרק 1). שמות המטופלים נשארים: הם נעולים במפתח שנמצא רק במכשירים שלך, לא בסיסמה.</dd>
+    <dt>לא הגיע אליי האימייל של Studental.</dt>
+    <dd>כדאי לבדוק בתיקיית הספאם. האימיילים נשלחים מ-Studental. אם חסר קוד התחברות, מחכים דקה ומקישים על "שליחת קוד חדש". Studental לעולם לא יבקש את הסיסמה או את הקוד שלך.</dd>
+    <dt>"התחברות עם מפתח גישה" לא עובדת.</dt>
+    <dd>מפתח גישה עובד רק במכשיר (או במנהל הסיסמאות) שבו הופעל, ולא אחרי שהוסר במסך "מפתחות גישה". אפשר להתחבר עם אימייל וסיסמה, ואז להפעיל שוב מפתח גישה (פרק 1).</dd>
+    <dt>הטלפון שלי אבד.</dt>
+    <dd>במכשיר אחר שלך: הגדרות חשבון ← המכשירים שלי ← פח האשפה האדום ליד הטלפון שאבד, ובמפתחות גישה להסיר גם את מפתח הגישה שלו. אחר כך מוסיפים משם את הטלפון החדש (פרק 2). התורים והקורסים שמורים בשרת.</dd>
+    <dt>כל המכשירים שלי אבדו.</dt>
+    <dd>מתחברים במכשיר חדש: הקודים, התורים והקורסים שם, אבל אי אפשר לפתוח את שמות המטופלים, כי המפתח כבר לא נמצא באף מכשיר. לכן כדאי להחזיק את Studental בשני מכשירים לפחות.</dd>
+    <dt>למה אי אפשר לקבוע תור בזמן הזה?</dt>
+    <dd>לכל תור צריך חלון פנוי שלך, וגם של השותף אם הוא מצטרף. אפשר להוסיף חלון פנוי, או לקבוע בלי שותף (פרק 5).</dd>
+    <dt>למה אי אפשר לשנות תור של השותף?</dt>
+    <dd>רק המטפל הראשי (שהמטופל שלו) יכול לשנות או לבטל אותו. יש לבקש מהשותף.</dd>
+    <dt>למה אי אפשר לכתוב את שם המטופל בטיפול?</dt>
+    <dd>השותף רואה את הטיפול. השמות נשארים רק במכשירים שלך.</dd>
+    <dt>קישור ההזמנה מהשותף לא עובד.</dt>
+    <dd>קישור פועל פעם אחת ובתוקף ל-<span data-config="invite.expiryMin">15</span> דקות. יש לבקש קישור חדש (הוספת שותף ← קישור חדש).</dd>
+    <dt>השותף רואה את כל התורים שלי?</dt>
+    <dd>לא. רק את התורים המשותפים שלכם, ואת החלונות הפנויים שמשותפים איתו.</dd>
+    <dt>שיניתי תבנית. למה החלונות לא השתנו?</dt>
+    <dd>תבנית מוסיפה חלונות רק כשמחילים אותה. חלונות שכבר נוספו הם חלונות רגילים: אפשר לשנות אותם ביומן, או להחיל את התבנית שוב על תאריכים חדשים.</dd>
+    <dt>אפשר להשתמש באפליקציה בלי אינטרנט?</dt>
+    <dd>כן: היא מציגה את העותק ששמרה בפעם האחרונה שהיה חיבור, עם שורת "אין חיבור" למעלה. עריכת השם או הטלפון של מטופל, אישור או דחייה של בקשה ותיעוד טיפול עובדים גם בלי חיבור ונשלחים כשהוא חוזר; שינויים אחרים דורשים אינטרנט (פרק 1).</dd>
+    <dt>השם של שותף השתנה.</dt>
+    <dd>כשמישהו משנה את שמו, השותפים מקבלים הודעה בתיבת ההודעות עם השם הישן והחדש. אם משהו נראה לא תקין, כדאי לברר עם השותף לפני שקובעים תור.</dd>
+    <dt>איך עוזבים את Studental?</dt>
+    <dd>הגדרות חשבון ← הורדת הנתונים שלי, אם רוצים עותק, ואז מחיקת החשבון שלי (פרק 10).</dd>
+    <dt>לא מגיעות אליי התראות.</dt>
+    <dd>מפעילים אותן באפליקציה המותקנת, בכל מכשיר: הגדרות חשבון ← המכשיר הזה ← התראות (פרק 2). אם כתוב שהן חסומות, מאפשרים אותן ל-Studental בהגדרות של הטלפון ← עדכונים.</dd>
+    <dt>איך עוברים לאנגלית?</dt>
+    <dd>העיגול עם ראשי התיבות שלך ← English. במחשב: שפה, מעל השם שלך. האפליקציה, האימיילים שלה והמדריך הזה מתחלפים (פרק 1).</dd>
+    <dt>הזזתי תור, אבל ביומן של הטלפון עדיין מופיע הזמן הישן.</dt>
+    <dd>"הוספה ליומן" יוצרת עותק חד-פעמי. אפשר לשנות או למחוק את האירוע ביומן של הטלפון, או להקיש שוב על "הוספה ליומן" (פרק 5).</dd>
+    <dt>משהו נראה לא תקין אחרי עדכון.</dt>
+    <dd>לסגור את האפליקציה לגמרי ולפתוח אותה מחדש.</dd>
+  </dl>
+</div>
+
+</body>
+</html>

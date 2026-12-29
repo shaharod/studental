@@ -386,11 +386,11 @@ export const defaults = {
     sidebarIconSize: 20,
   },
   guide: {
-    /** Web folder (in public/) with the user guide's pictures (shots/) and its PDF. The guide's text is
-     *  docs/manual/manual.html; the in-app page (book icon in the header) shows it. */
+    /** Web folder (in public/) with the user guide's pictures (shots/, Hebrew: shots/he/) and its PDFs. The guide's
+     *  text is docs/manual/manual.html (Hebrew: manual.he.html); the in-app page shows it in the user's language. */
     filesPath: "/manual",
-    /** The ready-made PDF in that folder (the download icon on the guide page). */
-    pdfFileName: "Studental-User-Guide.pdf",
+    /** The ready-made PDF in that folder, per language (the download icon on the guide page). */
+    pdfFileName: { he: "Studental-User-Guide-Hebrew.pdf", en: "Studental-User-Guide.pdf" },
   },
   i18n: {
     locales: ["he", "en"] as ("he" | "en")[],
@@ -710,7 +710,7 @@ export const configSchema = z
     }),
     guide: z.object({
       filesPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
-      pdfFileName: z.string().regex(/^[\w-]+\.pdf$/),
+      pdfFileName: z.object({ he: z.string().regex(/^[\w-]+\.pdf$/), en: z.string().regex(/^[\w-]+\.pdf$/) }),
     }),
     i18n: z.object({
       locales: z.array(z.enum(["he", "en"])).min(1),

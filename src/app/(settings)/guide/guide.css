@@ -18,7 +18,7 @@
 }
 .sd-guide h1, .sd-guide h2, .sd-guide h3 { line-height: 1.2; margin: 0; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* one line: fit-titles.tsx */ }
 .sd-guide p { margin: 0 0 0.6em; }
-.sd-guide ul, .sd-guide ol { margin: 0 0 0.6em; padding-left: 1.3em; }
+.sd-guide ul, .sd-guide ol { margin: 0 0 0.6em; padding-inline-start: 1.3em; }
 .sd-guide ul { list-style: disc; }
 .sd-guide ol { list-style: decimal; }
 .sd-guide li { margin-bottom: 0.25em; }
@@ -51,7 +51,7 @@
 .sd-guide .chapter > header .num { position: sticky; top: var(--g-bar); z-index: 1; background: var(--sd-surface); padding: 6px 0; border-bottom: 1px solid var(--g-line); display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--g-muted); letter-spacing: 0.08em; text-transform: uppercase; }
 /* Text scrolling up fades out just before it reaches the pinned line, so it never touches it. */
 .sd-guide .chapter > header .num::after { content: ""; position: absolute; inset-inline: 0; top: calc(100% + 1px); height: 14px; background: linear-gradient(var(--sd-surface), transparent); pointer-events: none; }
-.sd-guide .chapter > header .to-toc { color: var(--sd-accent); text-decoration: none; letter-spacing: 0; text-transform: none; font-size: 15px; padding: 4px 0 4px 12px; }
+.sd-guide .chapter > header .to-toc { color: var(--sd-accent); text-decoration: none; letter-spacing: 0; text-transform: none; font-size: 15px; padding-block: 4px; padding-inline: 12px 0; }
 .sd-guide .chapter > header h2 { font-size: 27px; margin-top: 16px; }
 .sd-guide .chapter > header p { color: var(--g-muted); margin: 6px 0 0; }
 .sd-guide section.step { margin-bottom: 28px; }
@@ -74,7 +74,7 @@
 .sd-guide .warn { background: color-mix(in srgb, var(--sd-danger) 10%, transparent); color: var(--sd-ink); border-radius: 10px; padding: 10px 14px; margin: 10px 0; font-size: 16px; }
 .sd-guide .people { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .sd-guide .people div { background: var(--g-soft); border-radius: 10px; padding: 10px 14px; font-size: 16px; }
-.sd-guide .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+.sd-guide .key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-inline-end: 4px; }
 .sd-guide .k-green { background: #b9f5cf; }
 .sd-guide .k-grey { background: #eeeeee; }
 .sd-guide .k-dark { background: #52525b; }

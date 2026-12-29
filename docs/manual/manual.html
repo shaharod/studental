@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <title>Studental User Guide</title>
 <!--
-  The Studental user guide. Turned into docs/manual/Studental-User-Guide.pdf by build-pdf.ts.
+  The Studental user guide in English; manual.he.html is the same guide in Hebrew (same steps, pictures and numbers).
+  Build both, the PDFs and the in-app page: npm run manual:build.
   Pictures: public/manual/shots/ (served by the app; the in-app guide page shows this same text), taken by the story in docs/manual/capture/ (README.md says how).
-  Every step is a <section data-step="chapter.step">: the future in-app tour reuses these names and texts.
+  Every step is a <section> with its own data-step name: the future in-app tour reuses these names and texts.
   Example people are Grey's Anatomy characters; never real names.
 -->
 <style>
@@ -15,7 +16,7 @@
   body { font-family: "Times New Roman", Times, serif; color: #18181b; font-size: 10.5pt; line-height: 1.5; margin: 0; }
   h1, h2, h3 { line-height: 1.2; margin: 0; }
   p { margin: 0 0 2.2mm; }
-  ul, ol { margin: 0 0 2.2mm; padding-left: 5mm; }
+  ul, ol { margin: 0 0 2.2mm; padding-inline-start: 5mm; }
   li { margin-bottom: 1mm; }
   b { font-weight: 600; }
 
@@ -32,7 +33,7 @@
   .toc li { counter-increment: ch; font-size: 12pt; border-bottom: 0.3mm solid #e4e4e7; display: flex; gap: 4mm; }
   .toc li::before { content: counter(ch); color: #a1a1aa; width: 7mm; padding: 2.2mm 0; }
   .toc li a { flex: 1; display: flex; gap: 4mm; padding: 2.2mm 0; color: inherit; text-decoration: none; }
-  .toc li span { color: #71717a; font-size: 10pt; margin-left: auto; }
+  .toc li span { color: #71717a; font-size: 10pt; margin-inline-start: auto; }
 
   .chapter { page-break-before: always; }
   .chapter > header { border-bottom: 0.6mm solid #18181b; padding-bottom: 3mm; margin-bottom: 5mm; }
@@ -54,7 +55,7 @@
   .shots figure.wide img { border-radius: 2mm; }
   .note { background: #f4f4f5; border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
   .warn { background: #fef2f2; border: 0.4mm solid #dc2626; color: #7f1d1d; border-radius: 2.5mm; padding: 3mm 4mm; margin: 3mm 0; font-size: 10pt; }
-  .key { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: .8mm; vertical-align: -0.4mm; margin-right: 1mm; }
+  .key { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: .8mm; vertical-align: -0.4mm; margin-inline-end: 1mm; }
   .k-green { background: #b9f5cf; } .k-grey { background: #eeeeee; } .k-dark { background: #52525b; }
   .k-outline { border: 0.4mm solid #52525b; } .k-dashed { border: 0.4mm dashed #52525b; }
   .people { display: flex; gap: 6mm; margin: 3mm 0; }
@@ -85,7 +86,7 @@
 <div class="toc" id="contents">
   <h2>Contents</h2>
   <ol>
-    <li><a href="#start">Getting Started <span>account, installing, the tabs, the Inbox, no internet</span></a></li>
+    <li><a href="#start">Getting Started <span>account, installing, language, the Inbox, no internet</span></a></li>
     <li><a href="#key">Your Devices <span>a new phone, removing a device, notifications</span></a></li>
     <li><a href="#partners">Partners <span>invite, join, remove</span></a></li>
     <li><a href="#slots">Calendar: Open Slots <span>when you're free, who sees it, week templates, partner notices</span></a></li>
@@ -94,7 +95,7 @@
     <li><a href="#patients">My Patients <span>list, patient page, duplicates, export</span></a></li>
     <li><a href="#courses">Courses <span>requirements, logging, review</span></a></li>
     <li><a href="#link">Booking Link <span>patients pick their own time</span></a></li>
-    <li><a href="#account">Account Settings <span>name, devices, your data, logging out, deleting your account</span></a></li>
+    <li><a href="#account">Account Settings <span>name, language, your data, logging out, deleting your account</span></a></li>
     <li><a href="#example">Example: Two Partners Plan a Week <span>the whole flow, both phones</span></a></li>
     <li><a href="#faq">Questions <span>short answers</span></a></li>
   </ol>
@@ -161,21 +162,46 @@
     <h3>Finding Your Way Around</h3>
     <div class="row">
       <div class="text">
-        <p>Under the greeting are four tabs:</p>
+        <p>The bar at the bottom has four tabs:</p>
         <ul>
           <li><b>Home:</b> today's appointments and your course progress.</li>
           <li><b>Calendar:</b> your open slots and appointments.</li>
-          <li><b>My Patients:</b> your patients, each with their own page.</li>
+          <li><b>Patients:</b> your patients, each with their own page.</li>
           <li><b>Courses:</b> requirements and what you've done.</li>
         </ul>
-        <p>Next to the greeting:</p>
+        <p>At the top:</p>
         <ul>
-          <li><b>The person icon</b> (left) opens the Account menu: <b>Account Settings</b> and <b>Log Out</b>.</li>
-          <li><b>The book icon</b> opens this guide.</li>
-          <li><b>The inbox icon</b> (right) opens the Inbox (next step). A red number shows how many messages you haven't opened yet.</li>
+          <li><b>The circle with your initials</b> (left) opens the Account menu: <b>Account Settings</b>, <b>User Guide</b>, the language (<b>עברית</b> or <b>English</b>) and <b>Log Out</b>.</li>
+          <li><b>The inbox icon</b> (right) opens the Inbox. A red number shows how many messages you haven't opened yet.</li>
         </ul>
+        <p>On an inner page, such as a patient or a course, the round <b>‹</b> button at the top takes you back.</p>
       </div>
       <figure><img src="../../public/manual/shots/account-menu.png" alt=""><figcaption>The Account menu, open.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.computer">
+    <h3>On a Computer</h3>
+    <p>Open the same address, <b>studental.vercel.app</b>, in the computer's browser. Everything is in a bar on the left: the four tabs, the <b>Inbox</b> and the <b>User Guide</b>. At the bottom are <b>Language</b> and your name, which opens the Account menu.</p>
+    <div class="shots">
+      <figure class="wide"><img src="../../public/manual/shots/start-computer.png" alt=""><figcaption>Home on a computer.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="start.language">
+    <h3>English or Hebrew</h3>
+    <div class="row">
+      <div class="text">
+        <p>Studental starts in your phone's language. To switch:</p>
+        <ul>
+          <li><b>Before logging in:</b> tap <b>עברית</b> or <b>English</b> at the bottom of the login screen.</li>
+          <li><b>In the app:</b> the circle with your initials → <b>עברית</b> or <b>English</b>. On a computer: <b>Language</b>, above your name.</li>
+          <li>Or Account Settings → <b>Language</b>.</li>
+        </ul>
+        <p>The choice is saved to your account, so all your devices, the emails and the notifications follow it. This guide switches too.</p>
+        <p>Hebrew speaks differently to men and women. In Hebrew, the Language screen also has <b>Address Me As</b> (<b>איך לפנות אליי</b>): choose male or female. Until you choose, the app uses neutral wording.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/account-language.png" alt=""><figcaption>Account Settings → Language.</figcaption></figure>
     </div>
   </section>
 
@@ -183,14 +209,14 @@
     <h3>The Inbox</h3>
     <div class="row">
       <div class="text">
-        <p>Tap the <b>inbox icon</b> next to the greeting. The Inbox opens as its own screen; <b>‹ Back</b> returns to where you were. It has three parts:</p>
+        <p>Tap the <b>inbox icon</b> at the top right. The Inbox opens as its own screen; the <b>‹</b> button returns to where you were. It has three parts:</p>
         <ul>
           <li><b>General:</b> your partners' changes to open slots they share with you (chapter 4), a note when a partner changes their name, and notes about your devices (chapter 2).</li>
           <li><b>Bookings:</b> requests from patients (chapter 9).</li>
           <li><b>Archive:</b> older messages from both, each marked with where it came from.</li>
         </ul>
-        <p>On a phone these are tabs at the top; on a computer they're on the left, with the list and the open message beside them.</p>
-        <p>A message you haven't opened is in <b>bold</b>. Tap it to read it and answer; once opened, it's in regular type.</p>
+        <p>On a phone these are tabs at the top; on a computer, the list and the open message are side by side.</p>
+        <p>A message you haven't opened is in <b>bold</b>, with a blue dot. Tap it to read it and answer; once opened, it's in regular type.</p>
       </div>
       <figure><img src="../../public/manual/shots/inbox-badge.png" alt=""><figcaption>Something new.</figcaption></figure>
       <figure><img src="../../public/manual/shots/inbox-tabs.png" alt=""><figcaption>The Inbox on a phone.</figcaption></figure>
@@ -200,7 +226,7 @@
         <p>Every message has a <b>⋯</b> button, in the list and on the open message: <b>Archive</b>, <b>Mark as Unread</b> (the envelope icon, for one you've opened) and <b>Delete</b>. Deleting a booking request that's still waiting asks first, because it declines it.</p>
         <p>A message moves to the archive by itself <span data-config="inbox.keepDays">7</span> days after its last change (a request still waiting for you stays until you decide or its time passes). The archive keeps messages for <span data-config="inbox.archiveKeepDays">30</span> days, then they're removed.</p>
       </div>
-      <figure><img src="../../public/manual/shots/inbox-unread-read.png" alt=""><figcaption>Bold = not opened yet.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/inbox-unread-read.png" alt=""><figcaption>Bold with a blue dot = not opened yet.</figcaption></figure>
       <figure><img src="../../public/manual/shots/inbox-row-menu.png" alt=""><figcaption>The ⋯ menu.</figcaption></figure>
     </div>
     <div class="shots">
@@ -212,28 +238,26 @@
     <h3>This Guide in the App</h3>
     <div class="row">
       <div class="text">
-        <p>Tap the <b>book icon</b> next to the greeting to read this guide on your phone. Tap a chapter in the contents to jump to it, and <b>‹ Back</b> to return.</p>
-        <p>The <b>download icon</b> at the top right saves the guide as a PDF, to keep or print.</p>
+        <p>To read this guide in the app, tap the circle with your initials → <b>User Guide</b> (on a computer: <b>User Guide</b> on the left). It's also in Account Settings. Tap a chapter in the contents to jump to it, and the <b>‹</b> button to return.</p>
+        <p>The <b>download icon</b> at the top right saves the guide as a PDF, to keep or print. The guide and the PDF are in the language you use in the app.</p>
       </div>
-      <figure><img src="../../public/manual/shots/start-guide-icon.png" alt=""><figcaption>The book icon.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-guide-icon.png" alt=""><figcaption>User Guide in the Account menu.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-guide.png" alt=""><figcaption>The guide, with its download icon.</figcaption></figure>
     </div>
   </section>
 
   <section class="step" data-step="start.login">
     <h3>Logging In, and the Welcome Message</h3>
-    <div class="row">
-      <div class="text">
         <p>There are two ways to log in:</p>
         <ul>
-          <li><b>Log In with Passkey</b> (the black button at the top): Face ID, fingerprint or your phone's PIN. No password, no code. You get a passkey by turning it on after a login (next step).</li>
+          <li><b>Log In with Passkey</b> (the button at the top): Face ID, fingerprint or your phone's PIN. No password, no code. You get a passkey by turning it on after a login (next step).</li>
           <li><b>Email and password</b>, then <b>Log in</b>. On a phone or computer that hasn't logged in this way before, <b>Check Your Email</b> opens: Studental emails you a <span data-config="auth.loginCode.length">6</span>-digit code. Type it under <b>Code</b> and tap <b>Continue</b>. The code works for <span data-config="auth.loginCode.validMin">10</span> minutes; <b>Send a New Code</b> sends another. That device then skips the code for <span data-config="auth.loginCode.trustDays">14</span> days.</li>
         </ul>
         <p>After each login, a short <b>Welcome!</b> message reminds you that the app holds sensitive information. Tap <b>OK</b> to go on.</p>
         <p>Got a code email you didn't ask for, or a <b>“New login to your Studental account”</b> email that wasn't you? Someone has your password: change it and log out of all devices (chapter 10).</p>
-        <p>To log out of this phone: person icon → <b>Log Out</b> → <b>Log Out</b>. If you don't open Studental on a device for <span data-config="auth.idleLogoutDays">14</span> days, it logs you out there by itself.</p>
+        <p>To log out of this phone: the circle with your initials → <b>Log Out</b> → <b>Log Out</b>. If you don't open Studental on a device for <span data-config="auth.idleLogoutDays">14</span> days, it logs you out there by itself.</p>
         <div class="note">Studental will never ask for your password or your login code. Don't share them with anyone, even if a message seems to come from Studental or from your partner.</div>
-      </div>
+    <div class="shots">
       <figure><img src="../../public/manual/shots/start-login.png" alt=""><figcaption>The login screen.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-code.png" alt=""><figcaption>Check Your Email: the code.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-welcome.png" alt=""><figcaption>The welcome message.</figcaption></figure>
@@ -242,8 +266,6 @@
 
   <section class="step" data-step="start.passkey">
     <h3>Log In with a Passkey</h3>
-    <div class="row">
-      <div class="text">
         <p>After a login with your password, Studental asks <b>Log In with a Passkey Next Time?</b> Tap <b>Turn On</b> and confirm with Face ID, fingerprint or your PIN. From then on, tap <b>Log In with Passkey</b> on the login screen on that device. <b>Not Now</b> asks again in <span data-config="auth.passkey.offerAgainDays">30</span> days.</p>
         <p>The passkey stays on your phone (or in your password manager): Studental never sees it.</p>
         <p>Account Settings → <b>Passkeys</b> lists your passkeys, with when each was added and last used:</p>
@@ -251,7 +273,7 @@
           <li><b>Add a Passkey</b>: one for this device.</li>
           <li>The <b>pencil</b> renames one; the red <b>trash can</b> removes it (you can't log in with it any more).</li>
         </ul>
-      </div>
+    <div class="shots">
       <figure><img src="../../public/manual/shots/start-passkey-offer.png" alt=""><figcaption>Turn on a passkey.</figcaption></figure>
       <figure><img src="../../public/manual/shots/account-passkeys.png" alt=""><figcaption>Account Settings → Passkeys.</figcaption></figure>
       <figure><img src="../../public/manual/shots/start-login-passkey.png" alt=""><figcaption>Next time: Log In with Passkey.</figcaption></figure>
@@ -280,11 +302,11 @@
     <div class="row">
       <div class="text">
         <p>With no internet (or if the app can't reach its server), the app still opens and shows what it saved last time it was online: Home, the calendar, My Patients, Courses, and every patient's and course's page.</p>
-        <p>A grey bar under the greeting says <b>Offline, last updated</b> and the time. The calendar keeps <span data-config="offline.weeksBack">2</span> weeks back and <span data-config="offline.weeksAhead">4</span> weeks ahead.</p>
+        <p>A small bar at the top says <b>Offline, last updated</b> and the time. The calendar keeps <span data-config="offline.weeksBack">2</span> weeks back and <span data-config="offline.weeksAhead">4</span> weeks ahead.</p>
         <p>Most things that need the server (booking, moving or cancelling appointments, open slots, anything with your partner, adding or deleting patients, editing courses) are greyed out and can't be tapped until you're back online. You can still look at everything.</p>
         <p>When the internet is back, the bar goes away and the app updates by itself. Logging out removes the saved copy from the device.</p>
       </div>
-      <figure><img src="../../public/manual/shots/offline-home.png" alt=""><figcaption>Offline: the grey bar.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/offline-home.png" alt=""><figcaption>Offline: the bar at the top.</figcaption></figure>
       <figure><img src="../../public/manual/shots/offline-needs-internet.png" alt=""><figcaption>Greyed out: needs internet.</figcaption></figure>
     </div>
   </section>
@@ -299,7 +321,7 @@
           <li><b>Approve</b> or <b>Decline</b> a booking request. The WhatsApp reply still appears, and WhatsApp sends it when you're online.</li>
           <li><b>Logging a procedure</b> in a course.</li>
         </ul>
-        <p>The app says <b>Saved on this device. It will be sent when you're back online.</b> The change shows right away (a logged procedure counts, with a small grey <b>Waiting to send</b>), and the grey bar counts what's waiting: <b>1 change waiting to send</b>.</p>
+        <p>The app says <b>Saved on this device. It will be sent when you're back online.</b> The change shows right away (a logged procedure counts, with a small grey <b>Waiting to send</b>), and the bar at the top counts what's waiting: <b>1 change waiting to send</b>.</p>
         <p>When the internet is back, the changes are sent by themselves and the count goes away. If one can't be saved (for example, a request whose time has already passed), a message says <b>Couldn't be saved</b> and why; tap <b>OK</b> to close it.</p>
         <p>Changes that haven't been sent yet are lost if you log out, so the app warns you first.</p>
       </div>
@@ -330,7 +352,7 @@
     <h3>My Devices</h3>
     <div class="row">
       <div class="text">
-        <p>Person icon → <b>Account Settings</b> → <b>My Devices</b> lists every phone and computer that can read your patient names. The one you're holding says <b>This Device</b>.</p>
+        <p>The circle with your initials → <b>Account Settings</b> → <b>My Devices</b> lists every phone and computer that can read your patient names. The one you're holding says <b>This Device</b>.</p>
       </div>
       <figure><img src="../../public/manual/shots/devices-one.png" alt=""><figcaption>A new account: one device.</figcaption></figure>
     </div>
@@ -417,7 +439,7 @@
     <div class="row">
       <div class="text">
         <p>Account Settings → <b>This Device</b> tells you whether the app is installed on this phone, with the install steps if it isn't.</p>
-        <p>If it says the device may clear the patient list when it runs low on space, tap <b>Ask the device to keep my data</b>.</p>
+        <p>If it says the device may clear the patient list when it runs low on space, tap <b>Ask the Device to Keep My Data</b>.</p>
       </div>
       <figure><img src="../../public/manual/shots/device.png" alt=""><figcaption>This Device, before installing.</figcaption></figure>
     </div>
@@ -469,7 +491,7 @@
           <li>A one-time link appears. Tap the <b>copy icon</b> (or the <b>share icon</b>) and send it to your partner, for example on WhatsApp.</li>
           <li>Keep the screen open: when your partner joins, it says <b>“Cristina joined ✓”</b>.</li>
         </ol>
-        <p>The link works <b>once</b> and expires after <b>15 minutes</b>. If it expires, tap <b>New Link</b>.</p>
+        <p>The link works <b>once</b> and expires after <b><span data-config="invite.expiryMin">15</span> minutes</b>. If it expires, tap <b>New Link</b>.</p>
       </div>
       <figure><img src="../../public/manual/shots/partners-invite.png" alt=""><figcaption>The invite link.</figcaption></figure>
       <figure><img src="../../public/manual/shots/partners-joined.png" alt=""><figcaption>Your partner joined.</figcaption></figure>
@@ -518,7 +540,7 @@
         <ul>
           <li><b>‹ ›</b> go to the previous or next week (or day). You can also <b>swipe sideways</b>.</li>
           <li><b>Today</b> jumps back to this week. Today's date has a red circle, and a red line marks the current time.</li>
-          <li><b>Week | Day</b> switches the view. Day view has room for the full text of each appointment.</li>
+          <li><b>Day | Week</b> switches the view. Day view has room for the full text of each appointment.</li>
           <li>Swipe <b>up and down</b> to scroll through the hours.</li>
           <li><b>Show ▾</b> chooses what's shown (below). <b>Open Slots</b> opens the screen where you set your free time.</li>
         </ul>
@@ -533,9 +555,9 @@
     <div class="row">
       <div class="text">
         <ol>
-          <li>On the Calendar, tap <b>Open Slots</b>. A grey bar on top says <b>Editing your open slots</b>.</li>
+          <li>On the Calendar, tap <b>Open Slots</b>. A box at the top says <b>Editing your open slots</b>.</li>
           <li>Go to the week you want with <b>‹ ›</b>.</li>
-          <li>Tap the <b>+</b> button (or tap an empty time on the calendar).</li>
+          <li>Tap the blue <b>+</b> button (or tap an empty time on the calendar).</li>
           <li>Set the <b>Date</b>, <b>From</b> and <b>To</b>, then tap <b>Add Open Slot</b>.</li>
           <li>When you're finished, tap <b>Done</b>.</li>
         </ol>
@@ -648,7 +670,7 @@
     <div class="row">
       <div class="text">
         <ol>
-          <li><b>Tap a green time</b> (or the <b>+</b> button). <b>New Appointment</b> opens.</li>
+          <li><b>Tap a green time</b> (or the blue <b>+</b> button). <b>New Appointment</b> opens.</li>
           <li><b>Main | Assistant:</b> your role. As main, the patient is yours.</li>
           <li><b>With:</b> the partner joining you. It lists only partners who are open then. As main you can choose <b>No partner</b>.</li>
           <li><b>Procedure</b> (required), for example “Composite filling”. Your partner sees it, so <b>never write the patient's name here</b>. The app stops you if you try (and it takes no web addresses).</li>
@@ -719,11 +741,27 @@
     <div class="row">
       <div class="text">
         <p>Tap an appointment to see it: when, the patient (name and a tap-to-call phone on your devices), who's main and who assists, and its course.</p>
-        <p>Tap <b>Edit</b> to change the procedure, the time, or the patient's name and phone. Then tap <b>Save changes</b>.</p>
+        <p>Tap <b>Edit</b> to change the procedure, the time, or the patient's name and phone. Then tap <b>Save Changes</b>.</p>
         <p>To cancel it: <b>Edit</b> → <b>Cancel appointment</b> → <b>Yes, cancel it</b>. It's removed from your partner's calendar too.</p>
       </div>
       <figure><img src="../../public/manual/shots/appt-box.png" alt=""><figcaption>The appointment.</figcaption></figure>
       <figure><img src="../../public/manual/shots/appt-edit.png" alt=""><figcaption>Edit.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="book.add-to-calendar">
+    <h3>Copy It to Your Phone's Calendar</h3>
+    <div class="row">
+      <div class="text">
+        <p>Want the appointment next to the rest of your day? Tap it, then <b>Add to Calendar</b>:</p>
+        <ul>
+          <li><b>iPhone or Mac:</b> the event opens in Apple Calendar. Choose the calendar and add it. (Other computers download a calendar file: open it.)</li>
+          <li><b>Android:</b> Google Calendar opens with the event filled in. Tap <b>Save</b> there.</li>
+        </ul>
+        <p>The event has the procedure, the time and the <b>patient code</b>. The patient's name and phone are never in it.</p>
+        <div class="note">It's a one-time copy. If the appointment moves or is cancelled in Studental, change it in your phone's calendar too.</div>
+      </div>
+      <figure><img src="../../public/manual/shots/appt-calendar.png" alt=""><figcaption>Add to Calendar.</figcaption></figure>
     </div>
   </section>
 
@@ -753,7 +791,7 @@
     <div class="row">
       <div class="text">
         <ul>
-          <li>Today's appointments in time order. Finished ones are grey, and a <b>Now</b> line separates them from what's next.</li>
+          <li>Today's appointments in time order. Finished ones are grey, and a red line with the time separates them from what's next.</li>
           <li>Each shows the time, the patient's name (or code, when you assist), the procedure and your role.</li>
           <li>Tap the <b>phone icon</b> to call the patient. Tap the appointment to open the patient's page.</li>
           <li>Nothing today? Home shows your next appointment, or <b>Open the Calendar</b>.</li>
@@ -767,7 +805,7 @@
     <h3>My Courses on Home</h3>
     <div class="row">
       <div class="text">
-        <p>Below Today, each active course shows a progress bar, what's still needed, and <b>“1 to review”</b> when a past appointment is waiting to be counted. Tap a course to open it, or <b>All courses ›</b> for the full list.</p>
+        <p>Below Today, each active course shows a progress bar (one color per requirement), what's still needed, and <b>“1 to review”</b> when a past appointment is waiting to be counted. Tap a course to open it, or <b>See All</b> for the full list.</p>
       </div>
       <figure><img src="../../public/manual/shots/home-courses.png" alt=""><figcaption>Course progress on Home.</figcaption></figure>
     </div>
@@ -786,9 +824,9 @@
     <h3>The List</h3>
     <div class="row">
       <div class="text">
-        <p>Each row shows the name, the code and the phone. A line at the top says the names and phones are synced, locked, to your other devices.</p>
+        <p>Each row shows the name, the code and the phone. A line under the list says the names and phones are synced, locked, to your other devices.</p>
         <p>Use the <b>search box</b> to find a patient by name, phone or code. Tap a patient to open their page.</p>
-        <p>At the top right: <b>Find Duplicates</b>, <b>Export</b> and <b>Add Patient</b> (below).</p>
+        <p>At the top right: the <b>file icon</b> exports to Excel and the <b>person-with-plus icon</b> adds a patient. <b>Find Duplicates</b> is above the list (all three below).</p>
       </div>
       <figure><img src="../../public/manual/shots/patients-list.png" alt=""><figcaption>My Patients.</figcaption></figure>
       <figure><img src="../../public/manual/shots/patients-search.png" alt=""><figcaption>Searching “Duq”.</figcaption></figure>
@@ -799,7 +837,7 @@
     <h3>Add a Patient</h3>
     <div class="row">
       <div class="text">
-        <p>To add a patient before you book them, tap the <b>person-with-plus icon</b> (<b>Add</b>) at the top. Type the name and phone and tap <b>Add Patient</b>.</p>
+        <p>To add a patient before you book them, tap the blue <b>person-with-plus icon</b> at the top. Type the name and phone and tap <b>Add Patient</b>.</p>
         <p>If someone similar is already on your list, the window shows them first, with <b>Open</b>, so you don't add the same person twice.</p>
         <p>You can also add a patient while booking (chapter 5).</p>
       </div>
@@ -811,13 +849,15 @@
     <h3>A Patient's Page</h3>
     <div class="row">
       <div class="text">
-        <p>The card at the top has the name, code and phone (tap to call), with three icons:</p>
+        <p>At the top are the name and code, and under them round buttons:</p>
         <ul>
-          <li><b>Pencil:</b> edit the name and phone.</li>
+          <li><b>Call</b> the patient.</li>
+          <li><b>Booking Link:</b> let the patient pick a time (chapter 9).</li>
+          <li><b>Edit</b> the name and phone.</li>
           <li><b>Find Similar:</b> your patients who look like this one.</li>
-          <li><b>Red trash can:</b> delete the patient.</li>
+          <li><b>Delete</b> the patient (red).</li>
         </ul>
-        <p>Below: <b>Send Booking Link</b> (chapter 9), then <b>Upcoming</b> and <b>Past</b> appointments. Tap one for its details, <b>Show in Calendar</b>, or <b>Cancel appointment</b>.</p>
+        <p>Below: the phone (tap to call), then <b>Upcoming</b> and <b>Past</b> appointments. Tap one for its details, <b>Show in Calendar</b>, or <b>Cancel appointment</b>.</p>
       </div>
       <figure><img src="../../public/manual/shots/patient-page.png" alt=""><figcaption>Denny Duquette's page.</figcaption></figure>
     </div>
@@ -847,7 +887,7 @@
     <h3>Export to Excel</h3>
     <div class="row">
       <div class="text">
-        <p><b>Export</b> saves an Excel file with your patients and their appointments. It's made on your phone, never on the server.</p>
+        <p>The <b>file icon</b> at the top of My Patients, then <b>Save file</b>, saves an Excel file with your patients and their appointments. It's made on your phone, never on the server.</p>
         <p>The file holds names, phones and procedures together, so keep it private and don't send it to anyone.</p>
       </div>
       <figure><img src="../../public/manual/shots/patients-export.png" alt=""><figcaption>Export asks first.</figcaption></figure>
@@ -858,7 +898,7 @@
     <h3>Delete a Patient</h3>
     <div class="row">
       <div class="text">
-        <p>The red trash can on the patient's page. The window lists their upcoming appointments, which are cancelled too (and taken off your partner's calendar). It deletes the patient, their past appointments, and their name and phone on all your devices. <b>It can't be undone.</b></p>
+        <p>Tap <b>Delete</b> (the red trash can) on the patient's page. The window lists their upcoming appointments, which are cancelled too (and taken off your partner's calendar). It deletes the patient, their past appointments, and their name and phone on all your devices. <b>It can't be undone.</b></p>
         <p>If your partner is the main on an upcoming appointment with this patient, the app won't delete them.</p>
       </div>
       <figure><img src="../../public/manual/shots/patient-delete.png" alt=""><figcaption>Delete asks first.</figcaption></figure>
@@ -893,8 +933,8 @@
     <div class="row">
       <div class="text">
         <ul>
-          <li>At the top: overall progress (“1 of 7 done · 6 left”).</li>
-          <li>Each requirement has its own bar, and a <b>+ Log</b> button to log one by hand. Use it for work you did before using the app, or work that wasn't booked here.</li>
+          <li>At the top: overall progress (“1 of 7 done · 6 left”). The bar has one color per requirement; grey is what's left.</li>
+          <li>Each requirement has its own colored dot and bar, and a <b>+ Log</b> button to log one by hand. Use it for work you did before using the app, or work that wasn't booked here.</li>
           <li><b>“1 to review ›”</b>: past appointments waiting for you (below). <b>“2 done ›”</b>: what you counted.</li>
           <li><b>This Week</b> lists the appointments booked for this course this week.</li>
           <li>Next to the name: <b>pencil</b> to rename, <b>box</b> to archive (hidden from Home, kept), <b>red trash can</b> to delete.</li>
@@ -947,7 +987,7 @@
     <div class="row">
       <div class="text">
         <ol>
-          <li>Open the patient's page (My Patients → the patient) and tap <b>Send Booking Link</b>.</li>
+          <li>Open the patient's page (My Patients → the patient) and tap <b>Booking Link</b>. <b>Send Booking Link</b> opens.</li>
           <li>Fill in the <b>Procedure</b>, the <b>Length</b>, optionally <b>With</b> (a partner) and a <b>Course</b>, and the dates to offer (<b>From</b>, <b>To</b>).</li>
           <li>Optionally add an <b>Address</b> and a <b>Note for the Patient</b>. The patient sees these, so no names, phone numbers or web addresses.</li>
           <li><b>Times to Offer</b> lists every time that fits in your open slots (with a partner: times you're both open). All are ticked. Untick any you don't want to offer.</li>
@@ -970,7 +1010,7 @@
 
   <section class="step" data-step="link.patient">
     <h3>What the Patient Does</h3>
-    <p>The patient opens the link. They need no account and type nothing. They see your name, the length, the address and your note, then:</p>
+    <p>The patient opens the link. They need no account and type nothing. They see your name, the length, the address and your note. The page is in their phone's language, and they can switch between Hebrew and English at the bottom. Then:</p>
     <ol>
       <li><b>Choose a day</b>, then <b>Choose a time</b>.</li>
       <li>Check it and tap <b>Request</b>. The page now says <b>Waiting</b>: “Meredith will confirm on WhatsApp.”</li>
@@ -984,7 +1024,7 @@
 
   <section class="step" data-step="link.approve">
     <h3>Approve or Decline</h3>
-    <p>The <b>inbox icon</b> next to the greeting gets a red number, and so does the app's icon. With notifications on, your phone also tells you (chapter 2). Tap the inbox icon, then <b>Bookings</b>, and tap the request:</p>
+    <p>The <b>inbox icon</b> at the top gets a red number, and so does the app's icon. With notifications on, your phone also tells you (chapter 2). Tap the inbox icon, then <b>Bookings</b>, and tap the request:</p>
     <ul>
       <li><b>Approve:</b> it's booked. The app writes a confirmation with the time and address. Tap <b>Send on WhatsApp</b>, then <b>Done</b>.</li>
       <li><b>Decline:</b> the time is free again. The reply asks the patient to pick another time with the same link.</li>
@@ -1032,7 +1072,7 @@
   <header>
     <div class="num">Chapter 10<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>Account Settings</h2>
-    <p>Person icon → Account Settings.</p>
+    <p>The circle with your initials → Account Settings.</p>
   </header>
 
   <section class="step" data-step="account.settings">
@@ -1040,15 +1080,16 @@
     <div class="row">
       <div class="text">
         <ul>
-          <li><b>Your name</b>, with a <b>pencil</b> to edit it. Your partner sees your first name.</li>
+          <li><b>Your name</b>, at the top: tap it to edit. Your partner sees your first name.</li>
           <li><b>Partners</b> (chapter 3), <b>My Devices</b> (chapter 2), <b>Passkeys</b> (chapter 1) and <b>This Device</b>.</li>
-          <li><b>Download My Data</b> (next step).</li>
-          <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time (<b>‹ Back</b> returns to where you were). When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
-          <li><b>Log out of all devices</b> (red): logs you out on every phone and computer, this one too. Use it if you lose a phone.</li>
+          <li><b>Language</b>: English or Hebrew (chapter 1).</li>
+          <li><b>Download My Data</b> (next step), and this <b>User Guide</b>.</li>
+          <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time. When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
+          <li><b>Log Out of All Devices</b> (red): logs you out on every phone and computer, this one too. Use it if you lose a phone.</li>
           <li><b>Delete My Account</b> (red, last): see the end of this chapter.</li>
         </ul>
         <p>When you change your name, your partners get a message in their Inbox with your old and new name, so nobody can pretend to be you.</p>
-        <p><b>‹ Back</b> returns to the page you came from.</p>
+        <p>The round <b>‹</b> button returns to the page you came from.</p>
       </div>
       <figure><img src="../../public/manual/shots/account-settings.png" alt=""><figcaption>Account Settings.</figcaption></figure>
       <figure><img src="../../public/manual/shots/account-name.png" alt=""><figcaption>Edit Name.</figcaption></figure>
@@ -1059,7 +1100,7 @@
     <h3>Download My Data</h3>
     <div class="row">
       <div class="text">
-        <p>Account Settings → <b>Download My Data</b> (the download icon) saves one file with everything Studental keeps about you: your account, patients (as codes), appointments, courses, booking links and requests. The patient names and phones that this device has are added to it.</p>
+        <p>Account Settings → <b>Download My Data</b> saves one file with everything Studental keeps about you: your account, patients (as codes), appointments, courses, booking links and requests. The patient names and phones that this device has are added to it.</p>
         <p>The file isn't locked. Keep it somewhere only you can open, and delete it when you're done.</p>
       </div>
     </div>
@@ -1070,12 +1111,12 @@
     <div class="row">
       <div class="text">
         <ul>
-          <li><b>Log out of this phone:</b> person icon → <b>Log Out</b>.</li>
-          <li><b>Log out everywhere:</b> Account Settings → <b>Log out of all devices</b> → <b>Log out everywhere</b>.</li>
+          <li><b>Log out of this phone:</b> the circle with your initials → <b>Log Out</b>, and confirm.</li>
+          <li><b>Log out everywhere:</b> Account Settings → <b>Log Out of All Devices</b> → <b>Log Out Everywhere</b>.</li>
           <li><b>Remove a device</b> (My Devices, chapter 2): from another of your devices, tap its red trash can. Use it for a lost phone, or before giving one away.</li>
         </ul>
       </div>
-      <figure><img src="../../public/manual/shots/account-logout-all.png" alt=""><figcaption>Log out of all devices.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/account-logout-all.png" alt=""><figcaption>Log Out of All Devices.</figcaption></figure>
     </div>
   </section>
 
@@ -1175,19 +1216,23 @@
     <dt>Why can't I write the patient's name in the procedure?</dt>
     <dd>Your partner sees the procedure. Names stay on your devices only.</dd>
     <dt>My partner's invite link doesn't work.</dt>
-    <dd>Links work once and expire after 15 minutes. Ask for a new one (Add a Partner → New Link).</dd>
+    <dd>Links work once and expire after <span data-config="invite.expiryMin">15</span> minutes. Ask for a new one (Add a Partner → New Link).</dd>
     <dt>Can my partner see all my appointments?</dt>
     <dd>No. Only the appointments you have together, and the open slots you share with them.</dd>
     <dt>I changed a template. Why didn't my slots change?</dt>
     <dd>A template only fills in slots when you apply it. Slots it already made are ordinary slots: change them on the calendar, or apply the template again for new dates.</dd>
     <dt>Can I use the app without internet?</dt>
-    <dd>Yes: it shows the copy it saved last time it was online, with a grey “Offline” bar. Editing a patient's name or phone, Approve / Decline and logging a procedure work offline and are sent when you're back online; other changes need internet (chapter 1).</dd>
+    <dd>Yes: it shows the copy it saved last time it was online, with an “Offline” bar at the top. Editing a patient's name or phone, Approve / Decline and logging a procedure work offline and are sent when you're back online; other changes need internet (chapter 1).</dd>
     <dt>A partner's name changed.</dt>
     <dd>Partners get a message in their Inbox when someone changes their name, with the old and the new one. If it doesn't look right, check with your partner before booking.</dd>
     <dt>How do I leave Studental?</dt>
     <dd>Account Settings → Download My Data if you want a copy, then Delete My Account (chapter 10).</dd>
     <dt>I don't get notifications.</dt>
     <dd>Turn them on in the installed app, on each device: Account Settings → This Device → Notifications (chapter 2). If it says they're blocked, allow them for Studental in the phone's Settings → Notifications.</dd>
+    <dt>How do I switch to Hebrew?</dt>
+    <dd>Tap the circle with your initials → עברית. On a computer: Language, above your name. The app, its emails and this guide all switch (chapter 1).</dd>
+    <dt>I moved an appointment, but my phone's calendar still shows the old time.</dt>
+    <dd>Add to Calendar makes a one-time copy. Change or delete the event in your phone's calendar, or tap Add to Calendar again (chapter 5).</dd>
     <dt>Something looks wrong after an update.</dt>
     <dd>Close the app completely and open it again.</dd>
   </dl>
