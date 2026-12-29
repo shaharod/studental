@@ -2,6 +2,49 @@
 import type { HebrewOf } from "../types";
 
 export const en = {
+  title: "Account Settings",
+  back: "Back",
+  rows: {
+    partners: "Partners",
+    myDevices: "My Devices",
+    thisDevice: "This Device",
+    passkeys: "Passkeys",
+    userGuide: "User Guide",
+    privacy: "Privacy Policy",
+    terms: "Terms",
+    downloadMyData: "Download My Data",
+  },
+  /** The Partners row's status: "None", "Lexie, Owen", "3 partners". */
+  partnersNone: "None",
+  partnersCount: (n: number) => `${n} partners`,
+  name: {
+    edit: "Edit name",
+    title: "Edit Name",
+    first: "First name",
+    last: "Last name",
+    hint: "Your partner sees your first name. When you change it, your partners are told your old and new name.",
+  },
+  logOutAll: {
+    row: "Log Out of All Devices",
+    title: "Log Out of All Devices?",
+    body: "You'll be logged out on every phone and computer, this one too, and will need to log in again on each.",
+    confirm: "Log Out Everywhere",
+  },
+  deleteAccount: {
+    row: "Delete My Account",
+    title: "Delete My Account?",
+    intro: "This removes everything of yours from Studental, at once and for good:",
+    item1: "your account, calendar, open slots and templates",
+    item2: "your patients and their appointments (your partners lose the ones you share with them; upcoming ones you assist in stay theirs, without you)",
+    item3: "your courses and logged procedures, booking links and requests",
+    item4: "patient names and phones on this device",
+    formerPartner: "Past appointments your partners own keep you as \"a former partner\". Other devices keep their names until you delete them there.",
+    copyFirst: "Want a copy first? Use Download My Data.",
+    password: "Password",
+    typeWord: (word: string) => `Type ${word} to confirm`,
+    missing: (word: string) => `Please enter your password and type ${word}.`,
+    confirm: "Delete Everything",
+  },
   language: {
     row: "Language",
     title: "Language",
@@ -17,6 +60,52 @@ export const en = {
 };
 
 export const he: HebrewOf<typeof en> = {
+  title: "הגדרות חשבון",
+  back: "חזרה",
+  rows: {
+    partners: "שותפים",
+    myDevices: "המכשירים שלי",
+    thisDevice: "המכשיר הזה",
+    passkeys: "מפתחות גישה",
+    userGuide: "מדריך למשתמש",
+    privacy: "מדיניות פרטיות",
+    terms: "תנאי שימוש",
+    downloadMyData: "הורדת הנתונים שלי",
+  },
+  partnersNone: "אין",
+  partnersCount: (n: number) => `${n} שותפים`,
+  name: {
+    edit: "עריכת שם",
+    title: "עריכת שם",
+    first: "שם פרטי",
+    last: "שם משפחה",
+    hint: {
+      m: "השותפים שלך רואים את השם הפרטי שלך. כשתשנה אותו, השותפים יקבלו הודעה עם השם הישן והחדש.",
+      f: "השותפים שלך רואים את השם הפרטי שלך. כשתשני אותו, השותפים יקבלו הודעה עם השם הישן והחדש.",
+      n: "השותפים שלך רואים את השם הפרטי שלך. אחרי שינוי השם, השותפים יקבלו הודעה עם השם הישן והחדש.",
+    },
+  },
+  logOutAll: {
+    row: "התנתקות מכל המכשירים",
+    title: "להתנתק מכל המכשירים?",
+    body: "ההתנתקות תחול על כל טלפון ומחשב, גם על זה, ויהיה צריך להתחבר מחדש בכל אחד מהם.",
+    confirm: "התנתקות מכל המכשירים",
+  },
+  deleteAccount: {
+    row: "מחיקת החשבון שלי",
+    title: "למחוק את החשבון שלי?",
+    intro: "הפעולה מוחקת מ-Studental את כל מה ששייך לך, מיד ולצמיתות:",
+    item1: "החשבון, היומן, החלונות הפנויים והתבניות",
+    item2: "המטופלים והתורים שלהם (השותפים יאבדו את אלה שמשותפים איתם; תורים עתידיים שלהם שבהם התפקיד שלך הוא אסיסטנט יישארו אצלם, בלי השתתפותך)",
+    item3: "הקורסים והטיפולים שנרשמו, הקישורים לקביעת תור והבקשות",
+    item4: "השמות והטלפונים של המטופלים במכשיר הזה",
+    formerPartner: "בתורים קודמים של השותפים יופיע במקומך \"שותף לשעבר\". במכשירים אחרים השמות יישארו עד שימחקו אותם שם.",
+    copyFirst: "רוצה עותק קודם? אפשר להשתמש בהורדת הנתונים שלי.",
+    password: "סיסמה",
+    typeWord: (word: string) => `יש להקליד ${word} לאישור`,
+    missing: (word: string) => `יש להזין את הסיסמה ולהקליד ${word}.`,
+    confirm: "מחיקת הכול",
+  },
   language: {
     row: "שפה",
     title: "שפה",

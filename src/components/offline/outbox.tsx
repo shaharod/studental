@@ -15,7 +15,7 @@
  */
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
+import { useT } from "@/lib/i18n/client";
 import { SERVER_EVENT, type ServerEventDetail } from "@/lib/offline/copy";
 import { broadcast, rememberOutbox, type OutboxBroadcast } from "@/lib/offline/outbox-logout";
 import { attempt, enqueue, newItem, runQueue, type Sender } from "@/lib/offline/outbox-run";
@@ -56,6 +56,7 @@ export function OutboxProvider({ children, userId, settings }: { children: React
   const { outboxDbName: dbName, outboxRetrySec, serverTimeoutMs } = settings;
   const { online } = useConnection();
   const router = useRouter();
+  const t = useT();
 
   const [waiting, setWaiting] = useState<OutboxItem[]>(NO_ITEMS);
   const [failures, setFailures] = useState<OutboxFailure[]>(NO_FAILURES);
@@ -189,9 +190,9 @@ export function OutboxProvider({ children, userId, settings }: { children: React
         }
         tellServer(false); // no network / server down: the bar shows Offline; the change waits
       }
-      return (await queue(newItem(change, label))) ? { status: "queued" } : { status: "failed", error: NOT_SAVED_OFFLINE };
+      return (await queue(newItem(change, label))) ? { status: "queued" } : { status: "failed", error: t.offline.notSavedOffline };
     },
-    [serverTimeoutMs, queue],
+    [serverTimeoutMs, queue, t],
   );
 
   const reportWaiting = useCallback((source: string, count: number) => {
