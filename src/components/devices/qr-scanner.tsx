@@ -68,14 +68,14 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
     return stop;
   }, []);
 
-  if (error) return <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>;
+  if (error) return <p role="alert" className="text-subhead text-danger">{error}</p>;
   return (
     <video
       ref={videoRef}
       playsInline
       muted
       aria-label="Camera: point it at the QR code on the new device"
-      className="aspect-square w-full max-w-xs self-center rounded-lg bg-black object-cover"
+      className="aspect-square w-full max-w-xs self-center rounded-card bg-black object-cover"
     />
   );
 }

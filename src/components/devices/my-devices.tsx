@@ -7,7 +7,11 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
+import { DetailParts, ItemRow, RowIconButton } from "@/components/settings/settings-parts";
+import { Pill } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { TextField } from "@/components/ui/field";
 import { PencilIcon, TrashIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/calendar/time";
 import type { MyDevice } from "@/lib/devices/types";
@@ -37,8 +41,8 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
     };
   }, [notice]); // an unknown device was just removed: show the list without it
 
-  if (state.kind === "loading") return <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>;
-  if (state.kind === "error") return <p role="alert" className="text-sm text-red-700 dark:text-red-300">{state.message}</p>;
+  if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
+  if (state.kind === "error") return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{state.message}</p></Card>;
 
   // This device first, then the others by last use (newest first).
   const devices = [...state.devices].sort((a, b) =>
@@ -49,49 +53,30 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
 
   return (
     <>
-      <ul aria-label="My devices" className="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-        {devices.map((d) => {
-          const mine = d.id === thisId;
-          return (
-            <li key={d.id} className="flex items-center gap-1 py-3">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <span className="truncate">{d.name}</span>
-                  {mine && (
-                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-normal text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                      This Device
-                    </span>
-                  )}
-                </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Added {day(d.addedAt)} · Last used {day(d.lastSeenAt)}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRenaming(d)}
-                aria-label={`Rename ${d.name}`}
-                title="Rename"
-                className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      <Card>
+        <ul aria-label="My devices">
+          {devices.map((d) => {
+            const mine = d.id === thisId;
+            return (
+              <ItemRow
+                key={d.id}
+                name={d.name}
+                mark={mine && <Pill>This Device</Pill>}
+                detail={<DetailParts parts={[`Added ${day(d.addedAt)}`, `Last used ${day(d.lastSeenAt)}`]} />}
               >
-                <PencilIcon />
-              </button>
-              {!mine && (
-                <button
-                  type="button"
-                  onClick={() => setRemoving(d)}
-                  aria-label={`Remove ${d.name}`}
-                  title="Remove"
-                  disabled={status.kind !== "ready"}
-                  className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-red-600 hover:bg-red-50 hover:text-red-700 disabled:opacity-40 dark:text-red-400 dark:hover:bg-red-950"
-                >
-                  <TrashIcon />
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                <RowIconButton label={`Rename ${d.name}`} tip="Rename" onClick={() => setRenaming(d)}>
+                  <PencilIcon />
+                </RowIconButton>
+                {!mine && (
+                  <RowIconButton label={`Remove ${d.name}`} tip="Remove" danger onClick={() => setRemoving(d)} disabled={status.kind !== "ready"}>
+                    <TrashIcon />
+                  </RowIconButton>
+                )}
+              </ItemRow>
+            );
+          })}
+        </ul>
+      </Card>
       {renaming && (
         <RenameDialog
           device={renaming}
@@ -136,22 +121,12 @@ function RenameDialog({ device, maxLength, onClose, onDone }: { device: MyDevice
 
   return (
     <Dialog title="Rename Device" onClose={() => !busy && onClose()} narrow>
-      <form onSubmit={save} className="flex flex-col gap-3 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">Name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={maxLength}
-            autoComplete="off"
-            className="rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
-          />
-        </label>
-        {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+      <form onSubmit={save} className="flex flex-col gap-3 text-subhead text-ink">
+        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={maxLength} autoComplete="off" />
+        {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy || name.trim() === ""}>Save</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" variant="filled" disabled={busy || name.trim() === ""}>Save</Button>
         </div>
       </form>
     </Dialog>
@@ -174,14 +149,14 @@ function RemoveDialog({ device, onClose, onDone }: { device: MyDevice; onClose: 
 
   return (
     <Dialog title={`Remove ${device.name}?`} onClose={() => !busy && onClose()} narrow>
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-3 text-subhead text-ink">
         <p>It won&apos;t be able to read new patient names. Names already on it are deleted the next time it goes online.</p>
-        <p className="text-zinc-600 dark:text-zinc-400">To use it again later, log in on it and approve it from this list.</p>
-        {busy && <p role="status" className="text-zinc-600 dark:text-zinc-400">Locking your patient names again…</p>}
-        {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+        <p className="text-ink-2">To use it again later, log in on it and approve it from this list.</p>
+        {busy && <p role="status" className="text-ink-2">Locking your patient names again…</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="danger" onClick={remove} disabled={busy}>Remove</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="destructive" onClick={remove} disabled={busy}>Remove</Button>
         </div>
       </div>
     </Dialog>

@@ -32,9 +32,9 @@ export function InstallGuide({
   }
 
   return (
-    <div className="flex flex-col gap-3 text-sm">
+    <div className="flex flex-col gap-3 text-subhead text-ink">
       {canPrompt ? (
-        <Button variant="primary" onClick={install}>Install app</Button>
+        <Button variant="filled" onClick={install}>Install app</Button>
       ) : platform === "ios" ? (
         <ol className="flex list-decimal flex-col gap-2 ps-5">
           <li>
@@ -51,8 +51,8 @@ export function InstallGuide({
           <li>Tap <b>Install app</b> (or <b>Add to Home screen</b>).</li>
         </ol>
       )}
-      {declined && <p className="text-zinc-500" role="status">Not installed. You can install it later from Account Settings.</p>}
-      <p className="text-zinc-600 dark:text-zinc-400">
+      {declined && <p className="text-ink-2" role="status">Not installed. You can install it later from Account Settings.</p>}
+      <p className="text-ink-2">
         From now on, open {name} from its icon.
         {backupFileOn &&
           " Patient names you typed in the browser stay in the browser: to move them, save a backup file on the My Patients page here, then load it in the app."}

@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { saveFile } from "@/components/patients/save-file";
+import { CardRow } from "@/components/ui/card";
 import { DownloadIcon } from "@/components/ui/icons";
 import { myDataFileName, withLocalNames, type LocalName } from "@/lib/legal/my-data";
 import { openPatientStore, wipeDue } from "@/lib/patients/local-store";
@@ -30,6 +31,7 @@ export function DownloadMyData({ userId, patientsDbName, filePrefix, timeZone }:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const download = async () => {
+    if (busy) return;
     setBusy(true);
     setError(undefined);
     const result = await getMyDataExport();
@@ -45,19 +47,13 @@ export function DownloadMyData({ userId, patientsDbName, filePrefix, timeZone }:
     setBusy(false);
   };
   return (
-    <li>
-      <button
-        type="button"
-        onClick={download}
-        disabled={busy}
-        aria-label="Download My Data"
-        title="Download My Data"
-        className="flex w-full items-center gap-3 py-3 text-start hover:bg-zinc-50 disabled:opacity-50 dark:hover:bg-zinc-900"
-      >
-        <span className="flex-1 text-sm font-medium">Download My Data</span>
-        <span aria-hidden className="text-zinc-500 dark:text-zinc-400"><DownloadIcon /></span>
-      </button>
-      {error && <p role="alert" className="pb-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-    </li>
+    <CardRow
+      icon={<DownloadIcon />}
+      tile="grey"
+      label="Download My Data"
+      detail={error && <span role="alert" className="whitespace-normal text-danger">{error}</span>}
+      value={busy ? "…" : undefined}
+      onClick={() => void download()}
+    />
   );
 }

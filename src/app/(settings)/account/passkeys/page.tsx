@@ -1,5 +1,5 @@
 import { MyPasskeys } from "@/components/auth/my-passkeys";
-import { SettingsHeader } from "@/components/settings/settings-parts";
+import { SettingsPage, SettingsText } from "@/components/settings/settings-parts";
 import { appConfig } from "@/config/app.config";
 import { SETTINGS_FROM, accountSettingsRoute, settingsFrom } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
@@ -10,18 +10,17 @@ export default async function PasskeysPage({ searchParams }: PageProps<"/account
   const from = settingsFrom((await searchParams)[SETTINGS_FROM]);
   const { nameMaxLength, maxPerUser } = appConfig.auth.passkey;
   return (
-    <div className="flex max-w-md flex-col gap-4">
-      <SettingsHeader backHref={accountSettingsRoute(from)} backLabel="Account Settings" title="Passkeys" />
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <SettingsPage back={{ href: accountSettingsRoute(from), label: "Account Settings" }} title="Passkeys">
+      <SettingsText>
         Log in with Face ID, fingerprint or your phone&apos;s PIN instead of a password. A passkey stays on your phone or
         in your password manager; Studental never sees it.
-      </p>
+      </SettingsText>
       <MyPasskeys
         timeZone={appConfig.calendar.timeZone}
         locale={appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale]}
         nameMaxLength={nameMaxLength}
         maxPerUser={maxPerUser}
       />
-    </div>
+    </SettingsPage>
   );
 }

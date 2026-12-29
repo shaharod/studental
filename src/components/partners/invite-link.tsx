@@ -7,6 +7,9 @@
  */
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { buttonClass } from "@/components/ui/button";
+import { RowIconButton } from "@/components/settings/settings-parts";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/dialog";
 import { CheckIcon, CopyIcon, ShareIcon } from "@/components/ui/icons";
 import { inviteLink, minutesLeft } from "@/lib/partners/invite";
@@ -83,62 +86,50 @@ export function InviteLink({ joinCheckSec, partnersHref, knownPartnerIds }: {
 
   if (joined) {
     return (
-      <div className="flex flex-col gap-3">
-        <p role="status" className="flex items-center gap-2 text-lg font-semibold">
+      <Card className="flex flex-col gap-3 p-4">
+        <p role="status" className="flex items-center gap-2 text-headline text-ink">
           {joined} joined <CheckIcon />
         </p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">You&apos;re now partners: you can see the open slots you share and book together.</p>
-        <Link href={partnersHref} className="self-start text-sm underline">Done</Link>
-      </div>
+        <p className="text-subhead text-ink-2">You&apos;re now partners: you can see the open slots you share and book together.</p>
+        <Link href={partnersHref} className={buttonClass("tinted", "small")}>Done</Link>
+      </Card>
     );
   }
 
   const left = invite ? minutesLeft(invite.expiresAtMs, now) : null;
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <Card className="flex flex-col gap-3 p-4">
+      <p className="text-subhead text-ink-2">
         Send this link to your partner. They open it, log in or sign up, and become your partner.
       </p>
       {invite && left !== null && (
         <>
-          <div className="flex items-center gap-1 rounded-lg bg-zinc-100 p-3 dark:bg-zinc-800" dir="ltr">
-            <p aria-label="Invite link" className="flex-1 font-mono text-sm break-all select-all">
+          <div className="flex items-center gap-1 rounded-field bg-surface-2 py-1.5 ps-3 pe-1" dir="ltr">
+            <p aria-label="Invite link" className="flex-1 font-mono text-footnote text-ink break-all select-all">
               {invite.link}
             </p>
-            <button
-              type="button"
-              onClick={copy}
-              aria-label={copied ? "Copied" : "Copy link"}
-              title={copied ? "Copied" : "Copy link"}
-              className="shrink-0 rounded-md p-2 text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-700"
-            >
+            <RowIconButton label={copied ? "Copied" : "Copy link"} onClick={copy}>
               {copied ? <CheckIcon /> : <CopyIcon />}
-            </button>
+            </RowIconButton>
             {canShare && (
-              <button
-                type="button"
-                onClick={share}
-                aria-label="Share link"
-                title="Share link"
-                className="shrink-0 rounded-md p-2 text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-700"
-              >
+              <RowIconButton label="Share link" onClick={share}>
                 <ShareIcon />
-              </button>
+              </RowIconButton>
             )}
           </div>
-          {copied && <p role="status" className="text-right text-xs text-zinc-600 dark:text-zinc-400">Copied</p>}
-          <p className="text-xs text-zinc-500 italic dark:text-zinc-400">
+          {copied && <p role="status" className="text-end text-footnote text-ink-2">Copied</p>}
+          <p className="text-footnote text-ink-2">
             Works once. Expires in {left === 1 ? "1 minute" : `${left} minutes`}.
           </p>
         </>
       )}
       {invite && left === null && (
         <div className="flex flex-col gap-2">
-          <p className="text-sm">This link has expired.</p>
-          <Button size="small" onClick={makeInvite}>New Link</Button>
+          <p className="text-subhead text-ink">This link has expired.</p>
+          <Button variant="tinted" size="small" onClick={makeInvite}>New Link</Button>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-    </div>
+      {error && <p role="alert" className="text-subhead text-danger">{error}</p>}
+    </Card>
   );
 }
