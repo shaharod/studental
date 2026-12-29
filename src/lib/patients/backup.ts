@@ -11,6 +11,11 @@
  */
 import { z } from "@/lib/zod";
 import { buildXlsx, readXlsx } from "./xlsx";
+import { en } from "@/lib/i18n/messages/patients";
+
+/** The error texts (t.patients.backup); English by default. */
+export type BackupTexts = Pick<typeof en.backup, "notBackup" | "damaged" | "otherAccount" | "changed">;
+const EN: BackupTexts = en.backup;
 
 /** One patient as stored on the device. The server only ever knows `patientId` and `code`. */
 export type LocalPatient = {
@@ -66,17 +71,17 @@ export function backupFileName(prefix: string, now: Date, timeZone: string): str
 export type ParseResult = { ok: true; backup: Backup } | { ok: false; error: string };
 
 /** Reads a backup file's text. Refuses files from other apps or other accounts. */
-export function parseBackup(text: string, userId: string): ParseResult {
+export function parseBackup(text: string, userId: string, t: BackupTexts = EN): ParseResult {
   let json: unknown;
   try {
     json = JSON.parse(text);
   } catch {
-    return { ok: false, error: "This file isn't a Studental backup (it can't be read)." };
+    return { ok: false, error: t.notBackup };
   }
   const parsed = backupSchema.safeParse(json);
-  if (!parsed.success) return { ok: false, error: "This file isn't a Studental patient backup, or it is damaged." };
+  if (!parsed.success) return { ok: false, error: t.damaged };
   if (parsed.data.userId !== userId) {
-    return { ok: false, error: "This backup belongs to a different account." };
+    return { ok: false, error: t.otherAccount };
   }
   return { ok: true, backup: parsed.data };
 }
@@ -109,8 +114,6 @@ const DATA_SHEET = "studental-data";
 const HEADER = ["Code", "Name", "Phone"];
 /** Excel cells hold at most 32,767 characters; the data is split into pieces below that. */
 const CHUNK = 30_000;
-const CHANGED = "This file was changed after it was saved, so it can't be loaded. Use the backup file exactly as the app saved it.";
-const NOT_BACKUP = "This file isn't a Studental patient backup, or it is damaged.";
 
 /** The readable rows: header, then patients by name (no name last), then by code. */
 export function patientRows(backup: Backup): string[][] {
@@ -151,27 +154,27 @@ export function backupWorkbook(backup: Backup, lockPassword: string): Uint8Array
 }
 
 /** Reads a backup file: the Excel file, or an older JSON one. Refuses edited files and other accounts' files. */
-export function parseBackupFile(bytes: Uint8Array, userId: string): ParseResult {
+export function parseBackupFile(bytes: Uint8Array, userId: string, t: BackupTexts = EN): ParseResult {
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b; // "PK": .xlsx files are zips
-  if (!isZip) return parseBackup(new TextDecoder().decode(bytes), userId);
+  if (!isZip) return parseBackup(new TextDecoder().decode(bytes), userId, t);
 
   let sheets: Map<string, string[][]>;
   try {
     sheets = readXlsx(bytes);
   } catch {
-    return { ok: false, error: NOT_BACKUP };
+    return { ok: false, error: t.damaged };
   }
   const data = sheets.get(DATA_SHEET);
   const visible = sheets.get(VISIBLE_SHEET);
-  if (!data || !visible || data[0]?.[0] !== APP_TAG || data[0]?.[1] !== TYPE_TAG) return { ok: false, error: NOT_BACKUP };
+  if (!data || !visible || data[0]?.[0] !== APP_TAG || data[0]?.[1] !== TYPE_TAG) return { ok: false, error: t.damaged };
 
   const json = data.slice(2).map((r) => r[0] ?? "").join("");
-  const parsed = parseBackup(json, userId);
-  if (!parsed.ok) return parsed.error.includes("different account") ? parsed : { ok: false, error: CHANGED };
+  const parsed = parseBackup(json, userId, t);
+  if (!parsed.ok) return parsed.error === t.otherAccount ? parsed : { ok: false, error: t.changed };
 
   // Nothing may differ: the hidden data, its fingerprint, and what the "Patients" sheet shows.
   const expected = rowsKey(patientRows(parsed.backup));
   const shown = rowsKey(visible.filter((r) => r.some((c) => c !== "")));
-  if (data[1]?.[0] !== fingerprint(json + expected) || shown !== expected) return { ok: false, error: CHANGED };
+  if (data[1]?.[0] !== fingerprint(json + expected) || shown !== expected) return { ok: false, error: t.changed };
   return parsed;
 }
