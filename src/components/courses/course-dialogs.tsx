@@ -7,7 +7,8 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { DateTime } from "luxon";
 import { Button, Choice, Dialog } from "@/components/ui/dialog";
-import { Field, FormError, RequiredMark, useFormCheck } from "@/components/ui/form";
+import { TextField } from "@/components/ui/field";
+import { FormError, useFormCheck } from "@/components/ui/form";
 import type { ActionResult, Role } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
 import type { CoursesSettings, Requirement } from "@/lib/courses/types";
@@ -75,7 +76,7 @@ export function CourseNameDialog({
   return (
     <Dialog title={title} onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
-        <Field
+        <TextField
           label="Course name"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -86,7 +87,7 @@ export function CourseNameDialog({
           placeholder="e.g. Operative Dentistry 4"
         />
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" {...guard(courseId ? "Save" : "Add Course", busy)}>{busy ? "…" : courseId ? "Save" : "Add Course"}</Button>
+        <Button type="submit" variant="filled" {...guard(courseId ? "Save" : "Add Course", busy)}>{busy ? "…" : courseId ? "Save" : "Add Course"}</Button>
       </form>
     </Dialog>
   );
@@ -155,7 +156,7 @@ export function RequirementDialog({
     <Dialog title={requirement ? "Edit Requirement" : "Add Requirement"} onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <ProcedureField value={procedure} onChange={setProcedure} known={knownProcedures} maxLength={settings.procedureMaxLength} />
-        <Field
+        <TextField
           label="How many"
           type="number"
           inputMode="numeric"
@@ -177,9 +178,9 @@ export function RequirementDialog({
           ]}
         />
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" {...guard(requirement ? "Save" : "Add Requirement", busy)}>{busy ? "…" : requirement ? "Save" : "Add Requirement"}</Button>
+        <Button type="submit" variant="filled" {...guard(requirement ? "Save" : "Add Requirement", busy)}>{busy ? "…" : requirement ? "Save" : "Add Requirement"}</Button>
         {requirement && (
-          <Button variant="danger" onClick={() => setConfirmDelete(true)} {...guard("Delete requirement", busy)}>Delete requirement</Button>
+          <Button variant="destructive" onClick={() => setConfirmDelete(true)} {...guard("Delete requirement", busy)}>Delete requirement</Button>
         )}
       </form>
     </Dialog>
@@ -205,12 +206,9 @@ function ProcedureField({
   }, []);
   const suggestions = [...new Set([...known, ...booked])];
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">
-        Procedure
-        <RequiredMark />
-      </span>
-      <input
+    <>
+      <TextField
+        label="Procedure"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         list={listId}
@@ -218,14 +216,13 @@ function ProcedureField({
         required
         autoComplete="off"
         placeholder="e.g. Composite filling"
-        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
       />
       <datalist id={listId}>
         {suggestions.map((s) => (
           <option key={s} value={s} />
         ))}
       </datalist>
-    </label>
+    </>
   );
 }
 
@@ -274,24 +271,19 @@ export function LogDialog({
   return (
     <Dialog title="Log Procedure" onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
-        <p className="text-sm">
-          <span className="font-medium">{requirement.procedure}</span>
-          <span className="text-zinc-600 dark:text-zinc-400"> · {countsAsLabel(requirement.countsAs)}</span>
+        <p className="text-subhead text-ink-2">
+          <span className="font-semibold text-ink">{requirement.procedure}</span>
+          <span> · {countsAsLabel(requirement.countsAs)}</span>
         </p>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">
-            Date
-            <RequiredMark />
-          </span>
-          <input
-            type="date"
-            value={date}
-            max={settings.today}
-            onChange={(e) => setDate(e.target.value)}
-            required
-            className="sd-datetime w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
-          />
-        </label>
+        <TextField
+          label="Date"
+          type="date"
+          value={date}
+          max={settings.today}
+          onChange={(e) => setDate(e.target.value)}
+          required
+          className="sd-datetime scheme-light-dark"
+        />
         {requirement.countsAs === "either" && (
           <Choice
             label="I was"
@@ -304,7 +296,7 @@ export function LogDialog({
           />
         )}
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" disabled={busy}>{busy ? "…" : "Log"}</Button>
+        <Button type="submit" variant="filled" disabled={busy}>{busy ? "…" : "Log"}</Button>
       </form>
     </Dialog>
   );
@@ -333,12 +325,12 @@ export function ConfirmDialog({
   const { busy, error, run } = useAction();
   return (
     <Dialog title={title} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
         {children}
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Button variant="danger" onClick={() => run(action, onDone)} {...guard(confirmLabel, busy)}>{busy ? "…" : confirmLabel}</Button>
-          <Button onClick={onClose} disabled={busy}>Keep it</Button>
+          <Button variant="destructive" onClick={() => run(action, onDone)} {...guard(confirmLabel, busy)}>{busy ? "…" : confirmLabel}</Button>
+          <Button variant="tinted" onClick={onClose} disabled={busy}>Keep it</Button>
         </div>
       </div>
     </Dialog>

@@ -89,7 +89,7 @@ async function setUp(page: Page, name: string, phone: string) {
 }
 
 async function openPatient(page: Page, code: string, name: string) {
-  await page.getByRole("link", { name: "My Patients" }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 }

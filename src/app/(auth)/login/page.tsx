@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AuthCard, AuthLink, AuthNotice } from "@/components/auth/auth-parts";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { ACCOUNT_NOTICES } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
@@ -22,23 +22,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const notice = typeof reason === "string" ? NOTICES[reason] : undefined;
   return (
     <>
-      {notice && <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">{notice}</p>}
-      {joinToken && (
-        <p className="rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
-          Log in to add your partner. No account yet? Sign up below.
-        </p>
-      )}
-      <PasskeyLoginButton joinToken={joinToken} />
-      <LoginForm joinToken={joinToken} />
-      <p className="-mt-2 text-center text-sm">
-        <Link href={ROUTES.forgotPassword} className="underline">Forgot password?</Link>
-      </p>
-      <p className="text-center text-sm">
-        No account yet?{" "}
-        <Link href={withJoinParam(ROUTES.signup, joinToken ?? null)} className="underline">
-          Sign up
-        </Link>
-      </p>
+      {notice && <AuthNotice>{notice}</AuthNotice>}
+      {joinToken && <AuthNotice>Log in to add your partner. No account yet? Sign up below.</AuthNotice>}
+      <AuthCard>
+        <PasskeyLoginButton joinToken={joinToken} />
+        <LoginForm joinToken={joinToken} />
+        <AuthLink href={ROUTES.forgotPassword}>Forgot password?</AuthLink>
+      </AuthCard>
+      <AuthLink before="No account yet?" href={withJoinParam(ROUTES.signup, joinToken ?? null)}>Sign up</AuthLink>
       <NeverAskNote className="text-center" />
       <LegalLinks />
     </>

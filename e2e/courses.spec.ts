@@ -45,7 +45,7 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await signUp(page, "Coursey");
   await page.getByRole("link", { name: "Courses", exact: true }).click();
   await expect(page.getByRole("heading", { name: "My Courses" })).toBeVisible();
-  await expect(page.getByText("No courses yet.")).toBeVisible();
+  await expect(page.getByText("No Courses Yet")).toBeVisible();
 
   // Add a course: it opens its page.
   await page.getByRole("button", { name: "+ Add Course" }).click();
@@ -86,7 +86,7 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   const other = await browser.newPage();
   await signUp(other, "Stranger");
   await other.goto("/courses");
-  await expect(other.getByText("No courses yet.")).toBeVisible();
+  await expect(other.getByText("No Courses Yet")).toBeVisible();
   await other.close();
 
   // Archive: moves under "Archived".
@@ -95,11 +95,11 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await expect(page.locator("p[role=status]")).toHaveText("Course archived.");
   await page.getByRole("link", { name: "Back to My Courses" }).click();
   await expect(page.getByRole("heading", { name: /Archived/ })).toBeVisible();
-  await expect(page.getByText("No active courses.")).toBeVisible();
+  await expect(page.getByText("No Active Courses")).toBeVisible();
 
   // Delete: back to an empty list.
   await page.getByRole("link", { name: /Operative 4/ }).click();
   await page.getByRole("button", { name: "Delete course" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete course" }).click();
-  await expect(page.getByText("No courses yet.")).toBeVisible();
+  await expect(page.getByText("No Courses Yet")).toBeVisible();
 });

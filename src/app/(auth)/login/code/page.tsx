@@ -3,6 +3,7 @@
  * a code lately (Revision 4 step 2). Only a half login gets here (the proxy sees to it).
  */
 import { appConfig } from "@/config/app.config";
+import { AuthCard } from "@/components/auth/auth-parts";
 import { NeverAskNote } from "@/components/security/never-ask-note";
 import { NEVER_ASK_CODE } from "@/lib/email/login-code";
 import { JOIN_PARAM, isInviteToken } from "@/lib/partners/invite";
@@ -16,21 +17,24 @@ export default async function LoginCodePage({ searchParams }: PageProps<"/login/
   const { length, validMin, resendSec } = appConfig.auth.loginCode;
   return (
     <>
-      <div className="flex flex-col gap-2 text-center">
-        <h2 className="text-xl font-semibold">Check Your Email</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          We sent a {length}-digit code to <span dir="ltr">{status.maskedEmail}</span>. It works for {validMin} minutes.
-          Check the spam folder too.
-        </p>
-      </div>
-      <CodeForm
-        joinToken={isInviteToken(join) ? join : undefined}
-        codeLength={length}
-        codeWaiting={status.codeWaiting}
-        resendInSec={status.resendInSec}
-        resendSec={resendSec}
-      />
-      <p className="text-center text-xs text-zinc-600 dark:text-zinc-400">{NEVER_ASK_CODE}</p>
+      <AuthCard
+        title="Check Your Email"
+        text={
+          <>
+            We sent a {length}-digit code to <span dir="ltr">{status.maskedEmail}</span>. It works for {validMin} minutes.
+            Check the spam folder too.
+          </>
+        }
+      >
+        <CodeForm
+          joinToken={isInviteToken(join) ? join : undefined}
+          codeLength={length}
+          codeWaiting={status.codeWaiting}
+          resendInSec={status.resendInSec}
+          resendSec={resendSec}
+        />
+      </AuthCard>
+      <p className="text-center text-footnote text-ink-2">{NEVER_ASK_CODE}</p>
       <NeverAskNote className="text-center" />
     </>
   );

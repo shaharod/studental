@@ -47,6 +47,8 @@ import { useConnection } from "@/components/offline/connection";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
 import { Button } from "@/components/ui/dialog";
+import { buttonClass, iconButtonClass } from "@/components/ui/button";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
 import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
 import {
@@ -179,10 +181,15 @@ export function CalendarView({
     );
   }
 
-  // Week or day view, for our own Week | Day switch. (The month and year are in the calendar's corner.)
+  // Week or day view, for our own Day | Week switch. (The month and year are the title of the top row.)
   const [viewType, setViewType] = useState<ViewType>("stripWeek");
-  /** The first day shown (the middle of the three), for the corner's month and year. */
+  /** The first day shown (the middle of the three), for the month and year in the title. */
   const [shownStart, setShownStart] = useState<string | null>(null);
+  const monthTitle = useMemo(() => {
+    const at = new Date(shownStart ?? shiftDays(focus?.at ?? new Date().toISOString(), settings.timeZone, 0));
+    const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(settings.formatLocale, { ...o, timeZone: settings.timeZone }).format(at);
+    return { month: part({ month: "long" }), year: part({ year: "numeric" }) };
+  }, [shownStart, focus?.at, settings.timeZone, settings.formatLocale]);
   /** The box that scrolls (up/down for the hours, sideways between weeks), and what it holds. */
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -583,10 +590,10 @@ export function CalendarView({
     <div className="flex flex-col gap-3">
       {/* Free-time screen: what it shows, and the way back. */}
       {screen === "free" && (
-        <div className="flex items-center gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-800">
+        <div className="flex items-center gap-3 rounded-card bg-surface-2 p-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="text-sm font-medium">Editing your open slots</p>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+            <p className="text-headline text-ink">Editing your open slots</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote text-ink-2">
               <FreeKey withPartner={partners.length > 0} />
               {partners.length > 0 && (
                 <span className="flex items-center gap-1">
@@ -600,54 +607,77 @@ export function CalendarView({
                 type="button"
                 onClick={() => setOpen({ type: "templates" })}
                 {...guard("Templates", !data)}
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1 text-xs font-medium disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900"
+                className={buttonClass("tinted", "small")}
               >
                 Templates
               </button>
             </div>
           </div>
-          <Button variant="primary" onClick={() => setScreen("schedule")}>Done</Button>
+          <Button variant="filled" onClick={() => setScreen("schedule")}>Done</Button>
         </div>
       )}
 
-      {/* Two columns. Top: moving between dates | Week / Day (the month and year are in the calendar's top corner).
-          Everyday calendar, below: "Show ▾" | "Open Slots", the same width as Week / Day, edges lined up. */}
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-2 gap-y-3">
-        <div className="flex items-center gap-1">
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Previous" onClick={() => go(-1)}>‹</button>
-          <button type="button" className={toolBtn} onClick={() => showDatesAround(new Date().toISOString())}>Today</button>
-          <button type="button" className={`${toolBtn} w-9`} aria-label="Next" onClick={() => go(1)}>›</button>
+      {/* The top row (design pass, Apple Calendar style): "December 2026" | Show ▾ · Open Slots · Day / Week
+          · ‹ Today › · + . Computers: one row. Phones: the title with ‹ Today ›, then Show · Open Slots · Day / Week
+          (the + floats at the bottom there). The month and year are those of the first day shown. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        <h1 className="me-auto text-title text-ink" aria-live="polite">
+          {monthTitle.month} <span className="font-normal text-ink-2">{monthTitle.year}</span>
+        </h1>
+        <div className="flex items-center gap-0.5 lg:order-last">
+          <button type="button" className={roundBtn} aria-label="Previous" onClick={() => go(-1)}>
+            <span className="sd-flip-rtl flex"><ChevronLeftIcon size={18} /></span>
+          </button>
+          <button type="button" className={capsuleBtn} onClick={() => showDatesAround(new Date().toISOString())}>Today</button>
+          <button type="button" className={roundBtn} aria-label="Next" onClick={() => go(1)}>
+            <span className="sd-flip-rtl flex"><ChevronRightIcon size={18} /></span>
+          </button>
         </div>
-        <Segmented
-          label="View"
-          className="w-full"
-          value={viewType}
-          onChange={(type) => {
-            // Week -> Day: today if it's in the week shown, else the week's first day. Day -> Week: that day's week.
-            const r = range.current;
-            if (!r) return;
-            const now = Date.now();
-            const inWeek = now >= Date.parse(r.start) && now < Date.parse(r.end);
-            showDatesAround(type === "stripDay" && inWeek ? new Date(now).toISOString() : r.start, type);
-          }}
-          options={[
-            { value: "stripWeek", label: "Week" },
-            { value: "stripDay", label: "Day" },
-          ]}
-        />
-        {screen === "schedule" && (
-          <>
-            {/* What to show: each partner's green, Just Mine, and appointments by partner. */}
-            <ShowPanel partners={partners} show={show} onChange={changeShow} className={toolBtn} guard={guard("Show")} />
-            <button type="button" className={`${toolBtn} w-full`} onClick={() => setScreen("free")} {...guard("Open Slots")}>
-              Open Slots
-            </button>
-          </>
-        )}
+        <div className="flex w-full items-center gap-2 lg:w-auto">
+          {screen === "schedule" && (
+            <>
+              {/* What to show: each partner's green, Just Mine, and appointments by partner. */}
+              <ShowPanel partners={partners} show={show} onChange={changeShow} className={capsuleBtn} guard={guard("Show")} />
+              <button type="button" className={buttonClass("tinted", "small")} onClick={() => setScreen("free")} {...guard("Open Slots")}>
+                Open Slots
+              </button>
+            </>
+          )}
+          <Segmented
+            capsule
+            label="View"
+            className="ms-auto w-36 lg:ms-0"
+            value={viewType}
+            onChange={(type) => {
+              // Week -> Day: today if it's in the week shown, else the week's first day. Day -> Week: that day's week.
+              const r = range.current;
+              if (!r) return;
+              const now = Date.now();
+              const inWeek = now >= Date.parse(r.start) && now < Date.parse(r.end);
+              showDatesAround(type === "stripDay" && inWeek ? new Date(now).toISOString() : r.start, type);
+            }}
+            options={[
+              { value: "stripDay", label: "Day" },
+              { value: "stripWeek", label: "Week" },
+            ]}
+          />
+        </div>
+        {/* Computers: the + is in this row (phones: the floating one below). */}
+        <span className="hidden lg:order-last lg:block">
+        <button
+          type="button"
+          aria-label={screen === "free" ? "New open slot" : "New appointment"}
+          {...guard(screen === "free" ? "New open slot" : "New appointment", !data)}
+          onClick={screen === "free" ? addFreeTime : addAppointment}
+          className={`${iconButtonClass("filled")} text-2xl leading-none`}
+        >
+          +
+        </button>
+        </span>
       </div>
 
       {/* Offline, and this week was never saved on the device (quiet, not an error). */}
-      {notSaved && !online && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">{NOT_SAVED_OFFLINE}</p>}
+      {notSaved && !online && <p role="status" className="text-subhead text-ink-2">{NOT_SAVED_OFFLINE}</p>}
 
       {mounted && (
         // The box scrolls: up/down for the hours (the row of dates stays on top), sideways between
@@ -694,7 +724,7 @@ export function CalendarView({
                 const newMonth = !isDay && fmt(arg.date, { day: "numeric" }) === "1" && arg.dow !== settings.weekStart;
                 return (
                   <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
-                    <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                    <span className="text-xs text-ink-2">
                       {fmt(arg.date, { weekday: isDay ? "long" : "short" })}
                     </span>
                     <span
@@ -807,7 +837,7 @@ export function CalendarView({
                   // A small label at the top, where there is one (who is open in green, "<partner> is open", a faded appointment).
                   // It wraps in narrow week columns ("Lexie ·" / "Owen").
                   return arg.event.title ? (
-                    <div className="px-1 pt-0.5 text-[11px] leading-tight break-words text-zinc-600 dark:text-zinc-300">{arg.event.title}</div>
+                    <div className="sd-bg-label px-1.5 pt-1 text-[11px] leading-tight break-normal text-ink-2">{arg.event.title}</div>
                   ) : null;
                 }
                 // My free time: "Free", and my appointments inside it as small labels at their times.
@@ -818,7 +848,7 @@ export function CalendarView({
                       {greenLayer}
                       <div className="relative px-1 py-0.5 font-medium">{arg.event.title}</div>
                       {typeof arg.event.extendedProps.visibility === "string" && (
-                        <div className="relative truncate px-1 text-[10px] text-zinc-600 dark:text-zinc-300">
+                        <div className="relative truncate px-1 text-[10px] text-ink-2">
                           {arg.event.extendedProps.visibility}
                         </div>
                       )}
@@ -844,10 +874,10 @@ export function CalendarView({
                   ? waitingTitle(waiting.procedure, (waiting.patientId && local.byId.get(waiting.patientId)?.name) || waiting.patientCode)
                   : arg.event.title;
                 return (
-                  <div className="h-full overflow-hidden px-1 py-0.5 text-xs leading-tight">
-                    <div className="font-medium break-words">{title}</div>
+                  <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
+                    <div className="font-semibold break-normal">{title}</div>
                     {arg.event.extendedProps.subtitle && (
-                      <div className="text-[10px] break-words opacity-80">{arg.event.extendedProps.subtitle as string}</div>
+                      <div className="text-[10px] break-normal opacity-80">{arg.event.extendedProps.subtitle as string}</div>
                     )}
                     {isDay && <div className="opacity-90">{arg.timeText}</div>}
                   </div>
@@ -858,8 +888,6 @@ export function CalendarView({
               stripRef={stripRef}
               layoutKey={`${viewType}|${shownStart}|${gridHeight}`}
               timeZone={settings.timeZone}
-              formatLocale={settings.formatLocale}
-              shownStart={shownStart}
               rowMin={settings.rowMin}
               clockTickSec={settings.clockTickSec}
             />
@@ -876,7 +904,7 @@ export function CalendarView({
         aria-label={screen === "free" ? "New open slot" : "New appointment"}
         {...guard(screen === "free" ? "New open slot" : "New appointment", !data)}
         onClick={screen === "free" ? addFreeTime : addAppointment}
-        className="sd-fab-bottom fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-zinc-900 text-3xl leading-none text-white shadow-lg disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+        className="sd-fab-bottom sd-press fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl leading-none text-on-accent shadow-lg disabled:opacity-50 lg:hidden"
       >
         +
       </button>
@@ -884,9 +912,9 @@ export function CalendarView({
       {toast && (
         <div className="sd-toast-bottom fixed inset-x-4 z-40 mx-auto max-w-md">
           {toast.kind === "error" ? (
-            <p role="alert" className="rounded-lg bg-red-700 px-4 py-3 text-sm text-white shadow-lg">{toast.text}</p>
+            <p role="alert" className="rounded-card bg-danger px-4 py-3 text-subhead text-white shadow-lg">{toast.text}</p>
           ) : (
-            <p role="status" className="rounded-lg bg-zinc-900 px-4 py-3 text-sm text-white shadow-lg">{toast.text}</p>
+            <p role="status" className="rounded-card bg-ink px-4 py-3 text-subhead text-page shadow-lg">{toast.text}</p>
           )}
         </div>
       )}
@@ -966,7 +994,7 @@ export function CalendarView({
         />
       )}
       {local.unavailable && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-subhead text-danger">
           This browser won&apos;t store patient names (private window?). Names can&apos;t be shown or saved here.
         </p>
       )}
@@ -976,8 +1004,9 @@ export function CalendarView({
 
 const noSubscribe = () => () => {};
 
-const toolBtn =
-  "h-9 rounded-lg border border-zinc-200 px-3 text-sm hover:bg-zinc-50 disabled:opacity-40 dark:border-zinc-700 dark:hover:bg-zinc-800";
+/** The top row's grey capsule buttons (Show ▾, Today) and round arrows (‹ ›). */
+const capsuleBtn = "sd-press inline-flex h-8 items-center rounded-full bg-fill/70 px-3.5 text-subhead text-ink disabled:opacity-40";
+const roundBtn = "sd-press inline-flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-fill/60 disabled:opacity-40";
 
 /** A color sample in the keys (12px square). */
 const SWATCH: CSSProperties = {

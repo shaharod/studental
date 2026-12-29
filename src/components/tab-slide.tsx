@@ -76,7 +76,7 @@ export function TabSlide({ children, slideMs }: { children: ReactNode; slideMs: 
   return (
     // The frame reaches the screen edges (over the page margins) and hides whatever is outside it
     // sideways, so the pages move edge to edge and nothing scrolls while they do.
-    <div className="relative -mx-4 flex flex-1 flex-col px-4 [overflow-x:clip] sm:-mx-6 sm:px-6">
+    <div className="relative mx-[calc(var(--sd-page-x)*-1)] flex flex-1 flex-col px-page [overflow-x:clip]">
       <div ref={ref} className="flex flex-1 flex-col">
         {children}
       </div>

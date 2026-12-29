@@ -76,7 +76,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   const code = (await status.innerText()).replace(/^Booked |\.$/g, "");
 
-  await page.getByRole("link", { name: "My Patients" }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   return code;
@@ -141,7 +141,7 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   const phone = randomPhone();
   const code = await patientWithAppointment(page, name, phone);
 
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("button", { name: "Export to Excel" }).click();
   const dialog = page.getByRole("dialog", { name: "Export My Patients" });
   await expect(dialog.getByRole("note")).toContainText("Keep it private");
@@ -177,8 +177,9 @@ test("Home: with nothing today, the next appointment shows the name and phone, a
   const tomorrow = DateTime.now().setZone(timeZone).plus({ days: 1 }).setLocale(appConfig.i18n.formatLocale.en);
   await expect(today.getByRole("heading", { name: `Next: ${tomorrow.toFormat("ccc d LLL")}` })).toBeVisible();
   await expect(today.getByRole("link", { name: `Call ${name}` })).toHaveAttribute("href", `tel:${phone}`);
-  await expect(today).toContainText("Checkup · Main");
-  await today.getByRole("link", { name: new RegExp(`^[0-9:–]+ ${name}`) }).click(); // the row, not the call button
+  await expect(today).toContainText("Checkup");
+  await expect(today).toContainText("Main");
+  await today.getByRole("link", { name: new RegExp(`^${name} [0-9:–]+`) }).click(); // the row (name first, then the time), not the call button
   await expect(page).toHaveURL(new RegExp(`/patients/${code}\\?from=home$`));
   await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
   await expect(today).toBeVisible();
@@ -244,7 +245,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // A new code (the message from the last booking may still be showing until this one replaces it).
   await expect(page.locator("p[role=status]")).toHaveText(new RegExp(`^Booked (?!${code})${appConfig.patients.codePrefix}`));
 
-  await page.getByRole("link", { name: "My Patients" }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("listitem", { name: /^Patient / })).toHaveCount(2);
 
   // Editing: a phone IDENTICAL to another patient's is pointed out (written differently is still identical).
@@ -254,7 +255,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await page.getByRole("dialog").getByLabel("Phone").fill(phone);
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: /^Patient / }).filter({ hasNotText: code }).getByRole("link").click();
   await page.getByRole("button", { name: "Edit name and phone" }).click();
   const dialog = page.getByRole("dialog");

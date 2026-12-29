@@ -10,6 +10,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
+import { buttonClass, iconButtonClass } from "@/components/ui/button";
+import { Card, SectionHeader } from "@/components/ui/card";
+import { ChevronRightIcon, PhoneIcon } from "@/components/ui/icons";
 import { useConnection } from "@/components/offline/connection";
 import { APP_ROUTES, BACK_FROM, patientRoute } from "@/lib/app-routes";
 import { formatDay } from "@/lib/calendar/time";
@@ -34,7 +37,7 @@ export function TodaySection({
 }) {
   const router = useRouter();
   const local = useLocalPatients(settings, userId);
-  const { timeZone, formatLocale, refreshSec } = settings;
+  const { timeZone, refreshSec } = settings;
   // The server's time until the browser takes over (so the first drawing matches the server's).
   const [now, setNow] = useState(() => new Date(serverNow));
 
@@ -75,16 +78,19 @@ export function TodaySection({
     };
   }, [refreshSec, router, online]);
 
-  const todayLabel = DateTime.fromJSDate(now, { zone: timeZone }).setLocale(formatLocale).toFormat("ccc d LLL");
+  // The date is in the page title above; the header says how many there are today.
+  const count = result.ok ? splitToday(result.data, now, timeZone).today.length : 0;
 
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="home-today">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="home-today" className="text-lg font-semibold">Today</h2>
-        <span className="text-sm text-zinc-500 dark:text-zinc-400">{todayLabel}</span>
-      </div>
+    <section aria-labelledby="home-today">
+      <SectionHeader
+        title={<span id="home-today">Today</span>}
+        action={count > 0 && <span className="text-subhead text-ink-2">{count === 1 ? "1 appointment" : `${count} appointments`}</span>}
+      />
       {!result.ok ? (
-        <p role="alert" className="text-sm">{result.error}</p>
+        <Card className="p-4">
+          <p role="alert" className="text-subhead">{result.error}</p>
+        </Card>
       ) : (
         <TodayList data={result.data} now={now} local={local} settings={settings} />
       )}
@@ -98,25 +104,30 @@ function TodayList({ data, now, local, settings }: { data: CalendarData; now: Da
 
   if (today.length === 0) {
     return (
-      <div className="flex flex-col gap-2 text-sm">
-        <p className="text-zinc-600 dark:text-zinc-400">No appointments today.</p>
+      <Card>
+        <p className="px-4 pt-3.5 pb-1 text-body text-ink-2">No appointments today.</p>
         {next ? (
           <>
-            <h3 className="mt-2 font-semibold">Next: {formatDay(next.start, now.toISOString(), timeZone, formatLocale)}</h3>
+            <h3 className="px-4 pt-2 text-footnote font-semibold tracking-wide text-ink-2 uppercase">
+              Next: {formatDay(next.start, now.toISOString(), timeZone, formatLocale)}
+            </h3>
             <ul className="flex flex-col">
               <Row item={next} local={local} settings={settings} state="upcoming" />
             </ul>
           </>
         ) : (
-          <Link href={APP_ROUTES.calendar} className="self-start font-medium underline">Open the Calendar</Link>
+          <div className="px-4 pt-2 pb-4">
+            <Link href={APP_ROUTES.calendar} className={buttonClass("tinted", "small")}>Open the Calendar</Link>
+          </div>
         )}
-      </div>
+      </Card>
     );
   }
 
   const line = nowLineIndex(today, now);
   const nowMs = now.getTime();
   return (
+    <Card>
     <ul className="flex flex-col">
       {today.map((item, i) => (
         <RowWithLine key={item.id} showLine={line === i} now={now} timeZone={timeZone}>
@@ -130,6 +141,7 @@ function TodayList({ data, now, local, settings }: { data: CalendarData; now: Da
       ))}
       {line === today.length && <NowLine now={now} timeZone={timeZone} />}
     </ul>
+    </Card>
   );
 }
 
@@ -142,19 +154,19 @@ function RowWithLine({ showLine, now, timeZone, children }: { showLine: boolean;
   );
 }
 
-/** A thin line with the time, between the appointments that are over and the ones still to come. */
+/** A thin red line with the time, between the appointments that are over and the ones still to come. */
 function NowLine({ now, timeZone }: { now: Date; timeZone: string }) {
   return (
-    <li aria-label="Now" className="flex items-center gap-2 py-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-      <span>Now {DateTime.fromJSDate(now, { zone: timeZone }).toFormat("HH:mm")}</span>
-      <span aria-hidden className="h-px flex-1 bg-zinc-400 dark:bg-zinc-500" />
+    <li aria-label="Now" className="flex items-center gap-2 px-4 py-0.5 text-caption font-semibold text-now tabular-nums">
+      <span>{DateTime.fromJSDate(now, { zone: timeZone }).toFormat("HH:mm")}</span>
+      <span aria-hidden className="h-[1.5px] flex-1 bg-now" />
     </li>
   );
 }
 
-/** Small square like the calendar's blocks: filled = I'm the main, outlined = I'm assisting.
+/** The bar at the start of a row, like the calendar's blocks: filled = I'm the main, outlined = I'm assisting.
  *  Styled inline, not in globals.css: the iPhone showed globals.css-styled squares blank. */
-const SQUARE: CSSProperties = { display: "inline-block", flex: "none", width: 10, height: 10, borderRadius: 2 };
+const BAR: CSSProperties = { display: "block", flex: "none", width: 4, alignSelf: "stretch", borderRadius: 2 };
 
 function Row({
   item,
@@ -174,37 +186,36 @@ function Row({
   const procedure = item.title ?? "No procedure";
   const role = item.myRole === "main" ? "Main" : "Assisting";
   const partner = item.partnerName ? ` · ${item.partnerName} ${item.myRole === "main" ? "assisting" : "as main"}` : "";
-  const square: CSSProperties =
+  const bar: CSSProperties =
     item.myRole === "main"
-      ? { ...SQUARE, background: "var(--sd-appt)" }
-      : { ...SQUARE, border: "1.5px solid var(--sd-appt)" };
+      ? { ...BAR, background: "var(--sd-appt)" }
+      : { ...BAR, border: "1.5px solid var(--sd-appt)" };
 
   const who =
     item.kind === "personal" ? (
-      <span className="font-medium">{procedure}</span>
+      <span>{procedure}</span>
     ) : loading ? (
-      <span className="font-medium">&nbsp;</span>
+      <span>&nbsp;</span>
     ) : saved?.name ? (
-      <span className="font-medium">{saved.name}</span>
+      <span>{saved.name}</span>
     ) : (
-      <span className="font-mono font-medium" dir="ltr">{item.patientCode}</span>
+      <span className="font-mono" dir="ltr">{item.patientCode}</span>
     );
 
+  // Finished ones fade (the whole row, bar included), like the mockup.
   const body = (
-    <span className={`flex min-w-0 flex-1 items-start gap-3 ${state === "done" ? "text-zinc-400 dark:text-zinc-500" : ""}`}>
-      <span className="w-[5.5rem] flex-none tabular-nums" dir="ltr">
-        {time(item.start)}–{time(item.end)}
-        {state === "now" && <span className="block text-xs font-semibold">Now</span>}
-      </span>
+    <span className={`flex min-w-0 flex-1 items-stretch gap-3 ${state === "done" ? "opacity-50" : ""}`}>
+      <span style={bar} aria-hidden />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {who}
-        <span className={`flex items-center gap-1.5 ${state === "done" ? "" : "text-zinc-600 dark:text-zinc-400"}`}>
-          <span style={square} aria-hidden />
-          <span className="min-w-0">
-            {item.kind === "patient" && `${procedure} · `}
-            {role}
-            {partner}
-          </span>
+        <span className="truncate text-headline text-ink">{who}</span>
+        <span className="text-subhead text-ink-2">
+          <span className="tabular-nums" dir="ltr">{time(item.start)}–{time(item.end)}</span>
+          {state === "now" && <span className="font-semibold text-now"> · Now</span>}
+          {item.kind === "patient" && ` · ${procedure}`}
+        </span>
+        <span className="text-subhead text-ink-2">
+          {role}
+          {partner}
         </span>
       </span>
     </span>
@@ -213,32 +224,22 @@ function Row({
   // My own patient opens their page; patients I assist and personal events have none.
   const href = item.myPatient && item.patientCode ? patientRoute(item.patientCode, BACK_FROM.home) : null;
   return (
-    <li className="relative flex items-center gap-2 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
+    <li className="relative flex items-center gap-2 px-4 [&:has(+li[aria-label=Now])]:after:hidden after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
       {href ? (
-        <Link href={href} className="flex min-w-0 flex-1 items-center gap-2 py-2.5">
+        <Link href={href} className="flex min-w-0 flex-1 items-center gap-2 py-3">
           {body}
-          <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+          <span aria-hidden className="sd-flip-rtl text-ink-3">
+            <ChevronRightIcon size={16} />
+          </span>
         </Link>
       ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-2 py-2.5">{body}</div>
+        <div className="flex min-w-0 flex-1 items-center gap-2 py-3">{body}</div>
       )}
       {saved?.phone && (
-        <a
-          href={`tel:${saved.phone}`}
-          aria-label={`Call ${saved.name ?? item.patientCode}`}
-          className="flex h-10 w-10 flex-none items-center justify-center rounded-full border border-zinc-300 text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"
-        >
+        <a href={`tel:${saved.phone}`} aria-label={`Call ${saved.name ?? item.patientCode}`} className={iconButtonClass("tinted")}>
           <PhoneIcon />
         </a>
       )}
     </li>
-  );
-}
-
-function PhoneIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
-    </svg>
   );
 }

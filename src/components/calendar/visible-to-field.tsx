@@ -23,11 +23,11 @@ export function VisibleToField({ partners, value, onChange }: {
   if (partners.length === 0) return null;
   const ticked = value ?? [];
   const chosen = partners.filter((p) => ticked.includes(p.id)).map((p) => p.fullName || p.name);
-  const radio = "h-4 w-4 accent-zinc-900 dark:accent-zinc-100";
+  const radio = "h-4 w-4 accent-accent";
 
   return (
     <fieldset className="flex flex-col gap-2 text-sm">
-      <legend className="mb-1 font-medium">Visible To</legend>
+      <legend className="mb-1.5 text-footnote font-medium text-ink-2">Visible To</legend>
       <label className="flex items-center gap-2">
         <input
           type="radio"
@@ -66,7 +66,7 @@ export function VisibleToField({ partners, value, onChange }: {
             }
             setListOpen((o) => !o);
           }}
-          className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-accent hover:bg-fill/60"
         >
           <span
             aria-hidden
@@ -99,7 +99,7 @@ export function VisibleToField({ partners, value, onChange }: {
               ))}
             </ul>
           )}
-          <p aria-live="polite" className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+          <p aria-live="polite" className="mt-1 text-footnote text-ink-2">
             {chosen.length === 0
               ? "Only you see this slot. No partner can book it with you."
               : `Visible to: ${chosen.join(", ")}`}

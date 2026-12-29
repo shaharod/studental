@@ -29,16 +29,16 @@ export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; t
   return (
     <Dialog title="Privacy Policy and Terms" onClose={() => {}} narrow>
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-subhead text-ink-2">
           To keep using Studental, please read and accept our{" "}
-          <Link href={privacyHref} target="_blank" className="underline">Privacy Policy</Link> and{" "}
-          <Link href={termsHref} target="_blank" className="underline">Terms</Link>.
+          <Link href={privacyHref} target="_blank" className="text-accent">Privacy Policy</Link> and{" "}
+          <Link href={termsHref} target="_blank" className="text-accent">Terms</Link>.
         </p>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Button variant="primary" onClick={accept} disabled={busy}>{busy ? "…" : "I Accept"}</Button>
+          <Button variant="filled" onClick={accept} disabled={busy}>{busy ? "…" : "I Accept"}</Button>
           <form action={signOut}>
-            <Button type="submit" className="w-full">Log Out</Button>
+            <Button type="submit" variant="tinted" className="w-full">Log Out</Button>
           </form>
         </div>
       </div>

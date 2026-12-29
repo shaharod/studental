@@ -59,7 +59,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await page.getByRole("button", { name: "Create account" }).click();
 
   // The first device sets itself up silently: My Patients says names sync, with no step to take.
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByText(SYNCED_LINE)).toBeVisible({ timeout: 20_000 });
   const admin = db();
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
@@ -93,7 +93,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   expect(first.locked).not.toContain(name);
 
   // Editing a name sends the new one, locked (a new locked text).
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await page.getByRole("button", { name: "Edit name and phone" }).click();
   await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
@@ -114,7 +114,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await page2.goto("/login");
   await logInWithPassword(page2, email, PASSWORD);
   await closeWelcome(page2);
-  await page2.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
   await expect(page2.getByText(SYNCED_LINE)).toHaveCount(0);
   const before = (await row())!.locked;

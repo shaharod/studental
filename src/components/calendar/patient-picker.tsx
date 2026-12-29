@@ -70,16 +70,16 @@ export function PatientPicker({
   const results = (
     <div className="flex flex-col gap-1">
       {rows.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-subhead text-ink-2">
           {named.length === 0 ? "No patients yet." : "No patient matches."}
         </p>
       ) : (
-        <ul aria-label="My patients" className="flex max-h-48 flex-col overflow-y-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
+        <ul aria-label="My patients" className="flex max-h-48 flex-col overflow-y-auto rounded-field bg-surface-2">
           {rows.map((r) => (
-            <li key={r.id} className="border-b border-zinc-200 last:border-b-0 dark:border-zinc-700">
-              <button type="button" onClick={() => onChoose(r.id)} className="w-full px-3 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800">
+            <li key={r.id} className="border-b-[0.5px] border-separator last:border-b-0">
+              <button type="button" onClick={() => onChoose(r.id)} className="w-full px-3 py-2 text-left hover:bg-fill/60">
                 <span className="block truncate text-sm font-medium">{r.name}</span>
-                {r.phone && <span className="block truncate text-xs text-zinc-600 dark:text-zinc-400">{r.phone}</span>}
+                {r.phone && <span className="block truncate text-footnote text-ink-2">{r.phone}</span>}
               </button>
             </li>
           ))}
@@ -92,10 +92,10 @@ export function PatientPicker({
     return (
       <Dialog title="Add Patient" onClose={onClose}>
         <div className="flex flex-col gap-4">
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-subhead text-ink-2">
             {partnerName} is the main. The patient belongs to them; they add the name on their own device.
           </p>
-          <Button variant="primary" onClick={() => onChoose(NEW_PATIENT)}>New patient</Button>
+          <Button variant="filled" onClick={() => onChoose(NEW_PATIENT)}>New patient</Button>
         </div>
       </Dialog>
     );
@@ -126,13 +126,13 @@ export function PatientPicker({
         {lookAlikes.length > 0 && (
           <LookAlikeBox lookAlikes={lookAlikes} onUse={(id) => onChoose(id)} />
         )}
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+        <p className="text-footnote text-ink-2">
           {local.syncOnHere
             ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
             : "Saved on this device. Sent locked to your other devices once this device is added."}
         </p>
         <FormError message={error} />
-        <Button variant="primary" onClick={addNew}>Add Patient</Button>
+        <Button variant="filled" onClick={addNew}>Add Patient</Button>
       </div>
     </Dialog>
   );
@@ -168,7 +168,7 @@ function SearchableField({
           autoComplete="off"
           required
           dir={type === "tel" ? "ltr" : undefined}
-          className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white py-2 ps-3 pe-7 text-base outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-zinc-300"
+          className="sd-input min-w-0 flex-1 !pe-7 text-base"
         />
         <RequiredMarkInside />
       </span>
@@ -177,10 +177,10 @@ function SearchableField({
         onClick={onSearch}
         aria-label={searchLabel}
         aria-pressed={searching}
-        className={`flex w-11 shrink-0 items-center justify-center rounded-lg border ${
+        className={`flex w-11 shrink-0 items-center justify-center rounded-field border ${
           searching
-            ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-            : "border-zinc-300 text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+            ? "border-accent bg-accent text-on-accent"
+            : "border-transparent bg-surface-2 text-ink-2"
         }`}
       >
         <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
@@ -212,18 +212,18 @@ export function LookAlikeBox({
   useLabel?: string;
 }) {
   return (
-    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-lg border border-zinc-400 bg-white p-3 dark:border-zinc-500 dark:bg-zinc-900">
-      <p className="text-sm font-semibold">Already in My Patients?</p>
+    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-field bg-surface-2 p-3 text-ink">
+      <p className="text-subhead font-semibold">Already in My Patients?</p>
       <ul className="flex flex-col gap-2">
         {lookAlikes.map(({ patient, reason }) => (
           <li key={patient.patientId} className="flex items-center gap-3">
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium">{patient.name || "No name yet"}</p>
-              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-subhead font-medium">{patient.name || "No name yet"}</p>
+              <p className="truncate text-footnote text-ink-2">
                 {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => onUse(patient.patientId)}>
+            <Button variant="tinted" size="small" className="shrink-0 self-center" onClick={() => onUse(patient.patientId)}>
               {useLabel}
             </Button>
           </li>

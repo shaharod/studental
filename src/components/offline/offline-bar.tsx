@@ -1,6 +1,6 @@
 "use client";
 /**
- * Offline (O1 + O2): the thin grey bar at the top of the app.
+ * Offline (O1 + O2): the thin bar at the top of the app.
  *  - Offline: "Offline, last updated 10:32" (when what's on screen came from the server; the day
  *    too when it's not today), plus "· 2 changes waiting to send" while changes wait.
  *  - Online with changes waiting: "2 changes waiting to send" alone, until everything is sent.
@@ -8,13 +8,14 @@
  * Owner: o2-engine (O1: offline-engine).
  */
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { COULD_NOT_SEND, waitingToSend } from "@/lib/form-messages";
 import type { OutboxFailure } from "@/lib/offline/types";
 import { updatedLabel } from "@/lib/offline/updated-label";
 import { useConnection } from "./connection";
 import { useOutbox } from "./outbox";
 
-const BAR = "rounded-md bg-zinc-100 px-3 py-1.5 text-center text-sm text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300";
+const BAR = "sd-banner rounded-card px-4 py-2 text-center text-footnote text-ink-2";
 
 export function OfflineBar({ timeZone }: { timeZone: string }) {
   const { online, lastUpdated } = useConnection();
@@ -50,19 +51,13 @@ function OfflineLine({ lastUpdated, timeZone, waitingText }: { lastUpdated: numb
 /** "Couldn't be saved: Approve: Filling, Mon 15 Dec 10:00. This request's time has already passed." [OK] */
 function Failures({ failures, onDismiss }: { failures: OutboxFailure[]; onDismiss: (itemId: string) => void }) {
   return (
-    <div role="alert" className="flex flex-col gap-1.5">
+    <div role="alert" className="flex flex-col gap-2">
       {failures.map((f) => (
-        <div key={f.item.id} className="flex items-center gap-3 rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700">
+        <div key={f.item.id} className="sd-banner flex items-center gap-3 rounded-card px-4 py-2.5 text-subhead text-ink">
           <p className="flex-1">
             {COULD_NOT_SEND}: {f.item.label}. {f.error}
           </p>
-          <button
-            type="button"
-            onClick={() => onDismiss(f.item.id)}
-            className="rounded-md border border-zinc-300 px-2.5 py-0.5 text-sm font-medium dark:border-zinc-700"
-          >
-            OK
-          </button>
+          <Button variant="tinted" size="small" className="self-center" onClick={() => onDismiss(f.item.id)}>OK</Button>
         </div>
       ))}
     </div>

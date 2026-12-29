@@ -1,6 +1,9 @@
 "use client";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { Field, FormError, SubmitButton, useFormCheck } from "@/components/ui/form";
+import { AuthSubmit } from "@/components/auth/auth-parts";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
+import { FormError, useFormCheck } from "@/components/ui/form";
 import { JOIN_PARAM } from "@/lib/partners/invite";
 import { cancelLoginCode, resendLoginCode, verifyLoginCode } from "@/server/auth/code-actions";
 
@@ -38,7 +41,7 @@ export function CodeForm(props: { joinToken?: string; codeLength: number; codeWa
       {waiting && (
         <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
           {props.joinToken && <input type="hidden" name={JOIN_PARAM} value={props.joinToken} />}
-          <Field
+          <TextField
             label="Code"
             name="code"
             required
@@ -49,22 +52,17 @@ export function CodeForm(props: { joinToken?: string; codeLength: number; codeWa
             autoFocus
           />
           <FormError message={check.message ?? state?.error} />
-          <SubmitButton>Continue</SubmitButton>
+          <AuthSubmit>Continue</AuthSubmit>
         </form>
       )}
-      {!waiting && <p className="text-sm">The code has expired or was used up. Send a new one.</p>}
-      <button
-        type="button"
-        onClick={resend}
-        disabled={resending || waitSec > 0}
-        className="rounded-lg border border-zinc-300 px-4 py-2 font-medium disabled:opacity-50 dark:border-zinc-700"
-      >
+      {!waiting && <p className="text-subhead text-ink">The code has expired or was used up. Send a new one.</p>}
+      <Button variant="tinted" onClick={resend} disabled={resending || waitSec > 0}>
         {resending ? "…" : resendLabel}
-      </button>
-      {resendNote.info && <p role="status" className="text-center text-sm">{resendNote.info}</p>}
+      </Button>
+      {resendNote.info && <p role="status" className="text-center text-subhead text-ink-2">{resendNote.info}</p>}
       <FormError message={resendNote.error} />
       <form action={cancelLoginCode} className="text-center">
-        <button type="submit" className="text-sm underline">Use a different account</button>
+        <Button type="submit" variant="plain" size="small">Use a different account</Button>
       </form>
     </div>
   );

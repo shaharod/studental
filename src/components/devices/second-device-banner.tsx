@@ -36,15 +36,15 @@ export function SecondDeviceBanner() {
 
   if (!ready || !show) return null;
   return (
-    <div role="note" aria-label="Add a second device" className="flex flex-col gap-2 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900">
+    <div role="note" aria-label="Add a second device" className="flex flex-col gap-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink">
       <p>
         <strong>Reminder:</strong> Add a second device as a backup. If you lose this one, your patient names are lost.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="small" onClick={() => choose("later")} {...guard("Remind Me Next Time")}>Remind Me Next Time</Button>
-        <Button size="small" onClick={() => choose("never")} {...guard("Never Show Again")}>Never Show Again</Button>
+        <Button variant="tinted" size="small" onClick={() => choose("later")} {...guard("Remind Me Next Time")}>Remind Me Next Time</Button>
+        <Button variant="plain" size="small" onClick={() => choose("never")} {...guard("Never Show Again")}>Never Show Again</Button>
       </div>
-      <p className="text-xs text-zinc-500 italic dark:text-zinc-400">
+      <p className="text-footnote text-ink-2">
         Log in on another phone or computer to add it. You can also do this later in Account Settings → My Devices.
       </p>
     </div>

@@ -10,8 +10,9 @@ import { useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { buttonClass } from "@/components/ui/button";
 
-const BOX = "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900";
+const BOX = "flex flex-wrap items-center gap-x-3 gap-y-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink";
 
 export function NeedsApprovalBanner({ addHref }: { addHref: string }) {
   const { status } = useDeviceKey();
@@ -20,7 +21,7 @@ export function NeedsApprovalBanner({ addHref }: { addHref: string }) {
   return (
     <div role="note" className={BOX}>
       <p className="flex-1">Patient names are locked on this device. Add this device to see them.</p>
-      <Link href={addHref} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white dark:bg-zinc-100 dark:text-zinc-900">
+      <Link href={addHref} className={buttonClass("filled", "small")}>
         Add This Device
       </Link>
     </div>
@@ -48,16 +49,16 @@ function KeyErrorNote({ message, canReset }: { message: string; canReset: boolea
   return (
     <div role="note" aria-label="Problem with this device" className={BOX}>
       <p className="min-w-48 flex-1">{message}</p>
-      {canReset && <Button size="small" onClick={() => setAsking(true)}>Set Up This Device Again</Button>}
+      {canReset && <Button variant="tinted" size="small" onClick={() => setAsking(true)}>Set Up This Device Again</Button>}
       {asking && (
         <Dialog title="Set Up This Device Again?" onClose={() => !busy && setAsking(false)} narrow>
-          <div className="flex flex-col gap-3 text-sm">
+          <div className="flex flex-col gap-3 text-subhead text-ink">
             <p>This device forgets its keys. Then add it again from another device, or Start Over.</p>
             <p className="font-medium">If this is your only device, the patient names saved before are lost.</p>
-            {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
-              <Button variant="danger" onClick={confirm} {...guard("Set Up Again", busy)}>Set Up Again</Button>
+              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
+              <Button variant="destructive" onClick={confirm} {...guard("Set Up Again", busy)}>Set Up Again</Button>
             </div>
             <NeedsInternetNote className="text-end" />
           </div>

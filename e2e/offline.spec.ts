@@ -68,7 +68,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
 }
 
 test("offline: the app opens with the last copy, actions need internet, logout wipes it", async ({ page, context }) => {
@@ -135,7 +135,7 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   await expect(page.locator(".fc")).toBeVisible();
   await expect(bar).toBeVisible();
 
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("heading", { name: "My Patients" })).toBeVisible();
   await expect(bar).toBeVisible();
 

@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
+import { Card, SectionHeader } from "@/components/ui/card";
 import { TrashIcon } from "@/components/ui/icons";
 import { LINK_STATUS_LABEL } from "@/lib/booking/messages";
 import type { BookingLinkSummary } from "@/lib/booking/types";
@@ -65,24 +66,25 @@ export function LinkList({
 
   const day = (d: string) => formatDay(`${d}T12:00:00`, now, timeZone, formatLocale);
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="font-semibold">Booking Links</h3>
+    <section>
+      <SectionHeader title="Booking Links" />
+      <Card>
       <ul className="flex flex-col">
         {links.map((l) => (
           <li
             key={l.id}
-            className="relative flex items-center gap-3 py-2.5 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
+            className="relative flex items-center gap-3 px-4 py-3 text-subhead after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden"
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="font-medium">
+              <span className="text-headline text-ink">
                 {l.title} · {formatDuration(l.durationMin)}
               </span>
-              <span className="text-zinc-600 dark:text-zinc-400">
+              <span className="text-ink-2">
                 {l.appointment
                   ? formatVisit(l.appointment.start, l.appointment.end, now, timeZone, formatLocale)
                   : `${day(l.dateFrom)} – ${day(l.dateTo)}`}
               </span>
-              <span className={l.status === "requested" ? "font-medium" : "text-zinc-600 dark:text-zinc-400"}>
+              <span className={l.status === "requested" ? "font-semibold text-accent" : "text-ink-2"}>
                 {LINK_STATUS_LABEL[l.status]}
               </span>
             </span>
@@ -93,7 +95,7 @@ export function LinkList({
                 title="Cancel link"
                 onClick={() => setCancelling(l)}
                 {...guard("Cancel link")}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-md text-red-600 disabled:opacity-50 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
+                className="sd-press -me-2 inline-flex h-11 min-w-11 items-center justify-center rounded-full text-danger disabled:opacity-50"
               >
                 <TrashIcon />
               </button>
@@ -101,6 +103,7 @@ export function LinkList({
           </li>
         ))}
       </ul>
+      </Card>
       {cancelling && (
         <CancelLinkDialog
           link={cancelling}
@@ -122,7 +125,7 @@ function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary;
   const [error, setError] = useState<string>();
   return (
     <Dialog title="Cancel Link?" onClose={onClose} narrow>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
         <p>
           The patient won&apos;t be able to use this link any more.
           {link.status === "requested" && " The time they asked for is freed."}
@@ -130,7 +133,7 @@ function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary;
         <FormError message={error} />
         <div className="flex gap-2">
           <Button
-            variant="danger"
+            variant="destructive"
             className="flex-1"
             {...guard("Cancel link", busy)}
             onClick={async () => {
@@ -143,7 +146,7 @@ function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary;
           >
             Cancel link
           </Button>
-          <Button className="flex-1" onClick={onClose}>Keep it</Button>
+          <Button variant="tinted" className="flex-1" onClick={onClose}>Keep it</Button>
         </div>
       </div>
     </Dialog>

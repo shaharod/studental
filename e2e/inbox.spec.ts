@@ -67,7 +67,7 @@ async function signUp(browser: Browser, name: string, viewport?: { width: number
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
   return { page, context, id: await userId(email) };
 }
 
@@ -332,16 +332,17 @@ test("an old notification address (/?inbox=bookings) lands on /inbox?view=bookin
   await bob.context.close();
 });
 
-test("its own screen: opened from the Calendar, no page links, no header; ‹ Back lands on the Calendar", async ({ browser }) => {
+test("its own screen: opened from the Calendar, no header, the sidebar stays; ‹ Back lands on the Calendar", async ({ browser }) => {
   const bob = await signUp(browser, "Bob", WIDE);
   await bob.page.goto(APP_ROUTES.calendar);
   await inboxLink(bob.page, 0).click();
   await expect(bob.page).toHaveURL(new RegExp(`${APP_ROUTES.inbox}\\?`));
   await expect(inboxPage(bob.page).getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
-  // Like Account Settings: no banner (so no Inbox icon) and no page links.
+  // Like Account Settings: no top row (no banner). On a computer the app's sidebar stays (design pass):
+  // its Inbox row is marked as the current page.
   await expect(bob.page.getByRole("banner")).toHaveCount(0);
-  await expect(bob.page.getByRole("link", { name: /^Inbox/ })).toHaveCount(0);
-  for (const name of ["Home", "Calendar", "My Patients"]) await expect(bob.page.getByRole("link", { name, exact: true })).toHaveCount(0);
+  await expect(bob.page.getByRole("link", { name: /^Inbox/ })).toHaveAttribute("aria-current", "page");
+  for (const name of ["Home", "Calendar", "Patients"]) await expect(bob.page.getByRole("link", { name, exact: true })).toHaveCount(1);
   await inboxBack(bob.page).click();
   await expect(bob.page).toHaveURL(new RegExp(`${APP_ROUTES.calendar}$`));
   await expect(inboxLink(bob.page, 0)).toBeVisible();

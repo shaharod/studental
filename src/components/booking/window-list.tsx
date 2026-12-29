@@ -42,28 +42,28 @@ export function WindowList({
   return (
     <div className="flex flex-col gap-2 text-sm">
       <div className="flex items-center gap-3">
-        <span className="flex-1 text-zinc-600 dark:text-zinc-400">
+        <span className="flex-1 text-ink-2">
           {ticked.size} of {windows.length} selected
         </span>
-        <button type="button" className="font-medium underline" onClick={() => onChange(new Set(windows.map(windowKey)))}>
+        <button type="button" className="text-accent" onClick={() => onChange(new Set(windows.map(windowKey)))}>
           Select All
         </button>
-        <span aria-hidden className="text-zinc-400">·</span>
-        <button type="button" className="font-medium underline" onClick={() => onChange(new Set())}>
+        <span aria-hidden className="text-ink-3">·</span>
+        <button type="button" className="text-accent" onClick={() => onChange(new Set())}>
           Clear
         </button>
       </div>
-      <div className="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-lg border border-zinc-300 p-3 dark:border-zinc-700">
+      <div className="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-card bg-surface-2 p-3">
         {days.map((d) => (
           <fieldset key={d.label} className="flex flex-col gap-1">
-            <legend className="mb-1 font-medium">{d.label}</legend>
+            <legend className="mb-1.5 text-footnote font-medium text-ink-2">{d.label}</legend>
             {d.windows.map((w) => (
               <label key={windowKey(w)} className="flex min-h-9 cursor-pointer items-center gap-3 ps-1">
                 <input
                   type="checkbox"
                   checked={ticked.has(windowKey(w))}
                   onChange={() => toggle(w)}
-                  className="h-5 w-5 accent-zinc-900 dark:accent-zinc-100"
+                  className="h-5 w-5 accent-accent"
                 />
                 <span dir="ltr">
                   {time(w.start)}–{time(w.end)}

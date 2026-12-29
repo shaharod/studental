@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { getAppointmentCourse, listCourseChoices, setAppointmentCourse, type CourseChoice } from "@/server/courses/actions";
+import { SelectField } from "@/components/ui/field";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** My active courses, loaded once. */
@@ -33,21 +34,15 @@ export function CourseField({
 }) {
   if (choices.length === 0) return null;
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">Course (optional)</span>
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900"
-      >
+    <div className="flex flex-col gap-1.5">
+      <SelectField label="Course (optional)" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
         <option value="">No course</option>
         {choices.map((c) => (
           <option key={c.id} value={c.id}>{c.name}</option>
         ))}
-      </select>
-      <span className="text-xs text-zinc-600 dark:text-zinc-400">Only you see this. After the visit, it waits for review in that course.</span>
-    </label>
+      </SelectField>
+      <span className="text-footnote text-ink-2">Only you see this. After the visit, it waits for review in that course.</span>
+    </div>
   );
 }
 
@@ -81,7 +76,7 @@ export function AppointmentCourse({ appointmentId }: { appointmentId: string }) 
     <div className="flex flex-col gap-1">
       <CourseField choices={choices} value={choices.some((c) => c.id === value) ? value : ""} onChange={change} disabled={busy || offline} />
       {note && (
-        <p role={note.ok ? "status" : "alert"} className={`text-sm ${note.ok ? "text-green-800 dark:text-green-300" : "text-red-700 dark:text-red-300"}`}>
+        <p role={note.ok ? "status" : "alert"} className={`text-subhead ${note.ok ? "text-ink-2" : "text-danger"}`}>
           {note.text}
         </p>
       )}

@@ -4,6 +4,7 @@
  * phone's PIN instead of the password. Hidden where the browser can't do passkeys.
  */
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
 import { PasskeyError, runPasskeyGet } from "@/lib/auth/webauthn-browser";
 import { finishPasskeyLogin, startPasskeyLogin } from "@/server/auth/passkey-actions";
@@ -37,20 +38,15 @@ export function PasskeyLoginButton({ joinToken }: { joinToken?: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={logIn}
-        disabled={busy}
-        className="rounded-lg bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
-      >
+      <Button variant="tinted" onClick={logIn} disabled={busy}>
         {busy ? "…" : "Log In with Passkey"}
-      </button>
-      <p className="text-center text-xs text-zinc-600 dark:text-zinc-400">Face ID, fingerprint or your phone&apos;s PIN</p>
+      </Button>
+      <p className="text-center text-footnote text-ink-2">Face ID, fingerprint or your phone&apos;s PIN</p>
       <FormError message={error} />
-      <div className="flex items-center gap-3 text-xs text-zinc-500" aria-hidden>
-        <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+      <div className="flex items-center gap-3 pt-2 text-footnote text-ink-2" aria-hidden>
+        <span className="h-px flex-1 bg-separator" />
         or
-        <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+        <span className="h-px flex-1 bg-separator" />
       </div>
     </div>
   );

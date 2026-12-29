@@ -21,7 +21,9 @@ import { useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { NoticeBody } from "@/components/schedule/notice-card";
-import { Button } from "@/components/ui/dialog";
+import { Button, buttonClass, IconButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 import { MoreMenu, menuItems } from "@/components/inbox/more-menu";
 import { statusMark } from "@/components/inbox/message-row";
 import { patientRoute } from "@/lib/app-routes";
@@ -35,9 +37,6 @@ import type { NoticeTextOptions } from "@/lib/schedule/notice-text";
 
 /** An item of the More menu (kept under its old name for the pop-up Inbox). */
 export type TopAction = MenuAction;
-
-const iconBtn = "flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800";
-const GREY = "text-zinc-600 dark:text-zinc-400";
 
 export function OpenedMessage({
   message: m,
@@ -106,33 +105,29 @@ export function OpenedMessage({
 
   return (
     <div className="flex flex-col gap-4">
+      <IconButton label="Back to Inbox" onClick={onBack} className={backClassName}>
+        <span className="sd-flip-rtl flex -translate-x-px">
+          <ChevronLeftIcon size={20} />
+        </span>
+      </IconButton>
+      <Card className="flex flex-col gap-4 p-4 text-subhead text-ink">
       <div className="flex items-start gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to Inbox"
-          title="Back to Inbox"
-          className={`${iconBtn} ${GREY} -ms-2 shrink-0 text-2xl leading-none ${backClassName}`}
-        >
-          ‹
-        </button>
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1.5">
-          <h2 className="text-base font-semibold">{messageLine(m)}</h2>
-          <p className="text-sm">
-            <span className="font-medium">{messageFrom(m)}</span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400"> · {arrivedAt(m.createdAt, now, timeZone, formatLocale)}</span>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h2 className="text-section text-ink">{messageLine(m)}</h2>
+          <p className="text-subhead text-ink-2">
+            <span className="font-medium text-ink">{messageFrom(m)}</span> · {arrivedAt(m.createdAt, now, timeZone, formatLocale)}
           </p>
         </div>
         <MoreMenu
           items={menuItems(menuActions(m, waiting))}
           disabled={busy || deleting !== null}
           onChoose={choose}
-          className="-me-2 shrink-0"
+          className="-me-2 -mt-2 shrink-0"
         />
       </div>
       <NeedsInternetNote className="-mt-2 text-end" />
       {error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="text-subhead text-danger">
           {error}
         </p>
       )}
@@ -150,32 +145,32 @@ export function OpenedMessage({
       )}
 
       {m.box === "bookings" && (
-        <div className="flex flex-col gap-4 text-sm">
+        <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">When</dt>
+            <dt className="text-ink-2">When</dt>
             <dd>{formatVisit(m.booking.start, m.booking.end, now, timeZone, formatLocale)}</dd>
-            <dt className="text-zinc-500 dark:text-zinc-400">Patient</dt>
+            <dt className="text-ink-2">Patient</dt>
             <dd>{name || <span className="font-mono" dir="ltr">{m.booking.patientCode}</span>}</dd>
             {m.booking.request?.address && (
               <>
-                <dt className="text-zinc-500 dark:text-zinc-400">Address</dt>
+                <dt className="text-ink-2">Address</dt>
                 <dd>{m.booking.request.address}</dd>
               </>
             )}
-            <dt className="text-zinc-500 dark:text-zinc-400">Procedure</dt>
+            <dt className="text-ink-2">Procedure</dt>
             <dd>{m.booking.title}</dd>
           </dl>
 
           {deleting === "ask" && (
-            <div role="group" aria-label="Decline it?" className="flex flex-col gap-3 rounded-lg border border-zinc-300 p-3 dark:border-zinc-700">
+            <div role="group" aria-label="Decline it?" className="flex flex-col gap-3 rounded-field bg-surface-2 p-3">
               <p>
                 <span className="font-semibold">Decline it?</span> The patient can pick another time from the same link.
               </p>
               <div className="flex flex-col gap-2">
-                <Button variant="danger" onClick={() => setDeleting("declining")} {...guard("Decline")}>
+                <Button variant="destructive" onClick={() => setDeleting("declining")} {...guard("Decline")}>
                   Decline
                 </Button>
-                <Button onClick={() => setDeleting(null)}>Cancel</Button>
+                <Button variant="tinted" onClick={() => setDeleting(null)}>Cancel</Button>
               </div>
             </div>
           )}
@@ -203,6 +198,7 @@ export function OpenedMessage({
           {!showActions && <Decided message={m} decidedHere={decidedHere} onOpenPatient={onCloseInbox} />}
         </div>
       )}
+      </Card>
     </div>
   );
 }
@@ -220,9 +216,9 @@ function Decided({
   const mark = statusMark(m, decidedHere);
   return (
     <div className="flex flex-col items-start gap-3">
-      {mark && <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${mark.color}`}>{mark.word}</span>}
+      {mark && <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${mark.color}`}>{mark.word}</span>}
       {decidedHere && m.booking.status === "waiting" && <p role="status">{SAVED_WILL_SEND}</p>}
-      <Link href={patientRoute(m.booking.patientCode)} onClick={onOpenPatient} className="font-medium underline underline-offset-2">
+      <Link href={patientRoute(m.booking.patientCode)} onClick={onOpenPatient} className={buttonClass("tinted", "small")}>
         Open Patient Page
       </Link>
     </div>

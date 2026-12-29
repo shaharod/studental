@@ -1,18 +1,21 @@
 import { LogOutEverywhere } from "@/components/log-out-everywhere";
 import { DeleteMyAccount } from "@/components/settings/delete-my-account";
 import { DownloadMyData } from "@/components/settings/download-my-data";
-import { SettingsHeader, SettingsList, SettingsRow } from "@/components/settings/settings-parts";
+import { KeyIcon, PageIcon, PartnersIcon, MobileIcon, ScreenIcon, ShieldIcon } from "@/components/settings/settings-icons";
+import { SettingsPage } from "@/components/settings/settings-parts";
 import { MyName } from "@/components/settings/my-name";
+import { Card, CardRow } from "@/components/ui/card";
+import { BookIcon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
-import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
+import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, guideRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { getPartnerState } from "@/server/partners/actions";
 import { getMyName } from "@/server/profile/actions";
 
 // Account Settings: its own screen, opened from the Account menu (the person icon).
-// A short list (like a phone's Settings app): each row opens its own screen with "‹ Account Settings".
-// "‹ Back" returns to the page it was opened from. Log Out lives in the menu; "Log out of all devices" and "Delete My Account" (L3) are last here.
+// White cards of rows (like a phone's Settings app): each row opens its own screen, with a round ‹ back here.
+// The round ‹ returns to the page it was opened from. Log Out lives in the menu; "Log Out of All Devices" and "Delete My Account" (L3) are last here.
 export default async function AccountSettingsPage({ searchParams }: PageProps<"/account">) {
   const user = await requireUser();
   const fromParam = (await searchParams)[SETTINGS_FROM];
@@ -20,31 +23,36 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
   const [partnerState, myName] = await Promise.all([getPartnerState(), getMyName()]);
   const partnerStatus = partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name)) : undefined;
   return (
-    <div className="flex max-w-md flex-col gap-4">
-      <SettingsHeader backHref={settingsBackPath(fromParam)} backLabel="Back" title="Account Settings" />
-      <div className="flex flex-col">
-        {myName.ok && <MyName name={myName.data} maxLength={appConfig.profile.nameMaxLength} />}
-        <p className="text-sm text-zinc-600 dark:text-zinc-400" dir="ltr">{user.email}</p>
-      </div>
-      <SettingsList>
-        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} label="Partners" status={partnerStatus} />
-        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} label="My Devices" />
-        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} label="This Device" />
-        <SettingsRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} label="Passkeys" />
+    <SettingsPage back={{ href: settingsBackPath(fromParam), label: "Back" }} title="Account Settings">
+      {myName.ok ? (
+        <MyName name={myName.data} email={user.email} maxLength={appConfig.profile.nameMaxLength} />
+      ) : (
+        <Card>
+          <CardRow label={<span dir="ltr">{user.email}</span>} />
+        </Card>
+      )}
+      <Card>
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} icon={<PartnersIcon />} label="Partners" value={partnerStatus} />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} icon={<MobileIcon />} label="My Devices" />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} icon={<ScreenIcon />} label="This Device" />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} icon={<KeyIcon />} label="Passkeys" />
+      </Card>
+      <Card>
         <DownloadMyData
           userId={user.id}
           patientsDbName={appConfig.patients.localDbName}
           filePrefix={appConfig.legal.exportFilePrefix}
           timeZone={appConfig.calendar.timeZone}
         />
-      </SettingsList>
-      <SettingsList>
-        <SettingsRow href={ROUTES.privacy} label="Privacy Policy" />
-        <SettingsRow href={ROUTES.terms} label="Terms" />
-      </SettingsList>
-      <LogOutEverywhere />
-      <DeleteMyAccount userId={user.id} patientsDbName={appConfig.patients.localDbName} keyDbName={appConfig.devices.localDbName} loginHref={`${ROUTES.login}?reason=deleted`} />
-    </div>
+        <CardRow href={guideRoute(from)} icon={<BookIcon size={18} />} tile="grey" label="User Guide" />
+        <CardRow href={ROUTES.privacy} icon={<ShieldIcon />} tile="grey" label="Privacy Policy" />
+        <CardRow href={ROUTES.terms} icon={<PageIcon />} tile="grey" label="Terms" />
+      </Card>
+      <Card>
+        <LogOutEverywhere />
+        <DeleteMyAccount userId={user.id} patientsDbName={appConfig.patients.localDbName} keyDbName={appConfig.devices.localDbName} loginHref={`${ROUTES.login}?reason=deleted`} />
+      </Card>
+    </SettingsPage>
   );
 }
 

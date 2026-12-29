@@ -67,7 +67,7 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "My Patients" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Patients", exact: true })).toBeVisible();
   await closeWelcomeIfShown(page);
 }
 
@@ -101,7 +101,7 @@ test("lost every device: Start Over makes this the only device", async ({ browse
   await p1.getByRole("link", { name: "Calendar", exact: true }).click();
   await addOpenSlot(p1, 0, 4 * HOUR);
   await bookNewPatient(p1, oldName, 0, HOUR);
-  await p1.getByRole("link", { name: "My Patients" }).click();
+  await p1.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(p1.getByText(oldName)).toBeVisible({ timeout: 20_000 });
   // On an added device there's nothing to start over.
   await p1.goto("/account/devices/start-over");
@@ -113,7 +113,7 @@ test("lost every device: Start Over makes this the only device", async ({ browse
   const p2 = two.page;
   await p2.goto("/login");
   await logInWithPassword(p2, email, PASSWORD);
-  await expect(p2.getByRole("link", { name: "My Patients" })).toBeVisible();
+  await expect(p2.getByRole("link", { name: "Patients", exact: true })).toBeVisible();
   await closeWelcomeIfShown(p2);
   await p2.getByRole("link", { name: "Add This Device" }).click();
   await p2.getByRole("link", { name: "Start Over" }).click();
@@ -138,7 +138,7 @@ test("lost every device: Start Over makes this the only device", async ({ browse
   await expect.poll(() => emailSubjects(email, asked), { timeout: 15_000 }).toContain("Your Studental patient names were reset");
 
   // The patient stays (code only), the old name is gone, and nothing is locked any more.
-  await p2.getByRole("link", { name: "My Patients" }).click();
+  await p2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(p2.getByRole("listitem", { name: /^Patient / })).toHaveCount(1);
   await expect(p2.getByText(oldName)).toHaveCount(0);
   await expect(p2.getByText(LOCKED)).toHaveCount(0);

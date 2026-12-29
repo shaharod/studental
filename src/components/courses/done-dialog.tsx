@@ -10,7 +10,7 @@ import Link from "next/link";
 import { DateTime } from "luxon";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { TrashIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, TrashIcon } from "@/components/ui/icons";
 import { calendarFocusFromCourse } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
@@ -45,16 +45,16 @@ export function DoneDialog({
 
   return (
     <Dialog title={requirement.procedure} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
-        <p className="text-zinc-600 dark:text-zinc-400">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
+        <p className="text-ink-2">
           {countsAsLabel(requirement.countsAs)} · {logs.length} of {requirement.requiredCount} done
         </p>
         <ul className="flex flex-col">
           {logs.map((l) => {
             const a = l.appointment;
             const rowClass =
-              "relative flex items-center gap-3 py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700";
-            const role = <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{l.role === "main" ? "Main" : "Assistant"}</span>;
+              "relative flex items-center gap-3 py-2 after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden";
+            const role = <span className="shrink-0 text-ink-2">{l.role === "main" ? "Main" : "Assistant"}</span>;
             const trash = (
               <button
                 type="button"
@@ -62,7 +62,7 @@ export function DoneDialog({
                 title="Delete"
                 onClick={() => onDelete(l)}
                 {...guard(`Delete logged ${requirement.procedure}`, l.waiting)}
-                className="-me-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-red-600 disabled:opacity-50 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
+                className="sd-press -me-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-danger disabled:opacity-50"
               >
                 <TrashIcon />
               </button>
@@ -71,10 +71,10 @@ export function DoneDialog({
               return (
                 <li key={l.id} className={rowClass}>
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-medium">{day(DateTime.fromISO(l.performedOn))}</span>
-                    <span className="text-zinc-600 dark:text-zinc-400">
+                    <span className="text-headline">{day(DateTime.fromISO(l.performedOn))}</span>
+                    <span className="text-ink-2">
                       Logged by hand
-                      {l.waiting && <span className="ml-2 text-xs text-zinc-500 dark:text-zinc-400">{WAITING_TO_SEND}</span>}
+                      {l.waiting && <span className="ms-2 text-footnote text-ink-2">{WAITING_TO_SEND}</span>}
                     </span>
                   </span>
                   {role}
@@ -92,22 +92,24 @@ export function DoneDialog({
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-medium">
+                    <span className="text-headline">
                       {day(start)}, {start.toFormat("HH:mm")}–{DateTime.fromISO(a.end, { zone }).toFormat("HH:mm")}
                     </span>
-                    <span className="truncate text-zinc-600 dark:text-zinc-400">
+                    <span className="truncate text-ink-2">
                       {name ?? <span className="font-mono" dir="ltr">{a.patientCode ?? "–"}</span>}
                     </span>
                   </span>
                   {role}
-                  <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+                  <span aria-hidden className="sd-flip-rtl text-ink-3">
+                    <ChevronRightIcon size={16} />
+                  </span>
                 </Link>
                 {trash}
               </li>
             );
           })}
         </ul>
-        <Button variant="primary" onClick={onClose}>Done</Button>
+        <Button variant="filled" onClick={onClose}>Done</Button>
       </div>
     </Dialog>
   );

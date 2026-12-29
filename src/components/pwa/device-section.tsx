@@ -5,7 +5,9 @@
  */
 import { useEffect, useState } from "react";
 import { NotificationsRow } from "@/components/push/notifications-row";
-import { Button } from "@/components/ui/dialog";
+import { SettingsText } from "@/components/settings/settings-parts";
+import { Card, CardRow } from "@/components/ui/card";
+import { CheckIcon } from "@/components/ui/icons";
 import { InstallGuide } from "./install-guide";
 import { useIsStandalone } from "./install-state";
 import { requestKeepData } from "./pwa-setup";
@@ -37,26 +39,36 @@ export function DeviceSection({
   }
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-5">
       {standalone ? (
-        <p className="text-sm">✓ {appName} is installed.</p>
+        <Card>
+          <CardRow label={`${appName} is installed`} value={<CheckIcon />} />
+        </Card>
       ) : (
-        <>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <Card className="flex flex-col gap-3 p-4">
+          <p className="text-subhead text-ink-2">
             Install {appName} so it opens full screen from its own icon, and your device keeps the
             patient names you type.
           </p>
           <InstallGuide appName={appName} backupFileOn={backupFileOn} />
-        </>
+        </Card>
       )}
-      {keep === "kept" && <p className="text-sm" role="status">✓ This device keeps your patient list.</p>}
+      {keep === "kept" && (
+        <Card>
+          <div role="status">
+            <CardRow label="This device keeps your patient list" value={<CheckIcon />} />
+          </div>
+        </Card>
+      )}
       {keep === "not-kept" && (
-        <div className="flex flex-col gap-2 text-sm">
-          <p className="text-zinc-600 dark:text-zinc-400">
+        <>
+          <Card>
+            <CardRow label={<span className="text-accent">Ask the Device to Keep My Data</span>} onClick={askKeep} />
+          </Card>
+          <SettingsText below>
             Your device may clear the patient list when it runs low on space.{backupFileOn && " Save a backup file now and then."}
-          </p>
-          <Button size="small" onClick={askKeep}>Ask the device to keep my data</Button>
-        </div>
+          </SettingsText>
+        </>
       )}
       <NotificationsRow userId={userId} ownerKey={pushOwnerKey} />
     </section>

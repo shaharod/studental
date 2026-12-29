@@ -6,10 +6,14 @@
  * Names sync, locked, between my added devices (Revision 4); a device not added yet shows codes only.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { AddPersonIcon, SpreadsheetIcon, TwinsIcon } from "@/components/ui/icons";
+import { IconButton } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { AddPersonIcon, ChevronRightIcon, SpreadsheetIcon, TabPatientsIcon, TwinsIcon } from "@/components/ui/icons";
+import { PageTitle } from "@/components/ui/page-title";
 import { patientRoute } from "@/lib/app-routes";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
@@ -28,13 +32,18 @@ import type { CopyResult } from "@/lib/offline/types";
 import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
 import type { LocalPatient } from "@/lib/patients/backup";
 
-/** The small buttons by the title: an icon with a tiny word under it, all the same size. */
-const iconWordBtn =
-  "inline-flex h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-200 dark:hover:bg-zinc-800";
-
 type Row = { patientId: string; code: string };
 
-export function PatientsManager({ settings, userId }: { settings: CalendarSettings; userId: string }) {
+export function PatientsManager({
+  settings,
+  userId,
+  banner,
+}: {
+  settings: CalendarSettings;
+  userId: string;
+  /** Shown between the title and the list (this device needs approval). */
+  banner?: ReactNode;
+}) {
   const local = useLocalPatients(settings, userId);
   const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [message, setMessage] = useState<string>();
@@ -106,84 +115,86 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
     : rows;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
-            <h2 className="text-xl font-semibold">My Patients</h2>
-            {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
-          </div>
-          {codes !== null && (
-            // Icon + a tiny word each, the same size (like Find Similar on a patient's page).
-            // Add is always there (also with no patients yet); the others need patients.
-            <div className="-me-1 flex items-center">
-              <button
-                type="button"
-                aria-label="Add Patient"
-                title="Add Patient"
-                onClick={() => setAdding(true)}
-                className={iconWordBtn}
-                {...guard("Add Patient", !local.ready)}
-              >
-                <AddPersonIcon size={16} />
-                <span className="text-[9px] leading-none whitespace-nowrap">Add</span>
-              </button>
-              {rows.length > 1 && (
-                <button type="button" onClick={() => setFindingDuplicates(true)} className={iconWordBtn} {...guard("Find Duplicates", !local.ready)}>
-                  <TwinsIcon size={16} />
-                  <span className="text-[9px] leading-none whitespace-nowrap">Find Duplicates</span>
-                </button>
-              )}
-              {rows.length > 0 && (
-                <button
-                  type="button"
-                  aria-label="Export to Excel"
-                  title="Export to Excel"
-                  onClick={() => setExporting(true)}
-                  disabled={!local.ready}
-                  className={iconWordBtn}
-                >
-                  <SpreadsheetIcon size={16} />
-                  <span className="text-[9px] leading-none whitespace-nowrap">Export</span>
-                </button>
-              )}
-            </div>
-          )}
+        <div className="-mb-3">
+          <PageTitle
+            title="My Patients"
+            actions={
+              codes !== null && (
+                // Add is always there (also with no patients yet); Export needs patients.
+                <>
+                  {rows.length > 0 && (
+                    <IconButton label="Export to Excel" onClick={() => setExporting(true)} disabled={!local.ready}>
+                      <SpreadsheetIcon />
+                    </IconButton>
+                  )}
+                  <IconButton label="Add Patient" tone="filled" onClick={() => setAdding(true)} {...guard("Add Patient", !local.ready)}>
+                    <AddPersonIcon />
+                  </IconButton>
+                </>
+              )
+            }
+          />
         </div>
-        {exportMessage && <p role="status" className="text-sm text-green-800 dark:text-green-300">{exportMessage}</p>}
-        {local.syncOnHere && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">Names and phones are synced, locked, to your other devices.</p>
-        )}
+        {banner}
+        {exportMessage && <p role="status" className="px-1 text-subhead text-ink-2">{exportMessage}</p>}
         {local.unavailable && (
-          <p role="alert" className="text-sm text-red-700">This browser won&apos;t store patient names (private window?).</p>
+          <p role="alert" className="px-1 text-subhead text-danger">This browser won&apos;t store patient names (private window?).</p>
         )}
         {codes === null && error ? (
           // Offline and never saved on this device (quiet), or the server's error.
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">{error}</p>
+          <p className="px-1 text-subhead text-ink-2">{error}</p>
         ) : codes === null || !(local.ready || local.unavailable) ? (
-          <p className="text-sm">Loading…</p>
+          <p className="px-1 text-subhead text-ink-2">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm">No patients yet. Add one with the Add button above, or book one on the calendar.</p>
+          <Card>
+            <EmptyState
+              icon={<TabPatientsIcon />}
+              title="No Patients Yet"
+              text="Add one with the button above, or book one on the calendar."
+            />
+          </Card>
         ) : (
           <>
+            {/* White, not .sd-input's grey: it sits on the grey page, not in a card. */}
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name, phone or code"
               aria-label="Search patients"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900"
+              className="w-full rounded-field border border-transparent bg-surface px-3 py-2.5 text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent"
             />
-            {shown.length === 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">No patient matches.</p>
-            ) : (
-              <ul className="flex flex-col">
-                {shown.map((r) => (
-                  <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} />
-                ))}
-              </ul>
-            )}
+            <div className="flex min-h-11 items-center justify-between gap-3 px-1">
+              <span className="text-subhead text-ink-2">{rows.length === 1 ? "1 patient" : `${rows.length} patients`}</span>
+              {rows.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setFindingDuplicates(true)}
+                  className="sd-press inline-flex min-h-11 items-center gap-1.5 text-subhead text-accent disabled:opacity-50"
+                  {...guard("Find Duplicates", !local.ready)}
+                >
+                  <TwinsIcon size={18} />
+                  Find Duplicates
+                </button>
+              )}
+            </div>
+            <Card className="-mt-2">
+              {shown.length === 0 ? (
+                <EmptyState icon={<TabPatientsIcon />} title="No Patient Matches" />
+              ) : (
+                <ul className="flex flex-col">
+                  {shown.map((r) => (
+                    <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} />
+                  ))}
+                </ul>
+              )}
+            </Card>
           </>
+        )}
+        {local.syncOnHere && (
+          <p className="px-4 text-footnote text-ink-2">Names and phones are synced, locked, to your other devices.</p>
         )}
       </section>
 
@@ -217,8 +228,8 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
 
       {settings.backupFileOn && ( // hidden for now (config patients.backupFileOn)
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">Backup</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <h2 className="px-1 text-section text-ink">Backup</h2>
+        <p className="px-1 text-subhead text-ink-2">
           {local.syncOnHere
             ? "Keep a backup file too, in case you lose all your devices. Save one regularly (Files, iCloud Drive, Google Drive). "
             : "The names exist only on this device. Save a backup file regularly (Files, iCloud Drive, Google Drive), and load it on a new device. "}
@@ -226,8 +237,8 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
           file can&apos;t be loaded. To work with the list, copy it into a new file.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={exportBackup} disabled={!local.ready}>Save backup file</Button>
-          <Button onClick={() => fileInput.current?.click()} disabled={!local.ready}>Load backup file</Button>
+          <Button variant="filled" onClick={exportBackup} disabled={!local.ready}>Save backup file</Button>
+          <Button variant="tinted" onClick={() => fileInput.current?.click()} disabled={!local.ready}>Load backup file</Button>
           <input
             suppressHydrationWarning // Chrome on iPhone adds its own attribute here (see ui/form.tsx)
             ref={fileInput}
@@ -242,7 +253,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             }}
           />
         </div>
-        {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
+        {message && <p role="status" className="px-1 text-subhead text-ink-2">{message}</p>}
         <FormError message={error} />
       </section>
       )}
@@ -294,10 +305,10 @@ function ExportDialog({
 
   return (
     <Dialog title="Export My Patients" onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
         <div
           aria-hidden
-          className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-red-600 text-2xl font-bold text-red-600 dark:border-red-500 dark:text-red-500"
+          className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-danger text-2xl font-bold text-danger"
         >
           !
         </div>
@@ -306,14 +317,14 @@ function ExportDialog({
           anyone.
         </p>
         {namesHidden && (
-          <p className="text-center text-zinc-600 dark:text-zinc-400">
+          <p className="text-center text-ink-2">
             Names are locked on this device, so the file will have codes only. Add This Device first to include names.
           </p>
         )}
         <FormError message={error} />
         <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="primary" disabled={busy} onClick={save}>Save file</Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="filled" disabled={busy} onClick={save}>Save file</Button>
+          <Button variant="tinted" onClick={onClose}>Cancel</Button>
         </div>
       </div>
     </Dialog>
@@ -323,20 +334,22 @@ function ExportDialog({
 /** One patient: the name (or "No name yet"), the code and the phone. Tap to open the patient. */
 function PatientRow({ row, saved }: { row: Row; saved?: LocalPatient }) {
   return (
-    <li aria-label={`Patient ${row.code}`} className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
-      <Link href={patientRoute(row.code)} className="flex items-center gap-3 py-3 text-sm">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+    <li aria-label={`Patient ${row.code}`} className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
+      <Link href={patientRoute(row.code)} className="flex items-center gap-3 px-4 py-3 active:bg-fill">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {saved?.name ? (
-            <span className="truncate text-base font-medium">{saved.name}</span>
+            <span className="truncate text-headline text-ink">{saved.name}</span>
           ) : (
-            <span className="text-base text-zinc-400 italic dark:text-zinc-500">No name yet</span>
+            <span className="text-headline font-normal text-ink-3">No name yet</span>
           )}
-          <span className="flex flex-wrap gap-x-3 text-zinc-600 dark:text-zinc-400">
+          <span className="flex flex-wrap items-baseline gap-x-3 text-subhead text-ink-2">
             <span className="font-mono" dir="ltr">{row.code}</span>
-            {saved?.phone && <span dir="ltr">{saved.phone}</span>}
+            {saved?.phone && <span className="tabular-nums" dir="ltr">{saved.phone}</span>}
           </span>
-        </div>
-        <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+        </span>
+        <span aria-hidden className="sd-flip-rtl text-ink-3">
+          <ChevronRightIcon size={16} />
+        </span>
       </Link>
     </li>
   );

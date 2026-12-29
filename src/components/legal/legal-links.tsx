@@ -4,10 +4,10 @@ import { ROUTES } from "@/lib/auth/routes";
 
 export function LegalLinks({ className = "" }: { className?: string }) {
   return (
-    <p className={`text-center text-xs text-zinc-500 dark:text-zinc-400 ${className}`}>
-      <Link href={ROUTES.privacy} className="underline">Privacy Policy</Link>
+    <p className={`text-center text-footnote text-ink-2 ${className}`}>
+      <Link href={ROUTES.privacy} className="inline-block py-1 text-accent">Privacy Policy</Link>
       <span aria-hidden> · </span>
-      <Link href={ROUTES.terms} className="underline">Terms</Link>
+      <Link href={ROUTES.terms} className="inline-block py-1 text-accent">Terms</Link>
     </p>
   );
 }

@@ -1,23 +1,27 @@
 import { AppProviders } from "@/components/app-providers";
+import { InboxWatcher } from "@/components/home/requests-inbox";
+import { AppFrame } from "@/components/nav/app-frame";
 import { OfflineBar } from "@/components/offline/offline-bar";
 import { sendPushSoon } from "@/server/admin/push-send";
+import { myNames } from "@/server/auth/profile";
 import { requireUser } from "@/server/auth/session";
+import { calendarSettings } from "@/server/calendar/settings";
 import { inboxCounts } from "@/server/inbox/actions";
 import { offlineSettings } from "@/server/offline/settings";
 
-// The Inbox's own screen (user 2026-12-22): like Account Settings, no greeting and no page links;
-// the page has its own "‹ Back". It keeps what the app frame gives every screen (online or not,
-// changes waiting on the device, the unread counts) and the offline bar.
+// The Inbox's own screen (user 2026-12-22): on the phone, like Account Settings, no tabs; the page
+// has its own back button. Computers: the sidebar (components/nav/app-frame.tsx). It keeps what the
+// app frame gives every screen (online or not, changes waiting on the device, the unread counts) and the offline bar.
 export default async function InboxLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   sendPushSoon(); // anything still waiting to be sent, as in the app frame
-  const counts = await inboxCounts();
+  const [names, counts] = await Promise.all([myNames(user.id), inboxCounts()]);
   return (
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
-        <OfflineBar timeZone={offlineSettings().timeZone} />
-        <main className="flex flex-1 flex-col">{children}</main>
-      </div>
+      <InboxWatcher settings={calendarSettings()} userId={user.id} />
+      <AppFrame name={names.full} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
+        {children}
+      </AppFrame>
     </AppProviders>
   );
 }

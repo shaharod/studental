@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Native controls (date, time, select, radio, scroll bars) follow light / dark mode. */
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #171717;
 }
@@ -16,6 +18,191 @@
     --foreground: #ededed;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Design theme (design pass, 2026-12-29: Apple style). THE one place for the app's colors, corners,
+   text sizes and shadows. Components use the Tailwind names made below (bg-page, bg-surface,
+   text-ink, text-ink-2, text-accent, bg-accent-tint, border-separator, rounded-card, text-title…),
+   never raw zinc-* / hex. Dark mode = the same names, other values (the media query below).
+   The calendar keeps its own --sd-* colors further down.
+   --------------------------------------------------------------------------- */
+:root {
+  --sd-page: #f2f2f7;          /* page background (grey), white cards on it */
+  --sd-surface: #ffffff;       /* cards, sheets, dialogs */
+  --sd-surface-2: #f2f2f7;     /* fills inside a white card: inputs, segmented track, chips */
+  --sd-fill: #e5e5ea;          /* progress track, pressed rows, segmented track */
+  --sd-thumb: #ffffff;         /* the raised part of a segmented switch */
+  --sd-sidebar: #fbfbfd;
+  --sd-ink: #1d1d1f;           /* main text */
+  --sd-ink-2: #6e6e73;         /* secondary text */
+  --sd-ink-3: #8e8e93;         /* chevrons, hints */
+  --sd-separator: #c6c6c8;
+  --sd-accent: #0071e3;        /* Apple web blue: main buttons, links, selected tab, progress */
+  --sd-accent-tint: #e8f1fd;   /* second-level buttons */
+  --sd-on-accent: #ffffff;
+  --sd-danger: #d70015;
+  --sd-badge: #ff3b30;         /* red count */
+  --sd-now: #ff3b30;           /* the red "now" line (Home; the calendar keeps its own) */
+  --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
+  /* Page side padding: 16 px on a phone, 48 px on a computer (px-page). */
+  --sd-page-x: 1rem;
+  /* The phone's bottom tab bar (without the home-bar room under it); 0 where the sidebar is. */
+  --sd-tabbar-h: 3.0625rem;
+  --sd-sidebar-w: 15rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sd-page: #000000;
+    --sd-surface: #1c1c1e;
+    --sd-surface-2: #2c2c2e;
+    --sd-fill: #3a3a3c;
+    --sd-thumb: #636366;
+    --sd-sidebar: #1c1c1e;
+    --sd-ink: #f5f5f7;
+    --sd-ink-2: #98989d;
+    --sd-ink-3: #8e8e93;
+    --sd-separator: #38383a;
+    --sd-accent: #0a84ff;
+    --sd-accent-tint: rgb(10 132 255 / 0.18);
+    --sd-danger: #ff453a;
+    --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.4);
+  }
+}
+@media (width >= 64rem) {
+  :root { --sd-page-x: 3rem; --sd-tabbar-h: 0rem; }
+}
+
+/* The app frame (components/nav/app-frame.tsx). Computers: the content starts after the sidebar.
+   Phones: room at the bottom for the tab bar + the home bar. The calendar fits its height to what's
+   left above this padding (calendar-view.tsx reads it), so it ends right above the tab bar. */
+.sd-sidebar { width: var(--sd-sidebar-w); }
+.sd-tabbar {
+  height: calc(var(--sd-tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.sd-frame { padding-bottom: calc(1.5rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
+.sd-frame-plain { padding-bottom: 1.5rem; }
+@media (width >= 64rem) {
+  .sd-with-sidebar { padding-inline-start: var(--sd-sidebar-w); }
+  .sd-frame { padding-bottom: 1.5rem; }
+}
+
+@theme inline {
+  --color-page: var(--sd-page);
+  --color-surface: var(--sd-surface);
+  --color-surface-2: var(--sd-surface-2);
+  --color-fill: var(--sd-fill);
+  --color-thumb: var(--sd-thumb);
+  --color-sidebar: var(--sd-sidebar);
+  --color-ink: var(--sd-ink);
+  --color-ink-2: var(--sd-ink-2);
+  --color-ink-3: var(--sd-ink-3);
+  --color-separator: var(--sd-separator);
+  --color-accent: var(--sd-accent);
+  --color-accent-tint: var(--sd-accent-tint);
+  --color-on-accent: var(--sd-on-accent);
+  --color-danger: var(--sd-danger);
+  --color-badge: var(--sd-badge);
+  --color-now: var(--sd-now);
+  /* Settings icon tiles (Apple's system colors; the same in dark mode). */
+  --color-tile-green: #34c759;
+  --color-tile-orange: #ff9500;
+  --color-tile-red: #ff3b30;
+  --color-tile-purple: #af52de;
+  --color-tile-grey: #8e8e93;
+  --color-tile-indigo: #5856d6;
+  --color-tile-teal: #30b0c7;
+  --shadow-float: var(--sd-shadow-float);
+}
+
+@theme {
+  /* Corners: cards 16, sheets 20, inputs 10, icon tiles 8, calendar events 6. Buttons: rounded-full. */
+  --radius-card: 1rem;
+  --radius-sheet: 1.25rem;
+  --radius-field: 0.625rem;
+  --radius-tile: 0.5rem;
+  --radius-event: 0.375rem;
+
+  /* Text styles (Apple's names). text-large-title etc. set size, line height, weight and tracking. */
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 1.15;
+  --text-large-title--font-weight: 700;
+  --text-large-title--letter-spacing: -0.02em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.015em;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.25;
+  --text-section--font-weight: 700;
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.35;
+  --text-headline--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.4;
+  --text-subhead: 0.9375rem;
+  --text-subhead--line-height: 1.35;
+  --text-footnote: 0.8125rem;
+  --text-footnote--line-height: 1.35;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.3;
+  --text-tab: 0.625rem;
+  --text-tab--line-height: 1.2;
+  --text-tab--font-weight: 500;
+  --text-badge: 0.6875rem;
+  --text-badge--line-height: 1;
+}
+
+/* Page side padding (16 px phone / 48 px computer). */
+@utility px-page {
+  padding-inline: var(--sd-page-x);
+}
+
+/* A light press: buttons dim a little and shrink a touch while pressed (not with reduced motion). */
+@utility sd-press {
+  transition: opacity 120ms ease, transform 120ms ease;
+  &:active:not(:disabled) { opacity: 0.7; transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active:not(:disabled) { transform: none; }
+  }
+}
+
+/* The grey page background, per page while the design pass goes screen by screen: a page that is
+   redone puts `sd-page-grey` on its outer box. (Once every screen is done, body gets it for good.) */
+body:has(.sd-page-grey) { background: var(--sd-page); }
+
+/* A page in one centred column (Home, My Patients, My Courses, Settings…: `sd-column`, max-w-2xl):
+   the top row (back button, Inbox) and the banners above it line up with that column. */
+.sd-frame:has(.sd-column) > :not(main),
+.sd-frame-plain:has(.sd-column) > :not(main) { width: 100%; max-width: var(--container-2xl); margin-inline: auto; }
+
+/* Banners (install, device notes): a grey box on a white page, a white card on the grey page. */
+.sd-banner { background: var(--sd-surface-2); }
+body:has(.sd-page-grey) .sd-banner { background: var(--sd-surface); }
+
+/* Card rows: a thin line between rows, starting after the icon tile (ui/card.tsx). */
+.sd-card-row + .sd-card-row .sd-card-row-text { border-top: 0.5px solid var(--sd-separator); }
+
+/* Text boxes in the new look (ui/field.tsx): grey fill, no frame, a blue ring while typing. */
+.sd-input {
+  width: 100%;
+  border-radius: var(--radius-field);
+  background: var(--sd-surface-2);
+  color: var(--sd-ink);
+  padding: 0.625rem 0.75rem;
+  font-size: 1rem; /* 16 px: smaller makes the iPhone zoom in */
+  outline: none;
+  border: 1px solid transparent;
+}
+.sd-input::placeholder { color: var(--sd-ink-3); }
+.sd-input:focus { border-color: var(--sd-accent); box-shadow: 0 0 0 3px var(--sd-accent-tint); }
+.sd-input:disabled { opacity: 0.5; }
+
+/* A chevron (› or ‹) points the other way in Hebrew (dir=rtl). */
+[dir="rtl"] .sd-flip-rtl { transform: scaleX(-1); }
 
 /* Phones: a press on a button is a tap, never "select this text" (that opened the Copy/Look Up menu). */
 button {
@@ -33,15 +220,15 @@ body {
   -webkit-text-size-adjust: 100%; /* no automatic text resizing when the phone is turned */
 }
 .sd-safe-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-.sd-fab-bottom { bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-.sd-toast-bottom { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+.sd-fab-bottom { bottom: calc(1.25rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
+.sd-toast-bottom { bottom: calc(6rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
 /* The Show panel as a bottom sheet on a phone: clear of the home bar. */
 @media (width < 40rem) { .sd-sheet-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); } }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 /* ---------------------------------------------------------------------------
@@ -61,6 +248,10 @@ body {
   --sd-faded: #e4e4e7;           /* my appointments, behind the free-time screen */
   --sd-match-line: #71717a;      /* dashed outline of my partner's free time */
   --sd-weekend: #fafafa;         /* weekend days: a barely different white */
+  /* Design pass (Apple Calendar touches): a darker edge at the start of each block. */
+  --sd-appt-edge: #27272a;       /* my appointments' edge (darker than --sd-appt) */
+  --sd-bookable-edge: #34c759;   /* both free: green edge */
+  --sd-bookable-text: #14532d;   /* both free: its label */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -72,13 +263,20 @@ body {
     --sd-faded: #27272a;
     --sd-match-line: #a1a1aa;
     --sd-weekend: #111111;
+    --sd-appt-edge: #ffffff;
+    --sd-bookable-edge: #30d158;
+    --sd-bookable-text: #bbf7d0;
   }
   .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #27272a; --fc-neutral-bg-color: #18181b; }
 }
 .sd-calendar .fc .sd-weekend { background: var(--sd-weekend); }
 /* Beat FullCalendar's own colors for background events. */
-.fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); opacity: 1; }
-.fc .fc-bg-event.sd-only-me { background: var(--sd-only-me); opacity: 1; }
+/* Rounded blocks with a small gap at the sides (Apple Calendar); both free: a green edge at the start. */
+.fc .fc-bg-event.sd-bookable,
+.fc .fc-bg-event.sd-only-me { border-radius: 6px; margin-inline: 2px 3px; opacity: 1; }
+.fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); border-inline-start: 3px solid var(--sd-bookable-edge); }
+.fc .fc-bg-event.sd-only-me { background: var(--sd-only-me); }
+.fc .fc-bg-event.sd-bookable .sd-bg-label { color: var(--sd-bookable-text); font-weight: 600; }
 .fc .fc-bg-event.sd-appt-faded {
   background: repeating-linear-gradient(45deg, var(--sd-faded), var(--sd-faded) 6px, transparent 6px, transparent 12px);
   opacity: 1;
@@ -94,10 +292,10 @@ body {
 .fc .fc-v-event.sd-free-block { border: none; border-radius: 6px; }
 .fc .fc-v-event.sd-free-block { background: transparent; box-shadow: none; }
 .fc .fc-v-event.sd-free-block .fc-event-main { color: var(--foreground); }
-.fc .fc-v-event.sd-appt-main { background: var(--sd-appt); }
+.fc .fc-v-event.sd-appt-main { background: var(--sd-appt); border-inline-start: 3px solid var(--sd-appt-edge); }
 .fc .fc-v-event.sd-appt-main .fc-event-main { color: var(--sd-appt-text); }
 .fc .fc-v-event.sd-appt-personal { background: var(--sd-appt-personal); }
-.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-appt); }
+.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-appt); border-inline-start-width: 3px; }
 .fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-appt); }
 /* A waiting booking request (M2-F): the same fill (main = filled, assistant = outlined) with a dashed
    line: on a filled block a dashed line just inside its edge, on an outlined one a dashed edge. */
@@ -176,7 +374,7 @@ body {
  *  - a solid red line with a dot on today's column.
  * Today's date in the header is a red circle in the same red.
  */
-.sd-calendar { --sd-now: #ef4444; --fc-now-indicator-color: var(--sd-now); }
+.sd-calendar { --fc-now-indicator-color: var(--sd-now); } /* the app's red (theme), like Home's "now" line */
 .sd-calendar .fc .fc-timegrid-now-indicator-container { overflow: visible; } /* the pill's line and today's dot may stick out */
 .sd-calendar .fc .fc-timegrid-now-indicator-arrow {
   border: none;

@@ -7,6 +7,8 @@
 import { useEffect, useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useIsStandalone, usePlatform } from "@/components/pwa/install-state";
+import { SettingsError, SettingsText } from "@/components/settings/settings-parts";
+import { Card, CardRow } from "@/components/ui/card";
 import { readState, turnOff, turnOn, type NotificationState } from "@/lib/push/client";
 import { NOTIFICATION_NOTES, NOTIFICATIONS_HINT } from "./notifications-text";
 
@@ -35,10 +37,12 @@ export function NotificationsRow({ userId, ownerKey }: { userId: string; ownerKe
   const note = NOTIFICATION_NOTES[state];
   if (note) {
     return (
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">Notifications</p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">{note}</p>
-      </div>
+      <>
+        <Card>
+          <CardRow label="Notifications" />
+        </Card>
+        <SettingsText below>{note}</SettingsText>
+      </>
     );
   }
 
@@ -59,19 +63,21 @@ export function NotificationsRow({ userId, ownerKey }: { userId: string; ownerKe
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-3">
-        <span id="notifications-label" className="text-sm font-medium">Notifications</span>
-        <Switch on={on} onClick={toggle} labelledBy="notifications-label" {...guard("Notifications", busy)} />
-      </div>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">{NOTIFICATIONS_HINT}</p>
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-    </div>
+    <>
+      <Card>
+        <CardRow
+          label={<span id="notifications-label">Notifications</span>}
+          value={<Switch on={on} onClick={toggle} labelledBy="notifications-label" {...guard("Notifications", busy)} />}
+        />
+      </Card>
+      <SettingsText below>{NOTIFICATIONS_HINT}</SettingsText>
+      {error && <SettingsError inset>{error}</SettingsError>}
+    </>
   );
 }
 
 /**
- * An on/off switch, black when on, grey when off. Sizes and colors set right here (not in
+ * An on/off switch, blue when on, grey when off. Sizes set right here (not in
  * globals.css): phones may hold an old cached stylesheet.
  */
 function Switch({
@@ -100,12 +106,13 @@ function Switch({
       disabled={disabled}
       onClick={onClick}
       style={{
+        display: "block",
         position: "relative",
         flex: "none",
         width: 44,
         height: 26,
         borderRadius: 13,
-        background: on ? "var(--foreground)" : "color-mix(in srgb, var(--foreground) 22%, transparent)",
+        background: on ? "var(--sd-accent)" : "var(--sd-fill)",
         opacity: disabled ? 0.5 : 1,
         transition: "background-color 150ms",
         WebkitTapHighlightColor: "transparent",
@@ -120,7 +127,7 @@ function Switch({
           width: 20,
           height: 20,
           borderRadius: 10,
-          background: "var(--background)",
+          background: "var(--sd-on-accent)",
           boxShadow: "0 1px 2px rgb(0 0 0 / 0.25)",
           transition: "left 150ms",
         }}

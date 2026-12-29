@@ -39,10 +39,16 @@ export type SessionState =
   | "needs_code" // right password, emailed code not entered yet (a half login: the token has no sd_ok)
   | "complete"; // fully logged in (sd_ok: code, trusted browser, approved passkey or email link)
 
+/** The design pass's preview of the building blocks (src/app/dev/ui). Open without a login, but ONLY
+ *  on the development server (`next dev`); a production build treats it like any other page and the
+ *  page itself answers "not found" there. */
+export const DEV_PREVIEW_PATH = "/dev/ui";
+
 /** Public pages anyone may open, logged in or not: the patient's booking page (M2-F), the Privacy
  *  Policy and Terms, and the page email links land on (L2/L3). */
 export function isPublicPath(path: string): boolean {
   if (OPEN_TO_ALL.has(path)) return true;
+  if (path === DEV_PREVIEW_PATH && process.env.NODE_ENV === "development") return true;
   return path.startsWith(BOOKING_PATH_PREFIX) && path.length > BOOKING_PATH_PREFIX.length;
 }
 

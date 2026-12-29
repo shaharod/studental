@@ -43,7 +43,7 @@ async function signUp(browser: Browser, name: string) {
   const page = await context.newPage();
   const email = `${name.toLowerCase()}-${Date.now()}-${rand()}@test.local`;
   await fillSignUp(page, name, email);
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
   return { page, context, id: await userId(email) };
 }
 
@@ -90,7 +90,7 @@ test("a name change: letters only; the partner is told the old and the new full 
   await dialog.getByLabel("Last name").fill("Yang-Shepherd");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(cristina.page.getByText("Cristina Yang-Shepherd", { exact: true })).toBeVisible();
+  await expect(cristina.page.getByRole("main").getByText("Cristina Yang-Shepherd", { exact: true })).toBeVisible();
 
   // Miranda: one unread message in Schedule, a fixed sentence, no buttons.
   const inbox = await openInbox(miranda.page, 1);

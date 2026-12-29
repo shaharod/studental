@@ -9,7 +9,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { Field } from "@/components/ui/form";
+import { TextField } from "@/components/ui/field";
 import { patientRoute } from "@/lib/app-routes";
 import type { LookAlikeSettings } from "@/lib/calendar/types";
 import { findSamePhone, phoneDigits } from "@/lib/patients/look-alike";
@@ -43,30 +43,30 @@ export function EditPatientDialog({
   return (
     <Dialog title={`Patient ${code}`} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+        <TextField label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+        <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
         {samePhone.length > 0 && (
-          <div role="note" aria-label="Same phone" className="flex flex-col gap-1 rounded-lg border border-zinc-400 p-3 text-sm dark:border-zinc-500">
+          <div role="note" aria-label="Same phone" className="flex flex-col gap-1 rounded-field bg-surface-2 p-3 text-subhead text-ink">
             <p className="font-semibold">Another patient has this phone</p>
             <ul>
               {samePhone.map((p) => (
                 <li key={p.patientId}>
-                  <Link href={patientRoute(p.code)} className="underline">
+                  <Link href={patientRoute(p.code)} className="inline-flex min-h-11 items-center text-accent">
                     {p.name || "No name yet"} · {p.code}
                   </Link>
                 </li>
               ))}
             </ul>
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">Same person? Then use that patient instead.</p>
+            <p className="text-footnote text-ink-2">Same person? Then use that patient instead.</p>
           </div>
         )}
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+        <p className="text-footnote text-ink-2">
           {local.syncOnHere
             ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
             : "Saved on this device. Sent locked to your other devices once this device is added."}
         </p>
         <Button
-          variant="primary"
+          variant="filled"
           disabled={busy}
           onClick={async () => {
             setBusy(true);

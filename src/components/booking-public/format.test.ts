@@ -45,8 +45,10 @@ describe("groupByDay", () => {
     expect(days[0].date).toBe("2030-01-06");
   });
 
-  it("adds the year for another year", () => {
-    expect(groupByDay([at("2031-01-06", "09:00")], now, tz, locale)[0].label).toBe("Mon 6 Jan 2031");
+  it("adds the year for another year, but only in the full label (never on the day's button)", () => {
+    const [day] = groupByDay([at("2031-01-06", "09:00")], now, tz, locale);
+    expect(day.label).toBe("Mon 6 Jan 2031");
+    expect([day.weekday, day.dayOfMonth, day.month]).toEqual(["Mon", "6", "Jan"]);
   });
 });
 

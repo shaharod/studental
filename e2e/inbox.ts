@@ -18,7 +18,8 @@ export type View = "General" | "Bookings" | "Archive";
 
 /** The header's Inbox link; its name says the count ("Inbox" at 0, else "Inbox: N"). */
 export function inboxLink(page: Page, count: number): Locator {
-  return page.getByRole("banner").getByRole("link", { name: count === 0 ? "Inbox" : `Inbox: ${count}`, exact: true });
+  // Phone: the round button in the top row; computer: the sidebar row (only one of them is shown).
+  return page.getByRole("link", { name: count === 0 ? "Inbox" : `Inbox: ${count}`, exact: true });
 }
 
 /** The Inbox screen's own part (its layout's <main>; the screen has no header: its own "‹ Back" + title). */

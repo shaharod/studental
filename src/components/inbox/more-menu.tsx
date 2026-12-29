@@ -10,8 +10,8 @@ import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { ArchiveIcon, MarkUnreadIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
 import type { MenuAction } from "@/lib/inbox/view";
 
-const iconBtn = "flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800";
-const GREY = "text-zinc-600 dark:text-zinc-400";
+const iconBtn = "sd-press flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40";
+const GREY = "text-ink-2";
 
 /** The menu's items for these actions (from menuActions), with their words and icons. */
 export function menuItems(actions: MenuAction[]): MenuItem[] {
@@ -45,7 +45,9 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
     const below = b.bottom + GAP;
     const top = below + m.offsetHeight <= window.innerHeight - EDGE ? below : Math.max(EDGE, b.top - GAP - m.offsetHeight);
     m.style.top = `${top}px`;
-    m.style.right = `${Math.max(EDGE, window.innerWidth - b.right)}px`;
+    // Lined up with the button's end edge: its right side, or its left side in a right-to-left page.
+    const end = getComputedStyle(m).direction === "rtl" ? b.left : window.innerWidth - b.right;
+    m.style.insetInlineEnd = `${Math.max(EDGE, end)}px`;
     m.style.visibility = "visible";
   }, [open]);
 
@@ -109,8 +111,8 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
           ref={menu}
           role="menu"
           aria-label="More"
-          style={{ top: 0, right: 0, visibility: "hidden" }}
-          className="fixed z-[60] flex min-w-44 flex-col rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+          style={{ top: 0, insetInlineEnd: 0, visibility: "hidden" }}
+          className="fixed z-[60] flex min-w-52 flex-col overflow-hidden rounded-card border-[0.5px] border-separator bg-surface py-1 text-ink shadow-xl"
         >
           {items.map((it) => (
             <button
@@ -121,8 +123,8 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
                 setOpen(false);
                 onChoose(it.action);
               }}
-              className={`flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-zinc-100 disabled:opacity-40 dark:hover:bg-zinc-800 ${
-                it.danger ? "text-red-600 dark:text-red-400" : ""
+              className={`flex items-center gap-3 min-h-11 px-4 text-start text-body hover:bg-surface-2 active:bg-fill disabled:opacity-40 ${
+                it.danger ? "text-danger" : ""
               }`}
               {...guard(it.label)}
             >

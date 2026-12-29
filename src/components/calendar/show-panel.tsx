@@ -16,6 +16,7 @@
  * says something is hidden. The boxes look like the old key: a color square, ✓ when ticked.
  */
 import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
 import { useEffect, useState, type CSSProperties } from "react";
 import { APP_ROUTES } from "@/lib/app-routes";
 import type { Person, ShowChoice } from "@/lib/calendar/types";
@@ -107,7 +108,7 @@ export function ShowPanel({
           <span
             role="img"
             aria-label="Some things are hidden"
-            className="-ms-0.5 mb-2 h-1.5 w-1.5 rounded-full bg-zinc-900 dark:bg-zinc-100"
+            className="-ms-0.5 mb-2 h-1.5 w-1.5 rounded-full bg-accent"
           />
         )}
         <span aria-hidden className="text-xs">▾</span>
@@ -125,7 +126,7 @@ export function ShowPanel({
           <div
             role="group"
             aria-label="Show"
-            className="sd-sheet-bottom fixed inset-x-0 bottom-0 z-50 flex max-h-[80vh] flex-col gap-4 overflow-y-auto rounded-t-2xl border-t border-zinc-200 bg-white px-5 pt-4 text-base shadow-lg sm:absolute sm:inset-x-auto sm:start-0 sm:top-full sm:bottom-auto sm:mt-1 sm:w-64 sm:rounded-xl sm:border sm:p-3 sm:text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            className="sd-sheet-bottom fixed inset-x-0 bottom-0 z-50 flex max-h-[80vh] flex-col gap-4 overflow-y-auto rounded-t-sheet bg-surface px-5 pt-4 text-body text-ink shadow-lg sm:absolute sm:inset-x-auto sm:start-0 sm:top-full sm:bottom-auto sm:mt-2 sm:w-64 sm:rounded-card sm:border-[0.5px] sm:border-separator sm:p-3 sm:text-subhead"
           >
             {partners.length > 0 && (
               <Group
@@ -142,14 +143,14 @@ export function ShowPanel({
               onClear={() => onChange({ ...show, hiddenWith: ids, hideSolo: true })}
             />
             {partners.length === 0 && (
-              <Link href={APP_ROUTES.accountPartnersAdd} className="py-1 text-zinc-700 underline-offset-2 hover:underline dark:text-zinc-300">
+              <Link href={APP_ROUTES.accountPartnersAdd} className="py-1 text-accent">
                 Add a Partner ›
               </Link>
             )}
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="rounded-lg bg-zinc-900 py-2.5 font-medium text-white sm:hidden dark:bg-zinc-100 dark:text-zinc-900"
+              className={`${buttonClass("filled")} sm:hidden`}
             >
               Done
             </button>
@@ -164,8 +165,8 @@ function Group({ title, rows, onAll, onClear }: { title: string; rows: Row[]; on
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">{title}</span>
-        <span className="flex items-center gap-1 text-xs text-zinc-600 dark:text-zinc-400">
+        <span className="text-footnote font-semibold tracking-wide text-ink-2 uppercase">{title}</span>
+        <span className="flex items-center gap-1 text-footnote text-accent">
           <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onAll}>Select All</button>
           <span aria-hidden>·</span>
           <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onClear}>Clear</button>

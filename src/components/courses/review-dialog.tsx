@@ -66,21 +66,21 @@ export function ReviewDialog({
   const title = target.kind === "requirement" ? "To Review" : "Other Procedures";
   return (
     <Dialog title={title} onClose={() => onClose(done.size > 0)}>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
         {target.kind === "requirement" ? (
           <p>
-            <span className="font-medium">{target.requirement.procedure}</span>
-            <span className="text-zinc-600 dark:text-zinc-400"> · {countsAsLabel(target.requirement.countsAs)}</span>
+            <span className="text-headline">{target.requirement.procedure}</span>
+            <span className="text-ink-2"> · {countsAsLabel(target.requirement.countsAs)}</span>
           </p>
         ) : (
-          <p className="text-zinc-600 dark:text-zinc-400">
+          <p className="text-ink-2">
             Past appointments that don&apos;t match a requirement by name. Choose which requirement of this course each one
             counts for, or skip it.
           </p>
         )}
 
         {left.length === 0 ? (
-          <p className="text-zinc-600 dark:text-zinc-400">All reviewed.</p>
+          <p className="text-ink-2">All reviewed.</p>
         ) : (
           <ul className="flex flex-col">
             {left.map((item) => {
@@ -90,40 +90,40 @@ export function ReviewDialog({
               return (
                 <li
                   key={item.appointmentId}
-                  className="relative flex flex-col gap-2 py-2.5 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
+                  className="relative flex flex-col gap-2 py-3 after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden"
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      {target.kind === "other" && <span className="font-medium">{item.title ?? "No procedure"}</span>}
-                      <span className="text-zinc-600 dark:text-zinc-400">
+                      {target.kind === "other" && <span className="text-headline">{item.title ?? "No procedure"}</span>}
+                      <span className="text-ink-2">
                         {formatDate(item.start, settings)} · {name ?? <span className="font-mono" dir="ltr">{item.patientCode ?? "–"}</span>} ·{" "}
                         {item.myRole === "main" ? "Main" : "Assistant"}
                       </span>
                     </span>
                     <span className="flex shrink-0 gap-2">
-                      <button
-                        type="button"
+                      <Button
+                        variant="filled"
+                        size="small"
                         aria-label={`Count ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`}
                         onClick={() => act(item, "count")}
                         {...guard(`Count ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`, busy !== undefined || !canCount)}
-                        className="rounded-lg bg-zinc-900 px-3 py-1.5 font-medium text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"
                       >
                         Count
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="tinted"
+                        size="small"
                         aria-label={`Skip ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`}
                         onClick={() => act(item, "skip")}
                         {...guard(`Skip ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`, busy !== undefined)}
-                        className="rounded-lg border border-zinc-300 px-3 py-1.5 font-medium disabled:opacity-40 dark:border-zinc-700"
                       >
                         Skip
-                      </button>
+                      </Button>
                     </span>
                   </div>
                   {target.kind === "other" &&
                     (fitting.length === 0 ? (
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                      <span className="text-footnote text-ink-2">
                         No requirement of this course counts as {item.myRole}.
                       </span>
                     ) : (
@@ -131,7 +131,7 @@ export function ReviewDialog({
                         aria-label={`Requirement for ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`}
                         value={chosen[item.appointmentId] ?? ""}
                         onChange={(e) => setChosen((c) => ({ ...c, [item.appointmentId]: e.target.value }))}
-                        className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-base dark:border-zinc-700 dark:bg-zinc-900"
+                        className="sd-input scheme-light-dark"
                       >
                         <option value="">Count towards…</option>
                         {fitting.map((r) => (
@@ -145,7 +145,7 @@ export function ReviewDialog({
           </ul>
         )}
         <FormError message={error} />
-        <Button variant="primary" onClick={() => onClose(done.size > 0)}>Done</Button>
+        <Button variant="filled" onClick={() => onClose(done.size > 0)}>Done</Button>
       </div>
     </Dialog>
   );

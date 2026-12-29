@@ -363,13 +363,17 @@ export const defaults = {
     clockTickSec: 60,
   },
   nav: {
-    /** Switching tabs (Home, Calendar, My Patients, Courses): the old page slides out and the new one
-     *  slides in next to it, taking this long (ms). The underline under the tabs glides along. */
+    /** Switching tabs (Home, Calendar, Patients, Courses): the old page slides out and the new one
+     *  slides in next to it, taking this long (ms). */
     tabSlideMs: 350,
     /** The red circle on the booking-requests inbox counts up to this, then says "9+". */
     requestBadgeMax: 9,
-    /** Size (px) of the icons at the right of the greeting: the user guide (book) and the inbox. */
-    headerIconSize: 24,
+    /** Size (px) of the icon inside the phone's round Inbox button (top row). */
+    headerIconSize: 20,
+    /** Size (px) of the icons in the phone's bottom tab bar. */
+    tabIconSize: 26,
+    /** Size (px) of the icons in the computer's sidebar rows. */
+    sidebarIconSize: 20,
   },
   guide: {
     /** Web folder (in public/) with the user guide's pictures (shots/) and its PDF. The guide's text is
@@ -424,9 +428,9 @@ export const defaults = {
     shortName: "Studental",
     description: "Scheduling and requirement tracking for dental students",
     /** Phone status-bar / title-bar color, per light and dark mode. */
-    themeColor: { light: "#ffffff", dark: "#0a0a0a" },
+    themeColor: { light: "#f2f2f7", dark: "#000000" }, // = --sd-page in globals.css (grey page)
     /** App icon: a white tooth on this color. */
-    iconBackground: "#4338ca",
+    iconBackground: "#0071e3", // the app's blue (--sd-accent), design pass 2026-12-29
     iconForeground: "#ffffff",
     /** Icon sizes (pixels) listed in the install file. Android needs 192 and 512. */
     iconSizes: [192, 512],
@@ -668,7 +672,13 @@ export const configSchema = z
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
-    nav: z.object({ tabSlideMs: positiveInt, requestBadgeMax: positiveInt, headerIconSize: positiveInt }),
+    nav: z.object({
+      tabSlideMs: positiveInt,
+      requestBadgeMax: positiveInt,
+      headerIconSize: positiveInt,
+      tabIconSize: positiveInt,
+      sidebarIconSize: positiveInt,
+    }),
     guide: z.object({
       filesPath: z.string().regex(/^\/[a-z][a-z0-9-]*$/),
       pdfFileName: z.string().regex(/^[\w-]+\.pdf$/),
