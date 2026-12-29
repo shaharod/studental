@@ -428,7 +428,7 @@ export const defaults = {
     shortName: "Studental",
     description: "Scheduling and requirement tracking for dental students",
     /** Phone status-bar / title-bar color, per light and dark mode. */
-    themeColor: { light: "#ffffff", dark: "#0a0a0a" },
+    themeColor: { light: "#f2f2f7", dark: "#000000" }, // = --sd-page in globals.css (grey page)
     /** App icon: a white tooth on this color. */
     iconBackground: "#0071e3", // the app's blue (--sd-accent), design pass 2026-12-29
     iconForeground: "#ffffff",
