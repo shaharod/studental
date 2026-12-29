@@ -9,11 +9,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { EmptyState } from "@/components/ui/empty-state";
 import { FormError } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
-import { ChevronRightIcon, PencilIcon, PhoneIcon, ShareIcon, TabCalendarIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, PencilIcon, PhoneIcon, ShareIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
 import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
 import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
@@ -170,7 +169,7 @@ export function PatientDetails({
         visits={upcoming}
         now={now}
         settings={settings}
-        empty="No Upcoming Appointments"
+        empty="No upcoming appointments."
         onOpen={(v) => setVisit({ v, upcoming: true })}
       />
       <VisitList
@@ -178,7 +177,7 @@ export function PatientDetails({
         visits={past}
         now={now}
         settings={settings}
-        empty="No Past Appointments"
+        empty="No past appointments."
         onOpen={(v) => setVisit({ v, upcoming: false })}
       />
 
@@ -282,7 +281,7 @@ function VisitList({
       />
       <Card>
         {visits.length === 0 ? (
-          <EmptyState icon={<TabCalendarIcon />} title={empty} />
+          <p className="px-4 py-3.5 text-body text-ink-2">{empty}</p>
         ) : (
           <ul className="flex flex-col">
             {visits.map((v) => (

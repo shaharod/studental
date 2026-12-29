@@ -110,7 +110,7 @@ test("patient page: appointment details, Show in Calendar, back, and cancel", as
   await page.getByRole("button", { name: "Cancel appointment" }).click();
   await page.getByRole("button", { name: "Yes, cancel it" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Appointment cancelled.");
-  await expect(page.getByText("No Upcoming Appointments")).toBeVisible();
+  await expect(page.getByText("No upcoming appointments.")).toBeVisible();
 });
 
 test("deleting a patient with an upcoming appointment cancels it in the same step", async ({ page }) => {
