@@ -13,6 +13,7 @@
 import { FORMER_PARTNER, participantId } from "@/lib/partners/former";
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
+import { getT } from "@/lib/i18n/server";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import { parseTstzRange } from "@/lib/calendar/range";
 import type { ActionResult, Appointment, AvailabilityBlock, CalendarData, PatientCode, Role, ShowChoice } from "@/lib/calendar/types";
@@ -23,11 +24,10 @@ import { createSupabaseServerClient } from "@/server/supabase/server-client";
 const isoTime = z.iso.datetime({ offset: true });
 const timeRange = z.object({ start: isoTime, end: isoTime });
 
-const BAD_INPUT = "Please check the date and times.";
 
-function fail(error: DbError | null | undefined, myName?: string): { ok: false; error: string } {
+async function fail(error: DbError | null | undefined, myName?: string): Promise<{ ok: false; error: string }> {
   const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }, myName) };
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }, myName, await getT()) };
 }
 
 /** My display name (so error messages can say "you" instead of my own name). */
@@ -48,7 +48,7 @@ async function myDisplayName(supabase: Awaited<ReturnType<typeof createSupabaseS
  */
 export async function fetchCalendar(from: string, to: string): Promise<ActionResult<CalendarData>> {
   const parsed = timeRange.safeParse({ start: from, end: to });
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badTimes };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   return loadRange(supabase, user.id, from, to);
@@ -62,7 +62,7 @@ export async function fetchCalendarAround(
   before: { start: string; end: string },
   after: { start: string; end: string },
 ): Promise<ActionResult<{ before: CalendarData; after: CalendarData }>> {
-  if (!timeRange.safeParse(before).success || !timeRange.safeParse(after).success) return { ok: false, error: BAD_INPUT };
+  if (!timeRange.safeParse(before).success || !timeRange.safeParse(after).success) return { ok: false, error: (await getT()).errors.badTimes };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const [b, a] = await Promise.all([
@@ -255,7 +255,7 @@ const showInput = z.object({
 /** Saves my Show choice (the database keeps only current partners in the lists). */
 export async function saveCalendarShow(choice: ShowChoice): Promise<ActionResult> {
   const parsed = showInput.safeParse(choice);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badTimes };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("set_calendar_show", {
@@ -264,7 +264,7 @@ export async function saveCalendarShow(choice: ShowChoice): Promise<ActionResult
     p_hidden_with: parsed.data.hiddenWith,
     p_hide_solo: parsed.data.hideSolo,
   });
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -279,7 +279,7 @@ export async function addAvailability(
   visibleTo: string[] | null = null,
   actionId?: string,
 ): Promise<ActionResult> {
-  if (visibleTo !== null && !z.array(z.uuid()).safeParse(visibleTo).success) return { ok: false, error: BAD_INPUT };
+  if (visibleTo !== null && !z.array(z.uuid()).safeParse(visibleTo).success) return { ok: false, error: (await getT()).errors.badTimes };
   return rangeRpc("add_availability", start, end, actionId, visibleTo === null ? {} : { p_visible_to: visibleTo });
 }
 
@@ -294,8 +294,8 @@ async function rangeRpc(
   actionId: string | undefined,
   extra: Record<string, unknown> = {},
 ): Promise<ActionResult> {
-  if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: BAD_INPUT };
-  if (actionId !== undefined && !z.uuid().safeParse(actionId).success) return { ok: false, error: BAD_INPUT };
+  if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: (await getT()).errors.badTimes };
+  if (actionId !== undefined && !z.uuid().safeParse(actionId).success) return { ok: false, error: (await getT()).errors.badTimes };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const action = actionId === undefined ? {} : { p_action: actionId };
@@ -346,17 +346,17 @@ export type CreateResult =
  */
 export async function createAppointment(input: CreateAppointmentInput): Promise<CreateResult> {
   const parsed = createInput.safeParse(input);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badTimes };
   const v = parsed.data;
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
   const partnerId = await pickPartner(supabase, v);
   if (v.myRole === "assistant" && !partnerId) {
-    return { ok: false, error: "You need a partner to book yourself as the assistant." };
+    return { ok: false, error: (await getT()).errors.assistantNeedsPartner };
   }
   const notFree = await whoIsNotFree(supabase, { ...v, partnerId });
-  if (notFree.me) return { ok: false, notFree, error: "You have no open slot at this time." };
+  if (notFree.me) return { ok: false, notFree, error: (await getT()).errors.noSlotShort };
   if (notFree.partner) {
     return {
       ok: false,
@@ -407,11 +407,11 @@ export async function listPastTitles(): Promise<ActionResult<string[]>> {
 /** Change an appointment's title (any participant). */
 export async function renameAppointment(id: string, newTitle: string): Promise<ActionResult> {
   const parsedTitle = title.safeParse(newTitle);
-  if (!z.uuid().safeParse(id).success || !parsedTitle.success) return { ok: false, error: BAD_INPUT };
+  if (!z.uuid().safeParse(id).success || !parsedTitle.success) return { ok: false, error: (await getT()).errors.badTimes };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("rename_appointment", { p_id: id, p_title: parsedTitle.data });
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 type Db = Awaited<ReturnType<typeof createSupabaseServerClient>>;
@@ -444,7 +444,7 @@ async function whoIsNotFree(
   let partnerName: string | null = null;
   if (v.partnerId && partner.data !== true) {
     const { data } = await supabase.from("profiles").select("display_name").eq("user_id", v.partnerId).single();
-    partnerName = (data?.display_name as string | undefined) ?? "Your partner";
+    partnerName = (data?.display_name as string | undefined) ?? (await getT()).errors.yourPartner;
   }
   return { me: me.data !== true, partner: partnerName };
 }
@@ -454,7 +454,7 @@ async function whoIsNotFree(
  * (each of us in slots the other may see; the same check as booking).
  */
 export async function openPartnersAt(start: string, end: string): Promise<ActionResult<string[]>> {
-  if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: BAD_INPUT };
+  if (!timeRange.safeParse({ start, end }).success) return { ok: false, error: (await getT()).errors.badTimes };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("my_partners");
@@ -472,18 +472,18 @@ export async function openPartnersAt(start: string, end: string): Promise<Action
 /** Move or resize (drag on the calendar, or new times in the form). */
 export async function moveAppointment(id: string, start: string, end: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(id).success || !timeRange.safeParse({ start, end }).success) {
-    return { ok: false, error: BAD_INPUT };
+    return { ok: false, error: (await getT()).errors.badTimes };
   }
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("move_appointment", { p_id: id, p_start: start, p_end: end });
-  return error ? fail(error, await myDisplayName(supabase, user.id)) : { ok: true, data: null };
+  return error ? await fail(error, await myDisplayName(supabase, user.id)) : { ok: true, data: null };
 }
 
 export async function cancelAppointment(id: string): Promise<ActionResult> {
-  if (!z.uuid().safeParse(id).success) return { ok: false, error: BAD_INPUT };
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: (await getT()).errors.badTimes };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("cancel_appointment", { p_id: id });
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }

@@ -6,13 +6,12 @@
  * and pass it on.
  */
 import { z } from "@/lib/zod";
+import { getT } from "@/lib/i18n/server";
 import type { ActionResult } from "@/lib/calendar/types";
 import { isInviteToken } from "@/lib/partners/invite";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const FAILED = "Couldn't reach the server. Please try again.";
-const BAD_LINK = "That isn't a valid invite link.";
 
 /** name = first name; fullName = first + last. */
 export type PartnerInfo = { id: string; name: string; fullName: string; since: string };
@@ -29,7 +28,7 @@ export async function getPartnerState(): Promise<ActionResult<PartnerState>> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const [list, invite] = await Promise.all([supabase.rpc("my_partners"), supabase.rpc("my_open_invite_expires_at")]);
-  if (list.error || invite.error) return { ok: false, error: FAILED };
+  if (list.error || invite.error) return { ok: false, error: (await getT()).common.serverUnreachable };
   const partners = (list.data as { user_id: string; first_name: string; last_name: string; since: string }[]).map(
     (p): PartnerInfo => ({
       id: p.user_id,
@@ -50,10 +49,10 @@ export async function createInvite(): Promise<ActionResult<{ token: string; expi
   const supabase = await createSupabaseServerClient();
   const { data: token, error } = await supabase.rpc("create_partner_invite");
   if (error) {
-    return { ok: false, error: error.code === "23514" ? "You have the most partners allowed." : FAILED };
+    return { ok: false, error: error.code === "23514" ? (await getT()).errors.partnersMax : (await getT()).common.serverUnreachable };
   }
   const { data: expiresAt, error: e2 } = await supabase.rpc("my_open_invite_expires_at");
-  if (e2 || !expiresAt) return { ok: false, error: FAILED };
+  if (e2 || !expiresAt) return { ok: false, error: (await getT()).common.serverUnreachable };
   return { ok: true, data: { token: token as string, expiresAt: expiresAt as string } };
 }
 
@@ -66,27 +65,27 @@ export async function getInviteInfo(token: string): Promise<ActionResult<{ statu
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("partner_invite_info", { p_token: token });
-  if (error) return { ok: false, error: FAILED };
+  if (error) return { ok: false, error: (await getT()).common.serverUnreachable };
   const row = (data as { status: InviteStatus; inviter_name: string | null }[])[0];
   return { ok: true, data: { status: row?.status ?? "invalid", inviterName: row?.inviter_name ?? null } };
 }
 
 /** Become partners with the person who sent the link (nothing moves; each keeps their calendar). */
 export async function joinPartner(token: string): Promise<ActionResult> {
-  if (!isInviteToken(token)) return { ok: false, error: BAD_LINK };
+  if (!isInviteToken(token)) return { ok: false, error: (await getT()).errors.inviteBad };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("join_partner", { p_token: token });
   if (!error) return { ok: true, data: null };
   const m = error.message ?? "";
-  if (m.includes("already used")) return { ok: false, error: "This link was already used. Ask your partner for a new one." };
-  if (m.includes("expired")) return { ok: false, error: "This link has expired. Ask your partner for a new one." };
-  if (m.includes("own invite")) return { ok: false, error: "This is your own invite link. Send it to your partner." };
-  if (m.includes("already partners")) return { ok: false, error: "You're already partners." };
-  if (m.includes("partner limit")) return { ok: false, error: "This person has the most partners allowed." };
-  if (m.includes("most partners")) return { ok: false, error: "You have the most partners allowed." };
-  if (m.includes("not valid")) return { ok: false, error: BAD_LINK };
-  return { ok: false, error: FAILED };
+  if (m.includes("already used")) return { ok: false, error: (await getT()).errors.inviteUsed };
+  if (m.includes("expired")) return { ok: false, error: (await getT()).errors.inviteExpired };
+  if (m.includes("own invite")) return { ok: false, error: (await getT()).errors.inviteOwn };
+  if (m.includes("already partners")) return { ok: false, error: (await getT()).errors.alreadyPartners };
+  if (m.includes("partner limit")) return { ok: false, error: (await getT()).errors.theirPartnersMax };
+  if (m.includes("most partners")) return { ok: false, error: (await getT()).errors.partnersMax };
+  if (m.includes("not valid")) return { ok: false, error: (await getT()).errors.inviteBad };
+  return { ok: false, error: (await getT()).common.serverUnreachable };
 }
 
 /** A partner's id, if it looks like one. */
@@ -101,7 +100,7 @@ export async function upcomingWithPartner(partner: string): Promise<ActionResult
   if (!id) return { ok: true, data: 0 };
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("upcoming_with_partner", { p_partner: id });
-  if (error) return { ok: false, error: FAILED };
+  if (error) return { ok: false, error: (await getT()).common.serverUnreachable };
   return { ok: true, data: z.number().int().catch(0).parse(data) };
 }
 
@@ -109,8 +108,8 @@ export async function upcomingWithPartner(partner: string): Promise<ActionResult
 export async function removePartner(partner: string): Promise<ActionResult> {
   await requireUser();
   const id = partnerId(partner);
-  if (!id) return { ok: false, error: FAILED };
+  if (!id) return { ok: false, error: (await getT()).common.serverUnreachable };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("remove_partner", { p_partner: id });
-  return error ? { ok: false, error: FAILED } : { ok: true, data: null };
+  return error ? { ok: false, error: (await getT()).common.serverUnreachable } : { ok: true, data: null };
 }
