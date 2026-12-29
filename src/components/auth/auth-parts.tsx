@@ -9,13 +9,14 @@ import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FitLine } from "@/components/ui/fit-line";
 
 export function AuthCard({ title, text, children }: { title?: string; text?: ReactNode; children?: ReactNode }) {
   return (
     <Card className="flex flex-col gap-4 p-5">
       {title && (
         <div className="flex flex-col gap-1.5">
-          <h2 className="text-section text-ink">{title}</h2>
+          <FitLine as="h2" className="text-section text-ink">{title}</FitLine>
           {text && <div className="text-subhead text-ink-2">{text}</div>}
         </div>
       )}

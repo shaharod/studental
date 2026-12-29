@@ -16,7 +16,7 @@
   line-height: 1.5;
   color: var(--sd-ink);
 }
-.sd-guide h1, .sd-guide h2, .sd-guide h3 { line-height: 1.2; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+.sd-guide h1, .sd-guide h2, .sd-guide h3 { line-height: 1.2; margin: 0; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; /* one line: fit-titles.tsx */ }
 .sd-guide p { margin: 0 0 0.6em; }
 .sd-guide ul, .sd-guide ol { margin: 0 0 0.6em; padding-left: 1.3em; }
 .sd-guide ul { list-style: disc; }

@@ -1,9 +1,11 @@
 import { BackButton, iconButtonClass } from "@/components/ui/button";
+import { FitLine } from "@/components/ui/fit-line";
 import { DownloadIcon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
 import { SETTINGS_FROM, settingsBackPath } from "@/lib/app-routes";
 import { GUIDE_BODY } from "@/lib/guide/body.generated";
 import { guideHtml } from "@/lib/guide/render";
+import { FitTitles } from "./fit-titles";
 import "./guide.css";
 
 // The user guide inside the app (the book icon in the header): the same text and pictures as the PDF,
@@ -28,9 +30,11 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
           <DownloadIcon />
         </a>
       </div>
-      <h1 className="mb-1 text-large-title text-ink">User Guide</h1>
+      <FitLine className="mb-1 text-large-title text-ink">User Guide</FitLine>
       {/* Our own text from docs/manual/manual.html (in the repository), not anything a user typed. */}
-      <article className="sd-guide rounded-card bg-surface p-5" dangerouslySetInnerHTML={{ __html: guideHtml(GUIDE_BODY) }} />
+      <FitTitles>
+        <article className="sd-guide rounded-card bg-surface p-5" dangerouslySetInnerHTML={{ __html: guideHtml(GUIDE_BODY) }} />
+      </FitTitles>
     </div>
   );
 }

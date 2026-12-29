@@ -18,7 +18,7 @@ export const PLAIN_PAGE_CSS = `
   * { box-sizing: border-box; }
   body { margin: 0; min-height: 100dvh; background: var(--page); color: var(--ink); line-height: 1.45;
          font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif; font-size: 1.0625rem; }
-  h1 { margin: 0; font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
+  h1 { margin: 0; white-space: nowrap; font-size: clamp(1rem, 5.6vw, 1.75rem); /* one line on any phone */ line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; }
   p { margin: 0; color: var(--ink-2); }
   .card { background: var(--surface); border-radius: 1rem; padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; }
   .main-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.75rem; padding: 0 1.25rem;

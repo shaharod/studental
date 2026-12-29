@@ -30,7 +30,7 @@ export function BookingView({ token, booking, now, settings, widget }: Props) {
   if (booking.state === "inactive") {
     return (
       <>
-        <h1 className="text-title text-ink">{T.titleNoName}</h1>
+        <FitLine className="text-title text-ink">{T.titleNoName}</FitLine>
         <Card className="p-4">
           <p className="text-body text-ink">{T.inactive(booking.ownerName ? firstName(booking.ownerName) : null)}</p>
         </Card>

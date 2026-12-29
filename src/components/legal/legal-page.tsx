@@ -1,6 +1,7 @@
 /** One legal page (Privacy Policy or Terms): round ‹, title, date, draft notice, the text in a white card. */
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
+import { FitLine } from "@/components/ui/fit-line";
 import { Card } from "@/components/ui/card";
 import { appConfig } from "@/config/app.config";
 import { LegalBackLink } from "./back-link";
@@ -12,7 +13,7 @@ export function LegalPage({ text, updatedOn, other }: { text: LegalText; updated
       <LegalBackLink />
       <header>
         <p className="text-footnote font-semibold text-ink-2">{appConfig.pwa.shortName}</p>
-        <h1 className="text-large-title text-ink">{text.title}</h1>
+        <FitLine className="text-large-title text-ink">{text.title}</FitLine>
         <p className="mt-1 text-subhead text-ink-2">Last updated {updatedOn}</p>
       </header>
       <p className="rounded-card bg-surface px-4 py-3 text-subhead text-ink-2">{DRAFT_NOTICE}</p>
@@ -20,7 +21,7 @@ export function LegalPage({ text, updatedOn, other }: { text: LegalText; updated
         <p className="text-body text-ink">{text.intro}</p>
         {text.sections.map((s) => (
           <section key={s.heading} className="flex flex-col gap-2">
-            <h2 className="text-headline text-ink">{s.heading}</h2>
+            <FitLine as="h2" className="text-headline text-ink">{s.heading}</FitLine>
             {s.paragraphs.map((p) => (
               <p key={p} className="text-body text-ink">{p}</p>
             ))}
