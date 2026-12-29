@@ -10,7 +10,8 @@ import { DateTime } from "luxon";
 import { Button, buttonClass, IconButton } from "@/components/ui/button";
 import { Card, CardRow, SectionHeader } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { ArchiveIcon, PencilIcon, TrashIcon } from "@/components/ui/icons";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ArchiveIcon, PencilIcon, TabCoursesIcon, TrashIcon } from "@/components/ui/icons";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { countsAsLabel, courseProgress, type RequirementProgress } from "@/lib/courses/progress";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -126,9 +127,11 @@ export function CourseDetails({
         />
         <Card>
           {progress.requirements.length === 0 ? (
-            <p className="px-4 py-3.5 text-body text-ink-2">
-              Add what this course asks for, e.g. 5 composite fillings as main.
-            </p>
+            <EmptyState
+              icon={<TabCoursesIcon />}
+              title="No Requirements Yet"
+              text="Add what this course asks for, e.g. 5 composite fillings as main."
+            />
           ) : (
             <ul className="flex flex-col">
               {progress.requirements.map((r) => (
@@ -163,7 +166,7 @@ export function CourseDetails({
             title={
               <>
                 This Week
-                <span className="ms-2 text-subhead font-normal text-ink-2">{planned.length}</span>
+                <span className="ms-2 inline-block text-subhead font-normal text-ink-2">{planned.length}</span>
               </>
             }
           />

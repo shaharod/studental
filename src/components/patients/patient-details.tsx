@@ -9,10 +9,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FormError } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
-import { ChevronRightIcon, PencilIcon, PhoneIcon, ShareIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, PencilIcon, PhoneIcon, ShareIcon, TabCalendarIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
 import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
 import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
@@ -169,7 +170,7 @@ export function PatientDetails({
         visits={upcoming}
         now={now}
         settings={settings}
-        empty="No upcoming appointments."
+        empty="No Upcoming Appointments"
         onOpen={(v) => setVisit({ v, upcoming: true })}
       />
       <VisitList
@@ -177,7 +178,7 @@ export function PatientDetails({
         visits={past}
         now={now}
         settings={settings}
-        empty="No past appointments."
+        empty="No Past Appointments"
         onOpen={(v) => setVisit({ v, upcoming: false })}
       />
 
@@ -275,13 +276,13 @@ function VisitList({
         title={
           <>
             {title}
-            {visits.length > 0 && <span className="ms-2 text-subhead font-normal text-ink-2">{visits.length}</span>}
+            {visits.length > 0 && <span className="ms-2 inline-block text-subhead font-normal text-ink-2">{visits.length}</span>}
           </>
         }
       />
       <Card>
         {visits.length === 0 ? (
-          <p className="px-4 py-3.5 text-body text-ink-2">{empty}</p>
+          <EmptyState icon={<TabCalendarIcon />} title={empty} />
         ) : (
           <ul className="flex flex-col">
             {visits.map((v) => (

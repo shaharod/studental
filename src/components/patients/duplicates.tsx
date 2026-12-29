@@ -14,8 +14,9 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FormError } from "@/components/ui/form";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, TwinsIcon } from "@/components/ui/icons";
 import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import type { LocalPatient } from "@/lib/patients/backup";
@@ -165,8 +166,8 @@ export function FindSimilarDialog({
         {visits && notSame && !chosen && (
           similar.length === 0 ? (
             <>
-              <p>No patients look like this one.</p>
-              <Button variant="tinted" className="self-start" onClick={onClose}>Close</Button>
+              <EmptyState icon={<TwinsIcon />} title="No Similar Patients" text="No patients look like this one." />
+              <Button variant="tinted" onClick={onClose}>Close</Button>
             </>
           ) : (
             <ul className="flex flex-col">
@@ -318,8 +319,8 @@ function PatientCard({
   return (
     <div aria-label={`Patient ${patient.code}`} className="flex min-w-0 flex-col gap-1 rounded-field bg-surface-2 p-3 text-footnote">
       <p className="truncate text-subhead font-semibold">{patient.name || "No name yet"}</p>
-      <p className="truncate" dir="ltr">{patient.phone || "No phone"}</p>
-      <p className="font-mono text-ink-2" dir="ltr">{patient.code}</p>
+      <p className="truncate"><bdi dir="ltr">{patient.phone || "No phone"}</bdi></p>
+      <p className="font-mono text-ink-2"><bdi dir="ltr">{patient.code}</bdi></p>
       <p className="mt-1">{upcoming.length} upcoming · {past.length} past</p>
       {next && <p className="text-ink-2">Next: {when(next)}</p>}
       {last && <p className="text-ink-2">Last: {when(last)}</p>}
@@ -418,7 +419,7 @@ function Pick({
       <legend className="mb-1 font-medium">{label}</legend>
       {options.map((o) => (
         <label key={o} className="flex min-h-11 items-center gap-3 text-body">
-          <input type="radio" className="h-5 w-5 accent-accent" name={label} checked={value === o} onChange={() => onChange(o)} />
+          <input type="radio" className="h-5 w-5 accent-accent scheme-light-dark" name={label} checked={value === o} onChange={() => onChange(o)} />
           <span dir="auto">{o}</span>
         </label>
       ))}

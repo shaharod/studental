@@ -182,7 +182,7 @@ export function PatientsManager({
             </div>
             <Card className="-mt-2">
               {shown.length === 0 ? (
-                <p className="p-4 text-body text-ink-2">No patient matches.</p>
+                <EmptyState icon={<TabPatientsIcon />} title="No Patient Matches" />
               ) : (
                 <ul className="flex flex-col">
                   {shown.map((r) => (

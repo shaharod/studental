@@ -131,7 +131,7 @@ export function ReviewDialog({
                         aria-label={`Requirement for ${item.title ?? "appointment"} on ${formatDate(item.start, settings)}`}
                         value={chosen[item.appointmentId] ?? ""}
                         onChange={(e) => setChosen((c) => ({ ...c, [item.appointmentId]: e.target.value }))}
-                        className="sd-input"
+                        className="sd-input scheme-light-dark"
                       >
                         <option value="">Count towards…</option>
                         {fitting.map((r) => (
