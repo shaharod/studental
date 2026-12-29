@@ -29,11 +29,11 @@ export function AppFrame({
   const initials = initialsOf(name);
   return (
     <div className="sd-with-sidebar flex w-full flex-1 flex-col">
-      <AppSidebar appName={pwa.shortName} name={name} initials={initials} iconSize={nav.sidebarIconSize} badgeMax={nav.requestBadgeMax} />
+      <AppSidebar appName={pwa.shortName} name={name} initials={initials} iconSize={nav.sidebarIconSize} badgeMax={nav.requestBadgeMax} locales={appConfig.i18n.locales} />
       <div className={`${tabs ? "sd-frame" : "sd-frame-plain"} flex w-full flex-1 flex-col gap-4 px-page pt-3 lg:pt-8`}>
         {tabs && (
           <Suspense>
-            <TopRow name={name} initials={initials} iconSize={nav.headerIconSize} badgeMax={nav.requestBadgeMax} />
+            <TopRow name={name} initials={initials} iconSize={nav.headerIconSize} badgeMax={nav.requestBadgeMax} locales={appConfig.i18n.locales} />
           </Suspense>
         )}
         {top}

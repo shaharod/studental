@@ -16,11 +16,14 @@ import { PencilIcon, TrashIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/calendar/time";
 import type { MyDevice } from "@/lib/devices/types";
 import { listMyDevices, renameDevice } from "@/server/devices/actions";
+import { useT } from "@/lib/i18n/client";
 
 type State = { kind: "loading" } | { kind: "ok"; devices: MyDevice[] } | { kind: "error"; message: string };
 
 export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: string; locale: string; nameMaxLength: number }) {
   const { status, notice } = useDeviceKey();
+  const t = useT();
+  const L = t.devices.list;
   const thisId = status.kind === "ready" ? status.deviceId : null;
   const [state, setState] = useState<State>({ kind: "loading" });
   const [renaming, setRenaming] = useState<MyDevice | null>(null);
@@ -41,7 +44,7 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
     };
   }, [notice]); // an unknown device was just removed: show the list without it
 
-  if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
+  if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
   if (state.kind === "error") return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{state.message}</p></Card>;
 
   // This device first, then the others by last use (newest first).
@@ -54,21 +57,21 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
   return (
     <>
       <Card>
-        <ul aria-label="My devices">
+        <ul aria-label={L.label}>
           {devices.map((d) => {
             const mine = d.id === thisId;
             return (
               <ItemRow
                 key={d.id}
                 name={d.name}
-                mark={mine && <Pill>This Device</Pill>}
-                detail={<DetailParts parts={[`Added ${day(d.addedAt)}`, `Last used ${day(d.lastSeenAt)}`]} />}
+                mark={mine && <Pill>{L.thisDevice}</Pill>}
+                detail={<DetailParts parts={[L.added(day(d.addedAt)), L.lastUsed(day(d.lastSeenAt))]} />}
               >
-                <RowIconButton label={`Rename ${d.name}`} tip="Rename" onClick={() => setRenaming(d)}>
+                <RowIconButton label={L.renameWho(d.name)} tip={L.rename} onClick={() => setRenaming(d)}>
                   <PencilIcon />
                 </RowIconButton>
                 {!mine && (
-                  <RowIconButton label={`Remove ${d.name}`} tip="Remove" danger onClick={() => setRemoving(d)} disabled={status.kind !== "ready"}>
+                  <RowIconButton label={L.removeWho(d.name)} tip={L.remove} danger onClick={() => setRemoving(d)} disabled={status.kind !== "ready"}>
                     <TrashIcon />
                   </RowIconButton>
                 )}
@@ -103,6 +106,8 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
 }
 
 function RenameDialog({ device, maxLength, onClose, onDone }: { device: MyDevice; maxLength: number; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const L = t.devices.list;
   const [name, setName] = useState(device.name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -120,13 +125,13 @@ function RenameDialog({ device, maxLength, onClose, onDone }: { device: MyDevice
   }
 
   return (
-    <Dialog title="Rename Device" onClose={() => !busy && onClose()} narrow>
+    <Dialog title={L.renameTitle} onClose={() => !busy && onClose()} narrow>
       <form onSubmit={save} className="flex flex-col gap-3 text-subhead text-ink">
-        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={maxLength} autoComplete="off" />
+        <TextField label={L.name} value={name} onChange={(e) => setName(e.target.value)} required maxLength={maxLength} autoComplete="off" />
         {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button type="submit" variant="filled" disabled={busy || name.trim() === ""}>Save</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>{t.common.cancel}</Button>
+          <Button type="submit" variant="filled" disabled={busy || name.trim() === ""}>{t.common.save}</Button>
         </div>
       </form>
     </Dialog>
@@ -135,6 +140,8 @@ function RenameDialog({ device, maxLength, onClose, onDone }: { device: MyDevice
 
 function RemoveDialog({ device, onClose, onDone }: { device: MyDevice; onClose: () => void; onDone: () => void }) {
   const { removeDevice } = useDeviceKey();
+  const t = useT();
+  const L = t.devices.list;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -148,15 +155,15 @@ function RemoveDialog({ device, onClose, onDone }: { device: MyDevice; onClose: 
   }
 
   return (
-    <Dialog title={`Remove ${device.name}?`} onClose={() => !busy && onClose()} narrow>
+    <Dialog title={L.removeTitle(device.name)} onClose={() => !busy && onClose()} narrow>
       <div className="flex flex-col gap-3 text-subhead text-ink">
-        <p>It won&apos;t be able to read new patient names. Names already on it are deleted the next time it goes online.</p>
-        <p className="text-ink-2">To use it again later, log in on it and approve it from this list.</p>
-        {busy && <p role="status" className="text-ink-2">Locking your patient names again…</p>}
+        <p>{L.removeBody}</p>
+        <p className="text-ink-2">{L.removeAgain}</p>
+        {busy && <p role="status" className="text-ink-2">{L.relocking}</p>}
         {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="destructive" onClick={remove} disabled={busy}>Remove</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>{t.common.cancel}</Button>
+          <Button variant="destructive" onClick={remove} disabled={busy}>{L.remove}</Button>
         </div>
       </div>
     </Dialog>
