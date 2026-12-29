@@ -9,30 +9,52 @@ import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { chromium, devices, expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { appConfig } from "../../../src/config/app.config";
+import { getMessages } from "../../../src/lib/i18n/messages";
 
 process.loadEnvFile(".env.local");
 
 const here = dirname(fileURLToPath(import.meta.url));
-/** The pictures live where the app serves them (the in-app guide page shows them too). */
-export const SHOTS = join(here, "..", "..", "..", "public", "manual", "shots");
-const STATE = join(here, ".state");
+/** The language of this run: MANUAL_LANG=he takes the Hebrew guide's pictures (same story, Hebrew app). */
+export const LANG = process.env.MANUAL_LANG === "he" ? "he" : "en";
+/** The app's texts in this language (neutral Hebrew, what a new user sees). For texts with a name or number in them. */
+export const T = getMessages(LANG, null);
+/** One of two texts by language (the made-up people and procedures). */
+export const say = (en: string, he: string) => (LANG === "he" ? he : en);
+
+/** The pictures live where the app serves them (the in-app guide page shows them too). Hebrew: in he/. */
+export const SHOTS = join(here, "..", "..", "..", "public", "manual", "shots", ...(LANG === "he" ? ["he"] : []));
+const STATE = join(here, ".state", LANG);
 mkdirSync(SHOTS, { recursive: true });
 mkdirSync(STATE, { recursive: true });
 
 /** The two students (Grey's Anatomy characters, user's choice). Meredith is "you" in most chapters. */
-export const MEREDITH = { first: "Meredith", last: "Grey", email: "meredith.grey@example.com", key: "meredith" } as const;
-export const CRISTINA = { first: "Cristina", last: "Yang", email: "cristina.yang@example.com", key: "cristina" } as const;
+export const MEREDITH = { first: say("Meredith", "מרדית"), last: say("Grey", "גריי"), email: "meredith.grey@example.com", key: "meredith" } as const;
+export const CRISTINA = { first: say("Cristina", "כריסטינה"), last: say("Yang", "יאנג"), email: "cristina.yang@example.com", key: "cristina" } as const;
 export type Person = typeof MEREDITH | typeof CRISTINA;
 export const PASSWORD = "Seattle" + "Grace1".padEnd(appConfig.auth.passwordMinLength, "x");
 
 /** Patients (more Grey's Anatomy characters). Phones are made up. */
 export const PATIENTS = {
-  denny: { name: "Denny Duquette", phone: "050-111-2233" },
-  izzie: { name: "Izzie Stevens", phone: "052-444-5566" },
-  george: { name: "George O'Malley", phone: "054-777-8899" },
-  richard: { name: "Richard Webber", phone: "053-222-3344" },
-  addison: { name: "Addison Montgomery", phone: "058-555-6677" },
+  denny: { name: say("Denny Duquette", "דני דוקט"), phone: "050-111-2233" },
+  izzie: { name: say("Izzie Stevens", "איזי סטיבנס"), phone: "052-444-5566" },
+  george: { name: say("George O'Malley", "ג׳ורג׳ או׳מאלי"), phone: "054-777-8899" },
+  richard: { name: say("Richard Webber", "ריצ׳רד ובר"), phone: "053-222-3344" },
+  addison: { name: say("Addison Montgomery", "אדיסון מונטגומרי"), phone: "058-555-6677" },
 } as const;
+
+/** The procedures in the story. */
+export const PROCEDURES = {
+  filling: say("Composite filling", "סתימת קומפוזיט"),
+  crown: say("Crown preparation", "השחזה לכתר"),
+  scaling: say("Scaling and root planing", "הסרת אבנית והקצעת שורשים"),
+  rootCanal: say("Root canal treatment", "טיפול שורש"),
+  extraction: say("Extraction", "עקירה"),
+  checkup: say("Check-up", "בדיקה"),
+  cleaning: say("Cleaning", "ניקוי אבנית"),
+} as const;
+
+/** Escapes a text for use inside a RegExp. */
+export const rx = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** One made-up address for the whole run: logins and booking pages count tries per address. */
 const r = () => Math.floor(Math.random() * 250) + 1;
@@ -107,6 +129,12 @@ export async function shot(page: Page, name: string, ring?: Locator | Locator[])
   await page.evaluate(() => document.querySelectorAll("[data-manual-ring]").forEach((d) => d.remove()));
 }
 
+/** A browser in this run's language: the app follows it (sign-up, the patient's booking page). */
+export const LANGUAGE = {
+  locale: LANG === "he" ? "he-IL" : "en-GB",
+  extraHTTPHeaders: { "x-forwarded-for": VISITOR_IP, "accept-language": LANG === "he" ? "he-IL,he;q=0.9" : "en-GB,en;q=0.9" },
+};
+
 /** The app under test (same as playwright.config.ts: a production build on its own port). */
 const BASE_URL = `http://localhost:${Number(process.env.MANUAL_PORT ?? 3100)}`;
 /** Each person's phone is a real browser profile on disk, kept between the files: its device key (Revision 4)
@@ -127,7 +155,7 @@ export async function phone(_browser: Browser, who: Person, fresh = false, profi
     ...devices["iPhone 13"],
     deviceScaleFactor: 2,
     baseURL: BASE_URL,
-    extraHTTPHeaders: { "x-forwarded-for": VISITOR_IP },
+    ...LANGUAGE,
   });
   openPhones.set(dir, context);
   // Safety: these phones never reach the live site.
@@ -146,10 +174,10 @@ export async function savePhone(context: BrowserContext, who: Person) {
 
 /** Closes the welcome message (shown right after a login) if it's there. */
 export async function closeWelcome(page: Page) {
-  const welcome = page.getByRole("dialog", { name: "Welcome!" });
+  const welcome = page.getByRole("dialog", { name: T.home.welcomeTitle });
   await welcome.waitFor({ timeout: 4000 }).catch(() => {});
   if (await welcome.isVisible().catch(() => false)) {
-    await welcome.getByRole("button", { name: "OK" }).click();
+    await welcome.getByRole("button", { name: T.common.ok }).click();
     await expect(welcome).toHaveCount(0);
   }
 }
@@ -157,16 +185,17 @@ export async function closeWelcome(page: Page) {
 /** Fills Date / From / To in the open window. */
 export async function fillTimes(page: Page, day: DateTime, from: string, to: string) {
   const dialog = page.getByRole("dialog").last();
-  await dialog.getByLabel("Date").fill(day.toFormat("yyyy-MM-dd"));
-  await dialog.getByLabel("From", { exact: true }).fill(from);
-  await dialog.getByLabel("To", { exact: true }).fill(to);
+  await dialog.getByLabel(T.ui.date, { exact: true }).fill(day.toFormat("yyyy-MM-dd"));
+  await dialog.getByLabel(T.ui.from, { exact: true }).fill(from);
+  await dialog.getByLabel(T.ui.to, { exact: true }).fill(to);
 }
 
 /** A short message at the bottom of the screen ("Booked P-7K2."). */
 export const toast = (page: Page) => page.locator("p[role=status]").last();
 
-/** Opens a tab under the greeting and waits for its slide to finish. */
-export async function tab(page: Page, name: "Home" | "Calendar" | "My Patients" | "Courses") {
+/** Opens a tab (the bar at the bottom) and waits for its slide to finish. */
+export async function tab(page: Page, to: keyof typeof T.nav.tabs) {
+  const name = T.nav.tabs[to];
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
   await page.waitForTimeout(appConfig.nav.tabSlideMs + 300);
@@ -184,7 +213,8 @@ export async function onScreen(page: Page, selector: string, n = 0): Promise<Loc
       if (b && b.x >= 0 && b.x + b.width <= width + 1 && b.width > 2) boxes.push({ i, x: Math.round(b.x), y: b.y });
     }
     if (boxes.length > n) {
-      boxes.sort((a, z) => a.x - z.x || a.y - z.y);
+      // In reading order: Sunday first (on the right in Hebrew), then down.
+      boxes.sort((a, z) => (LANG === "he" ? z.x - a.x : a.x - z.x) || a.y - z.y);
       return all.nth(boxes[n].i);
     }
     if (tries > 20) throw new Error(`only ${boxes.length} "${selector}" on screen`);
@@ -215,7 +245,27 @@ export async function userId(who: Person): Promise<string> {
 
 /** The + button at the bottom of the calendar. (On the everyday calendar it needs a green time in the
  *  week shown; otherwise the app answers "No Open Slot".) */
-export async function tapPlus(page: Page, name: "New appointment" | "New open slot") {
-  await page.getByRole("button", { name }).click();
-  await expect(page.getByRole("dialog", { name: name === "New appointment" ? "New Appointment" : "Add Open Slot" })).toBeVisible();
+export async function tapPlus(page: Page, what: "appointment" | "slot") {
+  const [button, title] = what === "appointment" ? [T.calendar.newAppointmentLabel, T.calendar.newAppointment] : [T.calendar.newSlot, T.calendar.addSlot];
+  await page.getByRole("button", { name: button, exact: true }).click();
+  await expect(page.getByRole("dialog", { name: title })).toBeVisible();
 }
+
+/** The top row's Account menu (the circle with the initials), opened. Right after a page change it may not answer yet: tap until it's open. */
+export async function openAccountMenu(page: Page) {
+  await expect(async () => {
+    const item = page.getByRole("menuitem", { name: T.nav.logOut, exact: true });
+    if (!(await item.isVisible())) await page.getByRole("button", { name: T.nav.account, exact: true }).click();
+    await expect(item).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+}
+
+/** Home's greeting, whatever the hour. */
+export const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: new RegExp(`, ${rx(MEREDITH.first)}$`) });
+
+/** The top row's Inbox button while it has a red number. */
+export const inboxWithCount = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: new RegExp(`^${rx(T.inbox.withCount(0)).replace("0", "\\d+")}$`) });
+
+/** A text from the catalog with a part that varies, written as "§": like(T.devices.list.renameWho("§")). */
+export const like = (text: string) => new RegExp(`^${rx(text).replaceAll("§", ".+")}$`);

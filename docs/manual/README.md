@@ -1,28 +1,28 @@
 # Studental User Guide
 
-The guide for students comes in two forms, both made from the same text, and always updated together:
+The guide for students exists in English and Hebrew. Each comes in two forms, made from the same text, and all are always updated together:
 
-- **In the app:** the book icon in the header opens `/guide` (`src/app/(settings)/guide`), one scrollable page.
-- **PDF:** `public/manual/Studental-User-Guide.pdf` (the download icon on that page; published with the app).
-  A copy for reading here is written to `docs/manual/` (not in git).
+- **In the app:** User Guide (Account menu; the sidebar on a computer) opens `/guide` (`src/app/(settings)/guide`), one scrollable page, in the user's language.
+- **PDF:** `public/manual/Studental-User-Guide.pdf` and `Studental-User-Guide-Hebrew.pdf` (the download icon on that page; published with the app).
+  Copies for reading here are written to `docs/manual/` (not in git).
 
 They are built from:
 
-- `manual.html`: the text. Each step is a `<section data-step="chapter.step">` (the future in-app tour reuses these names and texts).
+- `manual.html` (English) and `manual.he.html` (Hebrew, right to left): the text, with the same steps, pictures and numbers in both (a test checks it). Each step is a `<section data-step="chapter.step">` (the future in-app tour reuses these names and texts).
   Numbers from the app's settings are written as `<span data-config="booking.pastKeepDays">30</span>` and filled in when built.
-- `public/manual/shots/`: the phone screenshots, taken by the story in `capture/`.
+- `public/manual/shots/` (English) and `public/manual/shots/he/` (Hebrew): the phone screenshots, taken by the story in `capture/`.
 
 ## Rebuilding it
 
 1. The local database runs (`npx supabase start`).
 2. A production build on its own port (a dev server on :3000 is not touched):
    `npx next build && npx next start -p 3100`
-3. `npm run manual:shots`: two made-up students (Meredith Grey and Cristina Yang, `@example.com`) sign up, link as partners,
-   add open slots, book patients, add courses and send a booking link, taking pictures as they go (about 2 minutes).
+3. `npm run manual:shots`, then `npm run manual:shots:he` (the same story in Hebrew; labels come from the app's text catalog): two made-up students (Meredith Grey and Cristina Yang, `@example.com`) sign up, link as partners,
+   add open slots, book patients, add courses and send a booking link, taking pictures as they go (about 2 minutes per language).
    Each run first removes those two demo accounts from the **local** database. The test phones are blocked from the live site.
    Run it in the daytime: Home's "today" pictures use times around now.
-4. `npm run manual:build`: writes the in-app text (`src/lib/guide/body.generated.ts`) AND the PDF.
-   A test (`src/lib/guide/render.test.ts`) fails if `manual.html` changed without this step, or a picture is missing.
+4. `npm run manual:build`: writes the in-app text (`src/lib/guide/body.generated.ts`) AND the PDFs, in both languages.
+   A test (`src/lib/guide/render.test.ts`) fails if a text changed without this step, or a picture is missing.
 
 Example people are Grey's Anatomy characters; never use real names.
 

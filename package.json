@@ -18,6 +18,7 @@
     "test:db": "supabase test db",
     "test:e2e": "playwright test",
     "manual:shots": "playwright test -c docs/manual/capture/playwright.config.ts",
+    "manual:shots:he": "MANUAL_LANG=he playwright test -c docs/manual/capture/playwright.config.ts",
     "manual:build": "node docs/manual/build.ts"
   },
   "dependencies": {
