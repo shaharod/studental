@@ -52,7 +52,7 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   templates: "תבניות",
-  emptyText: "תבנית היא שבוע של חלונות פנויים (למשל "סמסטר א׳"). אפשר להחיל אותה על טווח תאריכים כדי לפתוח את אותם חלונות בכל שבוע.",
+  emptyText: 'תבנית היא שבוע של חלונות פנויים (למשל "סמסטר א׳"). אפשר להחיל אותה על טווח תאריכים כדי לפתוח את אותם חלונות בכל שבוע.',
   editNamed: (name: string) => `עריכת ${name}`,
   deleteNamed: (name: string) => `מחיקת ${name}`,
   apply: "החלה",
