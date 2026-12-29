@@ -189,3 +189,21 @@ export function AddPersonIcon({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
+
+/** ‹ : back. Flips in Hebrew when its parent gives it `sd-flip-rtl`. */
+export function ChevronLeftIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size} strokeWidth={2.5}>
+      <path d="m15 18-6-6 6-6" />
+    </svg>
+  );
+}
+
+/** › : opens the next screen (end of a list row). */
+export function ChevronRightIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size} strokeWidth={2.5}>
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}

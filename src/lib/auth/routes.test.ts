@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { BOOKING_PATH_PREFIX, bookingRoute } from "@/lib/app-routes";
-import { idleCookieAction, isIdleExpired, isPublicPath, redirectFor, ROUTES, sessionStateFrom } from "./routes";
+import { DEV_PREVIEW_PATH, idleCookieAction, isIdleExpired, isPublicPath, redirectFor, ROUTES, sessionStateFrom } from "./routes";
 
 describe("public booking page", () => {
   it("lets everyone through, in every session state", () => {
@@ -10,6 +10,15 @@ describe("public booking page", () => {
       expect(redirectFor(page, state)).toBeNull();
     }
     expect(isPublicPath(BOOKING_PATH_PREFIX)).toBe(false);
+  });
+});
+
+describe("design preview page", () => {
+  it("needs a login everywhere but the development server", () => {
+    // Tests run with NODE_ENV=test; production builds with "production": both must ask for a login.
+    expect(process.env.NODE_ENV).not.toBe("development");
+    expect(isPublicPath(DEV_PREVIEW_PATH)).toBe(false);
+    expect(redirectFor(DEV_PREVIEW_PATH, "anonymous")).toBe(ROUTES.login);
   });
 });
 

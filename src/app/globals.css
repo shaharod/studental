@@ -17,6 +17,156 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Design theme (design pass, 2026-12-29: Apple style). THE one place for the app's colors, corners,
+   text sizes and shadows. Components use the Tailwind names made below (bg-page, bg-surface,
+   text-ink, text-ink-2, text-accent, bg-accent-tint, border-separator, rounded-card, text-title…),
+   never raw zinc-* / hex. Dark mode = the same names, other values (the media query below).
+   The calendar keeps its own --sd-* colors further down.
+   --------------------------------------------------------------------------- */
+:root {
+  --sd-page: #f2f2f7;          /* page background (grey), white cards on it */
+  --sd-surface: #ffffff;       /* cards, sheets, dialogs */
+  --sd-surface-2: #f2f2f7;     /* fills inside a white card: inputs, segmented track, chips */
+  --sd-fill: #e5e5ea;          /* progress track, pressed rows, segmented track */
+  --sd-thumb: #ffffff;         /* the raised part of a segmented switch */
+  --sd-sidebar: #fbfbfd;
+  --sd-ink: #1d1d1f;           /* main text */
+  --sd-ink-2: #6e6e73;         /* secondary text */
+  --sd-ink-3: #8e8e93;         /* chevrons, hints */
+  --sd-separator: #c6c6c8;
+  --sd-accent: #0071e3;        /* Apple web blue: main buttons, links, selected tab, progress */
+  --sd-accent-tint: #e8f1fd;   /* second-level buttons */
+  --sd-on-accent: #ffffff;
+  --sd-danger: #d70015;
+  --sd-badge: #ff3b30;         /* red count */
+  --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
+  /* Page side padding: 16 px on a phone, 48 px on a computer (px-page). */
+  --sd-page-x: 1rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sd-page: #000000;
+    --sd-surface: #1c1c1e;
+    --sd-surface-2: #2c2c2e;
+    --sd-fill: #3a3a3c;
+    --sd-thumb: #636366;
+    --sd-sidebar: #1c1c1e;
+    --sd-ink: #f5f5f7;
+    --sd-ink-2: #98989d;
+    --sd-ink-3: #8e8e93;
+    --sd-separator: #38383a;
+    --sd-accent: #0a84ff;
+    --sd-accent-tint: rgb(10 132 255 / 0.18);
+    --sd-danger: #ff453a;
+    --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.4);
+  }
+}
+@media (width >= 64rem) {
+  :root { --sd-page-x: 3rem; }
+}
+
+@theme inline {
+  --color-page: var(--sd-page);
+  --color-surface: var(--sd-surface);
+  --color-surface-2: var(--sd-surface-2);
+  --color-fill: var(--sd-fill);
+  --color-thumb: var(--sd-thumb);
+  --color-sidebar: var(--sd-sidebar);
+  --color-ink: var(--sd-ink);
+  --color-ink-2: var(--sd-ink-2);
+  --color-ink-3: var(--sd-ink-3);
+  --color-separator: var(--sd-separator);
+  --color-accent: var(--sd-accent);
+  --color-accent-tint: var(--sd-accent-tint);
+  --color-on-accent: var(--sd-on-accent);
+  --color-danger: var(--sd-danger);
+  --color-badge: var(--sd-badge);
+  /* Settings icon tiles (Apple's system colors; the same in dark mode). */
+  --color-tile-green: #34c759;
+  --color-tile-orange: #ff9500;
+  --color-tile-red: #ff3b30;
+  --color-tile-purple: #af52de;
+  --color-tile-grey: #8e8e93;
+  --color-tile-indigo: #5856d6;
+  --color-tile-teal: #30b0c7;
+  --shadow-float: var(--sd-shadow-float);
+}
+
+@theme {
+  /* Corners: cards 16, sheets 20, inputs 10, icon tiles 8, calendar events 6. Buttons: rounded-full. */
+  --radius-card: 1rem;
+  --radius-sheet: 1.25rem;
+  --radius-field: 0.625rem;
+  --radius-tile: 0.5rem;
+  --radius-event: 0.375rem;
+
+  /* Text styles (Apple's names). text-large-title etc. set size, line height, weight and tracking. */
+  --text-large-title: 2.125rem;
+  --text-large-title--line-height: 1.15;
+  --text-large-title--font-weight: 700;
+  --text-large-title--letter-spacing: -0.02em;
+  --text-title: 1.75rem;
+  --text-title--line-height: 1.2;
+  --text-title--font-weight: 700;
+  --text-title--letter-spacing: -0.015em;
+  --text-section: 1.25rem;
+  --text-section--line-height: 1.25;
+  --text-section--font-weight: 700;
+  --text-headline: 1.0625rem;
+  --text-headline--line-height: 1.35;
+  --text-headline--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.4;
+  --text-subhead: 0.9375rem;
+  --text-subhead--line-height: 1.35;
+  --text-footnote: 0.8125rem;
+  --text-footnote--line-height: 1.35;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.3;
+  --text-tab: 0.625rem;
+  --text-tab--line-height: 1.2;
+  --text-tab--font-weight: 500;
+  --text-badge: 0.6875rem;
+  --text-badge--line-height: 1;
+}
+
+/* Page side padding (16 px phone / 48 px computer). */
+@utility px-page {
+  padding-inline: var(--sd-page-x);
+}
+
+/* A light press: buttons dim a little and shrink a touch while pressed (not with reduced motion). */
+@utility sd-press {
+  transition: opacity 120ms ease, transform 120ms ease;
+  &:active:not(:disabled) { opacity: 0.7; transform: scale(0.97); }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active:not(:disabled) { transform: none; }
+  }
+}
+
+/* Card rows: a thin line between rows, starting after the icon tile (ui/card.tsx). */
+.sd-card-row + .sd-card-row .sd-card-row-text { border-top: 0.5px solid var(--sd-separator); }
+
+/* Text boxes in the new look (ui/field.tsx): grey fill, no frame, a blue ring while typing. */
+.sd-input {
+  width: 100%;
+  border-radius: var(--radius-field);
+  background: var(--sd-surface-2);
+  color: var(--sd-ink);
+  padding: 0.625rem 0.75rem;
+  font-size: 1rem; /* 16 px: smaller makes the iPhone zoom in */
+  outline: none;
+  border: 1px solid transparent;
+}
+.sd-input::placeholder { color: var(--sd-ink-3); }
+.sd-input:focus { border-color: var(--sd-accent); box-shadow: 0 0 0 3px var(--sd-accent-tint); }
+.sd-input:disabled { opacity: 0.5; }
+
+/* A chevron (› or ‹) points the other way in Hebrew (dir=rtl). */
+[dir="rtl"] .sd-flip-rtl { transform: scaleX(-1); }
+
 /* Phones: a press on a button is a tap, never "select this text" (that opened the Copy/Look Up menu). */
 button {
   -webkit-user-select: none;
@@ -41,7 +191,7 @@ body {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 /* ---------------------------------------------------------------------------
