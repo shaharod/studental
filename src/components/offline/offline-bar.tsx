@@ -9,7 +9,7 @@
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { useT } from "@/lib/i18n/client";
+import { useFormatLocale, useT } from "@/lib/i18n/client";
 import type { OutboxFailure } from "@/lib/offline/types";
 import { updatedLabel } from "@/lib/offline/updated-label";
 import { useConnection } from "./connection";
@@ -41,8 +41,9 @@ export function OfflineBar({ timeZone }: { timeZone: string }) {
 
 function OfflineLine({ lastUpdated, timeZone, waitingText }: { lastUpdated: number | null; timeZone: string; waitingText: string | null }) {
   const t = useT();
+  const formatLocale = useFormatLocale();
   const [now] = useState(() => Date.now()); // "today" = the day the app went offline
-  const offline = lastUpdated === null ? t.offline.offline : t.offline.offlineUpdated(updatedLabel(lastUpdated, now, timeZone));
+  const offline = lastUpdated === null ? t.offline.offline : t.offline.offlineUpdated(updatedLabel(lastUpdated, now, timeZone, formatLocale));
   return (
     <p role="status" className={BAR}>
       {waitingText ? `${offline} · ${waitingText}` : offline}
