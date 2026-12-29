@@ -58,8 +58,9 @@ export const en = {
 };
 
 export const he: HebrewOf<typeof en> = {
-  // Before a digit Hebrew writes ו־ (ו־10:00); before a word, joined (וחמישי).
-  and: (last: string) => (/^[\d\p{Script=Latin}]/u.test(last) ? `ו־${last}` : `ו${last}`),
+  // Before a digit or Latin letters Hebrew writes ו- (ו-10:00); before a word, joined (וחמישי).
+  // (A time range starts with an invisible left-to-right mark, see format.ts.)
+  and: (last: string) => (/^\u2066?[\d\p{Script=Latin}]/u.test(last) ? `ו-${last}` : `ו${last}`),
   andMore: "ועוד",
   weekdayPlural: (weekday: number) => `ימי ${HE_DAYS[weekday] ?? ""}`,
   opened: (who: string, what: string) => `${who}: נפתחו חלונות משותפים, ${what}.`,
@@ -69,19 +70,19 @@ export const he: HebrewOf<typeof en> = {
     `${who}: שינוי ב${day}: נפתחו ${opened}, הוסרו ${removed}.`,
   changedShared: (who: string) => `${who}: החלונות המשותפים השתנו.`,
   approved: (who: string, what: string) => `${who}: החלונות הפנויים שלך אושרו, ${what}.`,
-  nameChanged: (oldName: string, newName: string) => `${oldName}: השם שונה ל־${newName}.`,
+  nameChanged: (oldName: string, newName: string) => `${oldName}: השם שונה ל-${newName}.`,
   nameChangedShort: (who: string) => `${who}: השם שונה.`,
   deviceAdded: (name: string) =>
     `נוסף מכשיר חדש: ${name}. אם לא ביצעת את הפעולה הזו, יש להסיר אותו בהגדרות חשבון ← המכשירים שלי ולשנות את הסיסמה.`,
   deviceAddedUnnamed:
     "נוסף מכשיר חדש. אם לא ביצעת את הפעולה הזו, יש להסיר אותו בהגדרות חשבון ← המכשירים שלי ולשנות את הסיסמה.",
   startOver: (device: string) =>
-    `החשבון שלך התחיל מחדש${device ? ` ב־${device}` : ""}: שמות המטופלים שנשמרו קודם נמחקו והמכשירים האחרים הוסרו. אם לא ביצעת את הפעולה הזו, יש לשנות את הסיסמה עכשיו.`,
+    `בוצעה התחלה מחדש בחשבון שלך${device ? ` (ב-${device})` : ""}: שמות המטופלים שנשמרו קודם נמחקו והמכשירים האחרים הוסרו. אם לא ביצעת את הפעולה הזו, יש לשנות את הסיסמה עכשיו.`,
   today: (time: string) => `היום, ${time}`,
   yesterday: (time: string) => `אתמול, ${time}`,
   openSame: "לפתוח גם אצלי",
   removeMine: "להסיר גם אצלי",
-  stopShowing: (who: string) => `להפסיק להציג ל־${who}`,
+  stopShowing: (who: string) => `להפסיק להציג ל-${who}`,
   outcome: { opened_same: "נפתח גם אצלי", removed_mine: "הוסר גם אצלי", stopped_showing: "הוסתר" },
   lineBookingRequest: "בקשת תור חדשה",
   lineOpened: (who: string) => `${who}: נפתחו חלונות משותפים`,
@@ -90,7 +91,7 @@ export const he: HebrewOf<typeof en> = {
   lineApproved: (who: string) => `${who}: החלונות הפנויים שלך אושרו`,
   lineNameChange: (oldName: string) => `${oldName}: השם שונה`,
   lineDeviceAdded: "נוסף מכשיר חדש",
-  lineStartOver: "החשבון שלך התחיל מחדש",
+  lineStartOver: "בוצעה התחלה מחדש",
   bookingStatus: { waiting: "ממתינה", approved: "אושרה", declined: "נדחתה", expired: "פג תוקף" },
   pushChangedBody: (opened: string, removed: string) => `נפתחו ${opened}. הוסרו ${removed}`,
 };

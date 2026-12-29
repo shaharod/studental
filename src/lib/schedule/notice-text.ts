@@ -13,6 +13,7 @@
  * Past `maxGroups` groups (weekday groups or dates) it ends with "and more".
  */
 import { DateTime } from "luxon";
+import { formatAs, formatDay, formatTimeRange, weekdayName, type FormatOptions } from "@/lib/i18n/format";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
 import type { NoticeOutcome, ScheduleNotice, Span } from "./types";
 
@@ -34,6 +35,7 @@ export type NoticeTextOptions = {
 };
 
 const tx = (o: Pick<NoticeTextOptions, "texts">): NoticeTexts => o.texts ?? english();
+const fmt = (o: Pick<NoticeTextOptions, "locale" | "timeZone">): FormatOptions => ({ formatLocale: o.locale, timeZone: o.timeZone });
 
 /** One span in local terms. weekday: 0 = Sunday … 6 = Saturday. */
 type Local = { date: string; weekday: number; hours: string; start: DateTime };
@@ -43,7 +45,7 @@ function toLocal(s: Span, o: NoticeTextOptions): Local {
   const b = DateTime.fromISO(s.end, { zone: o.timeZone });
   // A slot ending at midnight ends at "24:00" of its own day, not "00:00".
   const to = b.toFormat("HH:mm") === "00:00" && b.toISODate() !== a.toISODate() ? "24:00" : b.toFormat("HH:mm");
-  return { date: a.toISODate()!, weekday: a.weekday % 7, hours: `${a.toFormat("HH:mm")}–${to}`, start: a };
+  return { date: a.toISODate()!, weekday: a.weekday % 7, hours: formatTimeRange(a.toFormat("HH:mm"), to, o.locale), start: a };
 }
 
 /** "a", "a and b", "a, b and c"; past `max` items: "a, b, c and more". */
@@ -61,14 +63,13 @@ function hoursOf(ls: Local[]): string[] {
 }
 
 function dayText(d: DateTime, o: NoticeTextOptions): string {
-  const thisYear = DateTime.fromISO(o.now, { zone: o.timeZone }).year;
-  return d.toFormat(d.year === thisYear ? "ccc d LLL" : "ccc d LLL yyyy");
+  return formatDay(d, o.now, fmt(o));
 }
 
 function rangeText(first: DateTime, last: DateTime, o: NoticeTextOptions): string {
   const thisYear = DateTime.fromISO(o.now, { zone: o.timeZone }).year;
-  const fmt = first.year === thisYear && last.year === thisYear ? "d LLL" : "d LLL yyyy";
-  return `${first.toFormat(fmt)} – ${last.toFormat(fmt)}`;
+  const name = first.year === thisYear && last.year === thisYear ? "dayMonth" : "dateYear";
+  return `${formatAs(name, first, fmt(o))} – ${formatAs(name, last, fmt(o))}`;
 }
 
 /** What a list of spans covers, without the verb: "Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun". */
@@ -111,7 +112,7 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     const runText = (r: (typeof runs)[number]) =>
       r.dates.length === 1
         ? `${dayText(firstOf(r.dates[0]), o)} ${r.hours}`
-        : `${w.weekdayPlural(r.weekday, firstOf(r.dates[0]).toFormat("cccc"))} ${r.hours} (${rangeText(firstOf(r.dates[0]), firstOf(r.dates[r.dates.length - 1]), o)})`;
+        : `${w.weekdayPlural(r.weekday, weekdayName(r.weekday, o.locale, "long"))} ${r.hours} (${rangeText(firstOf(r.dates[0]), firstOf(r.dates[r.dates.length - 1]), o)})`;
     return joinList(runs.map(runText), o.maxGroups, w);
   }
 
@@ -123,7 +124,7 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
     if (g) g.weekdays.push(w);
     else groups.push({ weekdays: [w], hours });
   }
-  const plural = (d: number) => w.weekdayPlural(d, ls.find((l) => l.weekday === d)!.start.toFormat("cccc"));
+  const plural = (d: number) => w.weekdayPlural(d, weekdayName(d, o.locale, "long"));
   const range = rangeText(ls[0].start, ls[ls.length - 1].start, o);
   if (groups.length === 1) return `${joinList(groups[0].weekdays.map(plural), Infinity, w)}, ${groups[0].hours}, ${range}`;
   return `${joinList(groups.map((g) => `${joinList(g.weekdays.map(plural), Infinity, w)} ${g.hours}`), o.maxGroups, w)}, ${range}`;
