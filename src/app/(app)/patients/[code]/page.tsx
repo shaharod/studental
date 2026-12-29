@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { PatientDetails } from "@/components/patients/patient-details";
-import { APP_ROUTES, BACK_FROM } from "@/lib/app-routes";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getPartnerState } from "@/server/partners/actions";
 import { getMyPatient } from "@/server/patients/patient-actions";
 
 // One of my patients: details from this device, appointments from the server.
-export default async function PatientPage({ params, searchParams }: PageProps<"/patients/[code]">) {
+// The back button (to My Patients, or Home when opened from Home) is in the frame's top row.
+export default async function PatientPage({ params }: PageProps<"/patients/[code]">) {
   const { code } = await params;
-  // Opened from Home: the back link goes to Home. Only that exact value counts.
-  const fromHome = (await searchParams)[BACK_FROM.param] === BACK_FROM.home;
-  const back = fromHome ? { href: APP_ROUTES.home, label: "Home" } : undefined;
   const user = await requireUser();
   const [result, partnerState] = await Promise.all([getMyPatient(decodeURIComponent(code)), getPartnerState()]);
   // My partners, for "With" on Send Booking Link.
@@ -25,6 +23,6 @@ export default async function PatientPage({ params, searchParams }: PageProps<"/
     );
   }
   return (
-    <PatientDetails patient={result.data} now={new Date().toISOString()} settings={calendarSettings()} userId={user.id} back={back} partners={partners} />
+    <PatientDetails patient={result.data} now={new Date().toISOString()} settings={calendarSettings()} userId={user.id} partners={partners} />
   );
 }

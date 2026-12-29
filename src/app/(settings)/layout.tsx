@@ -1,16 +1,24 @@
 import { DeviceKeyProvider } from "@/components/devices/device-key";
+import { InboxCountProvider } from "@/components/inbox/inbox-count";
+import { AppFrame } from "@/components/nav/app-frame";
+import { myNames } from "@/server/auth/profile";
 import { requireUser } from "@/server/auth/session";
 import { deviceKeySettings } from "@/server/calendar/settings";
+import { inboxCounts } from "@/server/inbox/actions";
 
-// Frame for screens opened from the Account menu (Account Settings): no greeting and no page links,
-// only the page itself, which has its own "‹ Back". This device's key (Revision 4) for My Devices, Add This Device, Approve a Device.
+// Frame for screens opened from the Account menu (Account Settings, the guide): on the phone no
+// tabs, only the page with its own round back button; computers: the sidebar (with the Inbox count).
+// This device's key (Revision 4) for My Devices, Add This Device, Approve a Device.
 export default async function SettingsLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
+  const [names, counts] = await Promise.all([myNames(user.id), inboxCounts()]);
   return (
     <DeviceKeyProvider userId={user.id} settings={deviceKeySettings()}>
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 pt-4 pb-6 sm:px-6 sm:pt-6">
-        <main className="flex flex-1 flex-col">{children}</main>
-      </div>
+      <InboxCountProvider counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
+        <AppFrame name={names.full} tabs={false}>
+          {children}
+        </AppFrame>
+      </InboxCountProvider>
     </DeviceKeyProvider>
   );
 }

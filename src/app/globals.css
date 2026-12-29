@@ -43,6 +43,9 @@
   --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
   /* Page side padding: 16 px on a phone, 48 px on a computer (px-page). */
   --sd-page-x: 1rem;
+  /* The phone's bottom tab bar (without the home-bar room under it); 0 where the sidebar is. */
+  --sd-tabbar-h: 3.0625rem;
+  --sd-sidebar-w: 15rem;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -63,7 +66,24 @@
   }
 }
 @media (width >= 64rem) {
-  :root { --sd-page-x: 3rem; }
+  :root { --sd-page-x: 3rem; --sd-tabbar-h: 0rem; }
+}
+
+/* The app frame (components/nav/app-frame.tsx). Computers: the content starts after the sidebar.
+   Phones: room at the bottom for the tab bar + the home bar. The calendar fits its height to what's
+   left above this padding (calendar-view.tsx reads it), so it ends right above the tab bar. */
+.sd-sidebar { width: var(--sd-sidebar-w); }
+.sd-tabbar {
+  height: calc(var(--sd-tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+.sd-frame { padding-bottom: calc(1.5rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
+.sd-frame-plain { padding-bottom: 1.5rem; }
+@media (width >= 64rem) {
+  .sd-with-sidebar { padding-inline-start: var(--sd-sidebar-w); }
+  .sd-frame { padding-bottom: 1.5rem; }
 }
 
 @theme inline {
@@ -183,8 +203,8 @@ body {
   -webkit-text-size-adjust: 100%; /* no automatic text resizing when the phone is turned */
 }
 .sd-safe-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-.sd-fab-bottom { bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-.sd-toast-bottom { bottom: calc(6rem + env(safe-area-inset-bottom)); }
+.sd-fab-bottom { bottom: calc(1.25rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
+.sd-toast-bottom { bottom: calc(6rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
 /* The Show panel as a bottom sheet on a phone: clear of the home bar. */
 @media (width < 40rem) { .sd-sheet-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); } }
 

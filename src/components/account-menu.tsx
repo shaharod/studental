@@ -1,7 +1,8 @@
 "use client";
 /**
- * The Account menu: a person in a circle, before the greeting. Tapping it opens a small menu
- * under it with "Account Settings" and "Log Out" (red).
+ * The Account menu (design pass, 2026-12-29): a circle with my initials at the left of the phone's
+ * top row, or my name at the bottom of the computer's sidebar. Tapping it opens a small menu with
+ * "Account Settings", "User Guide" (phone only: the sidebar has its own row) and "Log Out" (red).
  *  - Log Out asks "Log out of this device?" (Log Out / Cancel). Logging out of all devices is rare
  *    and deliberate, so it lives at the bottom of Account Settings instead.
  *    With changes waiting to send (made offline), it says first that logging out deletes them.
@@ -11,16 +12,25 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { useOutbox } from "@/components/offline/outbox";
-import { accountSettingsRoute } from "@/lib/app-routes";
+import { accountSettingsRoute, guideRoute } from "@/lib/app-routes";
 import { logoutLosesChanges } from "@/lib/form-messages";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
 import { signOut } from "@/server/auth/actions";
 
-const ITEM = "block w-full px-4 py-2.5 text-start text-[15px] hover:bg-zinc-100 dark:hover:bg-zinc-800";
+const ITEM = "block w-full px-4 py-2.5 text-start text-body text-ink hover:bg-fill/60";
 
-export function AccountMenu() {
+export function AccountMenu({
+  name,
+  initials,
+  variant,
+}: {
+  name: string;
+  initials: string;
+  /** "circle": the phone's top row; "sidebar": the computer's sidebar (name + "Account Settings", menu opens upwards). */
+  variant: "circle" | "sidebar";
+}) {
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -55,36 +65,48 @@ export function AccountMenu() {
         onPointerUp={() => setPressed(false)}
         onPointerLeave={() => setPressed(false)}
         onPointerCancel={() => setPressed(false)}
-        className="block rounded-full"
-        // Looks pressed, without a frame: a soft shade behind the icon while the menu is open,
-        // and a small shrink while the finger is down. Set here, not with style classes, so a phone
-        // with an old cached stylesheet still shows it.
+        className={
+          variant === "circle"
+            ? "block rounded-full"
+            : `flex w-full items-center gap-3 rounded-tile p-2 text-start ${open ? "bg-fill/60" : "hover:bg-fill/60"}`
+        }
+        // A small shrink while the finger is down. Set here, not with style classes, so a phone with
+        // an old cached stylesheet still shows it.
         style={{
-          color: "var(--foreground)", // black like the greeting
-          padding: 4,
-          margin: -4,
-          background: open || pressed ? "color-mix(in srgb, var(--foreground) 10%, transparent)" : "transparent",
-          transform: pressed ? "scale(0.92)" : "none",
-          transition: "transform 80ms, background-color 120ms",
+          transform: pressed && variant === "circle" ? "scale(0.92)" : "none",
+          transition: "transform 80ms",
           WebkitTapHighlightColor: "transparent",
         }}
       >
-        <PersonIcon />
+        <Avatar initials={initials} active={open} />
+        {variant === "sidebar" && (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-subhead font-semibold text-ink">{name}</span>
+            <span className="block truncate text-footnote text-ink-2">Account Settings</span>
+          </span>
+        )}
       </button>
       {open && (
         <div
           role="menu"
           aria-label="Account"
           style={{ whiteSpace: "nowrap" }} // one line per item (set here: phones may hold an old cached stylesheet)
-          className="absolute start-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-zinc-200 bg-white py-1 shadow-lg dark:border-zinc-800 dark:bg-zinc-900"
+          className={`absolute start-0 z-40 overflow-hidden rounded-card border-[0.5px] border-separator bg-surface py-1 shadow-lg ${
+            variant === "circle" ? "top-full mt-2" : "bottom-full mb-2 min-w-full"
+          }`}
         >
           <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
             Account Settings
           </Link>
+          {variant === "circle" && (
+            <Link role="menuitem" href={guideRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
+              User Guide
+            </Link>
+          )}
           <button
             type="button"
             role="menuitem"
-            className={`${ITEM} text-red-700 dark:text-red-300`}
+            className={`${ITEM} !text-danger`}
             onClick={() => {
               setOpen(false);
               setLoggingOut(true);
@@ -119,15 +141,21 @@ function LogOutWindow({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** A person in a circle, drawn with lines in the text color. */
-function PersonIcon() {
+/** The round grey circle with my initials (a person sign when there is no name yet). */
+function Avatar({ initials, active }: { initials: string; active: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-7 w-7" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth={1.1} strokeLinecap="round">
-        <circle cx="12" cy="12" r="10" />
-        <circle cx="12" cy="10" r="3.25" />
-        <path d="M5.6 18.7a7.5 7.5 0 0 1 12.8 0" />
-      </g>
-    </svg>
+    <span
+      aria-hidden
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-subhead font-semibold text-ink lg:h-9 lg:w-9 ${
+        active ? "bg-separator" : "bg-fill"
+      }`}
+    >
+      {initials || (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+          <circle cx="12" cy="9" r="3.5" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      )}
+    </span>
   );
 }

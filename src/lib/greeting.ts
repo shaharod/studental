@@ -7,3 +7,17 @@ export function greetingFor(hour: number, h: GreetingHours): string {
   if (hour >= h.evening && hour < h.night) return "Good evening";
   return "Good night";
 }
+
+/** "Addison Forbes Montgomery" -> "Addison". */
+export function firstName(name: string | null | undefined): string {
+  return name?.trim().split(/\s+/)[0] ?? "";
+}
+
+/** The letters in the account circle: "Meredith Grey" -> "MG", "Cher" -> "C", none -> "". */
+export function initials(name: string | null | undefined): string {
+  const words = name?.trim().split(/\s+/).filter(Boolean) ?? [];
+  if (words.length === 0) return "";
+  const first = Array.from(words[0])[0] ?? "";
+  const last = words.length > 1 ? (Array.from(words[words.length - 1])[0] ?? "") : "";
+  return (first + last).toUpperCase();
+}

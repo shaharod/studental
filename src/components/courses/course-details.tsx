@@ -4,7 +4,6 @@
  * procedure), the procedures I logged (newest first), and rename / archive / delete.
  * Offline (O2): "+ Log" still works; a procedure logged offline counts at once and waits to be sent.
  */
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DateTime } from "luxon";
@@ -36,21 +35,16 @@ type Open =
   | { kind: "review"; target: ReviewTarget }
   | { kind: "done"; requirement: Requirement };
 
-/** Where the top back link goes: My Courses, unless the page was opened from Home. */
-const MY_COURSES = { href: APP_ROUTES.courses, label: "My Courses" };
-
 export function CourseDetails({
   course,
   data: serverData,
   settings,
-  back = MY_COURSES,
   calendarSettings,
   userId,
 }: {
   course: Course;
   data: CoursesData;
   settings: CoursesSettings;
-  back?: { href: string; label: string };
   /** For patient names from this device (review list). */
   calendarSettings: CalendarSettings;
   userId: string;
@@ -88,13 +82,7 @@ export function CourseDetails({
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link
-          href={back.href}
-          aria-label={`Back to ${back.label}`}
-          className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        >
-          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
-        </Link>
+        {/* The round back button ("‹ <back>") is in the frame's top row (components/nav/top-row.tsx). */}
         <div className="flex flex-col gap-2">
           <div className="flex items-start justify-between gap-3">
             <h2 className="min-w-0 text-xl font-semibold break-words">

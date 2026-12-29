@@ -25,9 +25,6 @@ import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { withOfflineCopy } from "@/lib/offline/copy";
 import { PATIENT_COPIES } from "./offline-keys";
 
-/** Where the top back link goes: My Patients, unless the page was opened from Home. */
-const MY_PATIENTS = { href: APP_ROUTES.patients, label: "My Patients" };
-
 /** The icon buttons in the card's corner, all the same size (44 × 44). */
 const iconBtnBase = "inline-flex h-11 min-w-11 items-center justify-center rounded-md disabled:opacity-50";
 const iconBtn = `${iconBtnBase} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800`;
@@ -38,9 +35,7 @@ export function PatientDetails({
   settings,
   userId,
   partners,
-  back = MY_PATIENTS,
 }: {
-  back?: { href: string; label: string };
   /** My partners ("With" on Send Booking Link). */
   partners: Person[];
   patient: PatientPage;
@@ -80,13 +75,7 @@ export function PatientDetails({
   return (
     <div className="flex max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Link
-          href={back.href}
-          aria-label={`Back to ${back.label}`}
-          className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        >
-          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
-        </Link>
+        {/* The round back button ("‹ <back>") is in the frame's top row (components/nav/top-row.tsx). */}
       </div>
 
       {/* The patient's card: name, code and phone, with Edit, Find Similar and Delete in its corner. */}

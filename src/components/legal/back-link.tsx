@@ -9,6 +9,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { APP_ROUTES } from "@/lib/app-routes";
+import { iconButtonClass } from "@/components/ui/button";
+import { ChevronLeftIcon } from "@/components/ui/icons";
 
 /** Is there a page of this app to go back to? (Older browsers only know how many pages the tab has had.) */
 function canGoBack(): boolean {
@@ -30,9 +32,13 @@ export function LegalBackLink() {
       href={APP_ROUTES.home}
       prefetch={false}
       onClick={goBack}
-      className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+      aria-label="Back"
+      title="Back"
+      className={`self-start ${iconButtonClass("neutral")}`}
     >
-      <span aria-hidden className="text-lg leading-none">‹</span> Back
+      <span className="sd-flip-rtl flex -translate-x-px">
+        <ChevronLeftIcon size={20} />
+      </span>
     </Link>
   );
 }

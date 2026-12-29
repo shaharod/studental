@@ -1,9 +1,11 @@
 "use client";
 /**
- * The Inbox button (M2-H): an inbox icon at the right of the greeting, on every page after login,
- * with a small red circle = the unread messages in the inbox (not archived), Schedule and Bookings
- * together (no circle when there are none; the icon always stays). It is a link to the Inbox page
- * (APP_ROUTES.inbox), which picks its view by itself.
+ * The Inbox (M2-H), in two parts since the design pass (2026-12-29):
+ * - InboxWatcher: the work behind it, mounted ONCE in the app frame (it draws nothing).
+ * - InboxButton (phone: the round button at the right of the top row) and InboxSidebarRow
+ *   (computer: a row in the sidebar): links to the Inbox page with a red count = the unread messages
+ *   (not archived), General and Bookings together (no count when there are none). Both may be in the
+ *   page at once (one of them hidden by width), so neither does any work of its own.
  *
  * The count comes from InboxCountProvider (components/inbox/inbox-count.tsx): the layout's
  * inboxCounts(), updated by the Inbox page after every load and change, so it follows at once.
@@ -18,27 +20,16 @@ import { useEffect, useRef, useTransition } from "react";
 import { useInboxCounts } from "@/components/inbox/inbox-count";
 import { PatientsWaitingReporter } from "@/components/patients/patients-waiting";
 import { useConnection } from "@/components/offline/connection";
+import { Badge } from "@/components/ui/badge";
+import { iconButtonClass } from "@/components/ui/button";
 import { InboxIcon } from "@/components/ui/icons";
-import { INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
+import { APP_ROUTES, INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { setAppBadgeCount } from "@/lib/push/badge";
 import { PUSH_SW_MESSAGES } from "@/lib/push/types";
 
-export function RequestsInbox({
-  settings,
-  userId,
-  badgeMax,
-  iconSize,
-}: {
-  /** Icon size (px), the same as the book icon next to it (config nav.headerIconSize). */
-  iconSize: number;
-  /** Above this many the circle says "<badgeMax>+" (config nav.requestBadgeMax), so it stays small. */
-  badgeMax: number;
-  settings: CalendarSettings;
-  userId: string;
-}) {
+export function InboxWatcher({ settings, userId }: { settings: CalendarSettings; userId: string }) {
   const router = useRouter();
-  const here = usePathname(); // the Inbox's "‹ Back" comes back here
   const { online } = useConnection();
   const counts = useInboxCounts();
   const count = counts.schedule + counts.bookings;
@@ -83,39 +74,42 @@ export function RequestsInbox({
     return () => navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [router]);
 
+  // O2: patient changes waiting to be sent, counted in the sign.
+  return <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />;
+}
+
+/** The unread count and the Inbox address (with this page as its "back" target). */
+function useInboxLink() {
+  const here = usePathname(); // the Inbox's back button comes back here
+  const counts = useInboxCounts();
+  const count = counts.schedule + counts.bookings;
+  return { count, href: inboxRoute(undefined, undefined, here), label: count === 0 ? "Inbox" : `Inbox: ${count}` };
+}
+
+/** Phone: the round Inbox button, the red count on its corner. */
+export function InboxButton({ badgeMax, iconSize }: { badgeMax: number; iconSize: number }) {
+  const { count, href, label } = useInboxLink();
   return (
-    <>
-      {/* O2: patient changes waiting to be sent, counted in the sign. */}
-      <PatientsWaitingReporter dbName={settings.localDbName} userId={userId} />
-      <Link
-        href={inboxRoute(undefined, undefined, here)}
-        aria-label={count === 0 ? "Inbox" : `Inbox: ${count}`}
-        title="Inbox"
-        className="relative block rounded-full"
-        style={{ color: "var(--foreground)", padding: 4, margin: -4 }}
-      >
-        <InboxIcon size={iconSize} />
-        {count > 0 && (
-          <span
-            aria-hidden
-            className="absolute flex items-center justify-center rounded-full font-semibold text-white"
-            // Set here, not with style classes, so a phone with an old cached stylesheet still shows it.
-            style={{
-              top: -2,
-              right: -4,
-              minWidth: 18,
-              height: 18,
-              padding: "0 5px",
-              fontSize: 11,
-              lineHeight: "18px",
-              background: "#dc2626",
-              boxShadow: "0 0 0 2px var(--background)",
-            }}
-          >
-            {count > badgeMax ? `${badgeMax}+` : count}
-          </span>
-        )}
-      </Link>
-    </>
+    <Link href={href} aria-label={label} title="Inbox" className={`relative ${iconButtonClass("neutral")}`}>
+      <InboxIcon size={iconSize} />
+      <span aria-hidden className="absolute -end-1 -top-1">
+        <Badge count={count} max={badgeMax} />
+      </span>
+    </Link>
+  );
+}
+
+/** Computer: the Inbox row in the sidebar, the red count at its end. */
+export function InboxSidebarRow({ badgeMax, iconSize, className }: { badgeMax: number; iconSize: number; className: string }) {
+  const { count, href, label } = useInboxLink();
+  const active = usePathname() === APP_ROUTES.inbox;
+  return (
+    <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className={className}>
+      <InboxIcon size={iconSize} />
+      <span className="flex-1">Inbox</span>
+      <span aria-hidden>
+        <Badge count={count} max={badgeMax} />
+      </span>
+    </Link>
   );
 }

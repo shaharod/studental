@@ -23,7 +23,7 @@
  * the newest load writes. Fresh counts go to the header (useSetInboxCounts). Opening an unread
  * message marks it read (online only: offline it stays bold, no device-only state).
  */
-import Link from "next/link";
+import { BackButton } from "@/components/ui/button";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { MessageRow } from "@/components/inbox/message-row";
@@ -238,12 +238,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     {/* Its own screen, like Account Settings (user 2026-12-22): "‹ Back" to the page it was opened
         from, and the title. On the phone, an open message has its own "‹" back to the list instead. */}
     <div className={`flex-col gap-2 ${openKey ? "hidden md:flex" : "flex"}`}>
-      <Link
-        href={settingsBackPath(from)}
-        className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-      >
-        <span aria-hidden className="text-lg leading-none">‹</span> Back
-      </Link>
+      <BackButton href={settingsBackPath(from)} />
       <h1 className="text-xl font-semibold">Inbox</h1>
     </div>
     <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[11rem_minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6">

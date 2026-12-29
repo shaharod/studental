@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { greetingFor } from "./greeting";
+import { firstName, greetingFor, initials } from "./greeting";
 
 const h = appConfig.calendar.greetingHours;
 
@@ -13,5 +13,19 @@ describe("greetingFor", () => {
   });
   it("is night just before morning", () => {
     expect(greetingFor((h.morning + 23) % 24, h)).toBe("Good night");
+  });
+});
+
+describe("names", () => {
+  it("takes the first name", () => {
+    expect(firstName("  Addison Forbes Montgomery ")).toBe("Addison");
+    expect(firstName(null)).toBe("");
+  });
+  it("makes initials from the first and last word", () => {
+    expect(initials("Meredith Grey")).toBe("MG");
+    expect(initials("Addison Forbes Montgomery")).toBe("AM");
+    expect(initials("cher")).toBe("C");
+    expect(initials("   ")).toBe("");
+    expect(initials(undefined)).toBe("");
   });
 });

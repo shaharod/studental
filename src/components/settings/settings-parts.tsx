@@ -4,17 +4,13 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackButton } from "@/components/ui/button";
 
-/** "‹ <back label>" above the screen's title. */
+/** The round ‹ button (named "<back label>") above the screen's title. */
 export function SettingsHeader({ backHref, backLabel, title }: { backHref: string; backLabel: string; title: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <Link
-        href={backHref}
-        className="flex items-center gap-1 self-start text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-      >
-        <span aria-hidden className="text-lg leading-none">‹</span> {backLabel}
-      </Link>
+      <BackButton href={backHref} label={backLabel} />
       <h2 className="text-xl font-semibold">{title}</h2>
     </div>
   );

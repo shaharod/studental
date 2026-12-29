@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackButton } from "@/components/ui/button";
 import { DownloadIcon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
 import { SETTINGS_FROM, settingsBackPath } from "@/lib/app-routes";
@@ -17,12 +17,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
     <div className="sd-guide-page mx-auto flex w-full max-w-xl flex-col gap-2">
       {/* Pinned at the top while scrolling (guide.css): ‹ Back and the download icon. */}
       <div className="sd-guide-bar flex items-center justify-between">
-        <Link
-          href={back}
-          className="flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        >
-          <span aria-hidden className="text-lg leading-none">‹</span> Back
-        </Link>
+        <BackButton href={back} />
         <a
           href={`${filesPath}/${pdfFileName}`}
           download
