@@ -12,7 +12,7 @@ import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-
 import { Button, Dialog } from "@/components/ui/dialog";
 import { buttonClass } from "@/components/ui/button";
 
-const BOX = "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-card bg-surface px-4 py-3 text-subhead text-ink";
+const BOX = "flex flex-wrap items-center gap-x-3 gap-y-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink";
 
 export function NeedsApprovalBanner({ addHref }: { addHref: string }) {
   const { status } = useDeviceKey();
