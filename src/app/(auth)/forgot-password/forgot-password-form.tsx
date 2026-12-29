@@ -4,15 +4,17 @@ import { AuthSubmit } from "@/components/auth/auth-parts";
 import { TextField } from "@/components/ui/field";
 import { FormError, useFormCheck } from "@/components/ui/form";
 import { requestPasswordReset } from "@/server/auth/account-actions";
+import { useT } from "@/lib/i18n/client";
 
 export function ForgotPasswordForm() {
   const [state, action] = useActionState(requestPasswordReset, undefined);
   const check = useFormCheck();
+  const t = useT();
   return (
     <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
-      <TextField label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
+      <TextField label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" />
       <FormError message={check.message ?? state?.error} />
-      <AuthSubmit>Send Link</AuthSubmit>
+      <AuthSubmit>{t.auth.forgot.submit}</AuthSubmit>
     </form>
   );
 }

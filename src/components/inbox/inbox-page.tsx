@@ -48,10 +48,10 @@ import { defaultView, menuActions, messagesInView, parseView, type MenuAction } 
 import { withOfflineCopy } from "@/lib/offline/copy";
 import { OUTBOX_SENT_EVENT } from "@/lib/offline/types";
 import { archiveMessage, deleteMessage, listInbox, markMessageRead } from "@/server/inbox/actions";
+import { useT } from "@/lib/i18n/client";
 
 type State = { kind: "loading" } | { kind: "ok"; inbox: Inbox } | { kind: "error"; message: string };
 
-const SERVER_DOWN = "Couldn't reach the server. Please try again.";
 const LIST_ID = "inbox-list";
 
 const keyOf = (r: MessageRef) => `${r.box}.${r.id}`;
@@ -80,6 +80,9 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   const openRef = parseInboxOpen(addr.open);
   const openKey = openRef ? keyOf(openRef) : null;
 
+  const t = useT();
+  const I = t.inbox;
+  const SERVER_DOWN = I.serverDown;
   const [state, setState] = useState<State>({ kind: "loading" });
   /** The message as it was when opened: still shown while a reload no longer has it (the Decline
    *  reply after Delete, until Done). */
@@ -97,7 +100,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
       const res = await withOfflineCopy(userId, "inbox", listInbox);
       if (seq !== loadSeq.current) return;
       if (!res.ok) {
-        setState((s) => (s.kind === "ok" ? s : { kind: "error", message: res.error }));
+        setState((s) => (s.kind === "ok" ? s : { kind: "error", message: res.offline ? t.offline.notSavedOffline : res.error }));
         return;
       }
       setState({ kind: "ok", inbox: res.data });
@@ -105,7 +108,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
       if (res.savedAt === null) setHeaderCounts(res.data.counts);
       else reportCopy(res.savedAt);
     } catch {
-      if (seq === loadSeq.current) setState((s) => (s.kind === "ok" ? s : { kind: "error", message: "Couldn't load the inbox." }));
+      if (seq === loadSeq.current) setState((s) => (s.kind === "ok" ? s : { kind: "error", message: I.loadFailed }));
     }
   };
   const loadRef = useRef(load);
@@ -244,16 +247,16 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
         was opened from, and the title. On the phone, an open message has its own back button to the
         list instead. */}
     <div className={openKey ? "hidden md:block" : ""}>
-      <PageTitle title="Inbox" back={{ href: settingsBackPath(from) }} />
+      <PageTitle title={I.title} back={{ href: settingsBackPath(from) }} />
     </div>
     <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6 xl:grid-cols-[10rem_minmax(0,20rem)_minmax(0,1fr)]">
       {/* Wide computer screens: the boxes as a column of their own; narrower ones: the switch above the list. */}
       <InboxSidebar value={view} counts={counts} onChange={switchView} className="hidden xl:flex" />
       {/* The list: on the phone only while no message is open. */}
-      <section aria-label="Messages" className={`flex flex-col gap-4 ${openKey ? "hidden md:flex" : ""}`}>
+      <section aria-label={I.messages} className={`flex flex-col gap-4 ${openKey ? "hidden md:flex" : ""}`}>
         <ViewTabs value={view} counts={counts} onChange={switchView} panelId={LIST_ID} className="xl:hidden" />
-        <div id={LIST_ID} role="tabpanel" aria-label={view === "archive" ? "Archive" : view === "bookings" ? "Bookings" : "General"} className="flex flex-col gap-2">
-          {state.kind === "loading" && <p className="px-1 text-subhead text-ink-2">Loading…</p>}
+        <div id={LIST_ID} role="tabpanel" aria-label={I.boxes[view === "archive" ? "archive" : view === "bookings" ? "bookings" : "schedule"]} className="flex flex-col gap-2">
+          {state.kind === "loading" && <p className="px-1 text-subhead text-ink-2">{t.common.loading}</p>}
           {state.kind === "error" && (
             <p role="alert" className="px-1 text-subhead text-ink-2">
               {state.message}
@@ -266,7 +269,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
           )}
           {inbox && list.length === 0 && (
             <Card>
-              <EmptyState icon={view === "archive" ? <ArchiveIcon /> : <InboxIcon />} title={view === "archive" ? "Nothing in the Archive" : "Nothing New"} />
+              <EmptyState icon={view === "archive" ? <ArchiveIcon /> : <InboxIcon />} title={view === "archive" ? I.emptyArchive : I.empty} />
             </Card>
           )}
           {list.length > 0 && (
@@ -285,19 +288,19 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
                     selected={openKey === keyOf(m)}
                     boxLabel={view === "archive"}
                     onOpen={() => openMessage(m)}
-                    menu={{ items: menuItems(menuActions(m, waiting)), disabled: busy, onChoose: (a) => chooseFromRow(m, a, waiting) }}
+                    menu={{ items: menuItems(menuActions(m, waiting), I.menu), disabled: busy, onChoose: (a) => chooseFromRow(m, a, waiting) }}
                   />
                 );
               })}
             </ul>
             </Card>
           )}
-          {view === "archive" && <p className="px-4 text-footnote text-ink-2">Archive · saved for {settings.inbox.archiveKeepDays} days</p>}
+          {view === "archive" && <p className="px-4 text-footnote text-ink-2">{I.archiveKept(settings.inbox.archiveKeepDays)}</p>}
         </div>
       </section>
 
       {/* The open message: on the phone instead of the list; wide, next to it. */}
-      <section aria-label="Message" className={`flex-col md:sticky md:top-4 md:flex ${openKey ? "flex" : "hidden"}`}>
+      <section aria-label={I.message} className={`flex-col md:sticky md:top-4 md:flex ${openKey ? "flex" : "hidden"}`}>
         {opened ? (
           <OpenedMessage
             key={keyOf(opened)}
@@ -326,7 +329,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
         ) : (
           <div className="flex flex-col gap-4">
             {openKey && (
-              <IconButton label="Back to Inbox" onClick={closeMessage} className="mt-2 md:hidden">
+              <IconButton label={I.back} onClick={closeMessage} className="mt-2 md:hidden">
                 <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
                   <ChevronLeftIcon size={20} />
                 </span>
@@ -335,7 +338,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
             <Card>
               <EmptyState
                 icon={<InboxIcon />}
-                title={missing ? "This message is no longer here." : state.kind === "loading" && openKey ? "Loading…" : "No Message Selected"}
+                title={missing ? I.gone : state.kind === "loading" && openKey ? t.common.loading : I.noneSelected}
               />
             </Card>
           </div>

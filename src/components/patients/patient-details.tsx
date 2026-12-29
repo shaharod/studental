@@ -373,7 +373,7 @@ function VisitDialog({
           <dt className="text-ink-2">{V.when}</dt>
           <dd>
             {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)} (
-            {formatDuration(minutesBetween(v.start, v.end))})
+            {formatDuration(minutesBetween(v.start, v.end), t.calendar.duration)})
           </dd>
           <dt className="text-ink-2">{V.patient}</dt>
           <dd>

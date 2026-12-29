@@ -1,4 +1,5 @@
 /** Texts: Account Settings (he-ui-b fills the rest; hebrew-lead owns the `language` part). */
+import { ltr } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -114,7 +115,7 @@ export const en = {
 export const he: HebrewOf<typeof en> = {
   partners: {
     title: "שותפים",
-    intro: "שותפים רואים את החלונות הפנויים המשותפים וקובעים איתך תורים. המטופלים נשארים שלך: שותף רואה רק קודים, בתורים משותפים.",
+    intro: "שותפים רואים את החלונות הפנויים המשותפים וקובעים איתך תורים. המטופלים נשארים שלך: שותפים רואים רק קודים, בתורים משותפים.",
     listLabel: "השותפים שלי",
     since: (day: string) => `שותפים מאז ${day}`,
     full: (max: number) => `הגעת למספר השותפים המרבי (${max}). כדי להוסיף מישהו חדש, יש להסיר קודם שותף.`,
@@ -122,9 +123,9 @@ export const he: HebrewOf<typeof en> = {
     join: "הצטרפות לשותף",
     copyFailed: "לא ניתן להעתיק כאן. יש לסמן את הקישור ולהעתיק אותו ידנית.",
     shareTitle: "הצטרפות אליי ב-Studental",
-    joined: (name: string) => `${name} הצטרף`,
+    joined: (name: string) => `${name}: ההצטרפות הושלמה`,
     nowPartners: "אתם שותפים עכשיו: אפשר לראות את החלונות הפנויים המשותפים ולקבוע תורים יחד.",
-    sendLink: "יש לשלוח את הקישור הזה לשותף. השותף פותח אותו, מתחבר או נרשם, והופך לשותף שלך.",
+    sendLink: "יש לשלוח את הקישור הזה לשותף. אחרי פתיחת הקישור והתחברות או הרשמה, השותפות ביניכם תתחיל.",
     linkLabel: "קישור הזמנה",
     copied: "הועתק",
     copyLink: "העתקת הקישור",
@@ -132,7 +133,7 @@ export const he: HebrewOf<typeof en> = {
     worksOnce: (min: number) => `פועל פעם אחת. ${min === 1 ? "בתוקף לעוד דקה" : `בתוקף לעוד ${min} דקות`}.`,
     expired: "תוקף הקישור הזה פג.",
     newLink: "קישור חדש",
-    pasteHint: "יש להדביק את קישור ההזמנה שהשותף שלח. הוא פועל פעם אחת, לכמה דקות.",
+    pasteHint: "יש להדביק את קישור ההזמנה שהתקבל מהשותף. הוא פועל פעם אחת, לכמה דקות.",
     notALink: "זה לא נראה כמו קישור הזמנה. יש להעתיק את כל הקישור ולהדביק שוב.",
     joinButton: "הצטרפות",
     yourPartner: "השותף שלך",
@@ -147,7 +148,7 @@ export const he: HebrewOf<typeof en> = {
       used: "כבר השתמשו בקישור ההזמנה הזה. יש לבקש מהשותף קישור חדש.",
       expired: "תוקף קישור ההזמנה פג. יש לבקש מהשותף קישור חדש.",
       own: "זה קישור ההזמנה שלך. יש לשלוח אותו לשותף.",
-      already: (name: string) => `${name} כבר שותף שלך.`,
+      already: (name: string) => `${name} כבר ברשימת השותפים שלך.`,
       hasPartner: "הגעת למספר השותפים המרבי. כדי להוסיף מישהו חדש, יש להסיר קודם שותף (הגדרות חשבון ← שותפים).",
       full: (name: string) => `ל-${name} כבר יש את מספר השותפים המרבי.`,
     },
@@ -173,7 +174,7 @@ export const he: HebrewOf<typeof en> = {
     downloadMyData: "הורדת הנתונים שלי",
   },
   partnersNone: "אין",
-  partnersCount: (n: number) => `${n} שותפים`,
+  partnersCount: (n: number) => (n === 1 ? "שותף אחד" : `${n} שותפים`),
   name: {
     edit: "עריכת שם",
     title: "עריכת שם",
@@ -202,8 +203,8 @@ export const he: HebrewOf<typeof en> = {
     formerPartner: "בתורים קודמים של השותפים יופיע במקומך \"שותף לשעבר\". במכשירים אחרים השמות יישארו עד שימחקו אותם שם.",
     copyFirst: "רוצה עותק קודם? אפשר להשתמש בהורדת הנתונים שלי.",
     password: "סיסמה",
-    typeWord: (word: string) => `יש להקליד ${word} לאישור`,
-    missing: (word: string) => `יש להזין את הסיסמה ולהקליד ${word}.`,
+    typeWord: (word: string) => `יש להקליד ${ltr(word)} לאישור`,
+    missing: (word: string) => `יש להזין את הסיסמה ולהקליד ${ltr(word)}.`,
     confirm: "מחיקת הכול",
   },
   language: {

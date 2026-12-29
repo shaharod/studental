@@ -9,16 +9,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { ArchiveIcon, MarkUnreadIcon, MoreIcon, TrashIcon } from "@/components/ui/icons";
 import type { MenuAction } from "@/lib/inbox/view";
+import { useT } from "@/lib/i18n/client";
+import { en as inboxEn } from "@/lib/i18n/messages/inbox";
 
 const iconBtn = "sd-press flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40";
 const GREY = "text-ink-2";
+const MENU_EN = inboxEn.menu;
 
 /** The menu's items for these actions (from menuActions), with their words and icons. */
-export function menuItems(actions: MenuAction[]): MenuItem[] {
+export function menuItems(actions: MenuAction[], words: { archive: string; unread: string; delete: string } = MENU_EN): MenuItem[] {
   const all: Record<MenuAction, MenuItem> = {
-    archive: { action: "archive", label: "Archive", icon: <ArchiveIcon /> },
-    unread: { action: "unread", label: "Mark as Unread", icon: <MarkUnreadIcon /> },
-    delete: { action: "delete", label: "Delete", icon: <TrashIcon />, danger: true },
+    archive: { action: "archive", label: words.archive, icon: <ArchiveIcon /> },
+    unread: { action: "unread", label: words.unread, icon: <MarkUnreadIcon /> },
+    delete: { action: "delete", label: words.delete, icon: <TrashIcon />, danger: true },
   };
   return actions.map((a) => all[a]);
 }
@@ -29,6 +32,7 @@ export type MenuItem = { action: MenuAction; label: string; icon?: React.ReactNo
  *  Inbox while the menu is open). Items need internet. */
 export function MoreMenu({ items, disabled, onChoose, className = "" }: { items: MenuItem[]; disabled: boolean; onChoose: (a: MenuAction) => void; className?: string }) {
   const { guard } = useNeedsInternet();
+  const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -96,8 +100,8 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
       <button
         ref={button}
         type="button"
-        aria-label="More"
-        title="More"
+        aria-label={t.inbox.menu.more}
+        title={t.inbox.menu.more}
         aria-haspopup="menu"
         aria-expanded={open}
         disabled={disabled}
@@ -110,7 +114,7 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
         <div
           ref={menu}
           role="menu"
-          aria-label="More"
+          aria-label={t.inbox.menu.more}
           style={{ top: 0, insetInlineEnd: 0, visibility: "hidden" }}
           className="fixed z-[60] flex min-w-52 flex-col overflow-hidden rounded-card border-[0.5px] border-separator bg-surface py-1 text-ink shadow-xl"
         >

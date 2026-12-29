@@ -2,29 +2,25 @@
  * Form input rules, shared by the server actions and the tests.
  * The server always re-checks; browser checks are only for convenience.
  */
-import { REQUIRED_MISSING } from "@/lib/form-messages";
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
+import { en as authEn } from "@/lib/i18n/messages/auth";
+import { en as commonEn } from "@/lib/i18n/messages/common";
+
+/** The rules' messages: t.auth.validation + t.common.requiredMissing (English by default). */
+export type ValidationTexts = typeof authEn.validation & { requiredMissing: string };
+const EN: ValidationTexts = { ...authEn.validation, requiredMissing: commonEn.requiredMissing };
 
 // Mirrors the Supabase password policy (supabase/config.jsonc: minimum_password_length,
 // password_requirements = lower_upper_letters_digits), so users get a clear message early.
 const PASSWORD_MIN_LENGTH = appConfig.auth.passwordMinLength;
 
-const email = z.string().trim().toLowerCase().pipe(z.email({ error: "Enter a valid email address." }));
-
-export const passwordSchema = z
-  .string()
-  .min(PASSWORD_MIN_LENGTH, { error: `Use at least ${PASSWORD_MIN_LENGTH} characters.` })
-  .max(128)
-  .regex(/[a-z]/, { error: "Include a lowercase letter." })
-  .regex(/[A-Z]/, { error: "Include an uppercase letter." })
-  .regex(/\d/, { error: "Include a digit." });
-
 const NAME_MAX = appConfig.profile.nameMaxLength;
 /** A name part: spaces trimmed, runs of spaces made one. */
 const namePart = z.string().transform((s) => s.trim().replace(/\s+/g, " "));
 
-export const NAME_LETTERS_ONLY = "Use letters only (spaces, hyphens and apostrophes are fine).";
+/** @deprecated use t.auth.validation.nameLetters */
+export const NAME_LETTERS_ONLY = EN.nameLetters;
 const escapeForClass = (chars: string) => chars.replace(/[\\\]^-]/g, "\\$&");
 /**
  * Anti-scam (M5 L1): a name is letters in any language (with their accents and vowel marks),
@@ -36,26 +32,43 @@ export function nameRegex(separators: string = appConfig.text.nameSeparators): R
   return new RegExp(`^\\p{L}[\\p{L}\\p{M}\\u200C\\u200D${escapeForClass(separators)}]*$`, "u");
 }
 const NAME_RE = nameRegex();
-const namePartRules = z
-  .string()
-  .min(1, { error: REQUIRED_MISSING })
-  .max(NAME_MAX, { error: `Use at most ${NAME_MAX} characters.` })
-  .regex(NAME_RE, { error: NAME_LETTERS_ONLY });
-export const firstNameSchema = namePart.pipe(namePartRules);
-export const lastNameSchema = namePart.pipe(namePartRules);
 
-/** My name, when I change it (Account Settings). */
-export const nameSchema = z.object({ firstName: firstNameSchema, lastName: lastNameSchema });
+/**
+ * All form schemas, with messages in one language. Server actions: `validationSchemas(
+ * { ...t.auth.validation, requiredMissing: t.common.requiredMissing })`.
+ */
+export function validationSchemas(t: ValidationTexts = EN) {
+  const email = z.string().trim().toLowerCase().pipe(z.email({ error: t.email }));
+  const passwordSchema = z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, { error: t.passwordMin(PASSWORD_MIN_LENGTH) })
+    .max(128)
+    .regex(/[a-z]/, { error: t.lowercase })
+    .regex(/[A-Z]/, { error: t.uppercase })
+    .regex(/\d/, { error: t.digit });
+  const namePartRules = z
+    .string()
+    .min(1, { error: t.requiredMissing })
+    .max(NAME_MAX, { error: t.nameMax(NAME_MAX) })
+    .regex(NAME_RE, { error: t.nameLetters });
+  const firstNameSchema = namePart.pipe(namePartRules);
+  const lastNameSchema = namePart.pipe(namePartRules);
+  return {
+    passwordSchema,
+    firstNameSchema,
+    lastNameSchema,
+    /** My name, when I change it (Account Settings). */
+    nameSchema: z.object({ firstName: firstNameSchema, lastName: lastNameSchema }),
+    signUpSchema: z.object({ firstName: firstNameSchema, lastName: lastNameSchema, email, password: passwordSchema }),
+    signInSchema: z.object({ email, password: z.string().min(1).max(128) }),
+  };
+}
 
-export const signUpSchema = z.object({
-  firstName: firstNameSchema,
-  lastName: lastNameSchema,
-  email,
-  password: passwordSchema,
-});
-
-export const signInSchema = z.object({
-  email,
-  password: z.string().min(1).max(128),
-});
-
+// English schemas (the old exports): kept until every caller passes its language.
+const english = validationSchemas();
+export const passwordSchema = english.passwordSchema;
+export const firstNameSchema = english.firstNameSchema;
+export const lastNameSchema = english.lastNameSchema;
+export const nameSchema = english.nameSchema;
+export const signUpSchema = english.signUpSchema;
+export const signInSchema = english.signInSchema;

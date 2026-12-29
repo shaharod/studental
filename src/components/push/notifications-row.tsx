@@ -125,13 +125,13 @@ function Switch({
         style={{
           position: "absolute",
           top: 3,
-          left: on ? 21 : 3,
+          insetInlineStart: on ? 21 : 3,
           width: 20,
           height: 20,
           borderRadius: 10,
           background: "var(--sd-on-accent)",
           boxShadow: "0 1px 2px rgb(0 0 0 / 0.25)",
-          transition: "left 150ms",
+          transition: "inset-inline-start 150ms",
         }}
       />
     </button>

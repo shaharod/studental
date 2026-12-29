@@ -66,6 +66,7 @@ export const en = {
   },
   list: {
     label: "My devices",
+    intro: "These devices can read your patient names and phone numbers. They're locked so that only your devices can open them: not Studental, not your partner.",
     thisDevice: "This Device",
     added: (day: string) => `Added ${day}`,
     lastUsed: (day: string) => `Last used ${day}`,
@@ -172,7 +173,7 @@ export const he: HebrewOf<typeof en> = {
     howTo: "במכשיר החדש יש להתחבר ולפתוח את הוספת המכשיר הזה. אחר כך לסרוק את קוד ה-QR שמוצג בו, או להקליד את הקוד שמתחתיו.",
     noCamera: "אין מצלמה? הקלדת הקוד",
     codeLabel: "הקוד במכשיר החדש",
-    checking: "בודק…",
+    checking: "בבדיקה…",
     next: "הבא",
     scanInstead: "סריקה במקום",
     scan: "סריקת קוד QR",
@@ -187,9 +188,11 @@ export const he: HebrewOf<typeof en> = {
   },
   list: {
     label: "המכשירים שלי",
+    intro: "המכשירים האלה יכולים לקרוא את שמות המטופלים ומספרי הטלפון שלהם. הם נעולים כך שרק המכשירים שלך יכולים לפתוח אותם: לא Studental ולא השותפים.",
     thisDevice: "המכשיר הזה",
-    added: (day: string) => `נוסף ${day}`,
-    lastUsed: (day: string) => `שימוש אחרון ${day}`,
+    // "ביום ג׳, 29 בדצמ׳" (a Hebrew word: the prefix joins it); "ב-29.12" (digits/Latin: a hyphen).
+    added: (day: string) => (/^[\d\p{Script=Latin}]/u.test(day) ? `נוסף ב-${day}` : `נוסף ב${day}`),
+    lastUsed: (day: string) => `שימוש אחרון: ${day}`,
     rename: "שינוי שם",
     renameWho: (name: string) => `שינוי השם של ${name}`,
     remove: "הסרה",
@@ -200,7 +203,7 @@ export const he: HebrewOf<typeof en> = {
     removeTitle: (name: string) => `להסיר את ${name}?`,
     removeBody: "הוא לא יוכל לקרוא שמות מטופלים חדשים. השמות שכבר נמצאים בו יימחקו בפעם הבאה שיתחבר לאינטרנט.",
     removeAgain: "כדי להשתמש בו שוב בעתיד, יש להתחבר בו ולאשר אותו מהרשימה הזו.",
-    relocking: "נועל מחדש את שמות המטופלים…",
+    relocking: "נעילה מחדש של שמות המטופלים…",
   },
   banner: {
     locked: "שמות המטופלים נעולים במכשיר הזה. כדי לראות אותם יש להוסיף את המכשיר.",
@@ -232,7 +235,7 @@ export const he: HebrewOf<typeof en> = {
     emailedBefore: "שלחנו קוד אל",
     emailedAfter: (min: number) => `. הוא בתוקף ל-${min} דקות. כדאי לבדוק גם בתיקיית הספאם.`,
     code: "קוד",
-    starting: "מתחיל מחדש…",
+    starting: "התחלה מחדש…",
     newCodeSent: "קוד חדש בדרך.",
     sendNewCode: "שליחת קוד חדש",
     sendNewCodeIn: (sec: number) => `שליחת קוד חדש (${sec})`,

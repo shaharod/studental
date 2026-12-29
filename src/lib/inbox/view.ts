@@ -40,9 +40,9 @@ export function menuActions(m: Pick<InboxMessage, "read" | "archived">, waiting:
 
 /** Who a message is from, for the open message's header: the partner's first name, "Booking Link",
  *  or "Studental" (a new device on my own account). */
-export function messageFrom(m: InboxMessage): string {
-  if (m.box === "bookings") return "Booking Link";
-  if (m.notice.kind === "device_added" || m.notice.kind === "start_over") return "Studental";
+export function messageFrom(m: InboxMessage, from: { bookingLink: string; app: string } = { bookingLink: "Booking Link", app: "Studental" }): string {
+  if (m.box === "bookings") return from.bookingLink;
+  if (m.notice.kind === "device_added" || m.notice.kind === "start_over") return from.app;
   return m.notice.actorName.trim().split(/\s+/)[0] ?? "";
 }
 
