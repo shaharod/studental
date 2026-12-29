@@ -5,7 +5,6 @@
 import { appConfig } from "@/config/app.config";
 import { AuthCard } from "@/components/auth/auth-parts";
 import { NeverAskNote } from "@/components/security/never-ask-note";
-import { NEVER_ASK_CODE } from "@/lib/email/login-code";
 import { JOIN_PARAM, isInviteToken } from "@/lib/partners/invite";
 import { loginCodeStatus } from "@/server/auth/code-actions";
 import { CodeForm } from "./code-form";
@@ -37,7 +36,7 @@ export default async function LoginCodePage({ searchParams }: PageProps<"/login/
           resendSec={resendSec}
         />
       </AuthCard>
-      <p className="text-center text-footnote text-ink-2">{NEVER_ASK_CODE}</p>
+      <p className="text-center text-footnote text-ink-2">{t.email.neverAskCode}</p>
       <NeverAskNote className="text-center" />
     </>
   );
