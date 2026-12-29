@@ -324,6 +324,9 @@ body {
 .sd-calendar .fc-event-main div { overflow-wrap: anywhere; hyphens: auto; }
 .sd-calendar .fc-event-main .sd-ev-names,
 .sd-calendar .sd-bg-label { overflow-wrap: normal; hyphens: manual; overflow: hidden; text-overflow: ellipsis; }
+/* Hebrew screens: a name in Latin letters ("Cristina Yang") is cut at ITS end ("Cristin…"), not its
+   start ("…ristina"): each line takes its direction from its own letters; still lined up on the right. */
+[dir="rtl"] .sd-calendar .fc-event-main .sd-ev-names { unicode-bidi: plaintext; text-align: right; }
 
 /* While marking a time or dragging: the color it will end up with (calendar-view.tsx, eventClassNames). */
 .fc .fc-v-event.sd-mirror-schedule { background: var(--sd-appt); border: none; border-radius: 6px; }
