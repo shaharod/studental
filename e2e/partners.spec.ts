@@ -137,7 +137,7 @@ test("my name: shown on Account Settings, edited with the pencil; my partner see
   await confirmJoin(bob.page, "Alice");
 
   await alice.page.goto("/account");
-  await expect(alice.page.getByText("Alice Tester", { exact: true })).toBeVisible();
+  await expect(alice.page.getByRole("main").getByText("Alice Tester", { exact: true })).toBeVisible(); // main: the computer sidebar has it too
   await alice.page.getByRole("button", { name: "Edit name" }).click();
   const dialog = alice.page.getByRole("dialog", { name: "Edit Name" });
   // Empty (the form's own check, no browser bubble) or only spaces (the server's): the same one sentence.
@@ -151,7 +151,7 @@ test("my name: shown on Account Settings, edited with the pencil; my partner see
   await dialog.getByLabel("First name").fill(" Meredith ");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(alice.page.getByText("Meredith Grey", { exact: true })).toBeVisible();
+  await expect(alice.page.getByRole("main").getByText("Meredith Grey", { exact: true })).toBeVisible();
 
   // Bob: Account Settings says "Meredith" (first name); the Partners screen, the full name.
   await bob.page.goto("/account");

@@ -90,7 +90,7 @@ test("a name change: letters only; the partner is told the old and the new full 
   await dialog.getByLabel("Last name").fill("Yang-Shepherd");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(cristina.page.getByText("Cristina Yang-Shepherd", { exact: true })).toBeVisible();
+  await expect(cristina.page.getByRole("main").getByText("Cristina Yang-Shepherd", { exact: true })).toBeVisible();
 
   // Miranda: one unread message in Schedule, a fixed sentence, no buttons.
   const inbox = await openInbox(miranda.page, 1);

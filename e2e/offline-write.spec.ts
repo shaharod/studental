@@ -51,7 +51,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
 }
 
 /** True once the offline helper controls the page (false on the dev server). */
@@ -154,6 +154,9 @@ test("offline changes: the sign, the logout warning, sent when back online, a re
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
   await page.reload(); // the helper saves this page
   const coursePage = page.url();
+  // Home too (phones open the Account menu from Home: inner pages show the ‹ back button there).
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto(coursePage, { waitUntil: "networkidle" });
 
   // Offline: two changes wait (the server will take one and refuse the other), and one of another user.
   await context.setOffline(true);
@@ -167,12 +170,15 @@ test("offline changes: the sign, the logout warning, sent when back online, a re
   // The sign joins the Offline bar, and counts only this user's changes.
   await expect(page.locator("[role=status]", { hasText: new RegExp(`^Offline, last updated .* · ${waitingToSend(2)}$`) })).toBeVisible();
 
-  // Log Out warns; Cancel keeps everything.
+  // Log Out (from Home, the saved copy) warns; Cancel keeps everything.
+  await page.goto("/");
   await page.getByRole("button", { name: "Account" }).click();
   await page.getByRole("menuitem", { name: "Log Out" }).click();
   const out = page.getByRole("dialog", { name: "Log out of this device?" });
   await expect(out).toContainText(logoutLosesChanges(2));
   await out.getByRole("button", { name: "Cancel" }).click();
+  await expect(sign(page, 2)).toBeVisible();
+  await page.goto(coursePage);
   await expect(sign(page, 2)).toBeVisible();
 
   // Back online: sent by themselves, the sign goes away, the page shows the logged procedure.
@@ -221,7 +227,7 @@ test("offline changes: two tabs, one sends, both follow", async ({ page, context
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
   const second = await context.newPage();
   await second.goto("/");
-  await expect(second.getByRole("heading", { name: /, Yara!$/ })).toBeVisible();
+  await expect(second.getByRole("heading", { name: /, Yara$/ })).toBeVisible();
 
   // The server "down" for changes: the change waits in both tabs.
   await blockActions(context);

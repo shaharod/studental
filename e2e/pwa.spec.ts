@@ -47,7 +47,7 @@ test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
 
   // The banner (the test phone is an Android; no install window offered here, so the steps show).
   const banner = page.getByRole("button", { name: `Install ${appConfig.pwa.shortName} on this device ›` });
@@ -58,7 +58,7 @@ test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   await page.getByRole("button", { name: "Not now" }).click();
   await expect(banner).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
   await expect(banner).toBeHidden();
 
   // Account Settings → This Device always has the steps.
