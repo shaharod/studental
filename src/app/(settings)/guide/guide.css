@@ -49,8 +49,10 @@
 .sd-guide .chapter > header > :last-child { border-bottom: 1px solid var(--g-line); padding-bottom: 8px; margin-bottom: 18px; }
 .sd-guide .toc, .sd-guide .chapter { scroll-margin-top: var(--g-bar); }
 .sd-guide .chapter > header .num { position: sticky; top: var(--g-bar); z-index: 1; background: var(--sd-surface); padding: 6px 0; border-bottom: 1px solid var(--g-line); display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--g-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+/* Text scrolling up fades out just before it reaches the pinned line, so it never touches it. */
+.sd-guide .chapter > header .num::after { content: ""; position: absolute; inset-inline: 0; top: calc(100% + 1px); height: 14px; background: linear-gradient(var(--sd-surface), transparent); pointer-events: none; }
 .sd-guide .chapter > header .to-toc { color: var(--sd-accent); text-decoration: none; letter-spacing: 0; text-transform: none; font-size: 15px; padding: 4px 0 4px 12px; }
-.sd-guide .chapter > header h2 { font-size: 27px; margin-top: 2px; }
+.sd-guide .chapter > header h2 { font-size: 27px; margin-top: 16px; }
 .sd-guide .chapter > header p { color: var(--g-muted); margin: 6px 0 0; }
 .sd-guide section.step { margin-bottom: 28px; }
 .sd-guide section.step h3 { font-size: 20px; margin-bottom: 6px; }
