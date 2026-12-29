@@ -9,6 +9,7 @@
  *                      Owen Hunt"), shown with the list open or closed.
  * Nobody ticked = only me. Hidden when I have no partners.
  */
+import { useT } from "@/lib/i18n/client";
 import { useId, useState } from "react";
 import { visibilityChoice, type VisibleTo } from "@/lib/calendar/visibility";
 import type { Person } from "@/lib/calendar/types";
@@ -24,10 +25,11 @@ export function VisibleToField({ partners, value, onChange }: {
   const ticked = value ?? [];
   const chosen = partners.filter((p) => ticked.includes(p.id)).map((p) => p.fullName || p.name);
   const radio = "h-4 w-4 accent-accent";
+  const T = useT().calendar;
 
   return (
     <fieldset className="flex flex-col gap-2 text-sm">
-      <legend className="mb-1.5 text-footnote font-medium text-ink-2">Visible To</legend>
+      <legend className="mb-1.5 text-footnote font-medium text-ink-2">{T.visibleToLabel}</legend>
       <label className="flex items-center gap-2">
         <input
           type="radio"
@@ -38,7 +40,7 @@ export function VisibleToField({ partners, value, onChange }: {
             setListOpen(false);
           }}
         />
-        All Partners
+        {T.allPartners}
       </label>
       <div className="flex items-center gap-1">
         <label className="flex items-center gap-2">
@@ -51,14 +53,14 @@ export function VisibleToField({ partners, value, onChange }: {
               setListOpen(true);
             }}
           />
-          From List
+          {T.fromList}
         </label>
         <button
           type="button"
           aria-expanded={listOpen && value !== null}
           aria-controls={listId}
-          aria-label={listOpen && value !== null ? "Close the list" : "Open the list"}
-          title={listOpen && value !== null ? "Close the list" : "Open the list"}
+          aria-label={listOpen && value !== null ? T.closeList : T.openList}
+          title={listOpen && value !== null ? T.closeList : T.openList}
           onClick={() => {
             if (value === null) {
               onChange([]);
@@ -79,7 +81,7 @@ export function VisibleToField({ partners, value, onChange }: {
       {value !== null && (
         <div className="flex flex-col gap-1 ps-6">
           {listOpen && (
-            <ul id={listId} aria-label="Partners who see it" className="max-h-44 overflow-y-auto">
+            <ul id={listId} aria-label={T.partnersWhoSee} className="max-h-44 overflow-y-auto">
               {partners.map((p) => (
                 <li key={p.id}>
                   <label className="flex items-center gap-2 py-1.5">
@@ -101,8 +103,8 @@ export function VisibleToField({ partners, value, onChange }: {
           )}
           <p aria-live="polite" className="mt-1 text-footnote text-ink-2">
             {chosen.length === 0
-              ? "Only you see this slot. No partner can book it with you."
-              : `Visible to: ${chosen.join(", ")}`}
+              ? T.onlyYouSlot
+              : T.visibleTo(chosen.join(", "))}
           </p>
         </div>
       )}

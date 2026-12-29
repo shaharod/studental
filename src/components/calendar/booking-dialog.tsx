@@ -18,10 +18,11 @@
  * date and times, then "Add Patient" (a window: one of my patients, or a new one with name AND
  * phone, both required), then an optional "Add Course".
  */
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { FormError, RequiredMark, REQUIRED_MISSING } from "@/components/ui/form";
+import { FormError, RequiredMark } from "@/components/ui/form";
 import { Segmented } from "@/components/ui/segmented";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -64,6 +65,8 @@ export function BookingDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const t = useT();
+  const T = t.calendar;
   const { guard } = useNeedsInternet();
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
@@ -151,17 +154,17 @@ export function BookingDialog({
   async function book(opts: { withoutPartner?: boolean } = {}) {
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
-    if (!from || !to) return setError("Please check the date and times.");
-    if (!title.trim()) return setError(REQUIRED_MISSING);
+    if (!from || !to) return setError(T.checkDateTimes);
+    if (!title.trim()) return setError(t.common.requiredMissing);
     if (patientId === NO_PATIENT || (addingNew && (!name.trim() || !phone.trim()))) {
-      return setError(REQUIRED_MISSING);
+      return setError(t.common.requiredMissing);
     }
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
     const names = [...local.names.values(), ...(iOwnPatient && patientId === NEW_PATIENT ? [name] : [])];
     if (patientNameIn(title, names, settings.nameCheckMinLetters)) {
-      return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
+      return setError(T.nameInTitle);
     }
-    if (role === "assistant" && !partner) return setError(REQUIRED_MISSING);
+    if (role === "assistant" && !partner) return setError(t.common.requiredMissing);
     if (opts.withoutPartner) setWithId(NO_PARTNER);
     const partnerToo = partner !== null && !opts.withoutPartner;
     setBusy(true);
@@ -189,7 +192,7 @@ export function BookingDialog({
       await local.save({ patientId: patient.id, code: patient.code, name, phone });
     }
     setBusy(false);
-    onDone(patient ? `Booked ${patient.code}.` : "Booked.");
+    onDone(T.booked(patient ? patient.code : null));
   }
 
   function changeRole(r: Role) {
@@ -215,24 +218,24 @@ export function BookingDialog({
     patientId === NO_PATIENT
       ? null
       : !iOwnPatient
-        ? { main: patientId === NEW_PATIENT ? `New patient of ${partner?.name}` : code, sub: "" }
+        ? { main: patientId === NEW_PATIENT ? T.newPatientOf(partner?.name ?? "") : code, sub: "" }
         : patientId === NEW_PATIENT
-          ? { main: name.trim(), sub: `${phone.trim()} · new patient` }
+          ? { main: name.trim(), sub: T.newPatientSub(phone.trim()) }
           : { main: saved?.name || code, sub: saved?.name ? saved.phone : "" };
 
   return (
     // While "Add Patient" is open, Escape or a tap outside closes only that window.
-    <Dialog title="New Appointment" onClose={picking ? () => {} : onClose}>
+    <Dialog title={T.newAppointment} onClose={picking ? () => {} : onClose}>
       <div className="flex flex-col gap-4">
         {hasPartners && (
           <>
             <Segmented
-              label="My role"
+              label={T.myRole}
               value={role}
               onChange={changeRole}
               options={[
-                { value: "main", label: "Main" },
-                { value: "assistant", label: "Assistant" },
+                { value: "main", label: T.roleMain },
+                { value: "assistant", label: T.roleAssistant },
               ]}
               capsule
               className="w-48"
@@ -240,11 +243,11 @@ export function BookingDialog({
             <div className="flex flex-col gap-1">
               <label className="flex items-center gap-3 text-sm">
                 <span className="w-10 shrink-0 text-subhead font-medium text-ink-2">
-                  With
+                  {T.with}
                   {role === "assistant" && <RequiredMark />}
                 </span>
                 <select
-                  aria-label="With"
+                  aria-label={T.with}
                   value={withId}
                   required={role === "assistant"}
                   onChange={(e) => changeWith(e.target.value)}
@@ -252,10 +255,10 @@ export function BookingDialog({
                   className="sd-input min-w-0 flex-1 text-base"
                 >
                   {role === "main" ? (
-                    <option value={NO_PARTNER}>No partner</option>
+                    <option value={NO_PARTNER}>{T.noPartner}</option>
                   ) : (
                     listed.length === 0 && (
-                      <option value={NO_PARTNER}>{openIds ? "No partner is open" : "Checking…"}</option>
+                      <option value={NO_PARTNER}>{openIds ? T.noPartnerOpenOption : T.checking}</option>
                     )
                   )}
                   {listed.map((p) => (
@@ -264,10 +267,10 @@ export function BookingDialog({
                 </select>
               </label>
               {dropped && (
-                <p className="ps-13 text-footnote text-ink-2">{dropped} has no open slot at this time.</p>
+                <p className="ps-13 text-footnote text-ink-2">{T.noOpenNamed(dropped)}</p>
               )}
               {role === "assistant" && openIds && listed.length === 0 && (
-                <p className="ps-13 text-footnote text-ink-2">No partner is open with you at this time.</p>
+                <p className="ps-13 text-footnote text-ink-2">{T.noPartnerOpenWithYou}</p>
               )}
             </div>
           </>
@@ -294,12 +297,12 @@ export function BookingDialog({
         />
 
         {chosen ? (
-          <div role="group" aria-label="Patient" className="flex items-center gap-3 rounded-field bg-surface-2 px-3 py-2">
+          <div role="group" aria-label={T.patient} className="flex items-center gap-3 rounded-field bg-surface-2 px-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{chosen.main}</p>
               {chosen.sub && <p className="truncate text-footnote text-ink-2">{chosen.sub}</p>}
             </div>
-            <Button variant="tinted" className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>Change</Button>
+            <Button variant="tinted" className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>{T.change}</Button>
           </div>
         ) : (
           // Waits for my patient codes and this device's list: the look-alike check and the search need both.
@@ -308,7 +311,7 @@ export function BookingDialog({
             onClick={() => setPicking(true)}
             data-required-missing
           >
-            + Add Patient
+            {T.addPatientButton}
             <RequiredMark />
           </Button>
         )}
@@ -317,24 +320,24 @@ export function BookingDialog({
           (showCourse || courseId ? (
             <CourseField choices={courses} value={courseId} onChange={setCourseId} />
           ) : (
-            <Button variant="tinted" onClick={() => setShowCourse(true)}>+ Add Course</Button>
+            <Button variant="tinted" onClick={() => setShowCourse(true)}>{t.courses.addCourseButton}</Button>
           ))}
 
         <FormError message={error} />
         {notFree?.me && (
           // I have no open slot then: pick another time (or add an open slot first).
           <div className="flex flex-col gap-2">
-            <Button variant="tinted" onClick={() => { setError(undefined); setNotFree(undefined); }}>Pick another time</Button>
+            <Button variant="tinted" onClick={() => { setError(undefined); setNotFree(undefined); }}>{T.pickAnother}</Button>
           </div>
         )}
         {notFree?.partner && !notFree.me && role === "main" && (
           // Only my partner isn't free: I can still book alone, in my own free time.
-          <Button variant="tinted" onClick={() => book({ withoutPartner: true })} {...guard(`Book without ${notFree.partner}`, busy)}>
-            Book without {notFree.partner}
+          <Button variant="tinted" onClick={() => book({ withoutPartner: true })} {...guard(T.bookWithoutNamed(notFree.partner), busy)}>
+            {T.bookWithoutNamed(notFree.partner)}
           </Button>
         )}
         {!notFree && (
-          <Button variant="filled" onClick={() => book()} {...guard("Book", busy)}>Book</Button>
+          <Button variant="filled" onClick={() => book()} {...guard(T.book, busy)}>{T.book}</Button>
         )}
       </div>
       <NeedsInternetNote />
