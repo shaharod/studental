@@ -15,6 +15,7 @@ import { InboxButton } from "@/components/home/requests-inbox";
 import { BackButton } from "@/components/ui/button";
 import { APP_ROUTES, BACK_FROM } from "@/lib/app-routes";
 import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/types";
 
 const TAB_PAGES = [
   { href: APP_ROUTES.home, label: "home" },
@@ -28,11 +29,14 @@ export function TopRow({
   initials,
   iconSize,
   badgeMax,
+  locales,
 }: {
   name: string;
   initials: string;
   iconSize: number;
   badgeMax: number;
+  /** The app's languages (config i18n.locales), for the Account menu's language switch. */
+  locales: Locale[];
 }) {
   const path = usePathname();
   const t = useT();
@@ -45,7 +49,7 @@ export function TopRow({
       {inner && back ? (
         <BackButton href={back.href} label={t.nav.backTo(t.nav.pages[back.label])} />
       ) : (
-        <AccountMenu variant="circle" name={name} initials={initials} />
+        <AccountMenu variant="circle" name={name} initials={initials} locales={locales} />
       )}
       <div className="lg:hidden">
         <InboxButton badgeMax={badgeMax} iconSize={iconSize} />

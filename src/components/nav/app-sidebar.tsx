@@ -12,6 +12,8 @@ import { InboxSidebarRow } from "@/components/home/requests-inbox";
 import { BookIcon } from "@/components/ui/icons";
 import { APP_ROUTES, guideRoute } from "@/lib/app-routes";
 import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/types";
+import { SidebarLanguage } from "@/components/settings/quick-language";
 
 export function AppSidebar({
   appName,
@@ -19,12 +21,15 @@ export function AppSidebar({
   initials,
   iconSize,
   badgeMax,
+  locales,
 }: {
   appName: string;
   name: string;
   initials: string;
   iconSize: number;
   badgeMax: number;
+  /** The app's languages (config i18n.locales), for the language row. */
+  locales: Locale[];
 }) {
   const here = usePathname();
   const t = useT();
@@ -46,7 +51,8 @@ export function AppSidebar({
           {t.nav.userGuide}
         </Link>
       </div>
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col gap-1">
+        <SidebarLanguage locales={locales} className={sidebarRowClass(false)} />
         <AccountMenu variant="sidebar" name={name} initials={initials} />
       </div>
     </aside>

@@ -14,6 +14,8 @@ import { Button, Dialog } from "@/components/ui/dialog";
 import { useOutbox } from "@/components/offline/outbox";
 import { accountSettingsRoute, guideRoute } from "@/lib/app-routes";
 import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/types";
+import { LanguageOptions } from "@/components/settings/quick-language";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
@@ -25,7 +27,10 @@ export function AccountMenu({
   name,
   initials,
   variant,
+  locales = [],
 }: {
+  /** The app's languages (config i18n.locales): the phone's menu has the quick language switch. */
+  locales?: Locale[];
   name: string;
   initials: string;
   /** "circle": the phone's top row; "sidebar": the computer's sidebar (name + "Account Settings", menu opens upwards). */
@@ -103,6 +108,13 @@ export function AccountMenu({
             <Link role="menuitem" href={guideRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
               {t.nav.userGuide}
             </Link>
+          )}
+          {variant === "circle" && locales.length > 1 && (
+            <>
+              <div role="separator" className="mx-4 my-1 border-t-[0.5px] border-separator" />
+              <LanguageOptions locales={locales} itemClass={ITEM} onChosen={() => setOpen(false)} />
+              <div role="separator" className="mx-4 my-1 border-t-[0.5px] border-separator" />
+            </>
           )}
           <button
             type="button"
