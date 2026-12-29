@@ -6,6 +6,7 @@
  *   * AppointmentCourse: for an existing appointment, saved as soon as it changes.
  * Shows nothing when I have no active courses.
  */
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
 import { getAppointmentCourse, listCourseChoices, setAppointmentCourse, type CourseChoice } from "@/server/courses/actions";
 import { SelectField } from "@/components/ui/field";
@@ -32,22 +33,24 @@ export function CourseField({
   onChange: (courseId: string) => void;
   disabled?: boolean;
 }) {
+  const t = useT();
   if (choices.length === 0) return null;
   return (
     <div className="flex flex-col gap-1.5">
-      <SelectField label="Course (optional)" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-        <option value="">No course</option>
+      <SelectField label={t.courses.courseOptional} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t.courses.noCourse}</option>
         {choices.map((c) => (
           <option key={c.id} value={c.id}>{c.name}</option>
         ))}
       </SelectField>
-      <span className="text-footnote text-ink-2">Only you see this. After the visit, it waits for review in that course.</span>
+      <span className="text-footnote text-ink-2">{t.courses.onlyYou}</span>
     </div>
   );
 }
 
 /** My course for an existing appointment; saved on change. */
 export function AppointmentCourse({ appointmentId }: { appointmentId: string }) {
+  const t = useT();
   const { offline } = useNeedsInternet();
   const choices = useCourseChoices();
   const [value, setValue] = useState<string>();
@@ -66,7 +69,7 @@ export function AppointmentCourse({ appointmentId }: { appointmentId: string }) 
     setNote(undefined);
     const r = await setAppointmentCourse(appointmentId, courseId || null);
     setBusy(false);
-    if (r.ok) setNote({ ok: true, text: "Course saved." });
+    if (r.ok) setNote({ ok: true, text: t.courses.courseSaved });
     else {
       setValue(before);
       setNote({ ok: false, text: r.error });

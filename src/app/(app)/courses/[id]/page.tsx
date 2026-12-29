@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CourseDetails } from "@/components/courses/course-details";
 import { buttonClass } from "@/components/ui/button";
 import { APP_ROUTES } from "@/lib/app-routes";
+import { getT } from "@/lib/i18n/server";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getCoursesData } from "@/server/courses/actions";
@@ -15,10 +16,11 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
   const result = await getCoursesData();
   const course = result.ok ? result.data.courses.find((c) => c.id === id) : undefined;
   if (!result.ok || !course) {
+    const t = await getT();
     return (
       <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col items-start gap-3 text-body text-ink">
-        <p role="alert">{result.ok ? "This course isn't in your list (maybe deleted)." : result.error}</p>
-        <Link href={APP_ROUTES.courses} className={buttonClass("tinted", "small")}>Back to My Courses</Link>
+        <p role="alert">{result.ok ? t.courses.notInList : result.error}</p>
+        <Link href={APP_ROUTES.courses} className={buttonClass("tinted", "small")}>{t.courses.backToCourses}</Link>
       </div>
     );
   }

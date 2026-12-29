@@ -1,4 +1,4 @@
-/** Texts: courses (Courses, a course's page, Home's My Courses). English is the source; Hebrew has exactly the same keys (see ../types.ts). */
+/** Texts: courses (Courses, a course's page and its dialogs, Home's My Courses). English is the source; Hebrew has exactly the same keys (see ../types.ts). */
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -12,6 +12,112 @@ export const en = {
   doneOf: (done: number, required: number) => `${done} of ${required}`,
   stillNeeded: (list: string) => `Still needed: ${list}`,
   toReview: (n: number) => `${n} to review`,
+
+  // My Courses
+  addCourseButton: "+ Add Course",
+  addCourseTitle: "Add Course",
+  coursesEmptyText: "Add a course, then the procedures it asks for, and log each one you do.",
+  noActive: "No Active Courses",
+  archived: "Archived",
+
+  // A course's page
+  rename: "Rename",
+  archive: "Archive",
+  unarchive: "Unarchive",
+  deleteCourse: "Delete course",
+  allDone: "✓ All done",
+  summary: (done: number, required: number, left: number) => `${done} of ${required} done · ${left} left`,
+  requirements: "Requirements",
+  addRequirementButton: "+ Add Requirement",
+  noRequirementsTitle: "No Requirements Yet",
+  noRequirementsText: "Add what this course asks for, e.g. 5 composite fillings as main.",
+  otherProcedures: "Other procedures",
+  thisWeek: "This Week",
+  noProcedure: "No procedure",
+  roleMain: "Main",
+  roleAssistant: "Assistant",
+  either: "Either",
+  archivedMsg: "Course archived.",
+  unarchivedMsg: "Course moved back to active.",
+  renamedMsg: "Course renamed.",
+  reviewSaved: "Review saved.",
+  logDeleted: "Logged procedure deleted.",
+  requirementSaved: "Requirement saved.",
+  requirementAdded: "Requirement added.",
+  requirementDeleted: "Requirement deleted.",
+  logged: (procedure: string) => `Logged: ${procedure}.`,
+  renameTitle: "Rename Course",
+  deleteTitle: "Delete Course?",
+  /** After the course's name: "<name>, its 2 requirements and the 5 logged procedures will be deleted. …" */
+  deleteBody: (requirements: number, logs: number) =>
+    `, its ${requirements} ${requirements === 1 ? "requirement" : "requirements"} and the ${logs} logged ${logs === 1 ? "procedure" : "procedures"} will be deleted. This can't be undone.`,
+  archiveInstead: "To keep it but hide it, use Archive instead.",
+  unlogTitle: "Delete Logged Procedure?",
+  /** After the procedure: "<Filling> on Sun 13 Dec, as Main." */
+  unlogBody: (date: string, role: string) => ` on ${date}, as ${role}.`,
+  fromAppointment: "It was counted from an appointment, which goes back to review.",
+  editProcedure: (procedure: string) => `Edit ${procedure}`,
+  logProcedure: (procedure: string) => `Log ${procedure}`,
+  logButton: "+ Log",
+  toReviewMore: (n: number) => `${n} to review ›`,
+  doneMore: (n: number) => `${n} done ›`,
+  showDone: (procedure: string) => `Show done ${procedure}`,
+  /** How a requirement counts. */
+  countsAs: { main: "As main", assistant: "As assistant", either: "Main or assistant" },
+
+  // Dialogs
+  courseName: "Course name",
+  courseNamePlaceholder: "e.g. Operative Dentistry 4",
+  editRequirement: "Edit Requirement",
+  addRequirement: "Add Requirement",
+  howMany: "How many",
+  countsWhen: "Counts when I'm",
+  deleteRequirementTitle: "Delete Requirement?",
+  deleteRequirement: "Delete requirement",
+  /** After the procedure: "<Filling> and the 3 procedures you logged for it will be deleted." */
+  deleteRequirementBody: (logged: number) =>
+    logged > 0 ? ` and the ${logged} ${logged === 1 ? "procedure" : "procedures"} you logged for it will be deleted.` : " will be deleted.",
+  cantUndo: "This can't be undone.",
+  procedure: "Procedure",
+  procedurePlaceholder: "e.g. Composite filling",
+  logTitle: "Log Procedure",
+  /** The waiting change's label offline. */
+  logLabel: (procedure: string, day: string) => `Log: ${procedure}, ${day}`,
+  date: "Date",
+  iWas: "I was",
+  log: "Log",
+  keepIt: "Keep it",
+
+  // A requirement's done list
+  doneCount: (n: number, required: number) => `${n} of ${required} done`,
+  deleteLogged: (procedure: string) => `Delete logged ${procedure}`,
+  loggedByHand: "Logged by hand",
+  showInCalendar: (when: string) => `Show in calendar: ${when}`,
+
+  // Review
+  toReviewTitle: "To Review",
+  otherTitle: "Other Procedures",
+  otherText:
+    "Past appointments that don't match a requirement by name. Choose which requirement of this course each one counts for, or skip it.",
+  allReviewed: "All reviewed.",
+  count: "Count",
+  skip: "Skip",
+  appointment: "appointment",
+  countFor: (what: string, when: string) => `Count ${what} on ${when}`,
+  skipFor: (what: string, when: string) => `Skip ${what} on ${when}`,
+  requirementFor: (what: string, when: string) => `Requirement for ${what} on ${when}`,
+  noFitting: (asMain: boolean) => `No requirement of this course counts as ${asMain ? "main" : "assistant"}.`,
+  countTowards: "Count towards…",
+
+  // Course field (New Appointment, Send Booking Link, an appointment's box)
+  courseOptional: "Course (optional)",
+  noCourse: "No course",
+  onlyYou: "Only you see this. After the visit, it waits for review in that course.",
+  courseSaved: "Course saved.",
+
+  // The course page when the course is gone
+  notInList: "This course isn't in your list (maybe deleted).",
+  backToCourses: "Back to My Courses",
 };
 
 export const he: HebrewOf<typeof en> = {
@@ -25,4 +131,97 @@ export const he: HebrewOf<typeof en> = {
   doneOf: (done: number, required: number) => `${done} מתוך ${required}`,
   stillNeeded: (list: string) => `עוד נדרש: ${list}`,
   toReview: (n: number) => `${n} לבדיקה`,
+
+  addCourseButton: "+ הוספת קורס",
+  addCourseTitle: "הוספת קורס",
+  coursesEmptyText: "אפשר להוסיף קורס, אחר כך את הטיפולים שהוא דורש, ולתעד כל טיפול שמבצעים.",
+  noActive: "אין קורסים פעילים",
+  archived: "בארכיון",
+
+  rename: "שינוי שם",
+  archive: "העברה לארכיון",
+  unarchive: "הוצאה מהארכיון",
+  deleteCourse: "מחיקת הקורס",
+  allDone: "✓ הכול הושלם",
+  summary: (done: number, required: number, left: number) => `${done} מתוך ${required} בוצעו · נשארו ${left}`,
+  requirements: "דרישות",
+  addRequirementButton: "+ הוספת דרישה",
+  noRequirementsTitle: "עדיין אין דרישות",
+  noRequirementsText: "אפשר להוסיף את מה שהקורס דורש, למשל 5 סתימות קומפוזיט כמטפל ראשי.",
+  otherProcedures: "טיפולים אחרים",
+  thisWeek: "השבוע",
+  noProcedure: "ללא טיפול",
+  roleMain: "מטפל ראשי",
+  roleAssistant: "אסיסטנט",
+  either: "כל תפקיד",
+  archivedMsg: "הקורס הועבר לארכיון.",
+  unarchivedMsg: "הקורס חזר לקורסים הפעילים.",
+  renamedMsg: "שם הקורס שונה.",
+  reviewSaved: "הבדיקה נשמרה.",
+  logDeleted: "הטיפול המתועד נמחק.",
+  requirementSaved: "הדרישה נשמרה.",
+  requirementAdded: "הדרישה נוספה.",
+  requirementDeleted: "הדרישה נמחקה.",
+  logged: (procedure: string) => `תועד: ${procedure}.`,
+  renameTitle: "שינוי שם הקורס",
+  deleteTitle: "למחוק את הקורס?",
+  deleteBody: (requirements: number, logs: number) =>
+    `, ${requirements === 1 ? "דרישה אחת" : `${requirements} דרישות`} ו${logs === 1 ? "טיפול מתועד אחד" : `-${logs} טיפולים מתועדים`} יימחקו. אי אפשר לבטל את זה.`,
+  archiveInstead: "כדי לשמור את הקורס ולהסתיר אותו, אפשר להעביר אותו לארכיון.",
+  unlogTitle: "למחוק את הטיפול המתועד?",
+  unlogBody: (date: string, role: string) => ` ב-${date}, בתפקיד ${role}.`,
+  fromAppointment: "הטיפול נספר מתור, והתור יחזור לבדיקה.",
+  editProcedure: (procedure: string) => `עריכת ${procedure}`,
+  logProcedure: (procedure: string) => `תיעוד ${procedure}`,
+  logButton: "+ תיעוד",
+  toReviewMore: (n: number) => `${n} לבדיקה ‹`,
+  doneMore: (n: number) => `${n} בוצעו ‹`,
+  showDone: (procedure: string) => `הצגת ${procedure} שבוצעו`,
+  countsAs: { main: "כמטפל ראשי", assistant: "כאסיסטנט", either: "מטפל ראשי או אסיסטנט" },
+
+  courseName: "שם הקורס",
+  courseNamePlaceholder: "למשל: רפואה משמרת 4",
+  editRequirement: "עריכת דרישה",
+  addRequirement: "הוספת דרישה",
+  howMany: "כמה",
+  countsWhen: "נחשב כשאני",
+  deleteRequirementTitle: "למחוק את הדרישה?",
+  deleteRequirement: "מחיקת הדרישה",
+  deleteRequirementBody: (logged: number) =>
+    logged > 0 ? ` ו${logged === 1 ? "הטיפול שתיעדת עבורה" : `-${logged} הטיפולים שתיעדת עבורה`} יימחקו.` : " תימחק.",
+  cantUndo: "אי אפשר לבטל את זה.",
+  procedure: "טיפול",
+  procedurePlaceholder: "למשל: סתימת קומפוזיט",
+  logTitle: "תיעוד טיפול",
+  logLabel: (procedure: string, day: string) => `תיעוד: ${procedure}, ${day}`,
+  date: "תאריך",
+  iWas: "הייתי",
+  log: "תיעוד",
+  keepIt: "להשאיר",
+
+  doneCount: (n: number, required: number) => `${n} מתוך ${required} בוצעו`,
+  deleteLogged: (procedure: string) => `מחיקת ${procedure} המתועד`,
+  loggedByHand: "תועד ידנית",
+  showInCalendar: (when: string) => `הצגה ביומן: ${when}`,
+
+  toReviewTitle: "לבדיקה",
+  otherTitle: "טיפולים אחרים",
+  otherText: "תורים שעברו ושהשם שלהם לא תואם אף דרישה. יש לבחור לאיזו דרישה בקורס הזה כל אחד מהם נחשב, או לדלג עליו.",
+  allReviewed: "הכול נבדק.",
+  count: "לספור",
+  skip: "דילוג",
+  appointment: "התור",
+  countFor: (what: string, when: string) => `לספור את ${what} מ-${when}`,
+  skipFor: (what: string, when: string) => `דילוג על ${what} מ-${when}`,
+  requirementFor: (what: string, when: string) => `דרישה עבור ${what} מ-${when}`,
+  noFitting: (asMain: boolean) => `אף דרישה בקורס הזה לא נחשבת ${asMain ? "כמטפל ראשי" : "כאסיסטנט"}.`,
+  countTowards: "לספור עבור…",
+
+  courseOptional: "קורס (לא חובה)",
+  noCourse: "ללא קורס",
+  onlyYou: "זה מוצג רק לך. אחרי הטיפול התור ימתין לבדיקה בקורס הזה.",
+  courseSaved: "הקורס נשמר.",
+
+  notInList: "הקורס הזה לא ברשימה שלך (אולי נמחק).",
+  backToCourses: "חזרה לקורסים שלי",
 };

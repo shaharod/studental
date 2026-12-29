@@ -6,6 +6,7 @@
  * Each row has a red trash can to delete it (a wrong log); it asks first.
  * A procedure logged offline that waits to be sent (O2) says "Waiting to send"; it can't be deleted yet.
  */
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { DateTime } from "luxon";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
@@ -37,6 +38,7 @@ export function DoneDialog({
   onDelete: (entry: LogEntry) => void;
   onClose: () => void;
 }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const local = useLocalPatients(calendarSettings, userId);
   const zone = settings.timeZone;
@@ -47,21 +49,21 @@ export function DoneDialog({
     <Dialog title={requirement.procedure} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         <p className="text-ink-2">
-          {countsAsLabel(requirement.countsAs)} · {logs.length} of {requirement.requiredCount} done
+          {countsAsLabel(requirement.countsAs, t.courses.countsAs)} · {t.courses.doneCount(logs.length, requirement.requiredCount)}
         </p>
         <ul className="flex flex-col">
           {logs.map((l) => {
             const a = l.appointment;
             const rowClass =
               "relative flex items-center gap-3 py-2 after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden";
-            const role = <span className="shrink-0 text-ink-2">{l.role === "main" ? "Main" : "Assistant"}</span>;
+            const role = <span className="shrink-0 text-ink-2">{l.role === "main" ? t.courses.roleMain : t.courses.roleAssistant}</span>;
             const trash = (
               <button
                 type="button"
-                aria-label={`Delete logged ${requirement.procedure}`}
-                title="Delete"
+                aria-label={t.courses.deleteLogged(requirement.procedure)}
+                title={t.common.delete}
                 onClick={() => onDelete(l)}
-                {...guard(`Delete logged ${requirement.procedure}`, l.waiting)}
+                {...guard(t.courses.deleteLogged(requirement.procedure), l.waiting)}
                 className="sd-press -me-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-danger disabled:opacity-50"
               >
                 <TrashIcon />
@@ -73,7 +75,7 @@ export function DoneDialog({
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-headline">{day(DateTime.fromISO(l.performedOn))}</span>
                     <span className="text-ink-2">
-                      Logged by hand
+                      {t.courses.loggedByHand}
                       {l.waiting && <span className="ms-2 text-footnote text-ink-2">{WAITING_TO_SEND}</span>}
                     </span>
                   </span>
@@ -88,7 +90,7 @@ export function DoneDialog({
               <li key={l.id} className={rowClass}>
                 <Link
                   href={calendarFocusFromCourse(a.id, a.start, requirement.courseId)}
-                  aria-label={`Show in calendar: ${day(start)} ${start.toFormat("HH:mm")}`}
+                  aria-label={t.courses.showInCalendar(`${day(start)} ${start.toFormat("HH:mm")}`)}
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -109,7 +111,7 @@ export function DoneDialog({
             );
           })}
         </ul>
-        <Button variant="filled" onClick={onClose}>Done</Button>
+        <Button variant="filled" onClick={onClose}>{t.common.done}</Button>
       </div>
     </Dialog>
   );
