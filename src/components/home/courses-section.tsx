@@ -6,7 +6,11 @@
  * Procedures logged offline that wait to be sent (O2) count already, so progress is worked out here.
  */
 import Link from "next/link";
-import { ProgressBar } from "@/components/courses/progress-bar";
+import { buttonClass } from "@/components/ui/button";
+import { Card, SectionHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ChevronRightIcon, TabCoursesIcon } from "@/components/ui/icons";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { APP_ROUTES, BACK_FROM, courseRoute } from "@/lib/app-routes";
 import type { ActionResult } from "@/lib/calendar/types";
 import { courseProgress, type CourseProgress } from "@/lib/courses/progress";
@@ -32,27 +36,33 @@ export function CoursesSection({ courses, doneAtPercent }: { courses: ActionResu
       }
     : courses;
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="home-courses">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="home-courses" className="text-lg font-semibold">My Courses</h2>
-        <Link href={APP_ROUTES.courses} className="text-sm text-zinc-500 hover:text-zinc-800 dark:text-zinc-400">
-          All courses ›
-        </Link>
-      </div>
-      {!result.ok ? (
-        <p role="alert" className="text-sm">{result.error}</p>
-      ) : result.data.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          No courses yet.{" "}
-          <Link href={APP_ROUTES.courses} className="font-medium text-zinc-900 underline dark:text-zinc-100">Add a course</Link>
-        </p>
-      ) : (
-        <ul className="flex flex-col">
-          {result.data.map((c) => (
-            <CourseRow key={c.progress.course.id} p={c.progress} toReview={c.toReview} />
-          ))}
-        </ul>
-      )}
+    <section aria-labelledby="home-courses">
+      <SectionHeader
+        title={<span id="home-courses">My Courses</span>}
+        action={
+          <Link href={APP_ROUTES.courses} className="text-subhead text-accent">
+            See All
+          </Link>
+        }
+      />
+      <Card>
+        {!result.ok ? (
+          <p role="alert" className="p-4 text-subhead">{result.error}</p>
+        ) : result.data.length === 0 ? (
+          <EmptyState
+            icon={<TabCoursesIcon />}
+            title="No Courses Yet"
+            text="Add your courses to follow what each one still needs."
+            action={<Link href={APP_ROUTES.courses} className={buttonClass("tinted", "small")}>Add a Course</Link>}
+          />
+        ) : (
+          <ul className="flex flex-col">
+            {result.data.map((c) => (
+              <CourseRow key={c.progress.course.id} p={c.progress} toReview={c.toReview} />
+            ))}
+          </ul>
+        )}
+      </Card>
     </section>
   );
 }
@@ -60,22 +70,22 @@ export function CoursesSection({ courses, doneAtPercent }: { courses: ActionResu
 function CourseRow({ p, toReview }: { p: CourseProgress; toReview: number }) {
   const needed = p.requirements.filter((r) => r.left > 0).map((r) => `${r.left} ${r.requirement.procedure}`);
   return (
-    <li className="relative after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
-      <Link href={courseRoute(p.course.id, BACK_FROM.home)} className="flex items-center gap-3 py-3 text-sm">
-        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <li className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
+      <Link href={courseRoute(p.course.id, BACK_FROM.home)} className="flex items-center gap-3 px-4 py-3 active:bg-fill">
+        <span className="flex min-w-0 flex-1 flex-col gap-2">
           <span className="flex items-baseline justify-between gap-3">
-            <span className="truncate font-medium">{p.course.name}</span>
-            <span className="shrink-0 text-zinc-600 tabular-nums dark:text-zinc-400">
+            <span className="truncate text-headline text-ink">{p.course.name}</span>
+            <span className="shrink-0 text-subhead text-ink-2 tabular-nums">
               {p.required === 0 ? "No requirements yet" : p.complete ? "✓ Done" : `${p.done} of ${p.required}`}
             </span>
           </span>
-          {p.required > 0 && <ProgressBar percent={p.percent} complete={p.complete} label={`${p.course.name}: ${p.percent}%`} />}
-          {needed.length > 0 && (
-            <span className="text-zinc-600 dark:text-zinc-400">Still needed: {needed.join(", ")}</span>
-          )}
-          {toReview > 0 && <span className="font-medium">{toReview} to review</span>}
+          {p.required > 0 && <ProgressBar percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />}
+          {needed.length > 0 && <span className="text-subhead text-ink-2">Still needed: {needed.join(", ")}</span>}
+          {toReview > 0 && <span className="text-subhead font-semibold text-accent">{toReview} to review</span>}
         </span>
-        <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+        <span aria-hidden className="sd-flip-rtl text-ink-3">
+          <ChevronRightIcon size={16} />
+        </span>
       </Link>
     </li>
   );

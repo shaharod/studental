@@ -40,6 +40,7 @@
   --sd-on-accent: #ffffff;
   --sd-danger: #d70015;
   --sd-badge: #ff3b30;         /* red count */
+  --sd-now: #ff3b30;           /* the red "now" line (Home; the calendar keeps its own) */
   --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
   /* Page side padding: 16 px on a phone, 48 px on a computer (px-page). */
   --sd-page-x: 1rem;
@@ -102,6 +103,7 @@
   --color-on-accent: var(--sd-on-accent);
   --color-danger: var(--sd-danger);
   --color-badge: var(--sd-badge);
+  --color-now: var(--sd-now);
   /* Settings icon tiles (Apple's system colors; the same in dark mode). */
   --color-tile-green: #34c759;
   --color-tile-orange: #ff9500;
@@ -165,6 +167,10 @@
     &:active:not(:disabled) { transform: none; }
   }
 }
+
+/* The grey page background, per page while the design pass goes screen by screen: a page that is
+   redone puts `sd-page-grey` on its outer box. (Once every screen is done, body gets it for good.) */
+body:has(.sd-page-grey) { background: var(--sd-page); }
 
 /* Card rows: a thin line between rows, starting after the icon tile (ui/card.tsx). */
 .sd-card-row + .sd-card-row .sd-card-row-text { border-top: 0.5px solid var(--sd-separator); }

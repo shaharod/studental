@@ -36,8 +36,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     : calendar;
   const settings = calendarSettings();
   return (
-    <div className="flex max-w-2xl flex-col gap-8">
-      <div className="-mb-6">
+    <div className="sd-page-grey flex max-w-2xl flex-col gap-7">
+      <div className="-mb-4">
         <PageTitle kicker={local.toFormat("cccc d LLLL")} title={greeting} />
       </div>
       <NeedsApprovalBanner addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, APP_ROUTES.home)} />

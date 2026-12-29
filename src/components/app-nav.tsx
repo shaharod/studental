@@ -62,7 +62,7 @@ export function TabBar({ iconSize }: { iconSize: number }) {
   return (
     <nav
       aria-label="Main"
-      className="sd-tabbar fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t-[0.5px] border-separator bg-sidebar/95 lg:hidden"
+      className="sd-tabbar fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t-[0.5px] border-separator bg-sidebar lg:hidden"
     >
       {LINKS.map(({ href, label, Icon }, i) => {
         const active = i === current;

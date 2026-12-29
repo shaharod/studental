@@ -35,11 +35,11 @@ export function InstallBanner({ appName, snoozeDays, backupFileOn }: { appName: 
 
   return (
     <>
-      <div className="flex items-center gap-3 rounded-lg bg-zinc-100 px-3 py-2 text-sm dark:bg-zinc-900">
+      <div className="flex items-center gap-3 rounded-card bg-surface px-4 py-2.5 text-subhead">
         <button type="button" onClick={() => setOpen(true)} className="flex-1 text-start font-medium">
           Install {appName} on this device ›
         </button>
-        <button type="button" onClick={snooze} className="text-zinc-500">Not now</button>
+        <button type="button" onClick={snooze} className="text-accent">Not now</button>
       </div>
       {open && (
         <Dialog title={`Install ${appName}`} onClose={() => setOpen(false)}>
