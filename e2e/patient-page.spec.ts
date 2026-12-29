@@ -179,7 +179,7 @@ test("Home: with nothing today, the next appointment shows the name and phone, a
   await expect(today.getByRole("link", { name: `Call ${name}` })).toHaveAttribute("href", `tel:${phone}`);
   await expect(today).toContainText("Checkup");
   await expect(today).toContainText("Main");
-  await today.getByRole("link", { name: new RegExp(`^[0-9:–]+ ${name}`) }).click(); // the row, not the call button
+  await today.getByRole("link", { name: new RegExp(`^${name} [0-9:–]+`) }).click(); // the row (name first, then the time), not the call button
   await expect(page).toHaveURL(new RegExp(`/patients/${code}\\?from=home$`));
   await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
   await expect(today).toBeVisible();
