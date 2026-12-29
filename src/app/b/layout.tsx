@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 // plain frame, outside the logged-in app (no tabs, no account menu). Phone first.
 export default function PublicBookingLayout({ children }: LayoutProps<"/b">) {
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-8">
+    <main className="sd-page-grey mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
       {children}
       <BookingPrivacyLine privacyHref={ROUTES.privacy} />
     </main>
