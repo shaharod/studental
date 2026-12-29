@@ -38,6 +38,12 @@ test("partners: invite and join", async ({ browser }) => {
   await expect(c.page.getByRole("heading", { name: "Partners" })).toBeVisible();
   await expect(c.page.getByText("Meredith Grey", { exact: true })).toBeVisible();
   await shot(c.page, "partners-list");
+  // Cristina has one device too: hide her second-device reminder for the later pictures.
+  await c.page.goto("/");
+  const reminder = c.page.getByRole("note", { name: "Add a second device" });
+  await expect(reminder).toBeVisible({ timeout: 20_000 });
+  await reminder.getByRole("button", { name: "Never Show Again" }).click();
+  await expect(reminder).toBeHidden();
 
   // Meredith's screen notices.
   await expect(m.page.getByText("Cristina joined")).toBeVisible({ timeout: 30_000 });

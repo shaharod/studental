@@ -185,7 +185,7 @@
       <div class="text">
         <p>Tap the <b>inbox icon</b> next to the greeting. The Inbox opens as its own screen; <b>‹ Back</b> returns to where you were. It has three parts:</p>
         <ul>
-          <li><b>Schedule:</b> your partners' changes to open slots they share with you (chapter 4), and a note when a partner changes their name.</li>
+          <li><b>General:</b> your partners' changes to open slots they share with you (chapter 4), a note when a partner changes their name, and notes about your devices (chapter 2).</li>
           <li><b>Bookings:</b> requests from patients (chapter 9).</li>
           <li><b>Archive:</b> older messages from both, each marked with where it came from.</li>
         </ul>
@@ -342,7 +342,7 @@
     <ol>
       <li>On the new device, tap <b>Add This Device</b>. It shows a <b>QR code</b> and a short code under it, which work for <span data-config="devices.requestMin">10</span> minutes.</li>
       <li>On a device you already use: Account Settings → My Devices → <b>Approve a Device</b>. Tap <b>Scan QR Code</b> and point the camera at the new screen, or tap <b>Type the Code</b> and type the code.</li>
-      <li>Check the code in <b>Add …?</b> matches the new screen, and tap <b>Add</b>.</li>
+      <li>In <b>Add …?</b>, tap <b>Add</b>.</li>
       <li>The new device moves on by itself: <b>This device is added</b>, and the names appear.</li>
     </ol>
     <div class="shots">
@@ -351,12 +351,51 @@
       <figure><img src="../../public/manual/shots/approve-start.png" alt=""><figcaption>On your first phone: Approve a Device.</figcaption></figure>
     </div>
     <div class="shots">
-      <figure><img src="../../public/manual/shots/approve-confirm.png" alt=""><figcaption>Check the code, then Add.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/approve-confirm.png" alt=""><figcaption>Add the new phone.</figcaption></figure>
       <figure><img src="../../public/manual/shots/newphone-added.png" alt=""><figcaption>The new phone is added.</figcaption></figure>
       <figure><img src="../../public/manual/shots/newphone-names.png" alt=""><figcaption>The names are there.</figcaption></figure>
     </div>
     <div class="note">Only approve a device you're holding yourself. Studental will never ask you to approve a device or send anyone a code. Your other devices get a <b>“New device added”</b> message in the Inbox and by email: not you? Remove it (next step) and change your password.</div>
     <div class="warn"><b>If you lose every device,</b> your patient names are gone for good: nobody holds another key, Studental included. Codes, appointments and course progress stay, because they're on the server. Keep Studental on at least two devices (say, your phone and a laptop).</div>
+  </section>
+
+  <section class="step" data-step="key.second-device">
+    <h3>A Reminder to Add a Second Device</h3>
+    <div class="row">
+      <div class="text">
+        <p>While you have only one device, Home shows a <b>Reminder</b> to add a second one as a backup.</p>
+        <ul>
+          <li><b>Remind Me Next Time:</b> it's hidden until tomorrow.</li>
+          <li><b>Never Show Again:</b> it's gone for good (until you Start Over).</li>
+        </ul>
+        <p>To add the second device, just log in on it and follow the steps above.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/home-second-device.png" alt=""><figcaption>The reminder on Home.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="key.start-over">
+    <h3>Lost Every Device: Start Over</h3>
+    <div class="row">
+      <div class="text">
+        <p>If you no longer have any device you used before, log in on a new one, tap <b>Add This Device</b>, and at the bottom tap <b>Start Over</b>. (Still have an old device? Approve the new one from it instead.)</p>
+        <ul>
+          <li>The patient names and phones saved before are deleted for good.</li>
+          <li>Patient codes, appointments, procedures and courses stay.</li>
+          <li>Every other device is removed and logged out, and this one becomes your only device.</li>
+        </ul>
+        <p>Tap <b>Start Over</b>, confirm, then type the code Studental emails you (it works for <span data-config="auth.loginCode.validMin">10</span> minutes). The Inbox then says <b>Your account started over</b>.</p>
+      </div>
+      <figure><img src="../../public/manual/shots/start-over.png" alt=""><figcaption>Start Over.</figcaption></figure>
+      <figure><img src="../../public/manual/shots/start-over-code.png" alt=""><figcaption>The emailed code.</figcaption></figure>
+    </div>
+    <div class="note">The email also warns you if it wasn't you. Didn't ask to Start Over? Ignore the code and change your password.</div>
+  </section>
+
+  <section class="step" data-step="key.problems">
+    <h3>When This Device's Key Can't Be Opened</h3>
+    <p>Now and then a device can't open its own key (for example, after the browser cleared its data). The box on the patients' screen then offers <b>Set Up This Device Again</b>: the device forgets its key and the names on it, and you add it again from another device, or Start Over.</p>
+    <p>If Studental finds a device on your list that none of your devices added, it removes it by itself and tells you on Home and in My Devices: <b>An unknown device was found and removed</b>. Tap <b>OK</b>. If this keeps happening, change your password.</p>
   </section>
 
   <section class="step" data-step="key.remove">
@@ -560,7 +599,7 @@
     <h3>When a Partner Changes Shared Slots</h3>
     <div class="row">
       <div class="text">
-        <p>Nobody opens time for you. When Cristina adds, removes or changes slots she shows you, you get <b>one message</b> for what she did (not one per slot), under <b>Schedule</b> in the Inbox (chapter 1). Slots only she can see tell you nothing. Tap the message to see the times:</p>
+        <p>Nobody opens time for you. When Cristina adds, removes or changes slots she shows you, you get <b>one message</b> for what she did (not one per slot), under <b>General</b> in the Inbox (chapter 1). Slots only she can see tell you nothing. Tap the message to see the times:</p>
         <ul>
           <li><b>She opened slots:</b> tap <b>Open the Same</b> to open the same times for you, visible to her (times you're booked are skipped). She then gets “Meredith approved your open slots”.</li>
           <li><b>She removed slots:</b> tap <b>Remove Mine Too</b> if your matching slot is shown only to her, or <b>Stop Showing It to Cristina</b> if other partners see it too (it stays for them). Only the same hours change.</li>
@@ -740,7 +779,7 @@
   <header>
     <div class="num">Chapter 7<a class="to-toc" href="#contents">↑ Contents</a></div>
     <h2>My Patients</h2>
-    <p>Every patient you've booked as main. A patient is added when you book them; there's no separate “new patient” form.</p>
+    <p>Every patient you've booked as main, and those you've added yourself.</p>
   </header>
 
   <section class="step" data-step="patients.list">
@@ -749,10 +788,22 @@
       <div class="text">
         <p>Each row shows the name, the code and the phone. A line at the top says the names and phones are synced, locked, to your other devices.</p>
         <p>Use the <b>search box</b> to find a patient by name, phone or code. Tap a patient to open their page.</p>
-        <p>At the top right: <b>Find Duplicates</b> and <b>Export</b> (below).</p>
+        <p>At the top right: <b>Find Duplicates</b>, <b>Export</b> and <b>Add Patient</b> (below).</p>
       </div>
       <figure><img src="../../public/manual/shots/patients-list.png" alt=""><figcaption>My Patients.</figcaption></figure>
       <figure><img src="../../public/manual/shots/patients-search.png" alt=""><figcaption>Searching “Duq”.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="step" data-step="patients.add">
+    <h3>Add a Patient</h3>
+    <div class="row">
+      <div class="text">
+        <p>To add a patient before you book them, tap the <b>person-with-plus icon</b> (<b>Add</b>) at the top. Type the name and phone and tap <b>Add Patient</b>.</p>
+        <p>If someone similar is already on your list, the window shows them first, with <b>Open</b>, so you don't add the same person twice.</p>
+        <p>You can also add a patient while booking (chapter 5).</p>
+      </div>
+      <figure><img src="../../public/manual/shots/patients-add.png" alt=""><figcaption>Add Patient.</figcaption></figure>
     </div>
   </section>
 
@@ -992,7 +1043,7 @@
           <li><b>Your name</b>, with a <b>pencil</b> to edit it. Your partner sees your first name.</li>
           <li><b>Partners</b> (chapter 3), <b>My Devices</b> (chapter 2), <b>Passkeys</b> (chapter 1) and <b>This Device</b>.</li>
           <li><b>Download My Data</b> (next step).</li>
-          <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time. When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
+          <li><b>Privacy Policy</b> and <b>Terms</b>: read them any time (<b>‹ Back</b> returns to where you were). When they change, the app asks you to accept the new version before you go on (or you can log out).</li>
           <li><b>Log out of all devices</b> (red): logs you out on every phone and computer, this one too. Use it if you lose a phone.</li>
           <li><b>Delete My Account</b> (red, last): see the end of this chapter.</li>
         </ul>

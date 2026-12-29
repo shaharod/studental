@@ -52,8 +52,20 @@ test("account settings and a new phone", async ({ browser }) => {
   await shot(n.page, "newphone-patients", addLink);
   await addLink.click();
   await expect(n.page.getByRole("img", { name: "QR code to approve this device" })).toBeVisible();
-  const code = (await n.page.getByLabel("Device code").innerText()).trim();
   await shot(n.page, "newphone-qr", n.page.getByLabel("Device code"));
+
+  // Start Over (lost every device): the screen and the emailed-code step; no code is typed, so nothing changes.
+  const startOverLink = n.page.getByRole("link", { name: "Start Over" });
+  await startOverLink.click();
+  await expect(n.page.getByRole("heading", { name: "Start Over" })).toBeVisible();
+  await shot(n.page, "start-over", n.page.getByRole("button", { name: "Start Over" }));
+  await n.page.getByRole("button", { name: "Start Over" }).click();
+  await n.page.getByRole("dialog", { name: "Start Over?" }).getByRole("button", { name: "Start Over" }).click();
+  await expect(n.page.getByLabel("Code")).toBeVisible({ timeout: 20_000 });
+  await shot(n.page, "start-over-code", n.page.getByLabel("Code"));
+  await n.page.getByRole("link", { name: "Add This Device" }).click();
+  await expect(n.page.getByRole("img", { name: "QR code to approve this device" })).toBeVisible();
+  const code = (await n.page.getByLabel("Device code").innerText()).trim();
 
   // The first phone: Account Settings → My Devices → Approve a Device.
   await m.page.goto("/account/devices");
@@ -65,8 +77,8 @@ test("account settings and a new phone", async ({ browser }) => {
   await m.page.getByLabel("Code on the new device").fill(code);
   await m.page.getByRole("button", { name: "Next" }).click();
   const confirm = m.page.getByRole("dialog", { name: /^Add .+\?$/ });
-  await expect(confirm.getByLabel("Code to check")).toHaveText(code);
-  await shot(m.page, "approve-confirm", confirm.getByLabel("Code to check"));
+  await expect(confirm).toBeVisible();
+  await shot(m.page, "approve-confirm", confirm.getByRole("button", { name: "Add", exact: true }));
   await confirm.getByRole("button", { name: "Add", exact: true }).click();
   await expect(m.page.locator("p[role=status]")).toContainText("is added");
 

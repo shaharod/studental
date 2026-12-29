@@ -36,6 +36,13 @@ test("getting started and my devices", async ({ browser }) => {
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
 
+  // The second-device reminder (one device only): pictured, then Never Show Again, so later Home pictures don't have it.
+  const reminder = page.getByRole("note", { name: "Add a second device" });
+  await expect(reminder).toBeVisible({ timeout: 20_000 });
+  await shot(page, "home-second-device", reminder);
+  await reminder.getByRole("button", { name: "Never Show Again" }).click();
+  await expect(reminder).toBeHidden();
+
   // Home, empty, with the install bar at the top.
   await shot(page, "start-home-new", page.getByRole("button", { name: /Install .* on this device/ }));
   await page.getByRole("button", { name: /Install .* on this device/ }).click();

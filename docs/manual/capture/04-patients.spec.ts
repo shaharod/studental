@@ -35,6 +35,15 @@ test("my patients", async ({ browser }) => {
   await shot(m.page, "patients-search");
   await m.page.getByLabel("Search patients").fill("");
 
+  // Add Patient from the list (the person-with-plus icon): the window only, closed without adding.
+  await m.page.getByRole("button", { name: "Add Patient", exact: true }).click();
+  const add = m.page.getByRole("dialog", { name: "Add Patient" });
+  await add.getByLabel("Patient name", { exact: true }).fill("Preston Burke");
+  await add.getByLabel("Phone", { exact: true }).fill("057-333-1188");
+  await shot(m.page, "patients-add", add.getByRole("button", { name: "Add Patient", exact: true }));
+  await m.page.keyboard.press("Escape");
+  await expect(add).toBeHidden();
+
   // Find Duplicates: Denny and Dennis.
   await m.page.getByRole("button", { name: /Find Duplicates/ }).click();
   const dupes = m.page.getByRole("dialog", { name: "Find Duplicates" });
