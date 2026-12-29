@@ -31,8 +31,14 @@ export function FitLine({
       el.style.fontSize = ""; // back to the normal size (from the class), then shrink if needed
       const normal = parseFloat(getComputedStyle(el).fontSize);
       if (el.scrollWidth <= el.clientWidth || !normal) return;
-      const scale = Math.max(minScale, el.clientWidth / el.scrollWidth);
-      el.style.fontSize = `${normal * scale}px`;
+      // Small letters are a little wider for their size (Apple's font), so measure again after each shrink.
+      let size = normal;
+      for (let pass = 0; pass < 5 && el.scrollWidth > el.clientWidth && size > normal * minScale; pass++) {
+        size = Math.max(normal * minScale, size * (el.clientWidth / el.scrollWidth));
+        el.style.fontSize = `${size}px`;
+      }
+      // The browser measures in whole pixels: a hair smaller, so a hidden half pixel doesn't bring the "…".
+      el.style.fontSize = `${Math.max(normal * minScale, size * 0.99)}px`;
     };
     fit();
     const watch = new ResizeObserver(fit);

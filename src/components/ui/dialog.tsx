@@ -11,6 +11,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { CalendarIcon, ClockIcon, XIcon } from "./icons";
 import { RequiredMark } from "./form";
+import { FitLine } from "./fit-line";
 
 export function Dialog({
   title,
@@ -52,7 +53,7 @@ export function Dialog({
         <div aria-hidden className="mx-auto mb-3 h-1.5 w-9 rounded-full bg-fill sm:hidden" />
         {!hideTitle && (
           <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 id={titleId} className="text-title text-ink">{title}</h2>
+            <FitLine as="h2" id={titleId} className="text-title text-ink">{title}</FitLine>
             <button
               type="button"
               onClick={onClose}
