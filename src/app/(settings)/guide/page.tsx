@@ -25,14 +25,14 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
         <a
           href={`${filesPath}/${pdfFileName}`}
           download
-          aria-label="Download the guide (PDF)"
-          title="Download PDF"
+          aria-label={t.ui.guideDownload}
+          title={t.ui.guideDownloadShort}
           className={iconButtonClass("neutral")}
         >
           <DownloadIcon />
         </a>
       </div>
-      <FitLine className="mb-1 text-large-title text-ink">User Guide</FitLine>
+      <FitLine className="mb-1 text-large-title text-ink">{t.nav.userGuide}</FitLine>
       {/* Our own text from docs/manual/manual.html (in the repository), not anything a user typed. */}
       <FitTitles>
         <article className="sd-guide rounded-card bg-surface p-5" dangerouslySetInnerHTML={{ __html: guideHtml(GUIDE_BODY) }} />
