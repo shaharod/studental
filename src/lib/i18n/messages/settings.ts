@@ -1,5 +1,5 @@
 /** Texts: Account Settings (he-ui-b fills the rest; hebrew-lead owns the `language` part). */
-import { ltr } from "../bidi";
+import { hePrefix, ltr } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -150,7 +150,7 @@ export const he: HebrewOf<typeof en> = {
       own: "זה קישור ההזמנה שלך. יש לשלוח אותו לשותף.",
       already: (name: string) => `${name} כבר ברשימת השותפים שלך.`,
       hasPartner: "הגעת למספר השותפים המרבי. כדי להוסיף מישהו חדש, יש להסיר קודם שותף (הגדרות חשבון ← שותפים).",
-      full: (name: string) => `ל-${name} כבר יש את מספר השותפים המרבי.`,
+      full: (name: string) => `${hePrefix("ל", name)} כבר יש את מספר השותפים המרבי.`,
     },
     removeTitle: (name: string) => `להסיר את ${name} כשותף?`,
     removeLabel: (name: string) => `הסרת ${name} כשותף`,

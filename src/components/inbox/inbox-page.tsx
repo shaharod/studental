@@ -247,7 +247,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
         was opened from, and the title. On the phone, an open message has its own back button to the
         list instead. */}
     <div className={openKey ? "hidden md:block" : ""}>
-      <PageTitle title={I.title} back={{ href: settingsBackPath(from) }} />
+      <PageTitle title={I.title} back={{ href: settingsBackPath(from), label: t.common.back }} />
     </div>
     <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6 xl:grid-cols-[10rem_minmax(0,20rem)_minmax(0,1fr)]">
       {/* Wide computer screens: the boxes as a column of their own; narrower ones: the switch above the list. */}

@@ -15,7 +15,7 @@ export function PageTitle({
   title: ReactNode;
   kicker?: ReactNode;
   /** Where the ‹ goes, and its name for screen readers ("My Patients"). */
-  back?: { href: string; label?: string };
+  back?: { href: string; label: string };
   actions?: ReactNode;
 }) {
   return (

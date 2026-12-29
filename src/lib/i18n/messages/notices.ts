@@ -7,6 +7,7 @@
  *
  * PRIVACY: these texts get only a partner's name, times and a device name (never a patient).
  */
+import { hePrefix } from "../bidi";
 import type { HebrewOf } from "../types";
 
 /** Hebrew weekday names, Sunday first (0 = Sunday, like the notice code). */
@@ -70,19 +71,19 @@ export const he: HebrewOf<typeof en> = {
     `${who}: שינוי ב${day}: נפתחו ${opened}, הוסרו ${removed}.`,
   changedShared: (who: string) => `${who}: החלונות המשותפים השתנו.`,
   approved: (who: string, what: string) => `${who}: החלונות הפנויים שלך אושרו, ${what}.`,
-  nameChanged: (oldName: string, newName: string) => `${oldName}: השם שונה ל-${newName}.`,
+  nameChanged: (oldName: string, newName: string) => `${oldName}: השם שונה ${hePrefix("ל", newName)}.`,
   nameChangedShort: (who: string) => `${who}: השם שונה.`,
   deviceAdded: (name: string) =>
     `נוסף מכשיר חדש: ${name}. אם לא ביצעת את הפעולה הזו, יש להסיר אותו בהגדרות חשבון ← המכשירים שלי ולשנות את הסיסמה.`,
   deviceAddedUnnamed:
     "נוסף מכשיר חדש. אם לא ביצעת את הפעולה הזו, יש להסיר אותו בהגדרות חשבון ← המכשירים שלי ולשנות את הסיסמה.",
   startOver: (device: string) =>
-    `בוצעה התחלה מחדש בחשבון שלך${device ? ` (ב-${device})` : ""}: שמות המטופלים שנשמרו קודם נמחקו והמכשירים האחרים הוסרו. אם לא ביצעת את הפעולה הזו, יש לשנות את הסיסמה עכשיו.`,
+    `בוצעה התחלה מחדש בחשבון שלך${device ? ` (${hePrefix("ב", device)})` : ""}: שמות המטופלים שנשמרו קודם נמחקו והמכשירים האחרים הוסרו. אם לא ביצעת את הפעולה הזו, יש לשנות את הסיסמה עכשיו.`,
   today: (time: string) => `היום, ${time}`,
   yesterday: (time: string) => `אתמול, ${time}`,
   openSame: "לפתוח גם אצלי",
   removeMine: "להסיר גם אצלי",
-  stopShowing: (who: string) => `להפסיק להציג ל-${who}`,
+  stopShowing: (who: string) => `להפסיק להציג ${hePrefix("ל", who)}`,
   outcome: { opened_same: "נפתח גם אצלי", removed_mine: "הוסר גם אצלי", stopped_showing: "הוסתר" },
   lineBookingRequest: "בקשת תור חדשה",
   lineOpened: (who: string) => `${who}: נפתחו חלונות משותפים`,

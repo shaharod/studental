@@ -9,7 +9,8 @@
  *   * As ASSISTANT: the patient is my partner's, and I have no names for them, so only
  *     "New patient" (they add the name on their own device).
  */
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { dirOf } from "@/lib/i18n/negotiate";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
@@ -157,6 +158,7 @@ function SearchableField({
   searching: boolean;
   onSearch: () => void;
 }) {
+  const rtlPage = dirOf(useLocale()) === "rtl";
   return (
     <div className="flex gap-2">
       <span className="relative flex min-w-0 flex-1">
@@ -169,7 +171,9 @@ function SearchableField({
           autoComplete="off"
           required
           dir={type === "tel" ? "ltr" : undefined}
-          className="sd-input min-w-0 flex-1 !pe-7 text-base"
+          // A phone box reads left-to-right; on a right-to-left page its "end" padding would land on the
+          // wrong side, under the red *, so it keeps the room on the page's end (where the * sits).
+          className={`sd-input min-w-0 flex-1 text-base ${type === "tel" && rtlPage ? "!ps-7" : "!pe-7"}`}
         />
         <RequiredMarkInside />
       </span>

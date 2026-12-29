@@ -6,3 +6,11 @@
 export function ltr(text: string): string {
   return `\u2066${text}\u2069`;
 }
+
+/**
+ * A Hebrew one-letter prefix (ל, ב, מ, ו, ש, ה, כ) joined to a word: with a hyphen before digits or
+ * Latin letters ("ל-Studental", "ב-12:00"), straight onto a Hebrew word ("לכריסטינה").
+ */
+export function hePrefix(prefix: string, word: string): string {
+  return /^[\p{Script=Hebrew}]/u.test(word.trim()) ? `${prefix}${word}` : `${prefix}-${word}`;
+}

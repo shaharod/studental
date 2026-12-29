@@ -6,6 +6,7 @@
  * In a sentence with a value, the value comes in already written (the html builder bolds it).
  * PRIVACY: never an IP address, a patient or a key.
  */
+import { hePrefix } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -81,11 +82,11 @@ export const he: HebrewOf<typeof en> = {
   notYouChange: "אם לא ביצעת את הפעולה הזו, יש לשנות את הסיסמה עכשיו:",
   startOverCodeSubject: "קוד ההתחלה מחדש שלך ב-Studental",
   startOverAsked: (device: string) =>
-    `התקבלה בקשה להתחיל מחדש את חשבון Studental שלך ב-${device}. שמות ומספרי טלפון של מטופלים שנשמרו קודם יימחקו, והמכשירים האחרים יוסרו.`,
+    `התקבלה בקשה להתחיל מחדש את חשבון Studental שלך ${hePrefix("ב", device)}. שמות ומספרי טלפון של מטופלים שנשמרו קודם יימחקו, והמכשירים האחרים יוסרו.`,
   yourCode: (code: string) => `הקוד שלך: ${code}`,
   codeWorks: (min: number) => `הקוד תקף ${min} דקות.`,
   startOverWarn: "אם לא ביקשת את זה, אין למסור את הקוד לאף אחד, ויש לשנות את הסיסמה עכשיו:",
-  deviceOn: (browser: string, os: string) => `${browser} ב-${os}`,
-  deviceBrowserOn: (os: string) => `דפדפן ב-${os}`,
+  deviceOn: (browser: string, os: string) => `${browser} ${hePrefix("ב", os)}`,
+  deviceBrowserOn: (os: string) => `דפדפן ${hePrefix("ב", os)}`,
   deviceUnknown: "דפדפן לא מוכר",
 };

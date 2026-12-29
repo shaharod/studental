@@ -92,8 +92,8 @@ export function IconButton({
   );
 }
 
-/** The round ‹ back button. `label` names where it goes ("My Patients"); plain "Back" otherwise. */
-export function BackButton({ href, label = "Back" }: { href: string; label?: string }) {
+/** The round ‹ back button. `label` (already in the page's language) names where it goes, or just "Back". */
+export function BackButton({ href, label }: { href: string; label: string }) {
   return (
     <Link href={href} aria-label={label} title={label} className={iconButtonClass("neutral")}>
       <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
