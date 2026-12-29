@@ -128,6 +128,17 @@ export const en = {
   inviteOwn: "This is your own invite link. Send it to your partner.",
   alreadyPartners: "You're already partners.",
   theirPartnersMax: "This person has the most partners allowed.",
+  /** The two plain no-internet pages (src/app/pwa/offline, src/app/pwa/not-saved; built once, both languages inside). */
+  plain: {
+    offlineTitle: "No Internet Connection",
+    offlineBody: (app: string) => `${app} needs the internet to show your calendar. Check your connection and try again.`,
+    tryAgain: "Try again",
+    notSavedTitle: "Not Saved on This Device Yet",
+    notSavedBody: "This page wasn't kept on this device. It will be once you open it with internet.",
+    offline: "Offline",
+    home: "Home",
+    back: "Back",
+  },
 };
 
 export const he: HebrewOf<typeof en> = {
@@ -245,4 +256,14 @@ export const he: HebrewOf<typeof en> = {
   inviteOwn: "זה קישור ההזמנה שלך. יש לשלוח אותו לשותף.",
   alreadyPartners: "אתם כבר שותפים.",
   theirPartnersMax: "האדם הזה הגיע למספר השותפים המרבי.",
+  plain: {
+    offlineTitle: "אין חיבור לאינטרנט",
+    offlineBody: (app: string) => `${app} צריך חיבור לאינטרנט כדי להציג את היומן. יש לבדוק את החיבור ולנסות שוב.`,
+    tryAgain: "לנסות שוב",
+    notSavedTitle: "עדיין לא נשמר במכשיר הזה",
+    notSavedBody: "הדף הזה לא נשמר במכשיר. הוא יישמר בפעם הבאה שייפתח עם אינטרנט.",
+    offline: "אין חיבור",
+    home: "בית",
+    back: "חזרה",
+  },
 };

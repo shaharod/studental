@@ -1,3 +1,4 @@
+import { PWA_PATHS } from "@/lib/pwa/paths";
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { GET as offlinePage } from "@/app/pwa/offline/route";
@@ -50,7 +51,10 @@ describe("staticFilesCsp", () => {
     const html = await offlinePage().text();
     const handlers = [...html.matchAll(/\son\w+="([^"]*)"/g)].map((m) => m[1]);
     expect(handlers).toEqual([OFFLINE_RETRY_HANDLER]);
-    expect(html).not.toMatch(/<script/i);
+    // No inline script: only the plain pages' own same-origin script file (it picks the language).
+    const scripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)];
+    expect(scripts.map((m) => m[1].trim())).toEqual([`src="${PWA_PATHS.notSavedScript}"`]);
+    expect(scripts.every((m) => m[2].trim() === "")).toBe(true);
   });
 });
 
