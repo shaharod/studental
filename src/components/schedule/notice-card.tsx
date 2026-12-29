@@ -5,6 +5,7 @@
  * its outcome word; Open the Same stays while the server says it is possible (`canOpenSame`). Shown in the Inbox's opened message (M2-H); after an answer the Inbox goes back
  * to its list, where the row shows the outcome word (no result line here).
  */
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,7 @@ export function NoticeBody({
   past = false,
   hideArrived = false,
 }: NoticeProps) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState<NoticeButton | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function NoticeBody({
         onAnswered();
       }
     } catch {
-      setError("Couldn't reach the server. Please try again.");
+      setError(t.common.serverUnreachable);
     } finally {
       setBusy(null);
     }
