@@ -36,7 +36,7 @@ export function LegalBackLink() {
       title="Back"
       className={`self-start ${iconButtonClass("neutral")}`}
     >
-      <span className="sd-flip-rtl flex -translate-x-px">
+      <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
         <ChevronLeftIcon size={20} />
       </span>
     </Link>

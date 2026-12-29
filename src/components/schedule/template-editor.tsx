@@ -182,9 +182,9 @@ function TimeBox({ label, value, onChange, onLeave }: {
           required
           onChange={(e) => onChange(e.target.value)}
           onBlur={onLeave}
-          className={`sd-datetime sd-own-icon ${box} pl-2 pr-6`}
+          className={`sd-datetime sd-own-icon ${box} ps-2 pe-6`}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
+        <span className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-ink-2">
           <ClockIcon size={14} />
         </span>
       </span>

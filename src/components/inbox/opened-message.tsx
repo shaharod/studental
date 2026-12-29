@@ -106,7 +106,7 @@ export function OpenedMessage({
   return (
     <div className="flex flex-col gap-4">
       <IconButton label="Back to Inbox" onClick={onBack} className={backClassName}>
-        <span className="sd-flip-rtl flex -translate-x-px">
+        <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
           <ChevronLeftIcon size={20} />
         </span>
       </IconButton>

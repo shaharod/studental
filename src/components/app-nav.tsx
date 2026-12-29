@@ -7,7 +7,7 @@
  * The current tab is blue with a filled icon.
  *
  * Tapping a tab slides the pages (TabSlide): to a tab further on, the new page comes in from the
- * right; further back, from the left.
+ * right; further back, from the left (the other way round in Hebrew).
  *
  * Offline (O1): a tab opens with a full page load instead, which the service worker answers with
  * the saved copy right away (the app's own page fetch would wait for a server that isn't there).

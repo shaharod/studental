@@ -217,6 +217,9 @@ body:has(.sd-page-grey) .sd-banner { background: var(--sd-surface); }
 
 /* A chevron (› or ‹) points the other way in Hebrew (dir=rtl). */
 [dir="rtl"] .sd-flip-rtl { transform: scaleX(-1); }
+/* Sideways sign of the page: 1 left-to-right, -1 right-to-left (for transforms that follow the reading direction). */
+:root { --sd-dir: 1; }
+[dir="rtl"] { --sd-dir: -1; }
 
 /* Phones: a press on a button is a tap, never "select this text" (that opened the Copy/Look Up menu). */
 button {
@@ -365,7 +368,7 @@ body {
    (An iOS-only @supports check didn't match on the iPhone.) The computer keeps its usual boxes. */
 @media (hover: none) and (pointer: coarse) {
   .sd-datetime { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; display: block; }
-  .sd-datetime::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+  .sd-datetime::-webkit-date-and-time-value { text-align: start; min-width: 0; }
 }
 
 /* Date / time boxes with our own small icon (TimeFields icons): the browser's own sign is
@@ -406,7 +409,7 @@ body {
 .sd-calendar .fc .fc-timegrid-now-indicator-arrow::after {
   content: "";
   position: absolute;
-  left: 100%;
+  inset-inline-start: 100%;
   top: 50%;
   width: 100vw; /* cut off at the calendar's edge */
   border-top: 1px solid color-mix(in srgb, var(--sd-now) 35%, transparent);
@@ -425,7 +428,7 @@ body {
 .sd-calendar .fc .fc-timegrid-now-indicator-line::before {
   content: "";
   position: absolute;
-  left: -4px;
+  inset-inline-start: -4px;
   top: -5px;
   width: 8px;
   height: 8px;
@@ -501,8 +504,8 @@ form[data-tried] :is(input, select, textarea):invalid,
   scroll-snap-align: start;
   scroll-snap-stop: always; /* one week per slide, even a fast one */
 }
-.sd-snap-inner { left: calc(var(--sd-page) * (100% - var(--sd-axis)) / 3); }
-.sd-snap-outer { left: calc(var(--sd-page) * (100% - var(--sd-axis))); display: none; }
+.sd-snap-inner { inset-inline-start: calc(var(--sd-page) * (100% - var(--sd-axis)) / 3); }
+.sd-snap-outer { inset-inline-start: calc(var(--sd-page) * (100% - var(--sd-axis))); display: none; }
 
 /* Phones: one box per direction, so a finger moves the calendar either up/down or sideways, never
    both (in one box that scrolls both ways, an iPhone does both at once). The outer box slides
@@ -529,7 +532,7 @@ form[data-tried] :is(input, select, textarea):invalid,
     animation: sd-follow linear both;
     animation-timeline: --sd-strip;
     /* Mid-slide it may sit a fraction of a pixel right of the edge: cover the dates peeking there. */
-    box-shadow: -2px 0 0 var(--fc-page-bg-color, #fff);
+    box-shadow: calc(var(--sd-dir) * -2px) 0 0 var(--fc-page-bg-color, #fff);
   }
   /* Browsers without scroll-driven animations: calendar-view.tsx sets --sd-x while it slides. */
   @supports not (animation-timeline: scroll()) {
@@ -539,7 +542,8 @@ form[data-tried] :is(input, select, textarea):invalid,
 }
 @keyframes sd-follow {
   from { transform: translateX(0); }
-  to { transform: translateX(calc(2 * (100cqw - var(--sd-axis)))); } /* the outer box's furthest slide */
+  /* the outer box's furthest slide (to the left in right-to-left pages: --sd-dir = -1) */
+  to { transform: translateX(calc(var(--sd-dir) * 2 * (100cqw - var(--sd-axis)))); }
 }
 /* FullCalendar keeps an empty hours column of this width (each of its tables' first column); the
    overlay draws the hours on top. FullCalendar would measure it as 0: its labels are hidden. */
@@ -548,8 +552,8 @@ form[data-tried] :is(input, select, textarea):invalid,
 .sd-strip .fc .fc-timegrid-now-indicator-arrow { display: none; }
 /* No frame next to the hours column or at the right edge: no line between one week and the next
    (calendar-view.tsx marks each week's first and last day). */
-.sd-strip .fc .sd-period-start { border-left-color: transparent; }
-.sd-strip .fc .sd-period-end { border-right-color: transparent; }
+.sd-strip .fc .sd-period-start { border-inline-start-color: transparent; }
+.sd-strip .fc .sd-period-end { border-inline-end-color: transparent; }
 /* The row of dates stays above everything while the hours scroll under it. */
 .sd-strip .fc .fc-scrollgrid-section-sticky > * { z-index: 10; }
 
@@ -557,13 +561,13 @@ form[data-tried] :is(input, select, textarea):invalid,
   position: absolute;
   inset: 0;
   pointer-events: none;
-  display: grid; /* the hours column and the corner share one cell, both at the top left */
+  display: grid; /* the hours column and the corner share one cell, both at the top start: left, or right in Hebrew */
 }
 .sd-hours,
 .sd-corner {
   grid-area: 1 / 1;
   position: sticky;
-  left: 0;
+  inset-inline-start: 0;
   width: var(--sd-axis);
   background: var(--fc-page-bg-color, #fff);
 }
@@ -581,8 +585,8 @@ form[data-tried] :is(input, select, textarea):invalid,
 /* Like Apple Calendar: the hour label sits on the hour's line; the first one just under it. */
 .sd-hour {
   position: absolute;
-  right: 0;
-  padding: 0 0.5rem 0 0.25rem;
+  inset-inline-end: 0;
+  padding-inline: 0.25rem 0.5rem;
   font-size: 0.75rem;
   line-height: 1;
   color: #71717a;
