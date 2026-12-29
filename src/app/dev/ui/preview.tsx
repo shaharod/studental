@@ -6,7 +6,7 @@ import { BackButton, Button, IconButton } from "@/components/ui/button";
 import { Card, CardRow, SectionHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SelectField, TextField } from "@/components/ui/field";
-import { BookIcon, CalendarIcon, ClockIcon, InboxIcon, PencilIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
+import { TabCalendarIcon, TabCoursesIcon, TabHomeIcon, TabPatientsIcon, BookIcon, CalendarIcon, ClockIcon, InboxIcon, PencilIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
 import { PageTitle } from "@/components/ui/page-title";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { Segmented } from "@/components/ui/segmented";
@@ -41,6 +41,30 @@ export function Preview() {
             </IconButton>
           }
         />
+
+        <section id="tab-icons">
+          <SectionHeader title="Tab Icons" />
+          <Card className="flex flex-col gap-4 p-4">
+            {[0, 1, 2, 3].map((sel) => (
+              <nav key={sel} aria-label={`Example ${sel}`} className="grid grid-cols-4 border-t-[0.5px] border-separator bg-sidebar pt-2 pb-1">
+                {[
+                  ["Home", TabHomeIcon],
+                  ["Calendar", TabCalendarIcon],
+                  ["Patients", TabPatientsIcon],
+                  ["Courses", TabCoursesIcon],
+                ].map(([name, Icon], i) => {
+                  const I = Icon as typeof TabHomeIcon;
+                  return (
+                    <span key={name as string} className={`flex flex-col items-center gap-0.5 text-tab ${i === sel ? "font-semibold text-accent" : "text-ink-3"}`}>
+                      <I selected={i === sel} />
+                      {name as string}
+                    </span>
+                  );
+                })}
+              </nav>
+            ))}
+          </Card>
+        </section>
 
         <section>
           <SectionHeader title="Colors" />

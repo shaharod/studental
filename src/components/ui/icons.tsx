@@ -207,3 +207,65 @@ export function ChevronRightIcon({ size = 20 }: { size?: number }) {
     </svg>
   );
 }
+
+/*
+ * Tab bar / sidebar icons (design step 1). Outline when not selected, filled when selected (Apple's
+ * habit). 26 px in the phone tab bar, 20 px in the computer sidebar.
+ */
+type TabIconProps = { selected?: boolean; size?: number };
+const tab = (selected: boolean, size: number) => ({
+  ...common,
+  width: size,
+  height: size,
+  strokeWidth: 1.6,
+  fill: selected ? "currentColor" : "none",
+});
+
+/** A house. */
+export function TabHomeIcon({ selected = false, size = 26 }: TabIconProps) {
+  return (
+    <svg {...tab(selected, size)}>
+      <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+    </svg>
+  );
+}
+
+/** A calendar page with two rings. Selected: a filled top band, the page stays open. */
+export function TabCalendarIcon({ selected = false, size = 26 }: TabIconProps) {
+  return (
+    <svg {...tab(false, size)}>
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      {selected && <path d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2H3z" fill="currentColor" />}
+      <path d="M3 10h18M8 3v4M16 3v4" />
+      {selected &&
+        [8, 12, 16].flatMap((x) => [14, 17.5].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.1" fill="currentColor" stroke="none" />))}
+    </svg>
+  );
+}
+
+/** Two people. */
+export function TabPatientsIcon({ selected = false, size = 26 }: TabIconProps) {
+  return (
+    <svg {...tab(selected, size)}>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.8-3.5 3.3-5.5 6.5-5.5s5.7 2 6.5 5.5z" />
+      <circle cx="17" cy="9" r="2.8" />
+      {selected ? (
+        <path d="M15.3 14.8c.5-.2 1.1-.3 1.7-.3 2.5 0 4 1.5 4.5 4.5h-4.6c-.3-1.6-.8-3-1.6-4.2z" />
+      ) : (
+        <path d="M17 14.5c2.5 0 4 1.5 4.5 4" />
+      )}
+    </svg>
+  );
+}
+
+/** A graduation cap. */
+export function TabCoursesIcon({ selected = false, size = 26 }: TabIconProps) {
+  return (
+    <svg {...tab(selected, size)}>
+      <path d="M2 9l10-5 10 5-10 5z" />
+      <path d="M6 11v5c2 2 10 2 12 0v-5" fill="none" />
+      {selected && <path d="M6 11.5 12 14.5l6-3V16c-2 2-10 2-12 0z" />}
+    </svg>
+  );
+}
