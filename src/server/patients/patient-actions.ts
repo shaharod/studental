@@ -1,13 +1,14 @@
 "use server";
 /**
- * Server actions for one of MY patients (stage B3): the patient page and deleting a patient.
+ * Server actions for one of MY patients (stage B3): the patient page, adding a patient from
+ * My Patients (no appointment needed) and deleting a patient.
  *
  * PRIVACY: codes, times and procedures only. Names and phones never come here; the
  * browser adds them from this device (or the locked synced copy).
  */
 import { FORMER_PARTNER } from "@/lib/partners/former";
 import { z } from "@/lib/zod";
-import type { ActionResult, Role } from "@/lib/calendar/types";
+import type { ActionResult, PatientCode, Role } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
@@ -34,6 +35,20 @@ export type PatientVisit = {
 };
 
 export type PatientPage = { id: string; code: string; visits: PatientVisit[] };
+
+/**
+ * A new patient of mine, from My Patients (no appointment yet): the server makes the code; the
+ * browser then saves the name and phone on this device (locked for my other devices).
+ */
+export async function createMyPatient(): Promise<ActionResult<PatientCode>> {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data: id, error } = await supabase.rpc("create_patient");
+  if (error || !id) return { ok: false, error: FAILED };
+  const { data, error: readError } = await supabase.from("patients").select("id, code").eq("id", id).single();
+  if (readError) return { ok: false, error: FAILED };
+  return { ok: true, data: { id: data.id, code: data.code, ownerUserId: user.id } };
+}
 
 /**
  * One of MY patients (I'm the main member), found by code, with their scheduled

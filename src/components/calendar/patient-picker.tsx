@@ -198,13 +198,18 @@ const REASON_TEXT: Record<LookAlikeReason, string> = {
   similarName: "Similar name",
 };
 
-/** "Already in My Patients?": pick one of the look-alikes. Not picking one = someone else. */
-function LookAlikeBox({
+/**
+ * "Already in My Patients?": pick one of the look-alikes. Not picking one = someone else.
+ * Also on My Patients' Add Patient, where the button opens that patient instead.
+ */
+export function LookAlikeBox({
   lookAlikes,
   onUse,
+  useLabel = "Use this patient",
 }: {
   lookAlikes: LookAlikes;
   onUse: (patientId: string) => void;
+  useLabel?: string;
 }) {
   return (
     <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-lg border border-zinc-400 bg-white p-3 dark:border-zinc-500 dark:bg-zinc-900">
@@ -219,7 +224,7 @@ function LookAlikeBox({
               </p>
             </div>
             <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => onUse(patient.patientId)}>
-              Use this patient
+              {useLabel}
             </Button>
           </li>
         ))}

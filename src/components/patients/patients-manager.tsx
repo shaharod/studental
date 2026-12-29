@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { SpreadsheetIcon, TwinsIcon } from "@/components/ui/icons";
+import { AddPersonIcon, SpreadsheetIcon, TwinsIcon } from "@/components/ui/icons";
 import { patientRoute } from "@/lib/app-routes";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
 import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
@@ -17,6 +17,7 @@ import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
 import { listPatientCodes } from "@/server/calendar/actions";
 import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
 import { saveFile } from "./save-file";
+import { AddPatientDialog } from "./add-patient-dialog";
 import { FindDuplicatesDialog } from "./duplicates";
 import { useLocalPatients } from "./use-local-patients";
 import { PATIENT_COPIES } from "./offline-keys";
@@ -89,6 +90,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
 
   const [exporting, setExporting] = useState(false);
   const [findingDuplicates, setFindingDuplicates] = useState(false);
+  const [adding, setAdding] = useState(false);
   const myIds = useMemo(
     () => new Set((codes ?? []).filter((c) => c.ownerUserId === userId).map((c) => c.id)),
     [codes, userId],
@@ -111,26 +113,40 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             <h2 className="text-xl font-semibold">My Patients</h2>
             {rows.length > 0 && <span className="text-sm text-zinc-500 dark:text-zinc-400">{rows.length}</span>}
           </div>
-          {rows.length > 0 && (
+          {codes !== null && (
             // Icon + a tiny word each, the same size (like Find Similar on a patient's page).
+            // Add is always there (also with no patients yet); the others need patients.
             <div className="-me-1 flex items-center">
+              <button
+                type="button"
+                aria-label="Add Patient"
+                title="Add Patient"
+                onClick={() => setAdding(true)}
+                className={iconWordBtn}
+                {...guard("Add Patient", !local.ready)}
+              >
+                <AddPersonIcon size={16} />
+                <span className="text-[9px] leading-none whitespace-nowrap">Add</span>
+              </button>
               {rows.length > 1 && (
                 <button type="button" onClick={() => setFindingDuplicates(true)} className={iconWordBtn} {...guard("Find Duplicates", !local.ready)}>
                   <TwinsIcon size={16} />
                   <span className="text-[9px] leading-none whitespace-nowrap">Find Duplicates</span>
                 </button>
               )}
-              <button
-                type="button"
-                aria-label="Export to Excel"
-                title="Export to Excel"
-                onClick={() => setExporting(true)}
-                disabled={!local.ready}
-                className={iconWordBtn}
-              >
-                <SpreadsheetIcon size={16} />
-                <span className="text-[9px] leading-none whitespace-nowrap">Export</span>
-              </button>
+              {rows.length > 0 && (
+                <button
+                  type="button"
+                  aria-label="Export to Excel"
+                  title="Export to Excel"
+                  onClick={() => setExporting(true)}
+                  disabled={!local.ready}
+                  className={iconWordBtn}
+                >
+                  <SpreadsheetIcon size={16} />
+                  <span className="text-[9px] leading-none whitespace-nowrap">Export</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -147,7 +163,7 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
         ) : codes === null || !(local.ready || local.unavailable) ? (
           <p className="text-sm">Loading…</p>
         ) : rows.length === 0 ? (
-          <p className="text-sm">No patients yet. Book a patient on the calendar to get a code.</p>
+          <p className="text-sm">No patients yet. Add one with the Add button above, or book one on the calendar.</p>
         ) : (
           <>
             <input
@@ -181,6 +197,9 @@ export function PatientsManager({ settings, userId }: { settings: CalendarSettin
             loadCodes(); // merged patients are gone
           }}
         />
+      )}
+      {adding && (
+        <AddPatientDialog local={local} myIds={myIds} lookAlike={settings.lookAlike} onClose={() => setAdding(false)} />
       )}
       {exporting && (
         <ExportDialog
