@@ -128,13 +128,13 @@ function LogOutWindow({ onClose }: { onClose: () => void }) {
     <Dialog title="Log out of this device?" hideTitle onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p className="text-lg font-semibold">Log out of this device?</p>
-        {waitingCount > 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">{logoutLosesChanges(waitingCount)}</p>}
+        {waitingCount > 0 && <p className="text-subhead text-ink-2">{logoutLosesChanges(waitingCount)}</p>}
         <div className="flex flex-col gap-2">
           {/* The saved offline copies and the changes waiting to send go first (like names, they don't stay after logout). */}
           <form action={async () => { await turnOffOnLogout(); await clearOutboxOnLogout(); await wipeOfflineData(); await signOut(); }}>
-            <Button type="submit" variant="primary" className="w-full">Log Out</Button>
+            <Button type="submit" variant="filled" className="w-full">Log Out</Button>
           </form>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="plain" onClick={onClose}>Cancel</Button>
         </div>
       </div>
     </Dialog>

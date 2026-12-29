@@ -57,8 +57,8 @@ function KeyErrorNote({ message, canReset }: { message: string; canReset: boolea
             <p className="font-medium">If this is your only device, the patient names saved before are lost.</p>
             {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
-              <Button variant="danger" onClick={confirm} {...guard("Set Up Again", busy)}>Set Up Again</Button>
+              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
+              <Button variant="destructive" onClick={confirm} {...guard("Set Up Again", busy)}>Set Up Again</Button>
             </div>
             <NeedsInternetNote className="text-end" />
           </div>
