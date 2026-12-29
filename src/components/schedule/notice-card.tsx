@@ -7,7 +7,7 @@
  */
 import { useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
-import { Button } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import {
   OUTCOME_WORD,
   arrivedText,
@@ -21,8 +21,8 @@ import type { NoticeOutcome, ScheduleNotice } from "@/lib/schedule/types";
 import { matchRemoval, openTheSame } from "@/server/schedule/actions";
 
 /** Soft colors for the outcome word, like the Booking archive: light green when I did something, grey otherwise. */
-const GREEN = "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300";
-const GREY = "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+const GREEN = "bg-tile-green/20 text-ink";
+const GREY = "bg-fill text-ink";
 const OUTCOME_COLOR: Record<NoticeOutcome, string> = {
   opened_same: GREEN,
   removed_mine: GREEN,
@@ -74,14 +74,14 @@ export function NoticeBody({
   };
 
   return (
-    <div className="flex flex-col gap-1.5 text-sm">
+    <div className="flex flex-col gap-3 text-subhead text-ink">
       <div className="flex items-start gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span>{noticeSentence(n, text)}</span>
-          {!hideArrived && <span className="text-xs text-zinc-500 dark:text-zinc-400">{arrivedText(n.createdAt, text)}</span>}
+          {!hideArrived && <span className="text-footnote text-ink-2">{arrivedText(n.createdAt, text)}</span>}
         </span>
         {past && n.outcome && OUTCOME_WORD[n.outcome] && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${OUTCOME_COLOR[n.outcome]}`}>{OUTCOME_WORD[n.outcome]}</span>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${OUTCOME_COLOR[n.outcome]}`}>{OUTCOME_WORD[n.outcome]}</span>
         )}
       </div>
       {buttons.length > 0 && (
@@ -92,7 +92,7 @@ export function NoticeBody({
               <Button
                 key={b}
                 size="small"
-                variant={b === "open_same" ? "primary" : b === "remove_mine" ? "danger" : "secondary"}
+                variant={b === "open_same" ? "filled" : b === "remove_mine" ? "destructive" : "tinted"}
                 onClick={() => void run(b)}
                 {...guard(label, busy !== null)}
               >
@@ -103,7 +103,7 @@ export function NoticeBody({
         </div>
       )}
       {error && (
-        <p role="alert" className="text-xs text-red-700 dark:text-red-300">
+        <p role="alert" className="text-footnote text-danger">
           {error}
         </p>
       )}
