@@ -318,6 +318,10 @@ body {
    line: on a filled block a dashed line just inside its edge, on an outlined one a dashed edge. */
 .fc .fc-v-event.sd-appt-waiting.sd-appt-main { outline: 1.5px dashed var(--sd-appt-text); outline-offset: -3px; }
 .fc .fc-v-event.sd-appt-waiting.sd-appt-assistant { border-style: dashed; }
+/* Narrow week columns on a phone: a word longer than the block breaks (with a hyphen where the
+   language allows: "part-ner") instead of running out of it. Overrides break-normal in calendar-view.tsx. */
+.sd-calendar .fc-event-main div,
+.sd-calendar .sd-bg-label { overflow-wrap: anywhere; hyphens: auto; }
 
 /* While marking a time or dragging: the color it will end up with (calendar-view.tsx, eventClassNames). */
 .fc .fc-v-event.sd-mirror-schedule { background: var(--sd-appt); border: none; border-radius: 6px; }
