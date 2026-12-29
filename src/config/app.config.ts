@@ -430,7 +430,7 @@ export const defaults = {
     /** Phone status-bar / title-bar color, per light and dark mode. */
     themeColor: { light: "#ffffff", dark: "#0a0a0a" },
     /** App icon: a white tooth on this color. */
-    iconBackground: "#4338ca",
+    iconBackground: "#0071e3", // the app's blue (--sd-accent), design pass 2026-12-29
     iconForeground: "#ffffff",
     /** Icon sizes (pixels) listed in the install file. Android needs 192 and 512. */
     iconSizes: [192, 512],
