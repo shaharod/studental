@@ -53,7 +53,7 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
             text="Add a course, then the procedures it asks for, and log each one you do."
           />
         ) : (
-          <p className="px-4 py-3.5 text-body text-ink-2">No active courses.</p>
+          <EmptyState icon={<TabCoursesIcon />} title="No Active Courses" />
         )}
       </Card>
 
@@ -63,7 +63,7 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
             title={
               <>
                 Archived
-                <span className="ms-2 text-subhead font-normal text-ink-2">{archived.length}</span>
+                <span className="ms-2 inline-block text-subhead font-normal text-ink-2">{archived.length}</span>
               </>
             }
           />

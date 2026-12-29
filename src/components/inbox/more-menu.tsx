@@ -45,7 +45,9 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
     const below = b.bottom + GAP;
     const top = below + m.offsetHeight <= window.innerHeight - EDGE ? below : Math.max(EDGE, b.top - GAP - m.offsetHeight);
     m.style.top = `${top}px`;
-    m.style.right = `${Math.max(EDGE, window.innerWidth - b.right)}px`;
+    // Lined up with the button's end edge: its right side, or its left side in a right-to-left page.
+    const end = getComputedStyle(m).direction === "rtl" ? b.left : window.innerWidth - b.right;
+    m.style.insetInlineEnd = `${Math.max(EDGE, end)}px`;
     m.style.visibility = "visible";
   }, [open]);
 
@@ -109,7 +111,7 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
           ref={menu}
           role="menu"
           aria-label="More"
-          style={{ top: 0, right: 0, visibility: "hidden" }}
+          style={{ top: 0, insetInlineEnd: 0, visibility: "hidden" }}
           className="fixed z-[60] flex min-w-52 flex-col overflow-hidden rounded-card border-[0.5px] border-separator bg-surface py-1 text-ink shadow-xl"
         >
           {items.map((it) => (
