@@ -34,7 +34,7 @@ async function signUp(browser: Browser, name: string) {
   const page = await context.newPage();
   await page.goto("/signup");
   await fillSignUp(page, name, newEmail(name));
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
   return { page, context };
 }
 

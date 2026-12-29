@@ -172,6 +172,10 @@
    redone puts `sd-page-grey` on its outer box. (Once every screen is done, body gets it for good.) */
 body:has(.sd-page-grey) { background: var(--sd-page); }
 
+/* Banners (install, device notes): a grey box on a white page, a white card on the grey page. */
+.sd-banner { background: var(--sd-surface-2); }
+body:has(.sd-page-grey) .sd-banner { background: var(--sd-surface); }
+
 /* Card rows: a thin line between rows, starting after the icon tile (ui/card.tsx). */
 .sd-card-row + .sd-card-row .sd-card-row-text { border-top: 0.5px solid var(--sd-separator); }
 
@@ -237,6 +241,10 @@ body {
   --sd-faded: #e4e4e7;           /* my appointments, behind the free-time screen */
   --sd-match-line: #71717a;      /* dashed outline of my partner's free time */
   --sd-weekend: #fafafa;         /* weekend days: a barely different white */
+  /* Design pass (Apple Calendar touches): a darker edge at the start of each block. */
+  --sd-appt-edge: #27272a;       /* my appointments' edge (darker than --sd-appt) */
+  --sd-bookable-edge: #34c759;   /* both free: green edge */
+  --sd-bookable-text: #14532d;   /* both free: its label */
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -248,13 +256,20 @@ body {
     --sd-faded: #27272a;
     --sd-match-line: #a1a1aa;
     --sd-weekend: #111111;
+    --sd-appt-edge: #ffffff;
+    --sd-bookable-edge: #30d158;
+    --sd-bookable-text: #bbf7d0;
   }
   .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #27272a; --fc-neutral-bg-color: #18181b; }
 }
 .sd-calendar .fc .sd-weekend { background: var(--sd-weekend); }
 /* Beat FullCalendar's own colors for background events. */
-.fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); opacity: 1; }
-.fc .fc-bg-event.sd-only-me { background: var(--sd-only-me); opacity: 1; }
+/* Rounded blocks with a small gap at the sides (Apple Calendar); both free: a green edge at the start. */
+.fc .fc-bg-event.sd-bookable,
+.fc .fc-bg-event.sd-only-me { border-radius: 6px; margin-inline: 2px 3px; opacity: 1; }
+.fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); border-inline-start: 3px solid var(--sd-bookable-edge); }
+.fc .fc-bg-event.sd-only-me { background: var(--sd-only-me); }
+.fc .fc-bg-event.sd-bookable .sd-bg-label { color: var(--sd-bookable-text); font-weight: 600; }
 .fc .fc-bg-event.sd-appt-faded {
   background: repeating-linear-gradient(45deg, var(--sd-faded), var(--sd-faded) 6px, transparent 6px, transparent 12px);
   opacity: 1;
@@ -270,10 +285,10 @@ body {
 .fc .fc-v-event.sd-free-block { border: none; border-radius: 6px; }
 .fc .fc-v-event.sd-free-block { background: transparent; box-shadow: none; }
 .fc .fc-v-event.sd-free-block .fc-event-main { color: var(--foreground); }
-.fc .fc-v-event.sd-appt-main { background: var(--sd-appt); }
+.fc .fc-v-event.sd-appt-main { background: var(--sd-appt); border-inline-start: 3px solid var(--sd-appt-edge); }
 .fc .fc-v-event.sd-appt-main .fc-event-main { color: var(--sd-appt-text); }
 .fc .fc-v-event.sd-appt-personal { background: var(--sd-appt-personal); }
-.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-appt); }
+.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-appt); border-inline-start-width: 3px; }
 .fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-appt); }
 /* A waiting booking request (M2-F): the same fill (main = filled, assistant = outlined) with a dashed
    line: on a filled block a dashed line just inside its edge, on an outlined one a dashed edge. */
@@ -352,7 +367,7 @@ body {
  *  - a solid red line with a dot on today's column.
  * Today's date in the header is a red circle in the same red.
  */
-.sd-calendar { --sd-now: #ef4444; --fc-now-indicator-color: var(--sd-now); }
+.sd-calendar { --fc-now-indicator-color: var(--sd-now); } /* the app's red (theme), like Home's "now" line */
 .sd-calendar .fc .fc-timegrid-now-indicator-container { overflow: visible; } /* the pill's line and today's dot may stick out */
 .sd-calendar .fc .fc-timegrid-now-indicator-arrow {
   border: none;

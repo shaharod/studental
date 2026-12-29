@@ -36,7 +36,7 @@ export function SecondDeviceBanner() {
 
   if (!ready || !show) return null;
   return (
-    <div role="note" aria-label="Add a second device" className="flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-subhead text-ink">
+    <div role="note" aria-label="Add a second device" className="flex flex-col gap-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink">
       <p>
         <strong>Reminder:</strong> Add a second device as a backup. If you lose this one, your patient names are lost.
       </p>

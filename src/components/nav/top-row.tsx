@@ -40,7 +40,7 @@ export function TopRow({
   return (
     <div className={`flex items-center justify-between gap-3 ${inner ? "" : "lg:hidden"}`}>
       {inner && back ? (
-        <BackButton href={back.href} label={back.label} />
+        <BackButton href={back.href} label={`Back to ${back.label}`} />
       ) : (
         <AccountMenu variant="circle" name={name} initials={initials} />
       )}

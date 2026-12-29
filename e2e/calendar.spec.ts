@@ -48,7 +48,7 @@ async function signUp(browser: Browser, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}!$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
   // Home opens first. A tap during the page's start-up is sometimes lost (about 1 in 8 runs): tap again until the calendar opens.
   await expect(async () => {
     await page.getByRole("link", { name: "Calendar", exact: true }).click();
@@ -294,7 +294,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.getByRole("dialog")).toHaveCount(0);
 
   // Backup file: save it, then load it on a "new device" (a fresh browser) logged into Alice.
-  await alice.page.getByRole("link", { name: "My Patients" }).click();
+  await alice.page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientPhone);
   // Search finds by name; the row opens the patient's page.
@@ -334,7 +334,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
       await expect(phone).toHaveURL(/\/calendar$/, { timeout: 3_000 });
     }).toPass({ timeout: 15_000 });
     await expect(phone.locator(".sd-appt", { hasText: renamed })).toBeVisible();
-    await phone.getByRole("link", { name: "My Patients" }).click();
+    await phone.getByRole("link", { name: "Patients", exact: true }).click();
     await expect(phone.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
     await phone.getByLabel("Backup file").setInputFiles(backupPath);
     await expect(phone.locator("p[role=status]")).toHaveText("Backup loaded: 1 added, 0 updated.");
@@ -354,7 +354,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(alice.page.locator(".sd-appt", { hasText: renamed })).toHaveCount(0);
 
   // Now the patient can be deleted: gone from the list, the database, and Bob's calendar data.
-  await alice.page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await alice.page.getByRole("link", { name: "Patients", exact: true }).click();
   await alice.page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await expect(alice.page.getByText(renamed)).toHaveCount(0); // cancelled: no longer listed
   await alice.page.getByRole("button", { name: "Delete patient" }).click();
@@ -416,7 +416,8 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await page.mouse.wheel(0, 600);
   await expect(async () => expect((await openRow.boundingBox())!.y).toBeLessThan((await dates.boundingBox())!.y)).toPass();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page.getByRole("heading", { name: /Dragger!/ })).toBeInViewport();
+  // The page doesn't scroll: the calendar's title row stays in view above the dates.
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   await expect(dates).toBeInViewport();
   await page.getByRole("button", { name: "Day", exact: true }).click(); // day view: wide columns
 
@@ -477,11 +478,11 @@ test("free-time screen: labels for my appointments, Templates; swipe to change w
   const { page } = await signUp(browser, "Copier");
   // Three weeks are drawn (for sliding); the middle one is shown. Its first day:
   const firstDay = () => page.locator(".fc-col-header-cell").nth(7).getAttribute("data-date");
-  // The month and year of the first day shown are in the calendar's top corner.
+  // The month and year of the first day shown are the title of the calendar's top row ("December 2026").
   const firstShown = DateTime.fromISO((await firstDay())!);
-  const corner = page.locator(".sd-corner");
-  await expect(corner).toContainText(firstShown.toFormat("yyyy"));
-  await expect(corner).toContainText(firstShown.setLocale(appConfig.i18n.formatLocale.en).toFormat("LLL"));
+  const title = page.getByRole("heading", { level: 1 });
+  await expect(title).toContainText(firstShown.toFormat("yyyy"));
+  await expect(title).toContainText(firstShown.setLocale(appConfig.i18n.formatLocale.en).toFormat("LLLL"));
   await addFreeTime(page, 0, 3 * HOUR);
 
   // An appointment inside my free time: on the free-time screen it shows as a label in the block.

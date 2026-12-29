@@ -18,7 +18,7 @@ export function UnknownDeviceNote() {
   const { notice, dismissNotice } = useDeviceKey();
   if (!notice) return null;
   return (
-    <div role="status" className="flex items-center gap-3 rounded-card bg-surface px-4 py-3 text-subhead text-ink">
+    <div role="status" className="flex items-center gap-3 sd-banner rounded-card px-4 py-3 text-subhead text-ink">
       <p className="flex-1">{noticeText(notice)}</p>
       <Button variant="tinted" size="small" onClick={dismissNotice}>OK</Button>
     </div>

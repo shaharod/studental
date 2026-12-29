@@ -2,7 +2,7 @@
 /**
  * What stays put while the weeks slide (calendar-view.tsx draws three weeks side by side):
  *  - the hours column at the left, like Apple Calendar: each hour's label on its line,
- *  - the corner above it: the month and year of the dates shown,
+ *  - the corner above it (empty: covers the dates sliding under it),
  *  - "now": the time in a red pill in the hours column and a faded red line across the days,
  *    on EVERY week (today's column also gets FullCalendar's solid red line with a dot).
  *
@@ -18,8 +18,6 @@ export function StripOverlay({
   stripRef,
   layoutKey,
   timeZone,
-  formatLocale,
-  shownStart,
   rowMin,
   clockTickSec,
 }: {
@@ -28,9 +26,6 @@ export function StripOverlay({
   /** Changes whenever FullCalendar may have drawn the hours anew (dates, view, size). */
   layoutKey: string;
   timeZone: string;
-  formatLocale: string;
-  /** The first day shown (for the month and year in the corner). */
-  shownStart: string | null;
   /** Minutes per hour row (config calendar.rowMin). */
   rowMin: number;
   /** Move the "now" line this often (seconds). */
@@ -81,13 +76,6 @@ export function StripOverlay({
     if (row) nowTop = row.top + ((minutes - minutesOf(row.time)) / rowMin) * row.height;
   }
 
-  const month = shownStart
-    ? new Intl.DateTimeFormat(formatLocale, { month: "short", timeZone }).format(new Date(shownStart))
-    : "";
-  const year = shownStart
-    ? new Intl.DateTimeFormat(formatLocale, { year: "numeric", timeZone }).format(new Date(shownStart))
-    : "";
-
   return (
     <div className="sd-strip-overlay" aria-hidden={false}>
       {/* The faded "now" line across every day, on every week. */}
@@ -110,11 +98,9 @@ export function StripOverlay({
           </span>
         )}
       </div>
-      {/* The corner above the hours: month and year of the dates shown. */}
-      <div className="sd-corner" style={{ height: headerHeight }} aria-label={`${month} ${year}`}>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">{month}</span>
-        <span className="flex h-7 items-center text-xs font-medium">{year}</span>
-      </div>
+      {/* The corner above the hours: empty since the design pass (the month and year are the top row's
+          title), but kept: it covers the dates sliding under it. */}
+      <div className="sd-corner" style={{ height: headerHeight }} aria-hidden />
     </div>
   );
 }
