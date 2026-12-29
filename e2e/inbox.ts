@@ -14,7 +14,7 @@ export const PHONE = { width: 390, height: 844 };
 export const WIDE = { width: 1280, height: 800 };
 
 export type MenuItem = "Archive" | "Mark as Unread" | "Delete";
-export type View = "Schedule" | "Bookings" | "Archive";
+export type View = "General" | "Bookings" | "Archive";
 
 /** The header's Inbox link; its name says the count ("Inbox" at 0, else "Inbox: N"). */
 export function inboxLink(page: Page, count: number): Locator {
@@ -113,7 +113,7 @@ export async function viewCount(page: Page, view: Exclude<View, "Archive">): Pro
 /** On the Inbox screen (no header icon there): the unread count, Schedule + Bookings together. On a
  *  phone the tabs show only with the list (not while a message is open). */
 export async function expectUnread(page: Page, count: number) {
-  await expect.poll(async () => (await viewCount(page, "Schedule")) + (await viewCount(page, "Bookings"))).toBe(count);
+  await expect.poll(async () => (await viewCount(page, "General")) + (await viewCount(page, "Bookings"))).toBe(count);
 }
 
 /** The Inbox screen's "‹ Back" (to the page it was opened from). */

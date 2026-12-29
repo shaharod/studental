@@ -1,6 +1,6 @@
 "use client";
 /**
- * How the Inbox page switches between its views (M2-H redesign): Schedule, Bookings (each with its
+ * How the Inbox page switches between its views (M2-H redesign): General (was Schedule), Bookings (each with its
  * unread count, none when 0) and Archive (no count).
  *  - Phone: `ViewTabs`, a row at the top of the list that looks like the calendar's Day | Week switch
  *    (components/ui/segmented.tsx: a white "window" slides to the chosen one), as real tabs.
@@ -12,7 +12,7 @@ import type { InboxView } from "@/lib/app-routes";
 import type { InboxCounts } from "@/lib/inbox/types";
 
 const VIEWS: { value: InboxView; label: string }[] = [
-  { value: "schedule", label: "Schedule" },
+  { value: "schedule", label: "General" },
   { value: "bookings", label: "Bookings" },
   { value: "archive", label: "Archive" },
 ];
@@ -125,7 +125,7 @@ export function InboxSidebar({
   };
   return (
     <nav aria-label="Inbox" className={`flex flex-col gap-1 ${className}`}>
-      {item("schedule", "Schedule", null)}
+      {item("schedule", "General", null)}
       {item("bookings", "Bookings", null)}
       <div aria-hidden className="mx-3 my-2 h-px bg-zinc-200 dark:bg-zinc-800" />
       {item("archive", "Archive", <ArchiveIcon />)}

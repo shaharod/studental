@@ -83,10 +83,10 @@ async function addSlot(page: Page, from: number, to: number, visibleTo: string[]
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
 }
 
-/** Opens the Inbox page from Home (fresh count) after checking the icon's label, on Schedule. */
+/** Opens the Inbox page from Home (fresh count) after checking the icon's label, on General. */
 async function openScheduleInbox(page: Page, count: number) {
   const inbox = await openInbox(page, count);
-  await expectCurrentView(page, "Schedule");
+  await expectCurrentView(page, "General");
   return inbox;
 }
 

@@ -26,7 +26,7 @@ export function messagesInView(messages: InboxMessage[], view: InboxView): Inbox
 }
 
 /** The small grey label of a row in the Archive: which box it came from. */
-export const BOX_LABEL: Record<InboxBox, string> = { schedule: "Schedule", bookings: "Bookings" };
+export const BOX_LABEL: Record<InboxBox, string> = { schedule: "General", bookings: "Bookings" };
 
 /** An item of the "⋯" (More) menu. */
 export type MenuAction = "archive" | "unread" | "delete";

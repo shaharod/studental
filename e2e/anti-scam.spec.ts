@@ -94,7 +94,7 @@ test("a name change: letters only; the partner is told the old and the new full 
 
   // Miranda: one unread message in Schedule, a fixed sentence, no buttons.
   const inbox = await openInbox(miranda.page, 1);
-  await expectCurrentView(miranda.page, "Schedule");
+  await expectCurrentView(miranda.page, "General");
   await rowButton(inbox, "Cristina Tester changed their name").click();
   await expect(inbox.getByText("Cristina Tester changed their name to Cristina Yang-Shepherd.")).toBeVisible();
   await expect(inbox.getByRole("button", { name: /Open the Same|Remove Mine Too|Stop Showing/ })).toHaveCount(0);

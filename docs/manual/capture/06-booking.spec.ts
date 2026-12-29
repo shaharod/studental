@@ -101,7 +101,7 @@ test("booking link", async ({ browser }) => {
   await m.page.goto("/");
   await m.page.getByRole("banner").getByRole("link", { name: /^Inbox: \d+$/ }).click();
   const list = inboxPage(m.page);
-  await showView(m.page, "Bookings"); // Schedule still has unread messages: the page opens there
+  await showView(m.page, "Bookings"); // General still has unread messages: the page opens there
   // Delete on a waiting request (its row's ⋯) asks first.
   const georgeRow = row(list, /^New booking request, Waiting/);
   await georgeRow.getByRole("button", { name: "More", exact: true }).click();

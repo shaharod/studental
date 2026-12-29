@@ -49,7 +49,7 @@ export function MessageRow({
   onOpen: () => void;
   /** It is the message open next to the list (wide screens): a light grey background. */
   selected?: boolean;
-  /** In the Archive: a small grey "Schedule" / "Bookings" saying which box it came from. */
+  /** In the Archive: a small grey "General" / "Bookings" saying which box it came from. */
   boxLabel?: boolean;
   /** The row's "⋯" (More) menu (the Inbox page); none in the old pop-up. */
   menu?: { items: MenuItem[]; disabled: boolean; onChoose: (a: MenuAction) => void };

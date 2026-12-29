@@ -167,7 +167,7 @@ test("calendar: open slots, shared times, appointments", async ({ browser }) => 
   const cInbox = inboxPage(c.page);
   const cUnread = rowButton(cInbox, /^Meredith opened shared slots, .*, unread$/);
   await expect(cUnread.first()).toBeVisible();
-  await expectCurrentView(c.page, "Schedule");
+  await expectCurrentView(c.page, "General");
   await shot(c.page, "inbox-tabs", cInbox.getByRole("tablist"));
   // The oldest one (the template's Sundays) opened: the full sentence, Open the Same, its own ⋯.
   await cUnread.last().click();

@@ -4,7 +4,7 @@
  *
  * Alice opens a slot visible to Bob → Bob's count 1, the Schedule row bold; opening it makes it regular
  * and the count 0 at once; the row's ⋯ → Mark as Unread makes it bold again (count 1); ⋯ → Archive
- * takes it to the Archive (labelled "Schedule"). A booking request for Bob → Bookings count 1; ⋯ →
+ * takes it to the Archive (labelled "General"). A booking request for Bob → Bookings count 1; ⋯ →
  * Delete on it asks "Decline it?" → Decline → the request is declined (its link open again) and the
  * message gone. A message older than inbox.keepDays is in the Archive by itself (aged with SQL).
  *
@@ -169,8 +169,8 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   await addSlot(alice.page, 1, 3, "Bob");
   const line = "Alice opened shared slots";
   let inbox = await openInbox(bob.page, 1);
-  await expectCurrentView(bob.page, "Schedule"); // only Schedule has unread
-  await expect(viewSwitch(bob.page, "Schedule")).toContainText("1");
+  await expectCurrentView(bob.page, "General"); // only General has unread
+  await expect(viewSwitch(bob.page, "General")).toContainText("1");
   await expect(inbox.getByText("No message selected")).toBeVisible();
   const notice = row(inbox, line);
   await expect(notice).toHaveCount(1);
@@ -192,7 +192,7 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   await expect(bob.page.getByRole("menuitem", { name: "Mark as Unread", exact: true })).toHaveCount(0);
   await bob.page.keyboard.press("Escape");
 
-  // The row's ⋯ → Archive: gone from Schedule, in the Archive with its "Schedule" label.
+  // The row's ⋯ → Archive: gone from General, in the Archive with its "General" label.
   await rowMenu(notice, "Archive");
   await expect(row(inbox, line)).toHaveCount(0);
   await expect(inbox.getByText("Nothing new")).toBeVisible();
@@ -200,7 +200,7 @@ test("inbox: unread bold + count, row menu: Mark as Unread, Archive, Delete → 
   await expect(bob.page).toHaveURL(new RegExp(`[?&]${INBOX_QUERY.view}=archive`));
   await expect(inbox.getByText(`Archive · saved for ${appConfig.inbox.archiveKeepDays} days`)).toBeVisible();
   await expect(row(inbox, line)).toHaveCount(1);
-  await expect(row(inbox, line)).toContainText("Schedule");
+  await expect(row(inbox, line)).toContainText("General");
   // No Archive in the Archive's own menu.
   await row(inbox, line).getByRole("button", { name: "More", exact: true }).click();
   await expect(bob.page.getByRole("menuitem", { name: "Archive", exact: true })).toHaveCount(0);
@@ -294,7 +294,7 @@ test("phone: list → message → Back to Inbox → list; browser Back too; the 
   const line = "Alice opened shared slots";
 
   const inbox = await openInbox(bob.page, 1);
-  await expect(bob.page.getByRole("main").getByRole("tab", { name: /^Schedule/ })).toBeVisible();
+  await expect(bob.page.getByRole("main").getByRole("tab", { name: /^General/ })).toBeVisible();
   await expect(bob.page.getByRole("main").getByRole("tab", { name: /^Archive/ })).toBeVisible();
   await rowButton(inbox, line).click();
   // One part at a time: the message, not the list.

@@ -1,9 +1,9 @@
 "use client";
 /**
  * The Inbox page (M2-H redesign), like Gmail.
- *  - Wide screens (md and up): a side bar (Schedule n, Bookings n, Archive at the bottom) | the list
+ *  - Wide screens (md and up): a side bar (General n, Bookings n, Archive at the bottom) | the list
  *    | the open message ("No message selected" when none).
- *  - Phone: one part at a time: the list with Schedule | Bookings | Archive at the top, then a tapped
+ *  - Phone: one part at a time: the list with General | Bookings | Archive at the top, then a tapped
  *    message with "‹" back (the browser's Back too).
  * Every row has a "⋯" (More) menu (Archive / Mark as Unread / Delete) that works without opening the
  * message; the open message has the same menu at its top right. Archive = one folder for both boxes.
@@ -252,7 +252,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
       {/* The list: on the phone only while no message is open. */}
       <section aria-label="Messages" className={`flex flex-col gap-3 ${openKey ? "hidden md:flex" : ""}`}>
         <ViewTabs value={view} counts={counts} onChange={switchView} panelId={LIST_ID} className="md:hidden" />
-        <div id={LIST_ID} role="tabpanel" aria-label={view === "archive" ? "Archive" : view === "bookings" ? "Bookings" : "Schedule"} className="flex flex-col gap-1">
+        <div id={LIST_ID} role="tabpanel" aria-label={view === "archive" ? "Archive" : view === "bookings" ? "Bookings" : "General"} className="flex flex-col gap-1">
           {state.kind === "loading" && <p className="py-2 text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
           {state.kind === "error" && (
             <p role="alert" className="py-2 text-sm text-zinc-600 dark:text-zinc-400">
