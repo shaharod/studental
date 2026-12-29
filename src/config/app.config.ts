@@ -361,6 +361,9 @@ export const defaults = {
       googleUrl: "https://calendar.google.com/calendar/render",
       /** The event id in the file ends with "@" + this, so adding it again updates it. */
       uidDomain: "studental",
+      /** The downloaded file's temporary address is freed this long (ms) after the tap. iPhone's
+       *  home-screen app can be slow to pick it up, so not too short. */
+      fileUrlKeepMs: 60000,
     },
   },
   home: {
@@ -683,6 +686,7 @@ export const configSchema = z
       addToCalendar: z.object({
         googleUrl: z.string().url().startsWith("https://"),
         uidDomain: z.string().regex(/^[a-z0-9.-]+$/),
+        fileUrlKeepMs: positiveInt,
       }),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),

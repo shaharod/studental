@@ -18,6 +18,8 @@ export type IcsEvent = {
   now: Date;
   /** The event's id (UID). Missing = made from the times (the booking page). */
   uid?: string;
+  /** Higher = newer version of the same UID (calendars other than Apple's need it to update). */
+  sequence?: number;
 };
 
 /** The file's text. Lines end with CRLF and are folded at 75 bytes, as the format requires. */
@@ -33,6 +35,7 @@ export function buildIcs(e: IcsEvent): string {
     "BEGIN:VEVENT",
     // Same appointment = same id, so opening the file twice updates the event instead of doubling it.
     `UID:${e.uid ?? `${start}-${end}@studental`}`,
+    ...(e.sequence !== undefined ? [`SEQUENCE:${e.sequence}`] : []),
     `DTSTAMP:${utc(DateTime.fromJSDate(e.now).toISO()!)}`,
     `DTSTART:${start}`,
     `DTEND:${end}`,
@@ -46,7 +49,7 @@ export function buildIcs(e: IcsEvent): string {
 }
 
 /** Saves the file on this device (iPhone/Mac: Calendar offers to add it). Browser only. */
-export function downloadIcs(ics: string, fileName: string): void {
+export function downloadIcs(ics: string, fileName: string, keepUrlMs: number): void {
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
@@ -54,7 +57,7 @@ export function downloadIcs(ics: string, fileName: string): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), keepUrlMs);
 }
 
 /** A file name for the download: "appointment-2026-12-20.ics" (date in the given zone). */

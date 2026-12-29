@@ -196,3 +196,14 @@ describe("isAndroid", () => {
     expect(isAndroid("")).toBe(false);
   });
 });
+
+describe("updates and edge cases", () => {
+  it("a later copy has a higher SEQUENCE (other calendars update instead of doubling)", () => {
+    const first = appointmentIcs(winter, settings, now);
+    const later = appointmentIcs(winter, settings, new Date(now.getTime() + 1000));
+    expect(Number(field(later, "SEQUENCE"))).toBeGreaterThan(Number(field(first, "SEQUENCE")));
+  });
+  it("an empty procedure gives just the code, no leading joiner", () => {
+    expect(eventTitle({ ...winter, procedure: "  " })).toBe(winter.patientCode);
+  });
+});

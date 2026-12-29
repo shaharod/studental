@@ -21,7 +21,7 @@ import { BOOKING_TEXT as T, REQUEST_FAILED } from "./messages";
 import { TurnstileSlot } from "./turnstile-slot";
 import { FitLine } from "@/components/ui/fit-line";
 
-export type PublicBookingSettings = { timeZone: string; formatLocale: string };
+export type PublicBookingSettings = { timeZone: string; formatLocale: string; fileUrlKeepMs: number };
 
 /** `widget`: the human check (Turnstile), or null when it is off. */
 type Props = { token: string; booking: PublicBooking; now: string; settings: PublicBookingSettings; widget: TurnstileWidgetProps | null };
@@ -240,7 +240,7 @@ function Status({
       description: booking.note,
       now: new Date(),
     });
-    downloadIcs(ics, icsFileName(appointment.start, timeZone));
+    downloadIcs(ics, icsFileName(appointment.start, timeZone), settings.fileUrlKeepMs);
   };
 
   return (

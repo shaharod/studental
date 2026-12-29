@@ -11,7 +11,7 @@
 import { buildIcs, downloadIcs, icsFileName } from "@/lib/booking/ics";
 import { ADD_TO_CALENDAR_TEXT as T } from "./add-to-calendar-text";
 
-export type AddToCalendarSettings = { googleUrl: string; uidDomain: string; timeZone: string };
+export type AddToCalendarSettings = { googleUrl: string; uidDomain: string; fileUrlKeepMs: number; timeZone: string };
 
 /** What goes into the user's calendar. Built only from these fields, so nothing else can leak in. */
 export type CalendarCopy = {
@@ -39,6 +39,8 @@ export function appointmentIcs(c: CalendarCopy, s: AddToCalendarSettings, now: D
     description: null,
     now,
     uid: `${c.appointmentId}@${s.uidDomain}`,
+    // Seconds since 1970: each copy counts as newer than the last, so a moved appointment updates.
+    sequence: Math.floor(now.getTime() / 1000),
   });
 }
 
@@ -64,7 +66,7 @@ export function addToCalendar(c: CalendarCopy, s: AddToCalendarSettings): void {
     window.open(googleCalendarUrl(c, s), "_blank", "noopener");
     return;
   }
-  downloadIcs(appointmentIcs(c, s, new Date()), icsFileName(c.start, s.timeZone));
+  downloadIcs(appointmentIcs(c, s, new Date()), icsFileName(c.start, s.timeZone), s.fileUrlKeepMs);
 }
 
 /** "20261220T060000Z" */

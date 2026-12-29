@@ -101,7 +101,9 @@ describe("downloadIcs", () => {
     URL.revokeObjectURL = (u: string) => { revoked.push(u); };
     try {
       const ics = buildIcs(base);
-      downloadIcs(ics, "appointment-2030-01-15.ics");
+      downloadIcs(ics, "appointment-2030-01-15.ics", appConfig.calendar.addToCalendar.fileUrlKeepMs);
+      vi.advanceTimersByTime(appConfig.calendar.addToCalendar.fileUrlKeepMs - 1);
+      expect(revoked).toEqual([]);
       expect(clicks).toEqual([{ href: "blob:test", download: "appointment-2030-01-15.ics" }]);
       expect(blob!.type).toBe("text/calendar;charset=utf-8");
       expect(await blob!.text()).toBe(ics);

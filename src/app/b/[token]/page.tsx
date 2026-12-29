@@ -30,6 +30,7 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
       settings={{
         timeZone: calendar.timeZone,
         formatLocale: i18n.formatLocale[i18n.defaultLocale],
+        fileUrlKeepMs: calendar.addToCalendar.fileUrlKeepMs,
       }}
     />
   );
