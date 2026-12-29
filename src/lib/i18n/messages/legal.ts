@@ -1,0 +1,34 @@
+/**
+ * Texts: legal (the words around the Privacy Policy and Terms pages, and the accept window). The
+ * policy texts themselves are in src/lib/legal/texts.ts (one version per language: they are long
+ * lists of paragraphs). English is the source; Hebrew has exactly the same keys (see ../types.ts).
+ */
+import type { HebrewOf } from "../types";
+
+export const en = {
+  privacy: "Privacy Policy",
+  terms: "Terms",
+  back: "Back",
+  lastUpdated: (day: string) => `Last updated ${day}`,
+  draft: "Draft: this text is being reviewed by a lawyer and may change before launch.",
+  consentTitle: "Privacy Policy and Terms",
+  consentBefore: "To keep using Studental, please read and accept our ",
+  and: " and ",
+  consentAfter: ".",
+  accept: "I Accept",
+  logOut: "Log Out",
+};
+
+export const he: HebrewOf<typeof en> = {
+  privacy: "מדיניות פרטיות",
+  terms: "תנאי שימוש",
+  back: "חזרה",
+  lastUpdated: (day: string) => `עודכן לאחרונה ${day}`,
+  draft: "טיוטה: הטקסט נבדק על ידי עורך דין ועשוי להשתנות לפני ההשקה.",
+  consentTitle: "מדיניות פרטיות ותנאי שימוש",
+  consentBefore: "כדי להמשיך להשתמש ב-Studental, יש לקרוא ולאשר את ",
+  and: " ואת ",
+  consentAfter: ".",
+  accept: { m: "אני מסכים", f: "אני מסכימה", n: "אישור" },
+  logOut: "התנתקות",
+};

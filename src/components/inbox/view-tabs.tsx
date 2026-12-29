@@ -11,11 +11,12 @@ import type { CSSProperties } from "react";
 import { ArchiveIcon } from "@/components/ui/icons";
 import type { InboxView } from "@/lib/app-routes";
 import type { InboxCounts } from "@/lib/inbox/types";
+import { useT } from "@/lib/i18n/client";
 
-const VIEWS: { value: InboxView; label: string }[] = [
-  { value: "schedule", label: "General" },
-  { value: "bookings", label: "Bookings" },
-  { value: "archive", label: "Archive" },
+const VIEWS: { value: InboxView; label: "schedule" | "bookings" | "archive" }[] = [
+  { value: "schedule", label: "schedule" },
+  { value: "bookings", label: "bookings" },
+  { value: "archive", label: "archive" },
 ];
 
 /** A view's unread count (0 for the Archive, or while not known). */
@@ -45,12 +46,13 @@ export function ViewTabs({
   panelId: string;
   className?: string;
 }) {
+  const words = useT().inbox;
   const index = Math.max(0, VIEWS.findIndex((t) => t.value === value));
   const width = 100 / VIEWS.length;
   return (
     <div
       role="tablist"
-      aria-label="Inbox"
+      aria-label={words.title}
       className={`relative grid h-10 rounded-full bg-fill p-0.5 ${className}`}
       style={{ gridTemplateColumns: `repeat(${VIEWS.length}, minmax(0, 1fr))` }}
     >
@@ -69,13 +71,13 @@ export function ViewTabs({
             role="tab"
             aria-selected={active}
             aria-controls={panelId}
-            aria-label={t.label}
+            aria-label={words.boxes[t.label]}
             onClick={() => onChange(t.value)}
             className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full px-2 text-subhead transition-colors duration-200 ${
               active ? "font-semibold text-ink" : "text-ink-2"
             }`}
           >
-            {t.label}
+            {words.boxes[t.label]}
             <Count n={countOf(counts, t.value)} />
           </button>
         );
@@ -95,6 +97,7 @@ export function InboxSidebar({
   onChange: (v: InboxView) => void;
   className?: string;
 }) {
+  const words = useT().inbox;
   const item = (v: InboxView, label: string, icon: React.ReactNode) => {
     const active = v === value;
     return (
@@ -120,11 +123,11 @@ export function InboxSidebar({
     );
   };
   return (
-    <nav aria-label="Inbox" className={`flex flex-col gap-1 ${className}`}>
-      {item("schedule", "General", null)}
-      {item("bookings", "Bookings", null)}
+    <nav aria-label={words.title} className={`flex flex-col gap-1 ${className}`}>
+      {item("schedule", words.boxes.schedule, null)}
+      {item("bookings", words.boxes.bookings, null)}
       <div aria-hidden className="mx-3 my-2 h-[0.5px] bg-separator" />
-      {item("archive", "Archive", <ArchiveIcon />)}
+      {item("archive", words.boxes.archive, <ArchiveIcon />)}
     </nav>
   );
 }

@@ -15,6 +15,7 @@
  * The choice is saved to my account, so every device shows the same. A small dot after "Show"
  * says something is hidden. The boxes look like the old key: a color square, ✓ when ticked.
  */
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -46,6 +47,8 @@ export function ShowPanel({
   /** Offline (O1): the choice is saved to the account, so the button is off ("Needs internet"). */
   guard?: { disabled?: boolean; title?: string; "aria-label"?: string };
 }) {
+  const t = useT();
+  const T = t.calendar;
   const [open, setOpen] = useState(false);
   const ids = partners.map((p) => p.id);
 
@@ -59,7 +62,7 @@ export function ShowPanel({
   const slotRows: Row[] = [
     ...partners.map((p) => ({
       key: `shared-${p.id}`,
-      label: `Both open: ${p.name}`,
+      label: T.bothOpen(p.name),
       color: "var(--sd-bookable)",
       mark: "var(--sd-appt)",
       on: !show.hiddenShared.includes(p.id),
@@ -67,7 +70,7 @@ export function ShowPanel({
     })),
     {
       key: "just-mine",
-      label: "Just Mine",
+      label: T.justMine,
       color: "var(--sd-only-me)",
       mark: "var(--sd-appt)",
       on: show.showJustMine,
@@ -77,7 +80,7 @@ export function ShowPanel({
   const appointmentRows: Row[] = [
     ...partners.map((p) => ({
       key: `with-${p.id}`,
-      label: `With ${p.name}`,
+      label: T.withPartner(p.name),
       color: "var(--sd-appt)",
       mark: "var(--sd-appt-text)",
       on: !show.hiddenWith.includes(p.id),
@@ -85,7 +88,7 @@ export function ShowPanel({
     })),
     {
       key: "solo",
-      label: "Without a Partner",
+      label: T.withoutPartner,
       color: "var(--sd-appt)",
       mark: "var(--sd-appt-text)",
       on: !show.hideSolo,
@@ -103,11 +106,11 @@ export function ShowPanel({
         onClick={() => setOpen(!open)}
         {...guard}
       >
-        Show
+        {T.show}
         {hidesSomething(show, partners) && (
           <span
             role="img"
-            aria-label="Some things are hidden"
+            aria-label={T.someHidden}
             className="-ms-0.5 mb-2 h-1.5 w-1.5 rounded-full bg-accent"
           />
         )}
@@ -118,33 +121,33 @@ export function ShowPanel({
           {/* Tapping anywhere else closes the panel (on a phone the page behind is dimmed). */}
           <button
             type="button"
-            aria-label="Close"
+            aria-label={t.common.close}
             tabIndex={-1}
             className="fixed inset-0 z-50 cursor-default bg-black/30 sm:bg-transparent"
             onClick={() => setOpen(false)}
           />
           <div
             role="group"
-            aria-label="Show"
+            aria-label={T.show}
             className="sd-sheet-bottom fixed inset-x-0 bottom-0 z-50 flex max-h-[80vh] flex-col gap-4 overflow-y-auto rounded-t-sheet bg-surface px-5 pt-4 text-body text-ink shadow-lg sm:absolute sm:inset-x-auto sm:start-0 sm:top-full sm:bottom-auto sm:mt-2 sm:w-64 sm:rounded-card sm:border-[0.5px] sm:border-separator sm:p-3 sm:text-subhead"
           >
             {partners.length > 0 && (
               <Group
-                title="Open Slots"
+                title={T.openSlots}
                 rows={slotRows}
                 onAll={() => onChange({ ...show, hiddenShared: [], showJustMine: true })}
                 onClear={() => onChange({ ...show, hiddenShared: ids, showJustMine: false })}
               />
             )}
             <Group
-              title="Appointments"
+              title={T.appointments}
               rows={appointmentRows}
               onAll={() => onChange({ ...show, hiddenWith: [], hideSolo: false })}
               onClear={() => onChange({ ...show, hiddenWith: ids, hideSolo: true })}
             />
             {partners.length === 0 && (
               <Link href={APP_ROUTES.accountPartnersAdd} className="py-1 text-accent">
-                Add a Partner ›
+                {T.addPartner}
               </Link>
             )}
             <button
@@ -152,7 +155,7 @@ export function ShowPanel({
               onClick={() => setOpen(false)}
               className={`${buttonClass("filled")} sm:hidden`}
             >
-              Done
+              {t.common.done}
             </button>
           </div>
         </>
@@ -162,14 +165,15 @@ export function ShowPanel({
 }
 
 function Group({ title, rows, onAll, onClear }: { title: string; rows: Row[]; onAll: () => void; onClear: () => void }) {
+  const T = useT().calendar;
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
         <span className="text-footnote font-semibold tracking-wide text-ink-2 uppercase">{title}</span>
         <span className="flex items-center gap-1 text-footnote text-accent">
-          <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onAll}>Select All</button>
+          <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onAll}>{T.selectAll}</button>
           <span aria-hidden>·</span>
-          <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onClear}>Clear</button>
+          <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onClear}>{T.clear}</button>
         </span>
       </div>
       {rows.map((r) => (

@@ -13,7 +13,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { useOutbox } from "@/components/offline/outbox";
 import { accountSettingsRoute, guideRoute } from "@/lib/app-routes";
-import { logoutLosesChanges } from "@/lib/form-messages";
+import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/types";
+import { LanguageOptions } from "@/components/settings/quick-language";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
@@ -25,12 +27,16 @@ export function AccountMenu({
   name,
   initials,
   variant,
+  locales = [],
 }: {
+  /** The app's languages (config i18n.locales): the phone's menu has the quick language switch. */
+  locales?: Locale[];
   name: string;
   initials: string;
   /** "circle": the phone's top row; "sidebar": the computer's sidebar (name + "Account Settings", menu opens upwards). */
   variant: "circle" | "sidebar";
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -54,7 +60,7 @@ export function AccountMenu({
     <div ref={box} className="relative">
       <button
         type="button"
-        aria-label="Account"
+        aria-label={t.nav.account}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => {
@@ -82,26 +88,33 @@ export function AccountMenu({
         {variant === "sidebar" && (
           <span className="min-w-0 flex-1">
             <span className="block truncate text-subhead font-semibold text-ink">{name}</span>
-            <span className="block truncate text-footnote text-ink-2">Account Settings</span>
+            <span className="block truncate text-footnote text-ink-2">{t.nav.accountSettings}</span>
           </span>
         )}
       </button>
       {open && (
         <div
           role="menu"
-          aria-label="Account"
+          aria-label={t.nav.account}
           style={{ whiteSpace: "nowrap" }} // one line per item (set here: phones may hold an old cached stylesheet)
           className={`absolute start-0 z-40 overflow-hidden rounded-card border-[0.5px] border-separator bg-surface py-1 shadow-lg ${
             variant === "circle" ? "top-full mt-2" : "bottom-full mb-2 min-w-full"
           }`}
         >
           <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
-            Account Settings
+            {t.nav.accountSettings}
           </Link>
           {variant === "circle" && (
             <Link role="menuitem" href={guideRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
-              User Guide
+              {t.nav.userGuide}
             </Link>
+          )}
+          {variant === "circle" && locales.length > 1 && (
+            <>
+              <div role="separator" className="mx-4 my-1 border-t-[0.5px] border-separator" />
+              <LanguageOptions locales={locales} itemClass={ITEM} onChosen={() => setOpen(false)} />
+              <div role="separator" className="mx-4 my-1 border-t-[0.5px] border-separator" />
+            </>
           )}
           <button
             type="button"
@@ -112,7 +125,7 @@ export function AccountMenu({
               setLoggingOut(true);
             }}
           >
-            Log Out
+            {t.nav.logOut}
           </button>
         </div>
       )}
@@ -124,17 +137,18 @@ export function AccountMenu({
 /** The Log Out window: one question, Log Out or Cancel. (All devices: at the bottom of Account Settings.) */
 function LogOutWindow({ onClose }: { onClose: () => void }) {
   const { waitingCount } = useOutbox();
+  const t = useT();
   return (
-    <Dialog title="Log out of this device?" hideTitle onClose={onClose}>
+    <Dialog title={t.nav.logOutHere} hideTitle onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <p className="text-lg font-semibold">Log out of this device?</p>
-        {waitingCount > 0 && <p className="text-subhead text-ink-2">{logoutLosesChanges(waitingCount)}</p>}
+        <p className="text-lg font-semibold">{t.nav.logOutHere}</p>
+        {waitingCount > 0 && <p className="text-subhead text-ink-2">{t.offline.logoutLosesChanges(waitingCount)}</p>}
         <div className="flex flex-col gap-2">
           {/* The saved offline copies and the changes waiting to send go first (like names, they don't stay after logout). */}
           <form action={async () => { await turnOffOnLogout(); await clearOutboxOnLogout(); await wipeOfflineData(); await signOut(); }}>
-            <Button type="submit" variant="filled" className="w-full">Log Out</Button>
+            <Button type="submit" variant="filled" className="w-full">{t.nav.logOut}</Button>
           </form>
-          <Button variant="plain" onClick={onClose}>Cancel</Button>
+          <Button variant="plain" onClick={onClose}>{t.common.cancel}</Button>
         </div>
       </div>
     </Dialog>

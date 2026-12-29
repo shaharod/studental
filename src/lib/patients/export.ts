@@ -14,6 +14,10 @@ import { DateTime } from "luxon";
 import { formatDuration, minutesBetween } from "@/lib/calendar/time";
 import type { LocalPatient } from "./backup";
 import { buildXlsx, type SheetSpec } from "./xlsx";
+import { en } from "@/lib/i18n/messages/patients";
+
+/** The file's words (t.patients.exportFile.sheet); English by default. */
+export type ExportTexts = typeof en.exportFile.sheet;
 
 /** One appointment, as the patient page has it (see server/patients/patient-actions.ts). */
 export type ExportVisit = {
@@ -29,25 +33,26 @@ export type ExportVisit = {
 };
 export type ExportPatient = { id: string; code: string; visits: ExportVisit[] };
 
-export const PATIENTS_SHEET = "Patients";
-export const APPOINTMENTS_SHEET = "Appointments";
-export const PATIENT_HEADER = ["Code", "Name", "Phone", "Next appointment", "Last appointment", "Past visits"];
-export const APPOINTMENT_HEADER = [
-  "Code",
-  "Name",
-  "Date",
-  "From",
-  "To",
-  "Length",
-  "Procedure",
-  "Upcoming or past",
-  "You",
-  "Partner",
-  "Booked on",
-  "Booked by",
+const T = en.exportFile.sheet;
+export const PATIENTS_SHEET = T.patients;
+export const APPOINTMENTS_SHEET = T.appointments;
+export const patientHeader = (t: ExportTexts) => [t.code, t.name, t.phone, t.next, t.last, t.pastVisits];
+export const appointmentHeader = (t: ExportTexts) => [
+  t.code,
+  t.name,
+  t.date,
+  t.from,
+  t.to,
+  t.length,
+  t.procedure,
+  t.upcomingOrPast,
+  t.you,
+  t.partner,
+  t.bookedOn,
+  t.bookedBy,
 ];
-
-const role = (r: "main" | "assistant") => (r === "main" ? "Main" : "Assisting");
+export const PATIENT_HEADER = patientHeader(T);
+export const APPOINTMENT_HEADER = appointmentHeader(T);
 
 /** The two sheets' rows (header first). `now` splits upcoming from past. */
 export function exportRows(
@@ -55,7 +60,11 @@ export function exportRows(
   names: Map<string, LocalPatient>,
   now: Date,
   timeZone: string,
+  t: ExportTexts = T,
+  /** t.calendar.duration ("1h 30m"); English by default. */
+  durationWords?: (h: number, m: number) => string,
 ): { patients: string[][]; appointments: string[][] } {
+  const role = (r: "main" | "assistant") => (r === "main" ? t.main : t.assisting);
   const nowMs = now.getTime();
   const local = (iso: string) => DateTime.fromISO(iso, { zone: timeZone });
   // Dates as 2026-12-14 and times as 09:00: they sort correctly in Excel's filter.
@@ -92,21 +101,21 @@ export function exportRows(
         local(v.start).toFormat("yyyy-MM-dd"),
         local(v.start).toFormat("HH:mm"),
         local(v.end).toFormat("HH:mm"),
-        formatDuration(minutesBetween(v.start, v.end)),
+        formatDuration(minutesBetween(v.start, v.end), durationWords),
         v.title ?? "",
-        Date.parse(v.end) > nowMs ? "Upcoming" : "Past",
+        Date.parse(v.end) > nowMs ? t.upcoming : t.past,
         role(v.myRole),
-        v.partner ? `${v.partner.fullName || v.partner.name} (${role(v.partner.role).toLowerCase()})` : "",
+        v.partner ? t.partnerWithRole(v.partner.fullName || v.partner.name, v.partner.role) : "",
         local(v.bookedAt).toFormat("yyyy-MM-dd"),
-        v.bookedBy === "me" ? "You" : v.bookedByFullName || v.bookedBy,
+        v.bookedBy === "me" ? t.byMe : v.bookedByFullName || v.bookedBy,
       ]),
   );
 
-  return { patients: [PATIENT_HEADER, ...patientRows], appointments: [APPOINTMENT_HEADER, ...appointmentRows] };
+  return { patients: [patientHeader(t), ...patientRows], appointments: [appointmentHeader(t), ...appointmentRows] };
 }
 
 /** The Export file itself. */
-export function exportWorkbook(rows: { patients: string[][]; appointments: string[][] }): Uint8Array {
+export function exportWorkbook(rows: { patients: string[][]; appointments: string[][] }, t: ExportTexts = T): Uint8Array {
   const sheet = (name: string, data: string[][], widths: number[]): SheetSpec => ({
     name,
     rows: data,
@@ -117,8 +126,8 @@ export function exportWorkbook(rows: { patients: string[][]; appointments: strin
   });
   return buildXlsx(
     [
-      sheet(PATIENTS_SHEET, rows.patients, [10, 24, 16, 18, 18, 12]),
-      sheet(APPOINTMENTS_SHEET, rows.appointments, [10, 24, 12, 8, 8, 10, 24, 16, 10, 22, 12, 14]),
+      sheet(t.patients, rows.patients, [10, 24, 16, 18, 18, 12]),
+      sheet(t.appointments, rows.appointments, [10, 24, 12, 8, 8, 10, 24, 16, 10, 22, 12, 14]),
     ],
     { lockStructure: false },
   );

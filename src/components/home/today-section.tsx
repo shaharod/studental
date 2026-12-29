@@ -17,6 +17,7 @@ import { useConnection } from "@/components/offline/connection";
 import { APP_ROUTES, BACK_FROM, patientRoute } from "@/lib/app-routes";
 import { formatDay } from "@/lib/calendar/time";
 import type { ActionResult, CalendarData, CalendarSettings } from "@/lib/calendar/types";
+import { useT } from "@/lib/i18n/client";
 import { nowLineIndex, splitToday, type TodayItem } from "@/lib/home/today";
 
 type Local = ReturnType<typeof useLocalPatients>;
@@ -35,6 +36,7 @@ export function TodaySection({
   userId: string;
   clockTickSec: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const local = useLocalPatients(settings, userId);
   const { timeZone, refreshSec } = settings;
@@ -84,8 +86,8 @@ export function TodaySection({
   return (
     <section aria-labelledby="home-today">
       <SectionHeader
-        title={<span id="home-today">Today</span>}
-        action={count > 0 && <span className="text-subhead text-ink-2">{count === 1 ? "1 appointment" : `${count} appointments`}</span>}
+        title={<span id="home-today">{t.home.today}</span>}
+        action={count > 0 && <span className="text-subhead text-ink-2">{t.home.appointments(count)}</span>}
       />
       {!result.ok ? (
         <Card className="p-4">
@@ -99,17 +101,18 @@ export function TodaySection({
 }
 
 function TodayList({ data, now, local, settings }: { data: CalendarData; now: Date; local: Local; settings: CalendarSettings }) {
+  const t = useT();
   const { timeZone, formatLocale } = settings;
   const { today, next } = splitToday(data, now, timeZone);
 
   if (today.length === 0) {
     return (
       <Card>
-        <p className="px-4 pt-3.5 pb-1 text-body text-ink-2">No appointments today.</p>
+        <p className="px-4 pt-3.5 pb-1 text-body text-ink-2">{t.home.noAppointments}</p>
         {next ? (
           <>
             <h3 className="px-4 pt-2 text-footnote font-semibold tracking-wide text-ink-2 uppercase">
-              Next: {formatDay(next.start, now.toISOString(), timeZone, formatLocale)}
+              {t.home.next(formatDay(next.start, now.toISOString(), timeZone, formatLocale))}
             </h3>
             <ul className="flex flex-col">
               <Row item={next} local={local} settings={settings} state="upcoming" />
@@ -117,7 +120,7 @@ function TodayList({ data, now, local, settings }: { data: CalendarData; now: Da
           </>
         ) : (
           <div className="px-4 pt-2 pb-4">
-            <Link href={APP_ROUTES.calendar} className={buttonClass("tinted", "small")}>Open the Calendar</Link>
+            <Link href={APP_ROUTES.calendar} className={buttonClass("tinted", "small")}>{t.home.openCalendar}</Link>
           </div>
         )}
       </Card>
@@ -156,8 +159,9 @@ function RowWithLine({ showLine, now, timeZone, children }: { showLine: boolean;
 
 /** A thin red line with the time, between the appointments that are over and the ones still to come. */
 function NowLine({ now, timeZone }: { now: Date; timeZone: string }) {
+  const t = useT();
   return (
-    <li aria-label="Now" className="flex items-center gap-2 px-4 py-0.5 text-caption font-semibold text-now tabular-nums">
+    <li data-now aria-label={t.home.now} className="flex items-center gap-2 px-4 py-0.5 text-caption font-semibold text-now tabular-nums">
       <span>{DateTime.fromJSDate(now, { zone: timeZone }).toFormat("HH:mm")}</span>
       <span aria-hidden className="h-[1.5px] flex-1 bg-now" />
     </li>
@@ -179,13 +183,16 @@ function Row({
   settings: CalendarSettings;
   state: "done" | "now" | "upcoming";
 }) {
+  const t = useT();
   const { timeZone } = settings;
   const time = (iso: string) => DateTime.fromISO(iso, { zone: timeZone }).toFormat("HH:mm");
   const saved = item.myPatient && item.patientId ? local.byId.get(item.patientId) : undefined;
   const loading = item.myPatient && !(local.ready || local.unavailable);
-  const procedure = item.title ?? "No procedure";
-  const role = item.myRole === "main" ? "Main" : "Assisting";
-  const partner = item.partnerName ? ` · ${item.partnerName} ${item.myRole === "main" ? "assisting" : "as main"}` : "";
+  const procedure = item.title ?? t.home.noProcedure;
+  const role = item.myRole === "main" ? t.home.main : t.home.assisting;
+  const partner = item.partnerName
+    ? ` · ${item.myRole === "main" ? t.home.partnerAssisting(item.partnerName) : t.home.partnerMain(item.partnerName)}`
+    : "";
   const bar: CSSProperties =
     item.myRole === "main"
       ? { ...BAR, background: "var(--sd-appt)" }
@@ -210,7 +217,7 @@ function Row({
         <span className="truncate text-headline text-ink">{who}</span>
         <span className="text-subhead text-ink-2">
           <span className="tabular-nums" dir="ltr">{time(item.start)}–{time(item.end)}</span>
-          {state === "now" && <span className="font-semibold text-now"> · Now</span>}
+          {state === "now" && <span className="font-semibold text-now"> · {t.home.now}</span>}
           {item.kind === "patient" && ` · ${procedure}`}
         </span>
         <span className="text-subhead text-ink-2">
@@ -224,7 +231,7 @@ function Row({
   // My own patient opens their page; patients I assist and personal events have none.
   const href = item.myPatient && item.patientCode ? patientRoute(item.patientCode, BACK_FROM.home) : null;
   return (
-    <li className="relative flex items-center gap-2 px-4 [&:has(+li[aria-label=Now])]:after:hidden after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
+    <li className="relative flex items-center gap-2 px-4 [&:has(+li[data-now])]:after:hidden after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
       {href ? (
         <Link href={href} className="flex min-w-0 flex-1 items-center gap-2 py-3">
           {body}
@@ -236,7 +243,7 @@ function Row({
         <div className="flex min-w-0 flex-1 items-center gap-2 py-3">{body}</div>
       )}
       {saved?.phone && (
-        <a href={`tel:${saved.phone}`} aria-label={`Call ${saved.name ?? item.patientCode}`} className={iconButtonClass("tinted")}>
+        <a href={`tel:${saved.phone}`} aria-label={t.home.call(saved.name ?? item.patientCode ?? "")} className={iconButtonClass("tinted")}>
           <PhoneIcon />
         </a>
       )}

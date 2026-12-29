@@ -12,6 +12,7 @@
  * one is never approved, is refused at login and disappears from the list.
  */
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import { appConfig } from "@/config/app.config";
 import type { MyPasskey, PasskeyCredentialJson, PasskeyResult, PasskeyStart } from "@/lib/auth/passkey-types";
 import { ROUTES } from "@/lib/auth/routes";
@@ -23,9 +24,6 @@ import { loginFinished } from "@/server/auth/login-finished";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const TRY_AGAIN = "That didn't work. Please try again.";
-const NOT_SET_UP =
-  "This passkey isn't set up for Studental. Log in with your email and password, then add it in Account Settings → Passkeys.";
 
 type Json = Record<string, unknown>;
 
@@ -49,7 +47,7 @@ function cleanName(name: unknown): string | null {
 export async function startPasskeyLogin(): Promise<PasskeyStart> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.passkey.startAuthentication();
-  if (error || !data) return { ok: false, error: TRY_AGAIN };
+  if (error || !data) return { ok: false, error: (await getT()).errors.passkeyTryAgain };
   return { ok: true, challengeId: data.challenge_id, options: data.options as unknown as Json };
 }
 
@@ -60,7 +58,7 @@ export async function finishPasskeyLogin(
   joinToken?: string,
 ): Promise<PasskeyResult> {
   const id = credentialId(credential);
-  if (typeof challengeId !== "string" || !id) return { ok: false, error: TRY_AGAIN };
+  if (typeof challengeId !== "string" || !id) return { ok: false, error: (await getT()).errors.passkeyTryAgain };
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.passkey.verifyAuthentication({
@@ -69,7 +67,7 @@ export async function finishPasskeyLogin(
   });
   if (error || !data?.session || !data.user) {
     await auditEvent("login_failed", { extra: { step: "passkey" } });
-    return { ok: false, error: error?.code === "webauthn_challenge_expired" ? TRY_AGAIN : NOT_SET_UP };
+    return { ok: false, error: error?.code === "webauthn_challenge_expired" ? (await getT()).errors.passkeyTryAgain : (await getT()).errors.passkeyNotSetUp };
   }
 
   const session = await currentLoginSession(supabase);
@@ -81,7 +79,7 @@ export async function finishPasskeyLogin(
     // A passkey made outside the app (or a broken session): no login.
     await supabase.auth.signOut({ scope: "local" });
     await auditEvent("login_failed", { userId: data.user.id, extra: { step: "passkey", reason: "not_approved" } });
-    return { ok: false, error: NOT_SET_UP };
+    return { ok: false, error: (await getT()).errors.passkeyNotSetUp };
   }
 
   await markFullyLoggedIn(supabase, session, "passkey");
@@ -96,10 +94,10 @@ export async function startAddPasskey(): Promise<PasskeyStart> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   if ((await listMyPasskeys()).length >= appConfig.auth.passkey.maxPerUser) {
-    return { ok: false, error: `You can keep up to ${appConfig.auth.passkey.maxPerUser} passkeys. Remove one first.` };
+    return { ok: false, error: (await getT()).errors.passkeysMax(appConfig.auth.passkey.maxPerUser) };
   }
   const { data, error } = await supabase.auth.passkey.startRegistration();
-  if (error || !data) return { ok: false, error: TRY_AGAIN };
+  if (error || !data) return { ok: false, error: (await getT()).errors.passkeyTryAgain };
   return { ok: true, challengeId: data.challenge_id, options: data.options as unknown as Json };
 }
 
@@ -111,11 +109,11 @@ export async function finishAddPasskey(
 ): Promise<PasskeyResult> {
   const user = await requireUser();
   const id = credentialId(credential);
-  if (typeof challengeId !== "string" || !id) return { ok: false, error: TRY_AGAIN };
+  if (typeof challengeId !== "string" || !id) return { ok: false, error: (await getT()).errors.passkeyTryAgain };
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.passkey.verifyRegistration({ challengeId, credential: credential as never });
-  if (error || !data) return { ok: false, error: TRY_AGAIN };
+  if (error || !data) return { ok: false, error: (await getT()).errors.passkeyTryAgain };
 
   const { data: ok, error: approveError } = await createAdminClient().rpc("passkey_approve", {
     p_user: user.id,
@@ -125,7 +123,7 @@ export async function finishAddPasskey(
   });
   if (approveError || ok !== true) {
     await supabase.auth.passkey.delete({ passkeyId: data.id });
-    return { ok: false, error: `You can keep up to ${appConfig.auth.passkey.maxPerUser} passkeys. Remove one first.` };
+    return { ok: false, error: (await getT()).errors.passkeysMax(appConfig.auth.passkey.maxPerUser) };
   }
   const clean = cleanName(name);
   if (clean) await supabase.auth.passkey.update({ passkeyId: data.id, friendlyName: clean });
@@ -156,17 +154,17 @@ export async function listMyPasskeys(): Promise<MyPasskey[]> {
 export async function renamePasskey(id: string, name: string): Promise<PasskeyResult> {
   await requireUser();
   const clean = cleanName(name);
-  if (!clean) return { ok: false, error: "Please enter a name." };
+  if (!clean) return { ok: false, error: (await getT()).errors.enterName };
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.passkey.update({ passkeyId: String(id), friendlyName: clean });
-  return error ? { ok: false, error: TRY_AGAIN } : { ok: true };
+  return error ? { ok: false, error: (await getT()).errors.passkeyTryAgain } : { ok: true };
 }
 
 export async function deletePasskey(id: string): Promise<PasskeyResult> {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.passkey.delete({ passkeyId: String(id) });
-  if (error) return { ok: false, error: TRY_AGAIN };
+  if (error) return { ok: false, error: (await getT()).errors.passkeyTryAgain };
   await createAdminClient().rpc("passkey_forget", { p_user: user.id, p_passkey: String(id) });
   return { ok: true };
 }

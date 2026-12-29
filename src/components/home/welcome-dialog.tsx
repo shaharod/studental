@@ -8,6 +8,7 @@
  * when this device can make one, hasn't made one here, and Not Now wasn't chosen in the last
  * auth.passkey.offerAgainDays days (remembered in localStorage).
  */
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { addPasskeyHere } from "@/components/auth/add-passkey";
 import { Button, Dialog } from "@/components/ui/dialog";
@@ -38,6 +39,7 @@ function remember(o: Offer, value: string) {
 }
 
 export function WelcomeDialog({ passkeyOffer }: { passkeyOffer: Offer | null }) {
+  const t = useT();
   const [step, setStep] = useState<"welcome" | "offer" | "done">("welcome");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -68,14 +70,14 @@ export function WelcomeDialog({ passkeyOffer }: { passkeyOffer: Offer | null }) 
 
   if (step === "offer") {
     return (
-      <Dialog title="Log In with a Passkey Next Time?" onClose={() => !busy && notNow()}>
+      <Dialog title={t.home.passkeyTitle} onClose={() => !busy && notNow()}>
         <div className="flex flex-col gap-4 text-sm">
-          <p>Use Face ID, fingerprint or your phone&apos;s PIN instead of your password and an emailed code.</p>
-          <p className="text-ink-2">You can change this any time in Account Settings → Passkeys.</p>
+          <p>{t.home.passkeyText}</p>
+          <p className="text-ink-2">{t.home.passkeyLater}</p>
           {error && <p role="alert" className="text-danger">{error}</p>}
           <div className="flex justify-end gap-2">
-            <Button variant="plain" onClick={notNow} disabled={busy}>Not Now</Button>
-            <Button variant="filled" onClick={turnOn} disabled={busy}>{busy ? "…" : "Turn On"}</Button>
+            <Button variant="plain" onClick={notNow} disabled={busy}>{t.home.notNow}</Button>
+            <Button variant="filled" onClick={turnOn} disabled={busy}>{busy ? "…" : t.home.turnOn}</Button>
           </div>
         </div>
       </Dialog>
@@ -83,10 +85,10 @@ export function WelcomeDialog({ passkeyOffer }: { passkeyOffer: Offer | null }) 
   }
 
   return (
-    <Dialog title="Welcome!" onClose={closeWelcome}>
+    <Dialog title={t.home.welcomeTitle} onClose={closeWelcome}>
       <div className="flex flex-col gap-4">
-        <p className="text-sm">This app holds sensitive information (patient names and procedures).</p>
-        <Button variant="filled" onClick={closeWelcome}>OK</Button>
+        <p className="text-sm">{t.home.welcomeText}</p>
+        <Button variant="filled" onClick={closeWelcome}>{t.common.ok}</Button>
       </div>
     </Dialog>
   );

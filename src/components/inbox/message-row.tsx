@@ -10,10 +10,11 @@
  */
 import { MoreMenu, type MenuItem } from "@/components/inbox/more-menu";
 import { ChevronRightIcon } from "@/components/ui/icons";
-import { BOOKING_STATUS_WORD, messageLine, rowTime } from "@/lib/inbox/summary";
+import { bookingStatusWord, messageLine, rowTime } from "@/lib/inbox/summary";
 import type { BookingMessageStatus, InboxMessage } from "@/lib/inbox/types";
-import { BOX_LABEL, type MenuAction } from "@/lib/inbox/view";
-import { OUTCOME_WORD } from "@/lib/schedule/notice-text";
+import type { MenuAction } from "@/lib/inbox/view";
+import { outcomeWord, type NoticeTexts } from "@/lib/schedule/notice-text";
+import { useT } from "@/lib/i18n/client";
 
 export const STATUS_COLOR: Record<BookingMessageStatus, string> = {
   waiting: "bg-fill text-ink",
@@ -24,11 +25,11 @@ export const STATUS_COLOR: Record<BookingMessageStatus, string> = {
 const GREY = "bg-fill text-ink";
 
 /** The small word after the line, with its colors (none for an unanswered notice). */
-export function statusMark(m: InboxMessage, decidedHere?: "approve" | "decline"): { word: string; color: string } | null {
-  if (m.box === "schedule") { const word = m.notice.outcome ? OUTCOME_WORD[m.notice.outcome] : null; return word ? { word, color: GREY } : null; }
+export function statusMark(m: InboxMessage, decidedHere: "approve" | "decline" | undefined, w: NoticeTexts): { word: string; color: string } | null {
+  if (m.box === "schedule") { const word = m.notice.outcome ? outcomeWord(m.notice.outcome, w) : null; return word ? { word, color: GREY } : null; }
   // An answer waiting on this device to be sent already shows as given (O2).
   const status: BookingMessageStatus = decidedHere && m.booking.status === "waiting" ? (decidedHere === "approve" ? "approved" : "declined") : m.booking.status;
-  return { word: BOOKING_STATUS_WORD[status], color: STATUS_COLOR[status] };
+  return { word: bookingStatusWord(status, w), color: STATUS_COLOR[status] };
 }
 
 export function MessageRow({
@@ -56,9 +57,10 @@ export function MessageRow({
   /** The row's "⋯" (More) menu (the Inbox page); none in the old pop-up. */
   menu?: { items: MenuItem[]; disabled: boolean; onChoose: (a: MenuAction) => void };
 }) {
-  const line = messageLine(m);
+  const t = useT();
+  const line = messageLine(m, t.notices);
   const time = rowTime(m.createdAt, now, timeZone, locale);
-  const mark = statusMark(m, decidedHere);
+  const mark = statusMark(m, decidedHere, t.notices);
   return (
     <li
       className={`relative flex items-center after:absolute after:start-8 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden ${
@@ -69,7 +71,7 @@ export function MessageRow({
         type="button"
         onClick={onOpen}
         aria-current={selected ? "true" : undefined}
-        aria-label={`${line}${mark ? `, ${mark.word}` : ""}, ${time}${m.read ? "" : ", unread"}`}
+        aria-label={`${line}${mark ? `, ${mark.word}` : ""}, ${time}${m.read ? "" : `, ${t.inbox.unread}`}`}
         className={`flex min-h-14 min-w-0 flex-1 items-center gap-2.5 py-2.5 ps-3 text-start active:bg-fill ${menu ? "" : "pe-4"}`}
       >
         {/* The blue dot of an unread message (its place stays empty when read, so the lines keep in line). */}
@@ -84,7 +86,7 @@ export function MessageRow({
           {(mark || boxLabel) && (
             <span className="flex items-center gap-2">
               {mark && <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${mark.color}`}>{mark.word}</span>}
-              {boxLabel && <span className="text-footnote text-ink-2">{BOX_LABEL[m.box]}</span>}
+              {boxLabel && <span className="text-footnote text-ink-2">{t.inbox.boxes[m.box]}</span>}
             </span>
           )}
         </span>

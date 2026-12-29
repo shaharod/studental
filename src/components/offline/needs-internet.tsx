@@ -5,7 +5,7 @@
  * Owner: offline-screens. Contract: docs/offline-contract.md ("The screens", item 3).
  */
 import { useConnection } from "@/components/offline/connection";
-import { NEEDS_INTERNET } from "@/lib/form-messages";
+import { useT } from "@/lib/i18n/client";
 
 export type GuardProps = { disabled?: boolean; title?: string; "aria-label"?: string };
 
@@ -17,9 +17,10 @@ export type GuardProps = { disabled?: boolean; title?: string; "aria-label"?: st
  */
 export function useNeedsInternet() {
   const { online } = useConnection();
+  const t = useT();
   const guard = (label?: string, disabled?: boolean): GuardProps => {
     if (online) return { disabled };
-    const text = label ? `${label} (${NEEDS_INTERNET})` : NEEDS_INTERNET;
+    const text = label ? t.offline.needsInternetFor(label) : t.offline.needsInternet;
     return { disabled: true, title: text, "aria-label": text };
   };
   return { offline: !online, guard };
@@ -31,6 +32,7 @@ export function useNeedsInternet() {
  */
 export function NeedsInternetNote({ className = "" }: { className?: string }) {
   const { online } = useConnection();
+  const t = useT();
   if (online) return null;
-  return <p className={`text-footnote text-ink-2 ${className}`}>{NEEDS_INTERNET}</p>;
+  return <p className={`text-footnote text-ink-2 ${className}`}>{t.offline.needsInternet}</p>;
 }

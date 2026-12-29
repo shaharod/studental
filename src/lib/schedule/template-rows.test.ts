@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { REQUIRED_MISSING } from "@/lib/form-messages";
+import { getMessages } from "@/lib/i18n/messages";
+
+const REQUIRED_MISSING = getMessages("en", null).common.requiredMissing;
 import {
   applyResultText,
   checkApplyRange,
@@ -84,5 +86,11 @@ describe("apply", () => {
     expect(applyResultText({ added: 7, skipped: 1 })).toBe("7 slots added. 1 skipped (past, booked or already open).");
     expect(applyResultText({ added: 1, skipped: 0 })).toBe("1 slot added.");
     expect(applyResultText({ added: 0, skipped: 3 })).toBe("No slots added. 3 skipped (past, booked or already open).");
+  });
+  it("writes the result in Hebrew when given Hebrew texts", () => {
+    const he = getMessages("he", null);
+    expect(applyResultText({ added: 1, skipped: 0 }, he)).toBe("נוסף חלון אחד.");
+    expect(applyResultText({ added: 7, skipped: 1 }, he)).toBe("נוספו 7 חלונות. 1 דולגו (עברו, תפוסים או כבר פתוחים).");
+    expect(checkApplyRange("", "", 10, he)).toBe(he.common.requiredMissing);
   });
 });

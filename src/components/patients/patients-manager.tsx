@@ -29,7 +29,7 @@ import { useConnection } from "@/components/offline/connection";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { withOfflineCopy } from "@/lib/offline/copy";
 import type { CopyResult } from "@/lib/offline/types";
-import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
+import { useT } from "@/lib/i18n/client";
 import type { LocalPatient } from "@/lib/patients/backup";
 
 type Row = { patientId: string; code: string };
@@ -44,6 +44,8 @@ export function PatientsManager({
   /** Shown between the title and the list (this device needs approval). */
   banner?: ReactNode;
 }) {
+  const t = useT();
+  const P = t.patients;
   const local = useLocalPatients(settings, userId);
   const [codes, setCodes] = useState<PatientCode[] | null>(null);
   const [message, setMessage] = useState<string>();
@@ -58,9 +60,9 @@ export function PatientsManager({
       if (r.ok) {
         setCodes(r.data);
         if (r.savedAt !== null) reportCopy(r.savedAt);
-      } else setError(r.offline ? NOT_SAVED_OFFLINE : r.error);
+      } else setError(r.offline ? t.offline.notSavedOffline : r.error);
     },
-    [reportCopy],
+    [reportCopy, t],
   );
   const loadCodes = useCallback(async () => {
     applyCodes(await withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes));
@@ -84,17 +86,17 @@ export function PatientsManager({
     const bytes = backupWorkbook(makeBackup(userId, local.patients, now), lock);
     const name = backupFileName(settings.backupFilePrefix, now, settings.timeZone);
     const saved = await saveFile(new File([bytes as BlobPart], name, { type: XLSX_MIME }));
-    if (saved === "shared") setMessage("Backup ready. Keep it somewhere only you can open.");
-    if (saved === "downloaded") setMessage(`Saved ${name}. Keep it somewhere only you can open.`);
+    if (saved === "shared") setMessage(P.backup.ready);
+    if (saved === "downloaded") setMessage(P.backup.saved(name));
   }
 
   async function importBackup(file: File) {
     setError(undefined);
     setMessage(undefined);
-    const parsed = parseBackupFile(new Uint8Array(await file.arrayBuffer()), userId);
+    const parsed = parseBackupFile(new Uint8Array(await file.arrayBuffer()), userId, P.backup);
     if (!parsed.ok) return setError(parsed.error);
     const { added, updated } = await local.importPatients(parsed.backup.patients);
-    setMessage(`Backup loaded: ${added} added, ${updated} updated.`);
+    setMessage(P.backup.loaded(added, updated));
   }
 
   const [exporting, setExporting] = useState(false);
@@ -119,17 +121,17 @@ export function PatientsManager({
       <section className="flex flex-col gap-3">
         <div className="-mb-3">
           <PageTitle
-            title="My Patients"
+            title={P.title}
             actions={
               codes !== null && (
                 // Add is always there (also with no patients yet); Export needs patients.
                 <>
                   {rows.length > 0 && (
-                    <IconButton label="Export to Excel" onClick={() => setExporting(true)} disabled={!local.ready}>
+                    <IconButton label={P.list.exportExcel} onClick={() => setExporting(true)} disabled={!local.ready}>
                       <SpreadsheetIcon />
                     </IconButton>
                   )}
-                  <IconButton label="Add Patient" tone="filled" onClick={() => setAdding(true)} {...guard("Add Patient", !local.ready)}>
+                  <IconButton label={P.list.add} tone="filled" onClick={() => setAdding(true)} {...guard(P.list.add, !local.ready)}>
                     <AddPersonIcon />
                   </IconButton>
                 </>
@@ -140,19 +142,19 @@ export function PatientsManager({
         {banner}
         {exportMessage && <p role="status" className="px-1 text-subhead text-ink-2">{exportMessage}</p>}
         {local.unavailable && (
-          <p role="alert" className="px-1 text-subhead text-danger">This browser won&apos;t store patient names (private window?).</p>
+          <p role="alert" className="px-1 text-subhead text-danger">{P.list.noStorage}</p>
         )}
         {codes === null && error ? (
           // Offline and never saved on this device (quiet), or the server's error.
           <p className="px-1 text-subhead text-ink-2">{error}</p>
         ) : codes === null || !(local.ready || local.unavailable) ? (
-          <p className="px-1 text-subhead text-ink-2">Loading…</p>
+          <p className="px-1 text-subhead text-ink-2">{t.common.loading}</p>
         ) : rows.length === 0 ? (
           <Card>
             <EmptyState
               icon={<TabPatientsIcon />}
-              title="No Patients Yet"
-              text="Add one with the button above, or book one on the calendar."
+              title={P.list.emptyTitle}
+              text={P.list.emptyText}
             />
           </Card>
         ) : (
@@ -162,27 +164,27 @@ export function PatientsManager({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, phone or code"
-              aria-label="Search patients"
+              placeholder={P.list.search}
+              aria-label={P.list.searchLabel}
               className="w-full rounded-field border border-transparent bg-surface px-3 py-2.5 text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent"
             />
             <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-              <span className="text-subhead text-ink-2">{rows.length === 1 ? "1 patient" : `${rows.length} patients`}</span>
+              <span className="text-subhead text-ink-2">{P.list.count(rows.length)}</span>
               {rows.length > 1 && (
                 <button
                   type="button"
                   onClick={() => setFindingDuplicates(true)}
                   className="sd-press inline-flex min-h-11 items-center gap-1.5 text-subhead text-accent disabled:opacity-50"
-                  {...guard("Find Duplicates", !local.ready)}
+                  {...guard(P.list.findDuplicates, !local.ready)}
                 >
                   <TwinsIcon size={18} />
-                  Find Duplicates
+                  {P.list.findDuplicates}
                 </button>
               )}
             </div>
             <Card className="-mt-2">
               {shown.length === 0 ? (
-                <EmptyState icon={<TabPatientsIcon />} title="No Patient Matches" />
+                <EmptyState icon={<TabPatientsIcon />} title={P.list.noMatches} />
               ) : (
                 <ul className="flex flex-col">
                   {shown.map((r) => (
@@ -194,7 +196,7 @@ export function PatientsManager({
           </>
         )}
         {local.syncOnHere && (
-          <p className="px-4 text-footnote text-ink-2">Names and phones are synced, locked, to your other devices.</p>
+          <p className="px-4 text-footnote text-ink-2">{P.list.synced}</p>
         )}
       </section>
 
@@ -228,24 +230,21 @@ export function PatientsManager({
 
       {settings.backupFileOn && ( // hidden for now (config patients.backupFileOn)
       <section className="flex flex-col gap-2">
-        <h2 className="px-1 text-section text-ink">Backup</h2>
+        <h2 className="px-1 text-section text-ink">{P.backup.title}</h2>
         <p className="px-1 text-subhead text-ink-2">
-          {local.syncOnHere
-            ? "Keep a backup file too, in case you lose all your devices. Save one regularly (Files, iCloud Drive, Google Drive). "
-            : "The names exist only on this device. Save a backup file regularly (Files, iCloud Drive, Google Drive), and load it on a new device. "}
-          It&apos;s an Excel file you can open and read, but not change: a changed
-          file can&apos;t be loaded. To work with the list, copy it into a new file.
+          {local.syncOnHere ? P.backup.synced : P.backup.notSynced}
+          {P.backup.readOnly}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button variant="filled" onClick={exportBackup} disabled={!local.ready}>Save backup file</Button>
-          <Button variant="tinted" onClick={() => fileInput.current?.click()} disabled={!local.ready}>Load backup file</Button>
+          <Button variant="filled" onClick={exportBackup} disabled={!local.ready}>{P.backup.save}</Button>
+          <Button variant="tinted" onClick={() => fileInput.current?.click()} disabled={!local.ready}>{P.backup.load}</Button>
           <input
             suppressHydrationWarning // Chrome on iPhone adds its own attribute here (see ui/form.tsx)
             ref={fileInput}
             type="file"
             accept={`.xlsx,${XLSX_MIME},.json,application/json`}
             className="hidden"
-            aria-label="Backup file"
+            aria-label={P.backup.file}
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) importBackup(f);
@@ -282,6 +281,8 @@ function ExportDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const t = useT();
+  const E = t.patients.exportFile;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -292,19 +293,19 @@ function ExportDialog({
     const result = await withOfflineCopy(userId, PATIENT_COPIES.visits, listMyPatientsWithVisits);
     if (!result.ok) {
       setBusy(false);
-      return setError(result.error);
+      return setError(result.offline ? t.offline.notSavedOffline : result.error);
     }
     const now = new Date();
-    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone));
+    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone, E.sheet, t.calendar.duration), E.sheet);
     const name = exportFileName(settings.exportFilePrefix, now, settings.timeZone);
     const saved = await saveFile(new File([bytes as BlobPart], name, { type: XLSX_MIME }));
     setBusy(false);
     if (saved === "cancelled") return;
-    onDone(saved === "shared" ? "Export ready. Keep it private." : `Saved ${name}. Keep it private.`);
+    onDone(saved === "shared" ? E.ready : E.saved(name));
   }
 
   return (
-    <Dialog title="Export My Patients" onClose={onClose}>
+    <Dialog title={E.title} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         <div
           aria-hidden
@@ -313,18 +314,17 @@ function ExportDialog({
           !
         </div>
         <p role="note" className="text-center font-medium">
-          This file has your patients&apos; names, phones and procedures. Keep it private, and don&apos;t send it to
-          anyone.
+          {E.warning}
         </p>
         {namesHidden && (
           <p className="text-center text-ink-2">
-            Names are locked on this device, so the file will have codes only. Add This Device first to include names.
+            {E.codesOnly}
           </p>
         )}
         <FormError message={error} />
         <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="filled" disabled={busy} onClick={save}>Save file</Button>
-          <Button variant="tinted" onClick={onClose}>Cancel</Button>
+          <Button variant="filled" disabled={busy} onClick={save}>{E.save}</Button>
+          <Button variant="tinted" onClick={onClose}>{t.common.cancel}</Button>
         </div>
       </div>
     </Dialog>
@@ -333,14 +333,15 @@ function ExportDialog({
 
 /** One patient: the name (or "No name yet"), the code and the phone. Tap to open the patient. */
 function PatientRow({ row, saved }: { row: Row; saved?: LocalPatient }) {
+  const t = useT();
   return (
-    <li aria-label={`Patient ${row.code}`} className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
+    <li aria-label={t.patients.patientCode(row.code)} className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
       <Link href={patientRoute(row.code)} className="flex items-center gap-3 px-4 py-3 active:bg-fill">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {saved?.name ? (
             <span className="truncate text-headline text-ink">{saved.name}</span>
           ) : (
-            <span className="text-headline font-normal text-ink-3">No name yet</span>
+            <span className="text-headline font-normal text-ink-3">{t.patients.noNameYet}</span>
           )}
           <span className="flex flex-wrap items-baseline gap-x-3 text-subhead text-ink-2">
             <span className="font-mono" dir="ltr">{row.code}</span>

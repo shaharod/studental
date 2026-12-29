@@ -5,15 +5,16 @@
  * its outcome word; Open the Same stays while the server says it is possible (`canOpenSame`). Shown in the Inbox's opened message (M2-H); after an answer the Inbox goes back
  * to its list, where the row shows the outcome word (no result line here).
  */
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button } from "@/components/ui/button";
 import {
-  OUTCOME_WORD,
   arrivedText,
   buttonLabel,
   noticeButtons,
   noticeSentence,
+  outcomeWord,
   type NoticeButton,
   type NoticeTextOptions,
 } from "@/lib/schedule/notice-text";
@@ -47,6 +48,7 @@ export function NoticeBody({
   past = false,
   hideArrived = false,
 }: NoticeProps) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState<NoticeButton | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export function NoticeBody({
         onAnswered();
       }
     } catch {
-      setError("Couldn't reach the server. Please try again.");
+      setError(t.common.serverUnreachable);
     } finally {
       setBusy(null);
     }
@@ -80,14 +82,14 @@ export function NoticeBody({
           <span>{noticeSentence(n, text)}</span>
           {!hideArrived && <span className="text-footnote text-ink-2">{arrivedText(n.createdAt, text)}</span>}
         </span>
-        {past && n.outcome && OUTCOME_WORD[n.outcome] && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${OUTCOME_COLOR[n.outcome]}`}>{OUTCOME_WORD[n.outcome]}</span>
+        {past && n.outcome && outcomeWord(n.outcome, t.notices) && (
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-caption font-medium ${OUTCOME_COLOR[n.outcome]}`}>{outcomeWord(n.outcome, t.notices)}</span>
         )}
       </div>
       {buttons.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {buttons.map((b) => {
-            const label = buttonLabel(b, n.actorName);
+            const label = buttonLabel(b, n.actorName, t.notices);
             return (
               <Button
                 key={b}

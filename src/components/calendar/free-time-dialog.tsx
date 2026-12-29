@@ -12,6 +12,7 @@
  *            nothing was changed. Changing the times brings the normal buttons back.
  * Each has "Visible to" (M2-B2): All Partners (default) or only some, when I have partners.
  */
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
@@ -60,6 +61,8 @@ export function FreeTimeDialog({
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [visibleTo, setVisibleTo] = useState<VisibleTo>(initialVisibleTo);
+  const t = useT();
+  const T = t.calendar;
   const [error, setError] = useState<string>();
   /** The button being worked on: only that one fades; the others ignore taps meanwhile. */
   const [busy, setBusy] = useState<"add" | "remove" | "save" | null>(null);
@@ -70,7 +73,7 @@ export function FreeTimeDialog({
     if (busy) return;
     const from = fromLocalParts(times.date, times.from, settings.timeZone);
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
-    if (!from || !to) return setError("Please check the date and times.");
+    if (!from || !to) return setError(T.checkDateTimes);
     const change = action === "add" ? freeTimeChange(myFree, { start: Date.parse(from), end: Date.parse(to) }) : null;
     // Already open then: nothing to do, unless who sees it changes.
     const overlapping = myBlocks.filter((b) => Date.parse(b.start) < Date.parse(to) && Date.parse(from) < Date.parse(b.end));
@@ -89,19 +92,19 @@ export function FreeTimeDialog({
       if (action === "remove") setRefused(true);
       return setError(result.error);
     }
-    if (mode === "match") return onDone(`You're both open then now.`);
-    if (change === "inside") return onDone("Open slot changed.");
-    if (change === "extends") return onDone("Open slot extended.");
-    onDone({ add: "Open slot added.", remove: "Open slot removed.", save: "Open slot changed." }[action]);
+    if (mode === "match") return onDone(T.bothOpenNow);
+    if (change === "inside") return onDone(T.slotChanged);
+    if (change === "extends") return onDone(T.slotExtended);
+    onDone({ add: T.slotAdded, remove: T.slotRemoved, save: T.slotChanged }[action]);
   }
 
   return (
-    <Dialog title={{ add: "Add Open Slot", match: `Match ${partnerName}'s Open Slot`, edit: "My Open Slot" }[mode]} onClose={onClose}>
+    <Dialog title={{ add: T.addSlot, match: T.matchTitle(partnerName ?? ""), edit: T.mySlot }[mode]} onClose={onClose}>
       {/* Sections: times, Visible To, buttons, with more room between them than inside them. */}
       <div className="flex flex-col gap-7">
         {mode === "match" && (
           <p className="text-sm">
-            {partnerName} has an open slot then. Open it for you too? You can shorten the times first.
+            {T.matchText(partnerName ?? "")}
           </p>
         )}
         <TimeFields icons date={times.date} from={times.from} to={times.to} onChange={(t) => {
@@ -122,15 +125,15 @@ export function FreeTimeDialog({
         <div className="flex flex-col gap-2">
           <FormError message={error} />
           {refused ? (
-            <Button variant="filled" onClick={onClose}>OK</Button>
+            <Button variant="filled" onClick={onClose}>{t.common.ok}</Button>
           ) : mode !== "edit" ? (
-            <Button variant="filled" onClick={() => run("add")} {...guard(mode === "match" ? "I'm Open Then Too" : "Add Open Slot", busy === "add")}>
-              {mode === "match" ? "I'm Open Then Too" : "Add Open Slot"}
+            <Button variant="filled" onClick={() => run("add")} {...guard(mode === "match" ? T.openToo : T.addSlot, busy === "add")}>
+              {mode === "match" ? T.openToo : T.addSlot}
             </Button>
           ) : (
             <div className="flex flex-col gap-2">
-              <Button variant="filled" onClick={() => run("save")} {...guard("Save Changes", busy === "save")}>Save Changes</Button>
-              <Button variant="destructive" onClick={() => run("remove")} {...guard("Remove", busy === "remove")}>Remove</Button>
+              <Button variant="filled" onClick={() => run("save")} {...guard(T.saveChanges, busy === "save")}>{T.saveChanges}</Button>
+              <Button variant="destructive" onClick={() => run("remove")} {...guard(T.remove, busy === "remove")}>{T.remove}</Button>
             </div>
           )}
           <NeedsInternetNote />

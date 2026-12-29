@@ -14,7 +14,7 @@ import { patientRoute } from "@/lib/app-routes";
 import type { LookAlikeSettings } from "@/lib/calendar/types";
 import { findSamePhone, phoneDigits } from "@/lib/patients/look-alike";
 import type { LocalPatients } from "./use-local-patients";
-import { SAVED_WILL_SEND } from "@/lib/form-messages";
+import { useT } from "@/lib/i18n/client";
 
 export function EditPatientDialog({
   patientId,
@@ -32,6 +32,8 @@ export function EditPatientDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const t = useT();
+  const P = t.patients;
   const [busy, setBusy] = useState(false);
   const saved = local.byId.get(patientId);
   const [name, setName] = useState(saved?.name ?? "");
@@ -41,29 +43,27 @@ export function EditPatientDialog({
   const samePhone = phoneChanged ? findSamePhone(phone, local.patients, patientId, lookAlike) : [];
 
   return (
-    <Dialog title={`Patient ${code}`} onClose={onClose}>
+    <Dialog title={P.patientCode(code)} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <TextField label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+        <TextField label={P.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+        <TextField label={P.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
         {samePhone.length > 0 && (
-          <div role="note" aria-label="Same phone" className="flex flex-col gap-1 rounded-field bg-surface-2 p-3 text-subhead text-ink">
-            <p className="font-semibold">Another patient has this phone</p>
+          <div role="note" aria-label={P.edit.samePhoneLabel} className="flex flex-col gap-1 rounded-field bg-surface-2 p-3 text-subhead text-ink">
+            <p className="font-semibold">{P.edit.samePhone}</p>
             <ul>
               {samePhone.map((p) => (
                 <li key={p.patientId}>
                   <Link href={patientRoute(p.code)} className="inline-flex min-h-11 items-center text-accent">
-                    {p.name || "No name yet"} · {p.code}
+                    {p.name || P.noNameYet} · <bdi dir="ltr">{p.code}</bdi>
                   </Link>
                 </li>
               ))}
             </ul>
-            <p className="text-footnote text-ink-2">Same person? Then use that patient instead.</p>
+            <p className="text-footnote text-ink-2">{P.edit.samePerson}</p>
           </div>
         )}
         <p className="text-footnote text-ink-2">
-          {local.syncOnHere
-            ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-            : "Saved on this device. Sent locked to your other devices once this device is added."}
+          {local.syncOnHere ? P.savedSynced : P.savedNotSynced}
         </p>
         <Button
           variant="filled"
@@ -71,10 +71,10 @@ export function EditPatientDialog({
           onClick={async () => {
             setBusy(true);
             const { queued } = await local.save({ patientId, code, name, phone });
-            onSaved(local.locked ? `${code} saved on this device. It goes to your other devices once this device is added.` : queued ? SAVED_WILL_SEND : local.syncOnHere ? `${code} saved on all your devices.` : `${code} saved on this device.`);
+            onSaved(local.locked ? P.edit.savedLocked(code) : queued ? t.offline.savedWillSend : local.syncOnHere ? P.edit.savedAll(code) : P.edit.savedHere(code));
           }}
         >
-          {samePhone.length > 0 ? "Save anyway" : "Save"}
+          {samePhone.length > 0 ? P.edit.saveAnyway : t.common.save}
         </Button>
       </div>
     </Dialog>

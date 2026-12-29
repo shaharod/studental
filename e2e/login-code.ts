@@ -10,7 +10,7 @@ import { expect, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
-const CODE_SUBJECT = /^(\d+) is your Studental login code$/;
+const CODE_SUBJECT = /^(\d+) (?:is your Studental login code|הוא קוד ההתחברות שלך ל-Studental)$/; // English or Hebrew
 
 type Found = { code: string; at: number };
 
@@ -114,8 +114,9 @@ export async function readStartOverCode(email: string, after: number): Promise<s
 /** On the code page: type the emailed code and continue. */
 export async function enterLoginCode(page: Page, email: string, sentAfter: number): Promise<void> {
   await expect(page).toHaveURL(/\/login\/code/);
-  await page.getByLabel("Code").fill(await readLoginCode(email, sentAfter));
-  await page.getByRole("button", { name: "Continue" }).click();
+  // The code page may be in English or Hebrew: find the field and button by their form roles.
+  await page.locator('input[name="code"]').fill(await readLoginCode(email, sentAfter));
+  await page.locator('form:has(input[name="code"]) button[type="submit"]').click();
 }
 
 /**

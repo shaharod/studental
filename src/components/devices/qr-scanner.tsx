@@ -6,11 +6,18 @@
  */
 import jsQR from "jsqr";
 import { useEffect, useRef, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 export function QrScanner({ onText }: { onText: (text: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const onTextRef = useRef(onText);
   const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  // The camera job below reads the current texts (a ref: it isn't restarted when the language changes).
+  const texts = useRef(t.devices.approve);
+  useEffect(() => {
+    texts.current = t.devices.approve;
+  }, [t]);
 
   useEffect(() => {
     onTextRef.current = onText;
@@ -49,7 +56,7 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
 
     (async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setError("This browser can't use the camera here. Type the code instead.");
+        setError(texts.current.cameraUnsupported);
         return;
       }
       try {
@@ -61,7 +68,7 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
         await video.play();
         frame = requestAnimationFrame(tick);
       } catch {
-        if (!done) setError("Couldn't open the camera. Allow camera access, or type the code instead.");
+        if (!done) setError(texts.current.cameraFailed);
       }
     })();
 
@@ -74,7 +81,7 @@ export function QrScanner({ onText }: { onText: (text: string) => void }) {
       ref={videoRef}
       playsInline
       muted
-      aria-label="Camera: point it at the QR code on the new device"
+      aria-label={t.devices.approve.cameraLabel}
       className="aspect-square w-full max-w-xs self-center rounded-card bg-black object-cover"
     />
   );

@@ -27,6 +27,7 @@ import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { withOfflineCopy } from "@/lib/offline/copy";
 import { PATIENT_COPIES } from "./offline-keys";
 import { FitLine } from "@/components/ui/fit-line";
+import { useT } from "@/lib/i18n/client";
 
 export function PatientDetails({
   patient,
@@ -44,6 +45,8 @@ export function PatientDetails({
   userId: string;
 }) {
   const { guard } = useNeedsInternet();
+  const t = useT();
+  const P = t.patients;
   const router = useRouter();
   const local = useLocalPatients(settings, userId);
   const saved = local.byId.get(patient.id);
@@ -82,59 +85,59 @@ export function PatientDetails({
           ) : saved?.name ? (
             <FitLine className="max-w-full text-title text-ink">{saved.name}</FitLine>
           ) : (
-            <h1 className="text-title text-ink-3">No name yet</h1>
+            <h1 className="text-title text-ink-3">{P.noNameYet}</h1>
           )}
           {/* The code is for the app (matching across devices), not for the user: small and faded. */}
           <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>
         </div>
         <div className="flex w-full max-w-sm items-start justify-between">
           {saved?.phone ? (
-            <a href={`tel:${saved.phone}`} aria-label={`Call ${saved.name || patient.code}`} className={actionClass}>
-              <ActionFace word="Call"><PhoneIcon size={20} /></ActionFace>
+            <a href={`tel:${saved.phone}`} aria-label={P.page.callWho(saved.name || patient.code)} className={actionClass}>
+              <ActionFace word={P.page.call}><PhoneIcon size={20} /></ActionFace>
             </a>
           ) : (
             <button type="button" disabled className={actionClass}>
-              <ActionFace word="Call"><PhoneIcon size={20} /></ActionFace>
+              <ActionFace word={P.page.call}><PhoneIcon size={20} /></ActionFace>
             </button>
           )}
           <button
             type="button"
-            aria-label="Send Booking Link"
-            title="Send Booking Link"
+            aria-label={P.page.sendLink}
+            title={P.page.sendLink}
             onClick={() => setSendingLink(true)}
             className={actionClass}
-            {...guard("Send Booking Link", loading)}
+            {...guard(P.page.sendLink, loading)}
           >
-            <ActionFace word="Booking Link"><ShareIcon /></ActionFace>
+            <ActionFace word={P.page.linkWord}><ShareIcon /></ActionFace>
           </button>
           <button
             type="button"
-            aria-label="Edit name and phone"
-            title="Edit name and phone"
+            aria-label={P.page.editNamePhone}
+            title={P.page.editNamePhone}
             onClick={() => setEditing(true)}
             className={actionClass}
             // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
             disabled={!local.ready}
           >
-            <ActionFace word="Edit"><PencilIcon /></ActionFace>
+            <ActionFace word={P.page.edit}><PencilIcon /></ActionFace>
           </button>
           <button
             type="button"
             onClick={() => setFindingSimilar(true)}
             className={actionClass}
-            {...guard("Find Similar", !local.ready || !myIdList)}
+            {...guard(P.page.findSimilar, !local.ready || !myIdList)}
           >
-            <ActionFace word="Find Similar"><TwinsIcon /></ActionFace>
+            <ActionFace word={P.page.findSimilar}><TwinsIcon /></ActionFace>
           </button>
           <button
             type="button"
-            aria-label="Delete patient"
-            title="Delete patient"
+            aria-label={P.page.deletePatient}
+            title={P.page.deletePatient}
             onClick={() => setDeleting(true)}
             className={actionClass}
-            {...guard("Delete patient")}
+            {...guard(P.page.deletePatient)}
           >
-            <ActionFace word="Delete" danger><TrashIcon /></ActionFace>
+            <ActionFace word={P.page.delete} danger><TrashIcon /></ActionFace>
           </button>
         </div>
       </section>
@@ -142,7 +145,7 @@ export function PatientDetails({
 
       <Card>
         <dl className="flex flex-col gap-0.5 px-4 py-3">
-          <dt className="text-footnote text-ink-2">Phone</dt>
+          <dt className="text-footnote text-ink-2">{P.phone}</dt>
           <dd className="text-body">
             {saved?.phone ? (
               <a href={`tel:${saved.phone}`} className="text-accent tabular-nums" dir="ltr">{saved.phone}</a>
@@ -160,25 +163,25 @@ export function PatientDetails({
         now={now}
         settings={settings}
         onCancelled={() => {
-          setMessage("Link cancelled.");
+          setMessage(P.page.linkCancelled);
           router.refresh(); // a waiting request on it is gone
         }}
       />
 
       <VisitList
-        title="Upcoming"
+        title={P.page.upcoming}
         visits={upcoming}
         now={now}
         settings={settings}
-        empty="No upcoming appointments."
+        empty={P.page.noUpcoming}
         onOpen={(v) => setVisit({ v, upcoming: true })}
       />
       <VisitList
-        title="Past"
+        title={P.page.past}
         visits={past}
         now={now}
         settings={settings}
-        empty="No past appointments."
+        empty={P.page.noPast}
         onOpen={(v) => setVisit({ v, upcoming: false })}
       />
 
@@ -217,7 +220,7 @@ export function PatientDetails({
           onClose={() => setFindingSimilar(false)}
           onMerged={(kept) => {
             setFindingSimilar(false);
-            setMessage(`Merged into ${kept.code}.`);
+            setMessage(P.mergedInto(kept.code));
             // This patient may be the one that was merged away: go to the one that remains.
             if (kept.patientId === patient.id) router.refresh();
             else router.replace(patientRoute(kept.code));
@@ -235,7 +238,7 @@ export function PatientDetails({
           onClose={() => setVisit(null)}
           onCancelled={() => {
             setVisit(null);
-            setMessage("Appointment cancelled.");
+            setMessage(P.page.appointmentCancelled);
             router.refresh(); // load the patient's appointments again
           }}
         />
@@ -270,6 +273,7 @@ function VisitList({
   empty: string;
   onOpen: (v: PatientVisit) => void;
 }) {
+  const t = useT();
   return (
     <section>
       <SectionHeader
@@ -289,10 +293,10 @@ function VisitList({
               <li key={v.id} className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
                 <button type="button" onClick={() => onOpen(v)} className="flex w-full items-center gap-3 px-4 py-3 text-start active:bg-fill">
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-headline text-ink">{v.title ?? "No procedure"}</span>
+                    <span className="text-headline text-ink">{v.title ?? t.patients.noProcedure}</span>
                     <span className="text-subhead text-ink-2">
                       {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
-                      {v.partner && ` · ${v.partner.name} ${v.partner.role === "assistant" ? "assisting" : "as main"}`}
+                      {v.partner && ` · ${v.partner.role === "assistant" ? t.patients.page.partnerAssisting(v.partner.name) : t.patients.page.partnerMain(v.partner.name)}`}
                     </span>
                   </span>
                   <span aria-hidden className="sd-flip-rtl text-ink-3">
@@ -346,7 +350,9 @@ function VisitDialog({
   onCancelled: () => void;
 }) {
   const { guard } = useNeedsInternet();
-  const role = (r: "main" | "assistant") => (r === "main" ? "Main" : "Assisting");
+  const t = useT();
+  const V = t.patients.visit;
+  const role = (r: "main" | "assistant") => (r === "main" ? V.main : V.assisting);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -361,26 +367,28 @@ function VisitDialog({
   }
 
   return (
-    <Dialog title={v.title ?? "No procedure"} onClose={onClose}>
+    <Dialog title={v.title ?? t.patients.noProcedure} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-          <dt className="text-ink-2">When</dt>
+          <dt className="text-ink-2">{V.when}</dt>
           <dd>
             {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)} (
-            {formatDuration(minutesBetween(v.start, v.end))})
+            {formatDuration(minutesBetween(v.start, v.end), t.calendar.duration)})
           </dd>
-          <dt className="text-ink-2">Patient</dt>
+          <dt className="text-ink-2">{V.patient}</dt>
           <dd>
             {patientName && <>{patientName} · </>}
             <span className="font-mono" dir="ltr">{patientCode}</span>
           </dd>
-          <dt className="text-ink-2">You</dt>
+          <dt className="text-ink-2">{V.you}</dt>
           <dd>{role(v.myRole)}</dd>
-          <dt className="text-ink-2">Partner</dt>
-          <dd>{v.partner ? `${v.partner.name}, ${role(v.partner.role).toLowerCase()}` : "No partner"}</dd>
-          <dt className="text-ink-2">Booked</dt>
+          <dt className="text-ink-2">{V.partner}</dt>
+          <dd>{v.partner ? V.partnerRole(v.partner.name, role(v.partner.role)) : V.noPartner}</dd>
+          <dt className="text-ink-2">{V.booked}</dt>
           <dd>
-            {formatDay(v.bookedAt, now, settings.timeZone, settings.formatLocale)}, by {v.bookedBy === "me" ? "you" : v.bookedBy}
+            {v.bookedBy === "me"
+              ? V.bookedByMe(formatDay(v.bookedAt, now, settings.timeZone, settings.formatLocale))
+              : V.bookedBy(formatDay(v.bookedAt, now, settings.timeZone, settings.formatLocale), v.bookedBy)}
           </dd>
         </dl>
         {upcoming && (
@@ -388,7 +396,7 @@ function VisitDialog({
             href={calendarFocusRoute(v.id, v.start, patientCode)}
             className={buttonClass("filled")}
           >
-            Show in Calendar
+            {V.showInCalendar}
           </Link>
         )}
         {upcoming && v.mine && (
@@ -396,11 +404,11 @@ function VisitDialog({
             <FormError message={error} />
             {confirmCancel ? (
               <div className="flex gap-2">
-                <Button variant="destructive" className="flex-1" onClick={cancel} {...guard("Yes, cancel it", busy)}>Yes, cancel it</Button>
-                <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
+                <Button variant="destructive" className="flex-1" onClick={cancel} {...guard(V.confirmCancel, busy)}>{V.confirmCancel}</Button>
+                <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>{V.keep}</Button>
               </div>
             ) : (
-              <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard("Cancel appointment")}>Cancel appointment</Button>
+              <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard(V.cancel)}>{V.cancel}</Button>
             )}
           </>
         )}
@@ -432,6 +440,8 @@ function DeletePatientDialog({
   onClose: () => void;
 }) {
   const { guard } = useNeedsInternet();
+  const t = useT();
+  const D = t.patients.delete;
   const router = useRouter();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -440,36 +450,28 @@ function DeletePatientDialog({
   const partner = upcoming.find((v) => v.partner)?.partner?.name;
 
   return (
-    <Dialog title="Delete Patient?" onClose={onClose}>
+    <Dialog title={D.title} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         {partnersOwn ? (
-          <p>
-            Your partner has an upcoming appointment with {who}, so it can&apos;t be deleted yet. Ask your partner to
-            cancel it first.
-          </p>
+          <p>{D.partnerOwns(who)}</p>
         ) : (
           <>
             {upcoming.length > 0 && (
               <>
-                <p>
-                  {upcoming.length === 1 ? "They have 1 upcoming appointment:" : `They have ${upcoming.length} upcoming appointments:`}
-                </p>
+                <p>{D.upcomingCount(upcoming.length)}</p>
                 <ul className="flex list-disc flex-col gap-0.5 ps-5">
                   {upcoming.map((v) => (
                     <li key={v.id}>
-                      {v.title ?? "No procedure"}, {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
+                      {v.title ?? t.patients.noProcedure}, {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
                     </li>
                   ))}
                 </ul>
-                <p>
-                  {upcoming.length === 1 ? "It will be cancelled" : "They will be cancelled"}
-                  {partner ? ` and removed from ${partner}'s calendar too.` : "."}
-                </p>
+                <p>{D.willCancel(upcoming.length, partner)}</p>
               </>
             )}
             <p>
-              This deletes {who}, their past appointments, and their name and phone on all your devices. It can&apos;t be
-              undone.{settings.backupFileOn && " To keep a copy, save a backup file first."}
+              {D.deletes(who)}
+              {settings.backupFileOn && D.backupFirst}
             </p>
           </>
         )}
@@ -478,7 +480,7 @@ function DeletePatientDialog({
           {!partnersOwn && (
             <Button
               variant="destructive"
-              {...guard(upcoming.length > 0 ? "Cancel appointments and delete" : "Delete patient", busy)}
+              {...guard(upcoming.length > 0 ? D.cancelAndDelete : t.patients.page.deletePatient, busy)}
               onClick={async () => {
                 setBusy(true);
                 setError(undefined);
@@ -491,10 +493,10 @@ function DeletePatientDialog({
                 router.push(APP_ROUTES.patients);
               }}
             >
-              {upcoming.length > 0 ? "Cancel appointments and delete" : "Delete patient"}
+              {upcoming.length > 0 ? D.cancelAndDelete : t.patients.page.deletePatient}
             </Button>
           )}
-          <Button variant="tinted" onClick={onClose}>{partnersOwn ? "OK" : "Keep patient"}</Button>
+          <Button variant="tinted" onClick={onClose}>{partnersOwn ? t.common.ok : D.keep}</Button>
         </div>
       </div>
     </Dialog>

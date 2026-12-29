@@ -17,17 +17,17 @@ import { CourseField, useCourseChoices } from "@/components/courses/course-field
 import { TitleField } from "@/components/calendar/title-field";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { CheckIcon, CopyIcon } from "@/components/ui/icons";
-import { FormError, RequiredMark, REQUIRED_MISSING } from "@/components/ui/form";
+import { FormError, RequiredMark } from "@/components/ui/form";
 import { inviteMessage } from "@/lib/booking/messages";
 import type { BookingWindow } from "@/lib/booking/types";
 import { bookingUrl, whatsappLink } from "@/lib/booking/whatsapp";
 import { patientNameIn } from "@/lib/calendar/title";
 import { formatDuration } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
+import { useT } from "@/lib/i18n/client";
 import { createBookingLink, fetchWindowCandidates, listSavedAddresses } from "@/server/booking/actions";
 import { WindowList, windowKey } from "./window-list";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
-import { NEEDS_INTERNET } from "@/lib/form-messages";
 import { NO_LINKS_MESSAGE, hasWebAddress } from "@/lib/text/no-links";
 
 const NO_PARTNER = "";
@@ -56,6 +56,8 @@ export function SendLinkDialog({
   /** The link was made (the page reloads its link list). */
   onCreated: () => void;
 }) {
+  const t = useT();
+  const T = t.booking;
   const { guard } = useNeedsInternet();
   const b = settings.booking;
   const { timeZone, formatLocale } = settings;
@@ -90,9 +92,9 @@ export function SendLinkDialog({
   const rangeOk = !!dateFrom && !!dateTo && dateTo >= dateFrom && dateTo <= lastDay(dateFrom);
   const rangeNote =
     dateFrom && dateTo && dateTo < dateFrom
-      ? "“To” is before “From”."
+      ? T.toBeforeFrom
       : dateFrom && dateTo && !rangeOk
-        ? `At most ${b.maxRangeDays} days.`
+        ? T.maxDays(b.maxRangeDays)
         : undefined;
   const key = `${durationMin} ${dateFrom} ${dateTo} ${withId}`;
   const windows = found?.key === key ? found.windows : null;
@@ -104,7 +106,7 @@ export function SendLinkDialog({
     const timer = setTimeout(async () => {
       setFound({ key, windows: null });
       const r = await fetchWindowCandidates({ durationMin, dateFrom, dateTo, partnerId: withId || null }).catch(
-        () => ({ ok: false as const, error: NEEDS_INTERNET }),
+        () => ({ ok: false as const, error: t.offline.needsInternet }),
       );
       if (!live) return;
       if (!r.ok) return setFound({ key, windows: [], error: r.error });
@@ -115,21 +117,21 @@ export function SendLinkDialog({
       live = false;
       clearTimeout(timer);
     };
-  }, [key, rangeOk, durationMin, dateFrom, dateTo, withId, settings.partnerCheckDelayMs]);
+  }, [key, rangeOk, durationMin, dateFrom, dateTo, withId, settings.partnerCheckDelayMs, t.offline.needsInternet]);
 
   // Length choices: every grid step from the shortest to the longest appointment.
   const lengths: number[] = [];
   for (let m = settings.minDurationMin; m <= settings.maxDurationMin; m += settings.gridMin) lengths.push(m);
 
   async function create() {
-    if (!title.trim() || !rangeOk) return setError(REQUIRED_MISSING);
+    if (!title.trim() || !rangeOk) return setError(t.common.requiredMissing);
     if (patientNameIn(title, patientNames, settings.nameCheckMinLetters)) {
-      return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
+      return setError(t.calendar.nameInTitle);
     }
     // Anti-scam (M5): no links in what the patient sees (the database refuses them too).
     if ([title, address, note].some((t) => hasWebAddress(t))) return setError(NO_LINKS_MESSAGE);
     const chosen = (windows ?? []).filter((w) => ticked.has(windowKey(w)));
-    if (chosen.length === 0) return setError("Please tick at least one time.");
+    if (chosen.length === 0) return setError(T.tickOne);
     setBusy(true);
     setError(undefined);
     const r = await createBookingLink({
@@ -153,25 +155,25 @@ export function SendLinkDialog({
   if (link) return <LinkReady link={link} name={name} phone={phone} settings={settings} onClose={onClose} />;
 
   return (
-    <Dialog title="Send Booking Link" onClose={onClose}>
+    <Dialog title={T.sendTitle} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} note={false}
           first={courses.find((c) => c.id === courseId)?.procedures} />
 
         <div className="flex gap-3">
           <label className="flex flex-1 flex-col gap-1.5">
-            <span className="text-footnote font-medium text-ink-2">Length<RequiredMark /></span>
+            <span className="text-footnote font-medium text-ink-2">{t.calendar.length}<RequiredMark /></span>
             <select value={durationMin} onChange={(e) => setDurationMin(Number(e.target.value))} className={input}>
               {lengths.map((m) => (
-                <option key={m} value={m}>{formatDuration(m)}</option>
+                <option key={m} value={m}>{formatDuration(m, t.calendar.duration)}</option>
               ))}
             </select>
           </label>
           {partners.length > 0 && (
             <label className="flex flex-1 flex-col gap-1.5">
-              <span className="text-footnote font-medium text-ink-2">With</span>
-              <select aria-label="With" value={withId} onChange={(e) => setWithId(e.target.value)} className={input}>
-                <option value={NO_PARTNER}>No partner</option>
+              <span className="text-footnote font-medium text-ink-2">{t.calendar.with}</span>
+              <select aria-label={t.calendar.with} value={withId} onChange={(e) => setWithId(e.target.value)} className={input}>
+                <option value={NO_PARTNER}>{t.calendar.noPartner}</option>
                 {partners.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
                 ))}
@@ -183,15 +185,15 @@ export function SendLinkDialog({
         <CourseField choices={courses} value={courseId} onChange={setCourseId} />
 
         <div className="flex flex-col gap-1">
-          <div className="grid grid-cols-2 gap-3 text-sm" dir="ltr">
+          <div className="grid grid-cols-2 gap-3 text-sm">
             <label className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-footnote font-medium text-ink-2">From<RequiredMark /></span>
-              <input type="date" required min={today} value={dateFrom}
+              <span className="text-footnote font-medium text-ink-2">{T.from}<RequiredMark /></span>
+              <input type="date" dir="ltr" required min={today} value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)} className={`sd-datetime ${input}`} />
             </label>
             <label className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-footnote font-medium text-ink-2">To<RequiredMark /></span>
-              <input type="date" required min={dateFrom || today} max={dateFrom ? lastDay(dateFrom) : undefined}
+              <span className="text-footnote font-medium text-ink-2">{T.to}<RequiredMark /></span>
+              <input type="date" dir="ltr" required min={dateFrom || today} max={dateFrom ? lastDay(dateFrom) : undefined}
                 value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={`sd-datetime ${input}`} />
             </label>
           </div>
@@ -200,17 +202,18 @@ export function SendLinkDialog({
 
         {/* The windows, once the dates are set. */}
         {rangeOk && (
-          <section aria-label="Times to offer" className="flex flex-col gap-2">
-            <h3 className="text-subhead font-semibold">Times to Offer</h3>
+          <section aria-label={T.timesToOffer} className="flex flex-col gap-2">
+            <h3 className="text-subhead font-semibold">{T.timesToOffer}</h3>
             {found?.error ? (
               <FormError message={found.error} />
             ) : windows === null ? (
-              <p className="text-subhead text-ink-2">Finding times…</p>
+              <p className="text-subhead text-ink-2">{T.findingTimes}</p>
             ) : windows.length === 0 ? (
               <p className="text-subhead text-ink-2">
-                No open time of {formatDuration(durationMin)}
-                {withId ? ` shared with ${partners.find((p) => p.id === withId)?.name}` : ""} in these dates. Add open
-                slots in the calendar, or choose other dates.
+                {T.noTimes(
+                  formatDuration(durationMin, t.calendar.duration),
+                  withId ? (partners.find((p) => p.id === withId)?.name ?? null) : null,
+                )}
               </p>
             ) : (
               <WindowList windows={windows} ticked={ticked} onChange={setTicked} timeZone={timeZone} formatLocale={formatLocale} />
@@ -219,9 +222,9 @@ export function SendLinkDialog({
         )}
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-footnote font-medium text-ink-2">Address (optional)</span>
+          <span className="text-footnote font-medium text-ink-2">{T.address}</span>
           <input value={address} onChange={(e) => setAddress(e.target.value)} list={addressListId}
-            maxLength={b.addressMaxLength} autoComplete="off" placeholder="e.g. Clinic 3, second floor" className={input} />
+            maxLength={b.addressMaxLength} autoComplete="off" placeholder={T.addressPlaceholder} className={input} />
           <datalist id={addressListId}>
             {addresses.map((a) => (
               <option key={a} value={a} />
@@ -230,14 +233,14 @@ export function SendLinkDialog({
         </label>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-footnote font-medium text-ink-2">Note for the Patient (optional)</span>
+          <span className="text-footnote font-medium text-ink-2">{T.note}</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={b.noteMaxLength} rows={2}
-            placeholder="e.g. Bring your X-rays" className={input} />
-          <span className="text-footnote text-ink-2">The patient sees the address and note. Don&apos;t write names, phone numbers or links.</span>
+            placeholder={T.notePlaceholder} className={input} />
+          <span className="text-footnote text-ink-2">{T.patientSees}</span>
         </label>
 
         <FormError message={error} />
-        <Button variant="filled" onClick={create} {...guard("Create Link", busy || windows === null)}>Create Link</Button>
+        <Button variant="filled" onClick={create} {...guard(T.createLink, busy || windows === null)}>{T.createLink}</Button>
         <NeedsInternetNote />
       </div>
     </Dialog>
@@ -258,7 +261,8 @@ function LinkReady({
   settings: CalendarSettings;
   onClose: () => void;
 }) {
-  const message = inviteMessage(name, link);
+  const T = useT().booking;
+  const message = inviteMessage(name, link, T);
   const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState<string>();
@@ -268,26 +272,26 @@ function LinkReady({
       await navigator.clipboard.writeText(message);
       setCopied(true);
     } catch {
-      setCopyError("Couldn't copy. Select the message and copy it yourself.");
+      setCopyError(T.copyFailed);
     }
   }
 
   return (
-    <Dialog title="Link Ready" onClose={onClose}>
+    <Dialog title={T.linkReady} onClose={onClose}>
       <div className="flex flex-col gap-4 text-sm">
         <p className="rounded-field bg-surface-2 px-3 py-2 break-words select-all">{message}</p>
-        {!phone && <p className="text-ink-2">No phone saved for this patient: WhatsApp will ask which chat.</p>}
+        {!phone && <p className="text-ink-2">{T.noPhone}</p>}
         <a
           href={whatsappLink(phone ?? "", message, wa)}
           target="_blank"
           rel="noopener noreferrer"
           className="sd-press rounded-full bg-accent px-5 py-2.5 text-center font-medium text-on-accent"
         >
-          Send on WhatsApp
+          {T.sendWhatsApp}
         </a>
         <Button variant="tinted" onClick={copy} className="inline-flex items-center justify-center gap-2">
           {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? "Copied" : "Copy Message"}
+          {copied ? T.copied : T.copyMessage}
         </Button>
         <FormError message={copyError} />
       </div>

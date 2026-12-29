@@ -1,9 +1,10 @@
 /**
- * Every user-visible text of "Add to Calendar", in one place (for the Hebrew translation).
+ * Every user-visible text of "Add to Calendar" (English). The texts live in the catalog (area
+ * `calendar`: addToCalendar, eventTitle); screens use `t.calendar`. Kept for old callers.
  */
+import { en } from "@/lib/i18n/messages/calendar";
+
 export const ADD_TO_CALENDAR_TEXT = {
-  /** The button's label (aria-label + tooltip when it shows as an icon). */
-  button: "Add to Calendar",
-  /** The event's title in the user's calendar: procedure + patient code, never a name. */
-  eventTitle: (procedure: string, code: string | null) => (procedure && code ? `${procedure} · ${code}` : procedure || (code ?? "")),
+  button: en.addToCalendar,
+  eventTitle: en.eventTitle,
 } as const;

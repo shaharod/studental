@@ -32,20 +32,32 @@ export function FitLine({
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Exact widths (fractions of a pixel): scrollWidth rounds, so a title less than a pixel too wide
+    // looked as if it fit and was cut with "…" (at its start in Hebrew, at its end in English).
+    const range = document.createRange();
+    const textWidth = () => {
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().width;
+    };
+    const boxWidth = () => {
+      const cs = getComputedStyle(el);
+      return el.getBoundingClientRect().width - parseFloat(cs.paddingInlineStart) - parseFloat(cs.paddingInlineEnd);
+    };
+    const tooWide = () => textWidth() > boxWidth();
     const fit = () => {
       // Back to the normal size and one line (from the classes), then shrink if needed.
       el.style.fontSize = "";
       el.style.whiteSpace = "";
       el.style.textWrap = "";
       const normal = parseFloat(getComputedStyle(el).fontSize);
-      if (el.scrollWidth <= el.clientWidth || !normal) return;
+      if (!tooWide() || !normal) return;
       // Small letters are a little wider for their size (Apple's font), so measure again after each shrink.
       let size = normal;
-      for (let pass = 0; pass < 5 && el.scrollWidth > el.clientWidth && size > normal * minScale; pass++) {
-        size = Math.max(normal * minScale, size * (el.clientWidth / el.scrollWidth));
+      for (let pass = 0; pass < 5 && tooWide() && size > normal * minScale; pass++) {
+        size = Math.max(normal * minScale, size * (boxWidth() / textWidth()));
         el.style.fontSize = `${size}px`;
       }
-      if (el.scrollWidth > el.clientWidth) {
+      if (tooWide()) {
         // Too long even at the smallest size: stays at that size, on two (balanced) lines.
         el.style.fontSize = `${normal * minScale}px`;
         el.style.whiteSpace = "normal";

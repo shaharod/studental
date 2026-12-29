@@ -1,6 +1,7 @@
-/** The "Studental will never ask for your password" line (small, grey). */
-import { NEVER_ASK } from "@/lib/security/never-ask";
+/** The "Studental will never ask for your password" line (small, grey), in the user's language. */
+import { getT } from "@/lib/i18n/server";
 
-export function NeverAskNote({ className = "" }: { className?: string }) {
-  return <p className={`text-footnote text-ink-2 ${className}`}>{NEVER_ASK}</p>;
+export async function NeverAskNote({ className = "" }: { className?: string }) {
+  const t = await getT();
+  return <p className={`text-footnote text-ink-2 ${className}`}>{t.email.neverAsk}</p>;
 }

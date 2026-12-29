@@ -6,6 +6,7 @@
 import { useFormStatus } from "react-dom";
 import { REQUIRED_MISSING } from "@/lib/form-messages";
 import { useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useT } from "@/lib/i18n/client";
 
 // suppressHydrationWarning on forms and fields: Chrome on iPhone adds its own autofill attributes
 // (__gcruniqueid) to them before the app starts, which React would report as a mismatch.
@@ -21,6 +22,7 @@ export { REQUIRED_MISSING };
  * Use: `const check = useFormCheck();` `<form {...check.props}>` `<FormError message={check.message ?? state?.error} />`.
  */
 export function useFormCheck() {
+  const t = useT();
   const [message, setMessage] = useState<string>();
   const [tried, setTried] = useState(false);
   return {
@@ -33,7 +35,7 @@ export function useFormCheck() {
         const wrong = fields.filter((f) => f.willValidate && !f.validity.valid);
         if (e.target === wrong[0]) wrong[0].focus();
         setTried(true);
-        setMessage(wrong.some((f) => f.validity.valueMissing) ? REQUIRED_MISSING : wrong[0]?.validationMessage);
+        setMessage(wrong.some((f) => f.validity.valueMissing) ? t.common.requiredMissing : wrong[0]?.validationMessage);
       },
       onSubmitCapture: () => setMessage(undefined),
     },

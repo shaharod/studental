@@ -1,5 +1,12 @@
-<h2>Confirm your email</h2>
+{{/* Hebrew when the account's language (user metadata "locale", set at sign-up and by the Language screen) is he. printf: a missing locale (older accounts) is "<no value>", never an error. */}}
+{{ if eq (printf "%v" .Data.locale) "he" }}<div dir="rtl" style="text-align:right">
+<h2>אישור כתובת האימייל</h2>
+<p>ברוכים הבאים ל-Studental. יש להקיש על הקישור למטה כדי לאשר את כתובת האימייל הזו ולסיים את יצירת החשבון.</p>
+<p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email">אישור האימייל שלי</a></p>
+<p>אם לא נרשמת ל-Studental, אפשר להתעלם מהאימייל הזה.</p>
+<p style="color:#71717a;font-size:13px">Studental לעולם לא יבקש את הסיסמה שלך. אין למסור אותה לאף אחד.</p>
+</div>{{ else }}<h2>Confirm your email</h2>
 <p>Welcome to Studental. Tap the link below to confirm this email address and finish creating your account.</p>
 <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email">Confirm my email</a></p>
 <p>If you didn't sign up for Studental, you can ignore this email.</p>
-<p style="color:#71717a;font-size:13px">Studental will never ask for your password. Don&#39;t share it with anyone.</p>
+<p style="color:#71717a;font-size:13px">Studental will never ask for your password. Don&#39;t share it with anyone.</p>{{ end }}

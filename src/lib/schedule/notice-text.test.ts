@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { arrivedText, buttonLabel, describeSpans, noticeButtons, noticeSentence, type NoticeTextOptions } from "./notice-text";
 import type { Span } from "./types";
+import { getMessages } from "@/lib/i18n/messages";
 
 const timeZone = appConfig.calendar.timeZone;
 const o: NoticeTextOptions = {
@@ -151,5 +152,27 @@ describe("name change (anti-scam, M5)", () => {
   });
   it("no buttons", () => {
     expect(noticeButtons({ ...changed, canOpenSame: true, removeChoice: "remove_mine" })).toEqual([]);
+  });
+});
+
+describe("Hebrew (texts = t.notices in Hebrew)", () => {
+  const heT = getMessages("he", null).notices;
+  const ho: NoticeTextOptions = { ...o, locale: appConfig.i18n.formatLocale.he, texts: heT };
+
+  it("repeating weeks: weekday plurals and the joined ו", () => {
+    const opened = weekly("2027-02-28", "2027-06-27", [0, 4], "10:00", "13:00");
+    const s = noticeSentence(n(opened), ho);
+    expect(s.startsWith("Meredith: ")).toBe(true);
+    expect(s.replace(/[\u2066\u2069]/g, "")).toContain("ימי ראשון וימי חמישי, 10:00–13:00");
+  });
+
+  it("hours joined with ו- before a digit", () => {
+    const day = [span("2027-03-07", "10:00", "11:00"), span("2027-03-07", "12:00", "13:00")];
+    expect(describeSpans(day, ho).replace(/[\u2066\u2069]/g, "")).toContain("10:00–11:00 ו-12:00–13:00");
+  });
+
+  it("buttons and arrival time", () => {
+    expect(buttonLabel("open_same", "Meredith", heT)).toBe(heT.openSame);
+    expect(arrivedText(o.now, ho)).toMatch(/^היום, /);
   });
 });

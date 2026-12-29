@@ -6,43 +6,41 @@
  * Here we check the input's shape and turn database errors into plain sentences.
  */
 import { DateTime } from "luxon";
-import { REQUIRED_MISSING } from "@/lib/form-messages";
+import { getT } from "@/lib/i18n/server";
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import type { ActionResult } from "@/lib/calendar/types";
 import type { Course, CoursesData, LogEntry, LoggedAppointment, Requirement, ReviewItem } from "@/lib/courses/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
-import { NO_LINKS_MESSAGE } from "@/lib/text/no-links";
 
-const FAILED = "Couldn't reach the server. Please try again.";
-const GONE = "This was deleted (maybe on another device). Reload the page.";
 
 type DbError = { code?: string; message?: string };
 
 /** A database error as a sentence for the user. */
-function fail(error: DbError | null | undefined): { ok: false; error: string } {
+async function fail(error: DbError | null | undefined): Promise<{ ok: false; error: string }> {
+  const t = await getT();
   const msg = error?.message ?? "";
   const { nameMaxLength, maxRequiredCount } = appConfig.courses;
   const { titleMaxLength } = appConfig.appointment;
   if (error?.code === "22023") {
-    if (msg.includes("course name is required")) return { ok: false, error: REQUIRED_MISSING };
-    if (msg.includes("course name is too long")) return { ok: false, error: `The course name can be at most ${nameMaxLength} characters.` };
-    if (msg.includes("procedure is required")) return { ok: false, error: REQUIRED_MISSING };
-    if (msg.includes("web addresses are not allowed")) return { ok: false, error: NO_LINKS_MESSAGE };
-    if (msg.includes("procedure is too long")) return { ok: false, error: `The procedure can be at most ${titleMaxLength} characters.` };
-    if (msg.includes("count can be at most")) return { ok: false, error: `The number can be at most ${maxRequiredCount}.` };
-    if (msg.includes("future")) return { ok: false, error: "The date can't be in the future." };
+    if (msg.includes("course name is required")) return { ok: false, error: t.common.requiredMissing };
+    if (msg.includes("course name is too long")) return { ok: false, error: t.errors.courseNameLong(nameMaxLength) };
+    if (msg.includes("procedure is required")) return { ok: false, error: t.common.requiredMissing };
+    if (msg.includes("web addresses are not allowed")) return { ok: false, error: t.errors.noLinks };
+    if (msg.includes("procedure is too long")) return { ok: false, error: t.errors.titleLong(titleMaxLength) };
+    if (msg.includes("count can be at most")) return { ok: false, error: t.errors.countMax(maxRequiredCount) };
+    if (msg.includes("future")) return { ok: false, error: t.errors.dateFuture };
   }
   if (error?.code === "23514") {
     if (msg.includes("other role")) {
-      return { ok: false, error: "Some procedures you logged were in the other role. Delete them first, or keep \"Main or assistant\"." };
+      return { ok: false, error: t.errors.otherRoleLogged };
     }
-    if (msg.includes("counts only as")) return { ok: false, error: "This requirement doesn't count in that role." };
+    if (msg.includes("counts only as")) return { ok: false, error: t.errors.roleDoesntCount };
   }
-  if (error?.code === "23503") return { ok: false, error: GONE };
+  if (error?.code === "23503") return { ok: false, error: (await getT()).errors.gone };
   if (error) console.error("courses action failed", error.code, error.message);
-  return { ok: false, error: FAILED };
+  return { ok: false, error: (await getT()).common.serverUnreachable };
 }
 
 const id = z.uuid();
@@ -189,7 +187,7 @@ export async function addCourse(name: string): Promise<ActionResult<string>> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("courses").insert({ name }).select("id").single();
-  if (error) return fail(error);
+  if (error) return await fail(error);
   return { ok: true, data: data.id as string };
 }
 
@@ -232,7 +230,7 @@ export async function addRequirement(courseId: string, input: RequirementInput):
     required_count: parsed.data.requiredCount,
     counts_as: parsed.data.countsAs,
   });
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 export async function updateRequirement(requirementId: string, input: RequirementInput): Promise<ActionResult> {
@@ -284,7 +282,7 @@ export async function logProcedure(
     const { data } = await supabase.from("log_entries").select("id").eq("id", entryId).maybeSingle();
     if (data) return { ok: true, data: null };
   }
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -298,9 +296,9 @@ export async function countAppointment(appointmentId: string, requirementId: str
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("count_appointment", { p_appointment_id: appointmentId, p_requirement_id: requirementId });
   if (error?.code === "23505" || error?.code === "42501") {
-    return { ok: false, error: "This appointment was already counted or changed (maybe on another device). Reload the page." };
+    return { ok: false, error: (await getT()).errors.alreadyCounted };
   }
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 /** Don't count this past appointment; it won't be offered again. */
@@ -309,8 +307,8 @@ export async function skipAppointment(appointmentId: string): Promise<ActionResu
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("skip_appointment", { p_appointment_id: appointmentId });
-  if (error?.code === "42501") return { ok: false, error: "This appointment was cancelled or changed. Reload the page." };
-  return error ? fail(error) : { ok: true, data: null };
+  if (error?.code === "42501") return { ok: false, error: (await getT()).errors.appointmentChanged };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -348,7 +346,7 @@ export async function getAppointmentCourse(appointmentId: string): Promise<Actio
     .select("course_id")
     .eq("appointment_id", appointmentId)
     .maybeSingle();
-  if (error) return fail(error);
+  if (error) return await fail(error);
   return { ok: true, data: (data?.course_id as string | undefined) ?? null };
 }
 
@@ -358,8 +356,8 @@ export async function setAppointmentCourse(appointmentId: string, courseId: stri
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("set_appointment_course", { p_appointment_id: appointmentId, p_course_id: courseId });
-  if (error?.code === "42501") return { ok: false, error: "This appointment was cancelled or changed. Reload the page." };
-  return error ? fail(error) : { ok: true, data: null };
+  if (error?.code === "42501") return { ok: false, error: (await getT()).errors.appointmentChanged };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 export async function deleteLogEntry(entryId: string): Promise<ActionResult> {
@@ -378,8 +376,8 @@ async function updateOne(table: Table, rowId: string, values: Record<string, unk
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from(table).update(values).eq("id", rowId).select("id");
-  if (error) return fail(error);
-  if (data.length === 0) return { ok: false, error: GONE };
+  if (error) return await fail(error);
+  if (data.length === 0) return { ok: false, error: (await getT()).errors.gone };
   return { ok: true, data: null };
 }
 
@@ -387,5 +385,5 @@ async function deleteOne(table: Table, rowId: string): Promise<ActionResult> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.from(table).delete().eq("id", rowId);
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }

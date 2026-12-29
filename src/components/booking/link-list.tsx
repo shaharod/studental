@@ -9,7 +9,7 @@ import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { TrashIcon } from "@/components/ui/icons";
-import { LINK_STATUS_LABEL } from "@/lib/booking/messages";
+import { useT } from "@/lib/i18n/client";
 import type { BookingLinkSummary } from "@/lib/booking/types";
 import { formatDay, formatDuration, formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -42,6 +42,7 @@ export function LinkList({
   const [error, setError] = useState<string>();
   const [cancelling, setCancelling] = useState<BookingLinkSummary | null>(null);
   const [mine, setMine] = useState(0);
+  const t = useT();
   const { timeZone, formatLocale } = settings;
   const { reportCopy } = useConnection();
   const { guard } = useNeedsInternet();
@@ -67,7 +68,7 @@ export function LinkList({
   const day = (d: string) => formatDay(`${d}T12:00:00`, now, timeZone, formatLocale);
   return (
     <section>
-      <SectionHeader title="Booking Links" />
+      <SectionHeader title={t.booking.links} />
       <Card>
       <ul className="flex flex-col">
         {links.map((l) => (
@@ -77,7 +78,7 @@ export function LinkList({
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="text-headline text-ink">
-                {l.title} · {formatDuration(l.durationMin)}
+                {l.title} · {formatDuration(l.durationMin, t.calendar.duration)}
               </span>
               <span className="text-ink-2">
                 {l.appointment
@@ -85,16 +86,16 @@ export function LinkList({
                   : `${day(l.dateFrom)} – ${day(l.dateTo)}`}
               </span>
               <span className={l.status === "requested" ? "font-semibold text-accent" : "text-ink-2"}>
-                {LINK_STATUS_LABEL[l.status]}
+                {t.booking.linkStatus[l.status]}
               </span>
             </span>
             {CANCELLABLE.has(l.status) && (
               <button
                 type="button"
-                aria-label="Cancel link"
-                title="Cancel link"
+                aria-label={t.booking.cancelLink}
+                title={t.booking.cancelLink}
                 onClick={() => setCancelling(l)}
-                {...guard("Cancel link")}
+                {...guard(t.booking.cancelLink)}
                 className="sd-press -me-2 inline-flex h-11 min-w-11 items-center justify-center rounded-full text-danger disabled:opacity-50"
               >
                 <TrashIcon />
@@ -120,22 +121,23 @@ export function LinkList({
 }
 
 function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary; onClose: () => void; onDone: () => void }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   return (
-    <Dialog title="Cancel Link?" onClose={onClose} narrow>
+    <Dialog title={t.booking.cancelLinkTitle} onClose={onClose} narrow>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         <p>
-          The patient won&apos;t be able to use this link any more.
-          {link.status === "requested" && " The time they asked for is freed."}
+          {t.booking.cancelLinkBody}
+          {link.status === "requested" && ` ${t.booking.cancelLinkFreed}`}
         </p>
         <FormError message={error} />
         <div className="flex gap-2">
           <Button
             variant="destructive"
             className="flex-1"
-            {...guard("Cancel link", busy)}
+            {...guard(t.booking.cancelLink, busy)}
             onClick={async () => {
               setBusy(true);
               const r = await cancelBookingLink(link.id);
@@ -144,9 +146,9 @@ function CancelLinkDialog({ link, onClose, onDone }: { link: BookingLinkSummary;
               onDone();
             }}
           >
-            Cancel link
+            {t.booking.cancelLink}
           </Button>
-          <Button variant="tinted" className="flex-1" onClick={onClose}>Keep it</Button>
+          <Button variant="tinted" className="flex-1" onClick={onClose}>{t.booking.keepIt}</Button>
         </div>
       </div>
     </Dialog>

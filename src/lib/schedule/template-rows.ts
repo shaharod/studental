@@ -3,8 +3,12 @@
  *  - sorting rows (weekday, then time) and checking them before saving,
  *  - the short row summary shown on Apply, the Apply date check and its result line.
  */
-import { REQUIRED_MISSING } from "@/lib/form-messages";
+import { formatTimeRange, weekdayName as formatWeekday } from "@/lib/i18n/format";
+import { getMessages, type Messages } from "@/lib/i18n/messages";
 import type { ApplyResult, TemplateRow } from "./types";
+
+/** Texts when no language is passed (the checks' sentences come from the catalog). */
+const ENGLISH = getMessages("en", null);
 
 /** The limits the checks need: config schedule.* (in the browser: settings.schedule). */
 export type ScheduleLimits = {
@@ -19,8 +23,7 @@ export type DraftRow = TemplateRow & { key: string };
 
 /** Weekday names in the user's language. 0 = Sunday … 6 = Saturday. */
 export function weekdayName(weekday: number, locale: string, width: "short" | "long" = "short"): string {
-  // 4 Jan 1970 was a Sunday (UTC).
-  return new Intl.DateTimeFormat(locale, { weekday: width, timeZone: "UTC" }).format(Date.UTC(1970, 0, 4 + weekday));
+  return formatWeekday(weekday, locale, width);
 }
 
 /** The 7 weekdays in calendar order, starting on the week's first day. */
@@ -42,19 +45,26 @@ const isTime = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/.test(t);
  * Empty name or an empty time → "Please fill in all required fields."; To not after From; two rows
  * overlapping on the same weekday (touching is fine: they join into one slot).
  */
-export function checkTemplate(name: string, rows: TemplateRow[], limits: ScheduleLimits, locale: string): string | null {
-  if (!name.trim() || rows.some((r) => !r.from || !r.to)) return REQUIRED_MISSING;
-  if (name.trim().length > limits.templateNameMaxLength) return `The name can be at most ${limits.templateNameMaxLength} characters.`;
-  if (rows.length === 0) return "Add at least one row.";
-  if (rows.length > limits.maxTemplateRows) return `A template can have at most ${limits.maxTemplateRows} rows.`;
-  if (rows.some((r) => !isTime(r.from) || !isTime(r.to))) return "Please check the times.";
-  if (rows.some((r) => r.to <= r.from)) return "Each row's To must be after its From.";
+export function checkTemplate(
+  name: string,
+  rows: TemplateRow[],
+  limits: ScheduleLimits,
+  locale: string,
+  t: Messages = ENGLISH,
+): string | null {
+  const T = t.schedule;
+  if (!name.trim() || rows.some((r) => !r.from || !r.to)) return t.common.requiredMissing;
+  if (name.trim().length > limits.templateNameMaxLength) return T.nameMax(limits.templateNameMaxLength);
+  if (rows.length === 0) return T.addOneRow;
+  if (rows.length > limits.maxTemplateRows) return T.maxRows(limits.maxTemplateRows);
+  if (rows.some((r) => !isTime(r.from) || !isTime(r.to))) return T.checkTimes;
+  if (rows.some((r) => r.to <= r.from)) return T.toAfterFrom;
   const sorted = sortRows(rows);
   for (let i = 1; i < sorted.length; i++) {
     const a = sorted[i - 1];
     const b = sorted[i];
     if (a.weekday === b.weekday && b.from < a.to) {
-      return `Two rows overlap on ${weekdayName(a.weekday, locale, "long")}.`;
+      return T.overlap(weekdayName(a.weekday, locale, "long"));
     }
   }
   return null;
@@ -65,7 +75,7 @@ export function rowsSummary(rows: TemplateRow[], locale: string, weekStart = 0):
   const groups: { weekday: number; times: string[] }[] = [];
   for (const r of sortRows(rows, weekStart)) {
     const last = groups[groups.length - 1];
-    const time = `${r.from}–${r.to}`;
+    const time = formatTimeRange(r.from, r.to, locale);
     if (last?.weekday === r.weekday) last.times.push(time);
     else groups.push({ weekday: r.weekday, times: [time] });
   }
@@ -79,15 +89,14 @@ export function daysIncluded(from: string, to: string): number {
 }
 
 /** Checks Apply's From / To (local dates "YYYY-MM-DD"). Returns the sentence to show, or null. */
-export function checkApplyRange(from: string, to: string, maxDays: number): string | null {
-  if (!from || !to) return REQUIRED_MISSING;
-  if (to < from) return "To must be on or after From.";
-  if (daysIncluded(from, to) > maxDays) return `At most ${maxDays} days at a time.`;
+export function checkApplyRange(from: string, to: string, maxDays: number, t: Messages = ENGLISH): string | null {
+  if (!from || !to) return t.common.requiredMissing;
+  if (to < from) return t.schedule.rangeToBeforeFrom;
+  if (daysIncluded(from, to) > maxDays) return t.schedule.rangeMaxDays(maxDays);
   return null;
 }
 
 /** "7 slots added. 1 skipped (past, booked or already open)." */
-export function applyResultText({ added, skipped }: ApplyResult): string {
-  const a = added === 0 ? "No slots added." : added === 1 ? "1 slot added." : `${added} slots added.`;
-  return skipped === 0 ? a : `${a} ${skipped} skipped (past, booked or already open).`;
+export function applyResultText({ added, skipped }: ApplyResult, t: Messages = ENGLISH): string {
+  return t.schedule.applyResult(added, skipped);
 }

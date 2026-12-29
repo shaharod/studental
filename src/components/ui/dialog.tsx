@@ -12,6 +12,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { CalendarIcon, ClockIcon, XIcon } from "./icons";
 import { RequiredMark } from "./form";
 import { FitLine } from "./fit-line";
+import { useT } from "@/lib/i18n/client";
 
 export function Dialog({
   title,
@@ -26,6 +27,7 @@ export function Dialog({
   hideTitle?: boolean;
   narrow?: boolean;
 }) {
+  const t = useT();
   const titleId = useId();
   const [tried, setTried] = useState(false);
   useEffect(() => {
@@ -57,7 +59,8 @@ export function Dialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t.common.close}
+              title={t.common.close}
               className="sd-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2"
             >
               <XIcon size={14} />
@@ -125,37 +128,38 @@ export function TimeFields({
   icons?: boolean;
   onChange: (v: { date: string; from: string; to: string }) => void;
 }) {
+  const t = useT();
   // min-w-0 + w-full: phones give date/time boxes a wide built-in minimum, which pushed
   // "To" off the screen. This lets each box shrink to its column. On iPhones that isn't
   // enough (the boxes overlapped): `sd-datetime` drops their built-in look there (globals.css).
   // With icons, the browser's own picker sign is made see-through (still tappable on a computer)
   // and ours is drawn over it (`sd-own-icon`, globals.css); phones show none of their own.
-  const input = `sd-datetime sd-input min-w-0 !py-2 text-base ${icons ? "sd-own-icon !pl-2 !pr-6" : "!px-2"}`;
+  const input = `sd-datetime sd-input min-w-0 !py-2 text-base ${icons ? "sd-own-icon !ps-2 !pe-6" : "!px-2"}`;
   const icon = (sign: ReactNode) =>
     icons && (
-      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
+      <span className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-ink-2">
         {sign}
       </span>
     );
   return (
-    <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm" dir="ltr">
+    <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
       <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-footnote font-medium text-ink-2">Date<RequiredMark /></span>
-        <span className="relative">
+        <span className="text-footnote font-medium text-ink-2">{t.ui.date}<RequiredMark /></span>
+        <span className="relative" dir="ltr">
           <input type="date" className={input} value={date} onChange={(e) => onChange({ date: e.target.value, from, to })} required />
           {icon(<CalendarIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-footnote font-medium text-ink-2">From<RequiredMark /></span>
-        <span className="relative">
+        <span className="text-footnote font-medium text-ink-2">{t.ui.from}<RequiredMark /></span>
+        <span className="relative" dir="ltr">
           <input type="time" className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-footnote font-medium text-ink-2">To<RequiredMark /></span>
-        <span className="relative">
+        <span className="text-footnote font-medium text-ink-2">{t.ui.to}<RequiredMark /></span>
+        <span className="relative" dir="ltr">
           <input type="time" className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
           {icon(<ClockIcon size={14} />)}
         </span>

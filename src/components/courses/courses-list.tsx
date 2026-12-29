@@ -4,6 +4,7 @@
  * Tap a course for its requirements and logged procedures. Procedures logged offline (O2) count already.
  * Each course is its own card (Home keeps them together in one), with its bar split by requirement colors.
  */
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -22,6 +23,7 @@ import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useWaitingCourses } from "./use-waiting-courses";
 
 export function CoursesList({ data: serverData, settings }: { data: CoursesData; settings: CoursesSettings }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const data = useWaitingCourses(serverData);
   const router = useRouter();
@@ -35,10 +37,10 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
     <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       <div className="-mb-7">
         <PageTitle
-          title="My Courses"
+          title={t.courses.myCourses}
           actions={
-            <Button variant="tinted" size="small" className="min-h-10" onClick={() => setAdding(true)} {...guard("+ Add Course")}>
-              + Add Course
+            <Button variant="tinted" size="small" className="min-h-10" onClick={() => setAdding(true)} {...guard(t.courses.addCourseButton)}>
+              {t.courses.addCourseButton}
             </Button>
           }
         />
@@ -51,11 +53,11 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
           {archived.length === 0 ? (
             <EmptyState
               icon={<TabCoursesIcon />}
-              title="No Courses Yet"
-              text="Add a course, then the procedures it asks for, and log each one you do."
+              title={t.courses.noCourses}
+              text={t.courses.coursesEmptyText}
             />
           ) : (
-            <EmptyState icon={<TabCoursesIcon />} title="No Active Courses" />
+            <EmptyState icon={<TabCoursesIcon />} title={t.courses.noActive} />
           )}
         </Card>
       )}
@@ -65,7 +67,7 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
           <SectionHeader
             title={
               <>
-                Archived
+                {t.courses.archived}
                 <span className="ms-2 inline-block text-subhead font-normal text-ink-2">{archived.length}</span>
               </>
             }
@@ -76,7 +78,7 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
 
       {adding && (
         <CourseNameDialog
-          title="Add Course"
+          title={t.courses.addCourseTitle}
           maxLength={settings.nameMaxLength}
           onClose={() => setAdding(false)}
           onSaved={(id) => router.push(courseRoute(id))}
@@ -99,6 +101,7 @@ function CourseCards({
   colors: number;
   muted?: boolean;
 }) {
+  const t = useT();
   return (
     <ul className="flex flex-col gap-3">
       {rows.map((p) => (
@@ -109,14 +112,14 @@ function CourseCards({
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-headline text-ink">{p.course.name}</span>
                   <span className="shrink-0 text-subhead text-ink-2 tabular-nums">
-                    {p.required === 0 ? "No requirements yet" : p.complete ? "✓ Done" : `${p.done} of ${p.required}`}
+                    {p.required === 0 ? t.courses.noRequirements : p.complete ? t.courses.doneMark : t.courses.doneOf(p.done, p.required)}
                   </span>
                 </span>
                 {p.required > 0 && (
                   <SplitProgressBar segments={progressSegments(p, colors)} total={p.required} percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />
                 )}
                 {(toReview.get(p.course.id) ?? 0) > 0 && (
-                  <span className="text-subhead font-semibold text-accent">{toReview.get(p.course.id)} to review</span>
+                  <span className="text-subhead font-semibold text-accent">{t.courses.toReview(toReview.get(p.course.id) ?? 0)}</span>
                 )}
               </span>
               <span aria-hidden className="sd-flip-rtl text-ink-3">

@@ -327,17 +327,19 @@
       // Studental's own emails (L2). Links land on /auth/confirm (email.confirmPath in app.config.ts),
       // which logs the person in. Locally they arrive in Mailpit (http://127.0.0.1:54324) after a
       // supabase stop/start; hosted: `npx supabase config push` (needs the user's OK).
+      // Hebrew (user, 2026-12-29): one subject per template, so it has both languages, Hebrew first;
+      // the body picks the language from the user metadata "locale" (see the templates).
       "template": {
         "confirmation": {
-          "subject": "Confirm your Studental email",
+          "subject": "אישור האימייל ל-Studental / Confirm Your Studental Email",
           "content_path": "./supabase/templates/confirmation.html"
         },
         "recovery": {
-          "subject": "Reset your Studental password",
+          "subject": "איפוס הסיסמה ל-Studental / Reset Your Studental Password",
           "content_path": "./supabase/templates/recovery.html"
         },
         "email_change": {
-          "subject": "Confirm your new Studental email",
+          "subject": "אישור האימייל החדש ל-Studental / Confirm Your New Studental Email",
           "content_path": "./supabase/templates/email_change.html"
         }
       },
@@ -345,7 +347,7 @@
       "notification": {
         "password_changed": {
           "enabled": true,
-          "subject": "Your Studental password was changed",
+          "subject": "הסיסמה שלך ל-Studental שונתה / Your Studental Password Was Changed",
           "content_path": "./supabase/templates/password_changed_notification.html"
         }
       },

@@ -3,7 +3,7 @@
  * which items a message's "⋯" (More) menu offers, who a message is from and when it arrived.
  * Pure functions (no screen, no server), so they are unit-tested.
  */
-import { DateTime } from "luxon";
+import { formatDayTime } from "@/lib/i18n/format";
 import { INBOX_VIEWS, type InboxView } from "@/lib/app-routes";
 import type { InboxBox, InboxCounts, InboxMessage } from "@/lib/inbox/types";
 
@@ -40,16 +40,14 @@ export function menuActions(m: Pick<InboxMessage, "read" | "archived">, waiting:
 
 /** Who a message is from, for the open message's header: the partner's first name, "Booking Link",
  *  or "Studental" (a new device on my own account). */
-export function messageFrom(m: InboxMessage): string {
-  if (m.box === "bookings") return "Booking Link";
-  if (m.notice.kind === "device_added" || m.notice.kind === "start_over") return "Studental";
+export function messageFrom(m: InboxMessage, from: { bookingLink: string; app: string } = { bookingLink: "Booking Link", app: "Studental" }): string {
+  if (m.box === "bookings") return from.bookingLink;
+  if (m.notice.kind === "device_added" || m.notice.kind === "start_over") return from.app;
   return m.notice.actorName.trim().split(/\s+/)[0] ?? "";
 }
 
 /** When it arrived, for the open message's header: "Mon 21 Dec, 16:05" (with the year when it isn't
  *  this year: "Mon 21 Dec 2025, 16:05"). */
 export function arrivedAt(createdAt: string, now: string, timeZone: string, locale: string): string {
-  const t = DateTime.fromISO(createdAt, { zone: timeZone }).setLocale(locale);
-  const today = DateTime.fromISO(now, { zone: timeZone });
-  return t.toFormat(t.year === today.year ? "ccc d LLL, HH:mm" : "ccc d LLL yyyy, HH:mm");
+  return formatDayTime(createdAt, now, { formatLocale: locale, timeZone });
 }

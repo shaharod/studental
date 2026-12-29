@@ -11,6 +11,7 @@
  */
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
+import { getT } from "@/lib/i18n/server";
 import { cutWindows, toZonedIso } from "@/lib/booking/windows";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import type { ActionResult } from "@/lib/calendar/types";
@@ -26,7 +27,6 @@ import type {
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const BAD_INPUT = "Please check the details and try again.";
 const MINUTE_MS = 60_000;
 
 const id = z.uuid();
@@ -34,9 +34,9 @@ const isoTime = z.iso.datetime({ offset: true });
 const isoDate = z.iso.date();
 const windowShape = z.object({ start: isoTime, end: isoTime });
 
-function fail(error: DbError | null | undefined): { ok: false; error: string } {
+async function fail(error: DbError | null | undefined): Promise<{ ok: false; error: string }> {
   const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }) };
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }, undefined, await getT()) };
 }
 
 /** A database time as ISO in the calendar's time zone (the same style the screens use). */
@@ -59,7 +59,7 @@ export async function fetchWindowCandidates(input: {
   const parsed = z
     .object({ durationMin: z.number().int().positive(), dateFrom: isoDate, dateTo: isoDate, partnerId: id.nullable() })
     .safeParse(input);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badDetails };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("booking_window_candidates", {
@@ -99,10 +99,10 @@ export async function createBookingLink(input: CreateBookingLinkInput): Promise<
       windows: z.array(windowShape).max(appConfig.booking.maxWindows),
     })
     .safeParse(input);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badDetails };
   // Every window is exactly the link's length (the database also checks each one).
   if (input.windows.some((w) => Date.parse(w.end) - Date.parse(w.start) !== input.durationMin * MINUTE_MS)) {
-    return { ok: false, error: BAD_INPUT };
+    return { ok: false, error: (await getT()).errors.badDetails };
   }
   await requireUser();
   const supabase = await createSupabaseServerClient();
@@ -126,7 +126,7 @@ export async function createBookingLink(input: CreateBookingLinkInput): Promise<
 /** Meredith cancels a link (the trash can). A waiting request on it is declined; a booked
  *  appointment is NOT cancelled by this (she cancels appointments on the calendar). */
 export async function cancelBookingLink(linkId: string): Promise<ActionResult> {
-  if (!id.safeParse(linkId).success) return { ok: false, error: BAD_INPUT };
+  if (!id.safeParse(linkId).success) return { ok: false, error: (await getT()).errors.badDetails };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("cancel_booking_link", { p_link_id: linkId });
@@ -136,7 +136,7 @@ export async function cancelBookingLink(linkId: string): Promise<ActionResult> {
 
 /** A patient's links, newest first (the list on the patient's page). */
 export async function listBookingLinks(patientId: string): Promise<ActionResult<BookingLinkSummary[]>> {
-  if (!id.safeParse(patientId).success) return { ok: false, error: BAD_INPUT };
+  if (!id.safeParse(patientId).success) return { ok: false, error: (await getT()).errors.badDetails };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("my_booking_links", { p_patient_id: patientId });
@@ -211,7 +211,7 @@ export async function listBookingRequests(): Promise<ActionResult<BookingRequest
 type DecisionRow = { patient_id: string; starts_at: string; ends_at: string; address: string | null; token: string };
 
 async function decide(fn: "approve_booking_request" | "decline_booking_request", appointmentId: string) {
-  if (!id.safeParse(appointmentId).success) return { ok: false as const, error: BAD_INPUT };
+  if (!id.safeParse(appointmentId).success) return { ok: false as const, error: (await getT()).errors.badDetails };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc(fn, { p_appointment_id: appointmentId });

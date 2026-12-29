@@ -4,10 +4,12 @@ import { AppFrame } from "@/components/nav/app-frame";
 import { OfflineBar } from "@/components/offline/offline-bar";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { myNames } from "@/server/auth/profile";
+import { LanguageSyncFor } from "@/components/settings/language-sync-server";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
 import { inboxCounts } from "@/server/inbox/actions";
 import { offlineSettings } from "@/server/offline/settings";
+import { getLocale } from "@/lib/i18n/server";
 
 // The Inbox's own screen (user 2026-12-22): on the phone, like Account Settings, no tabs; the page
 // has its own back button. Computers: the sidebar (components/nav/app-frame.tsx). It keeps what the
@@ -18,7 +20,8 @@ export default async function InboxLayout({ children }: LayoutProps<"/">) {
   const [names, counts] = await Promise.all([myNames(user.id), inboxCounts()]);
   return (
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
-      <InboxWatcher settings={calendarSettings()} userId={user.id} />
+      <LanguageSyncFor userId={user.id} />
+      <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
       <AppFrame name={names.full} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
         {children}
       </AppFrame>

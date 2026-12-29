@@ -9,10 +9,13 @@ import { useDeviceKey } from "@/components/devices/device-key";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button } from "@/components/ui/dialog";
 import { getDeviceNudge, setDeviceNudge } from "@/server/devices/actions";
+import { useT } from "@/lib/i18n/client";
 
 export function SecondDeviceBanner() {
   const { status } = useDeviceKey();
   const { guard } = useNeedsInternet();
+  const t = useT();
+  const S = t.devices.second;
   const ready = status.kind === "ready";
   const [show, setShow] = useState(false);
 
@@ -36,16 +39,16 @@ export function SecondDeviceBanner() {
 
   if (!ready || !show) return null;
   return (
-    <div role="note" aria-label="Add a second device" className="flex flex-col gap-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink">
+    <div role="note" aria-label={S.label} className="flex flex-col gap-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink">
       <p>
-        <strong>Reminder:</strong> Add a second device as a backup. If you lose this one, your patient names are lost.
+        <strong>{S.reminder}</strong> {S.text}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="tinted" size="small" onClick={() => choose("later")} {...guard("Remind Me Next Time")}>Remind Me Next Time</Button>
-        <Button variant="plain" size="small" onClick={() => choose("never")} {...guard("Never Show Again")}>Never Show Again</Button>
+        <Button variant="tinted" size="small" onClick={() => choose("later")} {...guard(S.later)}>{S.later}</Button>
+        <Button variant="plain" size="small" onClick={() => choose("never")} {...guard(S.never)}>{S.never}</Button>
       </div>
       <p className="text-footnote text-ink-2">
-        Log in on another phone or computer to add it. You can also do this later in Account Settings → My Devices.
+        {S.how}
       </p>
     </div>
   );

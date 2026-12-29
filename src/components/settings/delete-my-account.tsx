@@ -14,6 +14,7 @@ import { DELETE_WORD } from "@/lib/auth/account-constants";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
+import { useT } from "@/lib/i18n/client";
 import { deleteMyAccount } from "@/server/auth/account-actions";
 
 /** Removes one of this account's databases on this device (patient names and phones; this device's key pair). */
@@ -37,6 +38,8 @@ export function DeleteMyAccount({
   keyDbName: string;
   loginHref: string;
 }) {
+  const t = useT();
+  const d = t.settings.deleteAccount;
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -45,7 +48,7 @@ export function DeleteMyAccount({
 
   const remove = async () => {
     if (!password || word.trim() !== DELETE_WORD) {
-      setError(`Please enter your password and type ${DELETE_WORD}.`);
+      setError(d.missing(DELETE_WORD));
       return;
     }
     setBusy(true);
@@ -67,9 +70,9 @@ export function DeleteMyAccount({
 
   return (
     <>
-      <CardRow label="Delete My Account" danger onClick={() => setAsking(true)} />
+      <CardRow label={d.row} danger onClick={() => setAsking(true)} />
       {asking && (
-        <Dialog title="Delete My Account?" onClose={() => !busy && setAsking(false)}>
+        <Dialog title={d.title} onClose={() => !busy && setAsking(false)}>
           <form
             className="flex flex-col gap-4"
             onSubmit={(e) => {
@@ -78,18 +81,18 @@ export function DeleteMyAccount({
             }}
           >
             <div className="flex flex-col gap-2 text-subhead text-ink-2">
-              <p>This removes everything of yours from Studental, at once and for good:</p>
+              <p>{d.intro}</p>
               <ul className="list-disc ps-5">
-                <li>your account, calendar, open slots and templates</li>
-                <li>your patients and their appointments (your partners lose the ones you share with them; upcoming ones you assist in stay theirs, without you)</li>
-                <li>your courses and logged procedures, booking links and requests</li>
-                <li>patient names and phones on this device</li>
+                <li>{d.item1}</li>
+                <li>{d.item2}</li>
+                <li>{d.item3}</li>
+                <li>{d.item4}</li>
               </ul>
-              <p>Past appointments your partners own keep you as &quot;a former partner&quot;. Other devices keep their names until you delete them there.</p>
-              <p>Want a copy first? Use Download My Data.</p>
+              <p>{d.formerPartner}</p>
+              <p>{d.copyFirst}</p>
             </div>
             <TextField
-              label="Password"
+              label={d.password}
               name="password"
               type="password"
               autoComplete="current-password"
@@ -99,7 +102,7 @@ export function DeleteMyAccount({
               onChange={(e) => setPassword(e.target.value)}
             />
             <TextField
-              label={`Type ${DELETE_WORD} to confirm`}
+              label={d.typeWord(DELETE_WORD)}
               name="confirm"
               required
               autoComplete="off"
@@ -111,9 +114,9 @@ export function DeleteMyAccount({
             <FormError message={error} />
             <div className="flex flex-col gap-2">
               <Button type="submit" variant="destructive" className="w-full" disabled={busy}>
-                {busy ? "…" : "Delete Everything"}
+                {busy ? "…" : d.confirm}
               </Button>
-              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
+              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>{t.common.cancel}</Button>
             </div>
           </form>
         </Dialog>
