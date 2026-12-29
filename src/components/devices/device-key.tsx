@@ -64,6 +64,7 @@ import {
   startOverDevice,
 } from "@/server/devices/actions";
 import { listPatientDetails } from "@/server/patients/sync-actions";
+import { useT } from "@/lib/i18n/client";
 
 export type DeviceKeyStatus =
   | { kind: "loading" }
@@ -118,18 +119,6 @@ export type DeviceKeySettings = {
   recheckSec: number;
 };
 
-const SOMETHING_WRONG = "Something went wrong. Please try again.";
-const NOT_READY = "This device isn't added yet.";
-const NO_REQUEST = "No device is waiting with that code. Check the code on the new device, or start again there.";
-const NO_QR = "That isn't a Studental device code.";
-const NO_CONNECTION = "Couldn't reach the server. Check your connection and try again.";
-const UNREADABLE_NAMES = "Some patient names couldn't be unlocked on this device, so the key wasn't changed. Please try again later.";
-const SEAL_FAILED =
-  "This device couldn't confirm that its key came from one of your devices, so patient names stay locked here.";
-const NOT_NEEDED = "This device is already added.";
-const NO_CONNECTION_RETRY = "The server took too long to answer. Please check your connection and try again.";
-const KEY_WONT_OPEN = "This device's key can't be opened, so patient names stay locked here.";
-const TWO_REQUESTS = "More than one device is waiting with that code. On the new device, open Add This Device again for a new code.";
 
 const PAIR = "pair"; // { privateKey: CryptoKey (not extractable), publicKey: PublicKeyText }
 const CACHE = "cache"; // { deviceId, keyVersion, wrapped }: the LOCKED data key, for offline starts
@@ -194,6 +183,13 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     settings.devices;
   const format: CodeFormat = useMemo(() => ({ codeChars, codeGroup, codeAlphabet }), [codeChars, codeGroup, codeAlphabet]);
 
+  // Error texts in the user's language. A ref: the long jobs below read the current ones without
+  // being remade when the language changes.
+  const t = useT();
+  const E = useRef(t.devices.errors);
+  useEffect(() => {
+    E.current = t.devices.errors;
+  }, [t]);
   const [status, setStatus] = useState<DeviceKeyStatus>({ kind: "loading" });
   const [publicKey, setPublicKey] = useState<PublicKeyText | null>(null);
   const pair = useRef<StoredPair | null>(null);
@@ -355,10 +351,10 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     async (o: { remove: string | null; unknown: string[] }): Promise<{ ok: true } | { ok: false; error: string }> => {
       for (let attempt = 0; ; attempt++) {
         const cur = current.current;
-        if (cur.kind !== "ready") return { ok: false, error: NOT_READY };
-        if (o.remove === cur.deviceId) return { ok: false, error: SOMETHING_WRONG };
+        if (cur.kind !== "ready") return { ok: false, error: E.current.notReady };
+        if (o.remove === cur.deviceId) return { ok: false, error: E.current.somethingWrong };
         const mySecret = (await db.current?.get(STORE, SECRET)) as string | undefined;
-        if (!mySecret) return { ok: false, error: SOMETHING_WRONG }; // setup not finished yet (finishSetup at the next start)
+        if (!mySecret) return { ok: false, error: E.current.somethingWrong }; // setup not finished yet (finishSetup at the next start)
         const [rows, details] = await Promise.all([listDeviceKeys(), listPatientDetails()]);
         if (!rows.ok) return rows;
         if (!details.ok) return details;
@@ -367,7 +363,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         const relocked: { patientId: string; locked: string }[] = [];
         for (const row of details.data) {
           const d = await unlockDetails(cur.dataKey, row.patientId, row.locked);
-          if (!d) return { ok: false, error: UNREADABLE_NAMES };
+          if (!d) return { ok: false, error: E.current.unreadableNames };
           relocked.push({ patientId: row.patientId, locked: await lockDetails(dataKey, row.patientId, d) });
         }
         const gone = new Set<string>([...(o.remove ? [o.remove] : []), ...o.unknown]);
@@ -388,7 +384,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           const w = await wrapDataKey({ dataKey, recipient: r.publicKey, userId, keyVersion: newKeyVersion });
           wrapped.push({ deviceId: r.id, wrapped: w, ...(await sealsFor({ dataKey, secret, userId, publicKey: r.publicKey, keyVersion: newKeyVersion, wrapped: w })) });
         }
-        if (o.remove && !rows.data.some((r) => r.id === o.remove)) return { ok: false, error: "That device isn't on your list any more." };
+        if (o.remove && !rows.data.some((r) => r.id === o.remove)) return { ok: false, error: E.current.notOnList };
         if (!o.remove && unknown.length === 0) return { ok: true };
         const newProof = await keyProof(dataKey, userId, newKeyVersion);
         // The change and this device's new state, under the lock (no older server answer is applied after it).
@@ -401,7 +397,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
             removeDeviceAndRotate({ deviceId: o.remove, unknown, newKeyVersion, wrapped, details: relocked, proof: cur.proof, newProof }),
             checkTimeoutMs,
           );
-          if (!res) return { ok: false as const, error: NO_CONNECTION_RETRY }; // unknown: the next check takes the new key if it went through
+          if (!res) return { ok: false as const, error: E.current.tooSlow }; // unknown: the next check takes the new key if it went through
           if (!res.ok) return res;
           const mine = wrapped.find((w) => w.deviceId === cur.deviceId);
           if (mine) await db.current?.put(STORE, { deviceId: cur.deviceId, keyVersion: newKeyVersion, wrapped: mine.wrapped } satisfies Cached, CACHE);
@@ -411,7 +407,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           return res;
         });
         if (!r.ok && r.error === KEY_CHANGED_ERROR) {
-          if (attempt > 0) return { ok: false, error: SOMETHING_WRONG };
+          if (attempt > 0) return { ok: false, error: E.current.somethingWrong };
           await checkRef.current(true); // maybe a new key from another device (the lock is free again here)
           continue;
         }
@@ -503,7 +499,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           await addCandidate(secret);
           const r = await timed(registerFirstDevice({ publicKey: p.publicKey, name: deviceName(nameMaxLength), wrapped, proof, ...seals }), checkTimeoutMs);
           if (!r) {
-            if (!quiet) set({ kind: "error", message: NO_CONNECTION }); // unknown: the next check finds it (candidate)
+            if (!quiet) set({ kind: "error", message: E.current.noConnection }); // unknown: the next check finds it (candidate)
             return;
           }
           if (r.ok) {
@@ -531,8 +527,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
             return;
           }
           const got = await accept(state);
-          if (got === "noOpen") return set({ kind: "error", message: KEY_WONT_OPEN, canReset: true });
-          if (got === "sealFailed") return set({ kind: "error", message: SEAL_FAILED, canReset: true });
+          if (got === "noOpen") return set({ kind: "error", message: E.current.keyWontOpen, canReset: true });
+          if (got === "sealFailed") return set({ kind: "error", message: E.current.sealFailed, canReset: true });
           await become({ deviceId: state.deviceId, keyVersion: state.keyVersion, wrapped: state.wrapped }, got);
           const now = current.current;
           if (now.kind !== "ready") return;
@@ -571,14 +567,14 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
           return await apply(answer.data, quiet);
         } catch {
           if (current.current.kind === "ready") return; // e.g. the connection dropped mid-way: keep what we have
-          if (!quiet) set({ kind: "error", message: NO_CONNECTION });
+          if (!quiet) set({ kind: "error", message: E.current.noConnection });
           return;
         }
       }
       if (current.current.kind === "ready") return; // keep what we have
       const cached = (await db.current?.get(STORE, CACHE)) as Cached | undefined;
       if (cached && (await open(cached))) return;
-      if (!quiet) set({ kind: "error", message: answer && !answer.ok ? answer.error : NO_CONNECTION });
+      if (!quiet) set({ kind: "error", message: answer && !answer.ok ? answer.error : E.current.noConnection });
     }),
     [apply, open, set, withLock, askServer],
   );
@@ -613,7 +609,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         setPublicKey(p.publicKey);
         await check(false);
       } catch {
-        if (!cancelled) set({ kind: "error", message: SOMETHING_WRONG }); // e.g. a private browsing window
+        if (!cancelled) set({ kind: "error", message: E.current.somethingWrong }); // e.g. a private browsing window
       }
     })();
     return () => {
@@ -641,7 +637,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
 
   const startApproval = useCallback(async () => {
     const p = pair.current;
-    if (!p || !db.current) return { ok: false as const, error: SOMETHING_WRONG };
+    if (!p || !db.current) return { ok: false as const, error: E.current.somethingWrong };
     // One-time secrets: a long one in the QR code, a short one to type (stretched). The server sees neither.
     const secret = newDeviceSecret(secretBytes);
     const code = newShortCode(format);
@@ -675,11 +671,11 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       let match: (r: DeviceRequest) => Promise<string | null>; // the secret that proves the request's key
       if ("qr" in input) {
         const q = parseQrText(input.qr);
-        if (!q) return { ok: false as const, error: NO_QR };
+        if (!q) return { ok: false as const, error: E.current.noQr };
         match = async (r) => (r.id === q.requestId && r.publicKey === q.publicKey ? q.secret : null);
       } else {
         const code = parseShortCode(input.code, format);
-        if (!code) return { ok: false as const, error: NO_REQUEST };
+        if (!code) return { ok: false as const, error: E.current.noRequest };
         match = async (r) => {
           if (!r.codeSeal) return null;
           const codeKey = await stretchCode({ code, userId, publicKey: r.publicKey, iterations: codeIterations });
@@ -693,8 +689,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         const secret = await match(r);
         if (secret) found.push({ request: r, secret });
       }
-      if (found.length > 1) return { ok: false as const, error: TWO_REQUESTS }; // can't tell which is real: approve none
-      if (found.length === 0) return { ok: false as const, error: NO_REQUEST };
+      if (found.length > 1) return { ok: false as const, error: E.current.twoRequests }; // can't tell which is real: approve none
+      if (found.length === 0) return { ok: false as const, error: E.current.noRequest };
       approvalSecret.current = { requestId: found[0].request.id, secret: found[0].secret };
       return { ok: true as const, request: found[0].request };
     },
@@ -704,21 +700,21 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
   const approve = useCallback(
     async (request: DeviceRequest) => {
       const found = approvalSecret.current;
-      if (!found || found.requestId !== request.id) return { ok: false as const, error: NO_REQUEST };
+      if (!found || found.requestId !== request.id) return { ok: false as const, error: E.current.noRequest };
       const send = async (now: Extract<DeviceKeyStatus, { kind: "ready" }>) => {
         const wrapped = await wrapDataKey({ dataKey: now.dataKey, recipient: request.publicKey, userId, keyVersion: now.keyVersion });
         const seals = await sealsFor({ dataKey: now.dataKey, secret: found.secret, userId, publicKey: request.publicKey, keyVersion: now.keyVersion, wrapped });
         return approveDevice({ requestId: request.id, publicKey: request.publicKey, wrapped, keyVersion: now.keyVersion, proof: now.proof, ...seals });
       };
       const cur = current.current;
-      if (cur.kind !== "ready") return { ok: false as const, error: NOT_READY };
+      if (cur.kind !== "ready") return { ok: false as const, error: E.current.notReady };
       const r = await send(cur);
       if (!r.ok && r.error === KEY_CHANGED_ERROR) {
         await check(true); // the key changed on another device: take the new one, then try once more
         const now = current.current;
-        if (now.kind !== "ready" || now.keyVersion === cur.keyVersion) return { ok: false as const, error: SOMETHING_WRONG };
+        if (now.kind !== "ready" || now.keyVersion === cur.keyVersion) return { ok: false as const, error: E.current.somethingWrong };
         const again = await send(now);
-        return again.ok ? { ok: true as const } : { ok: false as const, error: again.error === KEY_CHANGED_ERROR ? SOMETHING_WRONG : again.error };
+        return again.ok ? { ok: true as const } : { ok: false as const, error: again.error === KEY_CHANGED_ERROR ? E.current.somethingWrong : again.error };
       }
       if (r.ok) approvalSecret.current = null;
       return r.ok ? { ok: true as const } : { ok: false as const, error: r.error };
@@ -732,12 +728,12 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
 
   const startOver = useCallback((code?: string) => withLock(async () => {
     const p = pair.current;
-    if (!p || !db.current) return { ok: false as const, error: SOMETHING_WRONG };
+    if (!p || !db.current) return { ok: false as const, error: E.current.somethingWrong };
     try {
     for (let attempt = 0; attempt < 2; attempt++) {
-      if (current.current.kind !== "needsApproval") return { ok: false as const, error: NOT_NEEDED };
+      if (current.current.kind !== "needsApproval") return { ok: false as const, error: E.current.notNeeded };
       const version = unknownVersion.current;
-      if (!version) return { ok: false as const, error: SOMETHING_WRONG };
+      if (!version) return { ok: false as const, error: E.current.somethingWrong };
       const keyVersion = version + 1;
       const dataKey = await newDataKey();
       const wrapped = await wrapDataKey({ dataKey, recipient: p.publicKey, userId, keyVersion });
@@ -749,14 +745,14 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
         startOverDevice({ publicKey: p.publicKey, name: deviceName(nameMaxLength), newKeyVersion: keyVersion, wrapped, proof, ...seals, code }),
         checkTimeoutMs,
       );
-      if (!r) return { ok: false as const, error: NO_CONNECTION_RETRY }; // unknown: the next check finds it (candidate)
+      if (!r) return { ok: false as const, error: E.current.tooSlow }; // unknown: the next check finds it (candidate)
       if (!r.ok && r.error === KEY_CHANGED_ERROR && attempt === 0) {
         const again = await askServer(p.publicKey); // the key changed meanwhile: learn the new version, once
-        if (!again?.ok || again.data.kind !== "unknown") return { ok: false as const, error: SOMETHING_WRONG };
+        if (!again?.ok || again.data.kind !== "unknown") return { ok: false as const, error: E.current.somethingWrong };
         unknownVersion.current = again.data.keyVersion;
         continue;
       }
-      if (!r.ok) return { ok: false as const, error: r.error === KEY_CHANGED_ERROR ? SOMETHING_WRONG : r.error };
+      if (!r.ok) return { ok: false as const, error: r.error === KEY_CHANGED_ERROR ? E.current.somethingWrong : r.error };
       await keepSecret(secret);
       await db.current?.delete(STORE, PENDING);
       await db.current?.put(STORE, { deviceId: r.data.deviceId, keyVersion, wrapped } satisfies Cached, CACHE);
@@ -764,9 +760,9 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       set({ kind: "ready", dataKey, keyVersion, deviceId: r.data.deviceId, proof });
       return { ok: true as const };
     }
-    return { ok: false as const, error: SOMETHING_WRONG };
+    return { ok: false as const, error: E.current.somethingWrong };
     } catch {
-      return { ok: false as const, error: NO_CONNECTION }; // nothing sent, or its answer lost: the next check sorts it out
+      return { ok: false as const, error: E.current.noConnection }; // nothing sent, or its answer lost: the next check sorts it out
     }
   }), [userId, nameMaxLength, secretBytes, checkTimeoutMs, set, addCandidate, keepSecret, withLock, askServer]);
 
