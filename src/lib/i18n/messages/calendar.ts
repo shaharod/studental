@@ -1,4 +1,5 @@
 /** Texts: calendar (and words the booking dialogs share with it). English is the source; Hebrew has exactly the same keys (see ../types.ts). */
+import { ltr } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -286,10 +287,10 @@ export const he: HebrewOf<typeof en> = {
   onlyYou: "רק לך",
 
   addToCalendar: "הוספה ליומן",
-  // The code stays left-to-right inside Hebrew (Unicode isolate marks around it).
+  // The code stays left-to-right inside Hebrew.
   eventTitle: (procedure: string, code: string | null) => {
-    const ltr = code ? `\u2066${code}\u2069` : "";
-    return procedure && code ? `${procedure} · ${ltr}` : procedure || ltr;
+    const c = code ? ltr(code) : "";
+    return procedure && code ? `${procedure} · ${c}` : procedure || c;
   },
 
   bookingRequestTitle: (title: string) => `בקשת תור · ${title}`,
