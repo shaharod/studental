@@ -296,7 +296,7 @@ function ExportDialog({
       return setError(result.offline ? t.offline.notSavedOffline : result.error);
     }
     const now = new Date();
-    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone, E.sheet), E.sheet);
+    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone, E.sheet, t.calendar.duration), E.sheet);
     const name = exportFileName(settings.exportFilePrefix, now, settings.timeZone);
     const saved = await saveFile(new File([bytes as BlobPart], name, { type: XLSX_MIME }));
     setBusy(false);

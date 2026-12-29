@@ -61,6 +61,8 @@ export function exportRows(
   now: Date,
   timeZone: string,
   t: ExportTexts = T,
+  /** t.calendar.duration ("1h 30m"); English by default. */
+  durationWords?: (h: number, m: number) => string,
 ): { patients: string[][]; appointments: string[][] } {
   const role = (r: "main" | "assistant") => (r === "main" ? t.main : t.assisting);
   const nowMs = now.getTime();
@@ -99,7 +101,7 @@ export function exportRows(
         local(v.start).toFormat("yyyy-MM-dd"),
         local(v.start).toFormat("HH:mm"),
         local(v.end).toFormat("HH:mm"),
-        formatDuration(minutesBetween(v.start, v.end)),
+        formatDuration(minutesBetween(v.start, v.end), durationWords),
         v.title ?? "",
         Date.parse(v.end) > nowMs ? t.upcoming : t.past,
         role(v.myRole),
