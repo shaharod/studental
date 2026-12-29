@@ -4,13 +4,16 @@ import { looksLikeToken } from "@/components/booking-public/format";
 import { appConfig } from "@/config/app.config";
 import type { PublicBooking } from "@/lib/booking/types";
 import { turnstileWidgetProps } from "@/lib/security/turnstile-widget";
+import { formatLocaleOf, getLocale, getT } from "@/lib/i18n/server";
 import { getPublicBooking } from "@/server/admin/booking";
 
-export const metadata: Metadata = {
-  title: "Your Appointment",
-  // A private link: search engines must not list it.
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: (await getT()).bookingPublic.titleNoName,
+    // A private link: search engines must not list it.
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function PublicBookingPage({ params }: PageProps<"/b/[token]">) {
   const { token } = await params;
@@ -20,7 +23,7 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
     : { state: "inactive", ownerName: null };
   // The human check (null when it is off or has no site key).
   const widget = await turnstileWidgetProps();
-  const { calendar, i18n } = appConfig;
+  const { calendar } = appConfig;
   return (
     <BookingView
       token={token}
@@ -29,7 +32,8 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
       widget={widget}
       settings={{
         timeZone: calendar.timeZone,
-        formatLocale: i18n.formatLocale[i18n.defaultLocale],
+        // The patient's own language (browser, or the switch at the bottom).
+        formatLocale: formatLocaleOf(await getLocale()),
       }}
     />
   );

@@ -10,18 +10,6 @@ export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
 }
 
-/** A length for the patient, in words: "About 45 minutes", "About 1 hour", "About 2½ hours",
- *  "About 2 hours 15 minutes". */
-export function aboutLength(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const hours = (n: number | string, plural: boolean) => `${n} ${plural ? "hours" : "hour"}`;
-  if (h === 0) return `About ${m} minutes`;
-  if (m === 0) return `About ${hours(h, h > 1)}`;
-  if (m === 30) return `About ${hours(`${h}½`, true)}`;
-  return `About ${hours(h, h > 1)} ${m} minutes`;
-}
-
 export type WindowDay = {
   /** "2026-12-20" in the zone. */
   date: string;

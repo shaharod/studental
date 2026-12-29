@@ -16,8 +16,8 @@ import type { BookingWindow, PublicBooking } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
 import { buildIcs, icsFileName } from "@/lib/booking/ics";
 import type { TurnstileWidgetProps } from "@/lib/security/turnstile-widget";
-import { aboutLength, firstName, formatHours, groupByDay } from "./format";
-import { BOOKING_TEXT as T, REQUEST_FAILED } from "./messages";
+import { firstName, formatHours, groupByDay } from "./format";
+import { useT } from "@/lib/i18n/client";
 import { TurnstileSlot } from "./turnstile-slot";
 import { FitLine } from "@/components/ui/fit-line";
 
@@ -27,6 +27,7 @@ export type PublicBookingSettings = { timeZone: string; formatLocale: string };
 type Props = { token: string; booking: PublicBooking; now: string; settings: PublicBookingSettings; widget: TurnstileWidgetProps | null };
 
 export function BookingView({ token, booking, now, settings, widget }: Props) {
+  const T = useT().bookingPublic;
   if (booking.state === "inactive") {
     return (
       <>
@@ -44,9 +45,9 @@ export function BookingView({ token, booking, now, settings, widget }: Props) {
       <FitLine className="text-title text-ink">{T.title(booking.ownerName)}</FitLine>
       <Card>
         <dl>
-          <Detail name="Length">{aboutLength(booking.durationMin)}</Detail>
-          {booking.address && <Detail name="Address">{booking.address}</Detail>}
-          {booking.note && <Detail name="Note">{booking.note}</Detail>}
+          <Detail name={T.length}>{T.aboutLength(booking.durationMin)}</Detail>
+          {booking.address && <Detail name={T.address}>{booking.address}</Detail>}
+          {booking.note && <Detail name={T.note}>{booking.note}</Detail>}
         </dl>
       </Card>
 
@@ -86,6 +87,7 @@ function ChooseTime({
   settings: PublicBookingSettings;
   widget: TurnstileWidgetProps | null;
 }) {
+  const T = useT().bookingPublic;
   const { timeZone, formatLocale } = settings;
   const days = groupByDay(windows, now, timeZone, formatLocale);
   const [dayChoice, setDayChoice] = useState<string | null>(null);
@@ -115,14 +117,14 @@ function ChooseTime({
       startTransition(async () => {
         const result = await requestBookingAction(token, picked.start, turnstileToken);
         if (result.ok) return; // the page reloads into Waiting
-        setMessage(REQUEST_FAILED[result.reason]);
+        setMessage(T.failed[result.reason]);
         setTurnstileToken(null);
         setTries((n) => n + 1);
         if (result.reason === "taken") setPicked(null);
       });
     return (
       <Card>
-        <section className="flex flex-col gap-4 p-4" aria-label="Confirm">
+        <section className="flex flex-col gap-4 p-4" aria-label={T.confirmLabel}>
           <p className="text-headline text-ink">{T.confirm(when)}</p>
           {widget && <TurnstileSlot key={tries} widget={widget} onToken={setTurnstileToken} />}
           <FormError message={message} />
@@ -227,6 +229,7 @@ function Status({
   now: string;
   settings: PublicBookingSettings;
 }) {
+  const T = useT().bookingPublic;
   const { timeZone, formatLocale } = settings;
   const { appointment } = booking;
   const confirmed = booking.state === "confirmed";
