@@ -15,7 +15,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { tabIndex } from "@/components/app-nav";
 
-/** A slide waiting for the new page: to which tab, which way (1 = from the right), and the old page's copy. */
+/** A slide waiting for the new page: to which tab, which way (1 = a later tab: from the right, or from the left in Hebrew), and the old page's copy. */
 let pending: { tab: number; dir: 1 | -1; copy: HTMLElement } | null = null;
 /** The page element on screen now (there is only one TabSlide). */
 let current: HTMLElement | null = null;
@@ -57,10 +57,12 @@ export function TabSlide({ children, slideMs }: { children: ReactNode; slideMs: 
     Object.assign(slide.copy.style, { left: `${page.offsetLeft}px`, width: `${page.offsetWidth}px`, top: `${page.offsetTop}px` });
     page.parentElement!.append(slide.copy);
     page.dataset.tabSliding = "";
+    // Right-to-left (Hebrew): the tabs run the other way, so a later tab comes in from the left.
+    const side = slide.dir * (getComputedStyle(page).direction === "rtl" ? -1 : 1);
     const width = innerWidth;
     const timing = { duration: slideMs, easing: EASE };
-    const out = slide.copy.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-slide.dir * width}px)` }], { ...timing, fill: "forwards" });
-    const into = page.animate([{ transform: `translateX(${slide.dir * width}px)` }, { transform: "translateX(0)" }], timing);
+    const out = slide.copy.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-side * width}px)` }], { ...timing, fill: "forwards" });
+    const into = page.animate([{ transform: `translateX(${side * width}px)` }, { transform: "translateX(0)" }], timing);
     const done = () => {
       slide.copy.remove();
       delete page.dataset.tabSliding;

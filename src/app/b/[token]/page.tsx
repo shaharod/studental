@@ -5,6 +5,7 @@ import { appConfig } from "@/config/app.config";
 import type { PublicBooking } from "@/lib/booking/types";
 import { turnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { getPublicBooking } from "@/server/admin/booking";
+import { formatLocaleOf, getLocale } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: "Your Appointment",
@@ -20,7 +21,7 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
     : { state: "inactive", ownerName: null };
   // The human check (null when it is off or has no site key).
   const widget = await turnstileWidgetProps();
-  const { calendar, i18n } = appConfig;
+  const { calendar } = appConfig;
   return (
     <BookingView
       token={token}
@@ -29,7 +30,7 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
       widget={widget}
       settings={{
         timeZone: calendar.timeZone,
-        formatLocale: i18n.formatLocale[i18n.defaultLocale],
+        formatLocale: formatLocaleOf(await getLocale()),
         fileUrlKeepMs: calendar.addToCalendar.fileUrlKeepMs,
       }}
     />

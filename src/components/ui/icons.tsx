@@ -213,7 +213,7 @@ export function ChevronLeftIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-/** › : opens the next screen (end of a list row). */
+/** › : opens the next screen (end of a list row). Flips in Hebrew when its parent gives it `sd-flip-rtl`. */
 export function ChevronRightIcon({ size = 20 }: { size?: number }) {
   return (
     <svg {...common} width={size} height={size} strokeWidth={2.5}>

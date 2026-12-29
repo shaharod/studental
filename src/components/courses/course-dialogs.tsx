@@ -5,7 +5,7 @@
  * Logging a procedure also works offline (O2): it waits on this device and is sent when back online.
  */
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { DateTime } from "luxon";
+import { formatDate } from "@/lib/i18n/format";
 import { Button, Choice, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { FormError, useFormCheck } from "@/components/ui/form";
@@ -253,7 +253,7 @@ export function LogDialog({
     setBusy(true);
     setError(undefined);
     // The entry's id is made here, so sending it again (after a lost answer) never logs it twice.
-    const day = DateTime.fromISO(date).setLocale(settings.formatLocale).toFormat("d LLL");
+    const day = formatDate("dayMonth", date, settings.formatLocale);
     let r: Awaited<ReturnType<typeof send<"logProcedure">>>;
     try {
       r = await send(

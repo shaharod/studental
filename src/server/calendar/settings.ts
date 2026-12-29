@@ -1,11 +1,13 @@
 import "server-only";
 import { appConfig } from "@/config/app.config";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import type { Locale } from "@/lib/i18n/types";
 import type { DeviceKeySettings } from "@/components/devices/device-key";
 import { offlineSettings } from "@/server/offline/settings";
 
-/** The part of the central config the calendar screen needs, sent to the browser. */
-export function calendarSettings(): CalendarSettings {
+/** The part of the central config the calendar screen needs, sent to the browser.
+ *  `locale` = the viewer's language (pages: `await getLocale()`); dates and the calendar's direction follow it. */
+export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale): CalendarSettings {
   const { calendar, appointment, patients, i18n, home, booking, schedule, inbox } = appConfig;
   return {
     schedule: { ...schedule },
@@ -13,8 +15,8 @@ export function calendarSettings(): CalendarSettings {
     offline: offlineSettings(),
     timeZone: calendar.timeZone,
     addToCalendar: { ...calendar.addToCalendar },
-    locale: i18n.defaultLocale,
-    formatLocale: i18n.formatLocale[i18n.defaultLocale],
+    locale,
+    formatLocale: i18n.formatLocale[locale],
     weekStart: calendar.weekStart,
     workingDays: calendar.workingDays,
     dayStart: calendar.dayStart,

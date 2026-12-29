@@ -4,6 +4,7 @@
  * Meredith unticks the ones she doesn't want to offer. Select All · Clear above the list.
  */
 import { DateTime } from "luxon";
+import { formatAs, formatTimeRange } from "@/lib/i18n/format";
 import type { BookingWindow } from "@/lib/booking/types";
 
 /** A window's key in the ticked set. */
@@ -25,7 +26,7 @@ export function WindowList({
   // Group by local day, keeping the order (soonest first).
   const days: { label: string; windows: BookingWindow[] }[] = [];
   for (const w of windows) {
-    const label = DateTime.fromISO(w.start, { zone: timeZone }).setLocale(formatLocale).toFormat("cccc d LLL");
+    const label = formatAs("dayLong", w.start, { formatLocale, timeZone });
     const last = days.at(-1);
     if (last?.label === label) last.windows.push(w);
     else days.push({ label, windows: [w] });
@@ -66,7 +67,7 @@ export function WindowList({
                   className="h-5 w-5 accent-accent"
                 />
                 <span dir="ltr">
-                  {time(w.start)}–{time(w.end)}
+                  {formatTimeRange(time(w.start), time(w.end), formatLocale)}
                 </span>
               </label>
             ))}
