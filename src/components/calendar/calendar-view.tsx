@@ -883,7 +883,7 @@ export function CalendarView({
                   <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
                     <div className="text-[11px] break-normal">{title}</div>
                     {arg.event.extendedProps.subtitle && (
-                      <div className="text-[10px] break-normal opacity-80">{arg.event.extendedProps.subtitle as string}</div>
+                      <div className="sd-ev-names text-[10px] break-normal opacity-80">{arg.event.extendedProps.subtitle as string}</div>
                     )}
                     {isDay && <div className="opacity-90">{arg.timeText}</div>}
                   </div>
