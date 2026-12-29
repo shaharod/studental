@@ -280,6 +280,7 @@ export function LogDialog({
         <TextField
           label={t.courses.date}
           type="date"
+          dir="ltr"
           value={date}
           max={settings.today}
           onChange={(e) => setDate(e.target.value)}

@@ -185,15 +185,15 @@ export function SendLinkDialog({
         <CourseField choices={courses} value={courseId} onChange={setCourseId} />
 
         <div className="flex flex-col gap-1">
-          <div className="grid grid-cols-2 gap-3 text-sm" dir="ltr">
+          <div className="grid grid-cols-2 gap-3 text-sm">
             <label className="flex min-w-0 flex-col gap-1.5">
               <span className="text-footnote font-medium text-ink-2">{T.from}<RequiredMark /></span>
-              <input type="date" required min={today} value={dateFrom}
+              <input type="date" dir="ltr" required min={today} value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)} className={`sd-datetime ${input}`} />
             </label>
             <label className="flex min-w-0 flex-col gap-1.5">
               <span className="text-footnote font-medium text-ink-2">{T.to}<RequiredMark /></span>
-              <input type="date" required min={dateFrom || today} max={dateFrom ? lastDay(dateFrom) : undefined}
+              <input type="date" dir="ltr" required min={dateFrom || today} max={dateFrom ? lastDay(dateFrom) : undefined}
                 value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={`sd-datetime ${input}`} />
             </label>
           </div>

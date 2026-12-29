@@ -232,7 +232,7 @@ export const he: HebrewOf<typeof en> = {
   savedNotYet: "נשמר במכשיר הזה. יישלח נעול למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.",
   lookAlike: { phone: "אותו טלפון", name: "אותו שם", similarName: "שם דומה" },
   alreadyIn: "כבר ברשימת המטופלים שלי?",
-  noNameYet: "עדיין אין שם",
+  noNameYet: "ללא שם",
   usePatient: "בחירת המטופל הזה",
 
   checkDateTimes: "יש לבדוק את התאריך והשעות.",

@@ -183,7 +183,7 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   title: "המטופלים שלי",
-  noNameYet: "עדיין אין שם",
+  noNameYet: "ללא שם",
   noPhone: "אין טלפון",
   noProcedure: "ללא טיפול",
   patientCode: (code: string) => `מטופל ${ltr(code)}`,

@@ -119,7 +119,7 @@ export function TemplateEditor({
               const label = t.schedule.row(i + 1);
               return (
                 <li key={r.key} aria-label={label} className="flex flex-col gap-3 rounded-card bg-surface-2 p-3">
-                  <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 text-sm" dir="ltr">
+                  <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 text-sm">
                     <label className="flex min-w-0 flex-col gap-1.5">
                       <span className="text-footnote font-medium text-ink-2">{t.schedule.day}</span>
                       <select
@@ -177,7 +177,7 @@ function TimeBox({ label, value, onChange, onLeave }: {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
       <span className="text-footnote font-medium text-ink-2">{label}<RequiredMark /></span>
-      <span className="relative">
+      <span className="relative" dir="ltr">
         <input
           type="time"
           value={value}

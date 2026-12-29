@@ -53,7 +53,7 @@ export function TemplateApply({
   const field = (label: string, value: string, set: (v: string) => void, isTo: boolean) => (
     <label className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="text-footnote font-medium text-ink-2">{label}<RequiredMark /></span>
-      <span className="relative">
+      <span className="relative" dir="ltr">
         <input
           type="date"
           value={value}
@@ -80,7 +80,7 @@ export function TemplateApply({
           <p className="text-ink-2">{rowsSummary(template.rows, settings.formatLocale, settings.weekStart)}</p>
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex gap-2" dir="ltr">
+          <div className="flex gap-2">
             {field(t.booking.from, from, setFrom, false)}
             {field(t.booking.to, to, setTo, true)}
           </div>

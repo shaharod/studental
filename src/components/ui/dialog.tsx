@@ -142,24 +142,24 @@ export function TimeFields({
       </span>
     );
   return (
-    <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm" dir="ltr">
+    <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm">
       <label className="flex min-w-0 flex-col gap-1.5">
         <span className="text-footnote font-medium text-ink-2">{t.ui.date}<RequiredMark /></span>
-        <span className="relative">
+        <span className="relative" dir="ltr">
           <input type="date" className={input} value={date} onChange={(e) => onChange({ date: e.target.value, from, to })} required />
           {icon(<CalendarIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1.5">
         <span className="text-footnote font-medium text-ink-2">{t.ui.from}<RequiredMark /></span>
-        <span className="relative">
+        <span className="relative" dir="ltr">
           <input type="time" className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
       </label>
       <label className="flex min-w-0 flex-col gap-1.5">
         <span className="text-footnote font-medium text-ink-2">{t.ui.to}<RequiredMark /></span>
-        <span className="relative">
+        <span className="relative" dir="ltr">
           <input type="time" className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
