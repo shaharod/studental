@@ -166,9 +166,9 @@ describe("Hebrew (texts = t.notices in Hebrew)", () => {
     expect(s.replace(/[\u2066\u2069]/g, "")).toContain("ימי ראשון וימי חמישי, 10:00–13:00");
   });
 
-  it("hours joined with ו־ before a digit", () => {
+  it("hours joined with ו- before a digit", () => {
     const day = [span("2027-03-07", "10:00", "11:00"), span("2027-03-07", "12:00", "13:00")];
-    expect(describeSpans(day, ho).replace(/[\u2066\u2069]/g, "")).toContain("10:00–11:00 ו־12:00–13:00");
+    expect(describeSpans(day, ho).replace(/[\u2066\u2069]/g, "")).toContain("10:00–11:00 ו-12:00–13:00");
   });
 
   it("buttons and arrival time", () => {

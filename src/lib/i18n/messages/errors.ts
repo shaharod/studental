@@ -3,6 +3,7 @@
  * English is the source; Hebrew has exactly the same keys (see ../types.ts). The database itself
  * stays English: these are what a person sees.
  */
+import { ltr } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -145,15 +146,15 @@ export const he: HebrewOf<typeof en> = {
   generic: "משהו השתבש. יש לנסות שוב.",
   badDetails: "יש לבדוק את הפרטים ולנסות שוב.",
   badTimes: "יש לבדוק את התאריך והשעות.",
-  noSlotShort: "אין לך חלון פנוי בשעה הזו.",
+  noSlotShort: "אין לך חלון פנוי בזמן הזה.",
   yourPartner: "השותף שלך",
   loginExpired: "תוקף ההתחברות פג. יש להתחבר שוב.",
   noLinks: "יש להסיר את כתובת האינטרנט: אסור לכתוב כאן קישורים.",
-  overlapWorkspace: "כבר יש ביומן תור אחר בשעה הזו.",
+  overlapWorkspace: "כבר יש ביומן תור אחר בזמן הזה.",
   overlap: "השעה הזו חופפת לתור אחר (שלך או של השותף).",
-  noSlotMe: "אין לך חלון פנוי בשעה הזו. יש להוסיף חלון קודם, או לבחור שעה אחרת.",
+  noSlotMe: "אין לך חלון פנוי בזמן הזה. יש להוסיף חלון קודם, או לבחור שעה אחרת.",
   noSlotOthers: (names: string, _count: number, includesMe: boolean) =>
-    `אין חלון פנוי בשעה הזו ${includesMe ? `אצלך ואצל ${names}` : `אצל ${names}`}. ` +
+    `אין חלון פנוי בזמן הזה ${includesMe ? `אצלך ואצל ${names}` : `אצל ${names}`}. ` +
     "יש לבחור שעה אחרת, או לבקש לפתוח חלון.",
   windowTaken: "אחת השעות כבר לא פנויה. יש לטעון את השעות שוב ולבחור מהרשימה.",
   appointmentInSlot: "יש לך תור עם מטופל בזמן הזה. יש להזיז או לבטל אותו לפני הסרת החלון הפנוי.",
@@ -172,7 +173,7 @@ export const he: HebrewOf<typeof en> = {
   bookingWindowsMany: (limit: string) => `אפשר להציע עד ${limit} שעות בקישור אחד.`,
   addressLong: (limit: string) => `הכתובת יכולה להכיל עד ${limit} תווים.`,
   noteLong: (limit: string) => `ההערה יכולה להכיל עד ${limit} תווים.`,
-  appointmentLength: (min: number, max: number) => `אורך תור צריך להיות בין ${min} ל־${max} דקות.`,
+  appointmentLength: (min: number, max: number) => `אורך תור צריך להיות בין ${min} ל-${max} דקות.`,
   endAfterStart: "שעת הסיום צריכה להיות אחרי שעת ההתחלה.",
   assistantNeedsPartner: "כדי לקבוע את עצמך כאסיסטנט צריך שותף.",
   visibleOnlyPartners: "אפשר להציג את החלונות הפנויים רק לשותפים שלך.",
@@ -200,7 +201,7 @@ export const he: HebrewOf<typeof en> = {
   serverSide: "משהו השתבש אצלנו. יש לנסות שוב.",
   signupServer: "משהו השתבש אצלנו, ולכן החשבון לא נוצר. יש לנסות שוב מאוחר יותר.",
   signupFailed: "לא הצלחנו ליצור את החשבון. יש לנסות אימייל אחר או סיסמה חזקה יותר.",
-  codeNotSent: "לא הצלחנו לשלוח את האימייל עם קוד הכניסה. יש לנסות שוב בעוד דקה.",
+  codeNotSent: "לא הצלחנו לשלוח את האימייל עם קוד ההתחברות. יש לנסות שוב בעוד דקה.",
   notConfirmed: "יש לאשר קודם את כתובת האימייל: לפתוח את הקישור באימייל ששלחנו (כדאי לבדוק גם בספאם).",
   tooManyEmails: "יותר מדי ניסיונות מכאן. יש לחכות שעה ולנסות שוב.",
   checkForm: "יש לבדוק את הטופס.",
@@ -217,11 +218,11 @@ export const he: HebrewOf<typeof en> = {
   samePassword: "יש לבחור סיסמה שלא השתמשת בה כאן בעבר.",
   weakPassword: "יש לבחור סיסמה חזקה יותר.",
   wrongPassword: "הסיסמה שגויה.",
-  typeToConfirm: (word: string) => `לאישור יש להקליד ${word}.`,
+  typeToConfirm: (word: string) => `לאישור יש להקליד ${ltr(word)}.`,
   checkName: "יש לבדוק את השם.",
   enterName: "יש להזין שם.",
   passkeyTryAgain: "זה לא עבד. יש לנסות שוב.",
-  passkeyNotSetUp: "מפתח הגישה הזה לא מוגדר ב־Studental. יש להתחבר עם אימייל וסיסמה, ואז להוסיף אותו בהגדרות חשבון ← מפתחות גישה.",
+  passkeyNotSetUp: "מפתח הגישה הזה לא מוגדר ב-Studental. יש להתחבר עם אימייל וסיסמה, ואז להוסיף אותו בהגדרות חשבון ← מפתחות גישה.",
   passkeysMax: (max: number) => `אפשר לשמור עד ${max} מפתחות גישה. יש להסיר אחד קודם.`,
   pushFailed: "לא הצלחנו לשנות את ההתראות. יש לנסות שוב.",
   syncFailed: "אין חיבור לשרת. השמות עדיין שמורים במכשיר הזה; יש לנסות שוב מאוחר יותר.",
@@ -245,7 +246,7 @@ export const he: HebrewOf<typeof en> = {
   courseNameLong: (max: number) => `שם הקורס יכול להכיל עד ${max} תווים.`,
   countMax: (max: number) => `המספר יכול להיות לכל היותר ${max}.`,
   dateFuture: "התאריך לא יכול להיות בעתיד.",
-  otherRoleLogged: "חלק מהטיפולים שתיעדת היו בתפקיד השני. יש למחוק אותם קודם, או להשאיר \"ראשי או אסיסטנט\".",
+  otherRoleLogged: "חלק מהטיפולים שתיעדת היו בתפקיד השני. יש למחוק אותם קודם, או להשאיר \"מטפל ראשי או אסיסטנט\".",
   roleDoesntCount: "הדרישה הזו לא נספרת בתפקיד הזה.",
   alreadyCounted: "התור הזה כבר נספר או השתנה (אולי במכשיר אחר). יש לטעון את הדף מחדש.",
   appointmentChanged: "התור הזה בוטל או השתנה. יש לטעון את הדף מחדש.",

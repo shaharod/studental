@@ -331,15 +331,15 @@
       // the body picks the language from the user metadata "locale" (see the templates).
       "template": {
         "confirmation": {
-          "subject": "אישור האימייל ל־Studental / Confirm Your Studental Email",
+          "subject": "אישור האימייל ל-Studental / Confirm Your Studental Email",
           "content_path": "./supabase/templates/confirmation.html"
         },
         "recovery": {
-          "subject": "איפוס הסיסמה ל־Studental / Reset Your Studental Password",
+          "subject": "איפוס הסיסמה ל-Studental / Reset Your Studental Password",
           "content_path": "./supabase/templates/recovery.html"
         },
         "email_change": {
-          "subject": "אישור האימייל החדש ל־Studental / Confirm Your New Studental Email",
+          "subject": "אישור האימייל החדש ל-Studental / Confirm Your New Studental Email",
           "content_path": "./supabase/templates/email_change.html"
         }
       },
@@ -347,7 +347,7 @@
       "notification": {
         "password_changed": {
           "enabled": true,
-          "subject": "הסיסמה שלך ל־Studental שונתה / Your Studental Password Was Changed",
+          "subject": "הסיסמה שלך ל-Studental שונתה / Your Studental Password Was Changed",
           "content_path": "./supabase/templates/password_changed_notification.html"
         }
       },
