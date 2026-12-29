@@ -101,8 +101,22 @@ export const defaults = {
     codeAlphabet: "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     /** Longest device name (characters), e.g. "iPhone · Safari". Mirrored to the DB. */
     nameMaxLength: 40,
-    /** Longest locked data-key text the server accepts. Mirrored to the DB. */
+    /** Longest locked data-key text the server accepts (also a device's secret box). Mirrored to the DB. */
     wrappedMaxChars: 400,
+    /** A device's random secret (seals, step 3), and the one-time secret in the QR code: this many random bytes. */
+    secretBytes: 32,
+    /** The typed code is stretched with this many PBKDF2-SHA256 rounds (each guess costs that much; ~0.5 s on a phone). */
+    codeIterations: 600000,
+    /** The new device stops accepting its code this many seconds after the request's minutes (clocks differ a little). */
+    pendingSlackSec: 60,
+    /** A device remembers this many of its login sessions (all are logged out when it's removed). Mirrored to the DB. */
+    sessionsKept: 10,
+    /** At most this many Start Over code emails per person per hour (all logins together). Mirrored to the DB. */
+    startOverCodesPerHour: 5,
+    /** The device-key engine waits at most this long for the server's answer about this device (then tries later). */
+    checkTimeoutMs: 10000,
+    /** Secrets saved before a call whose answer may still come (see device-key.tsx): keep at most this many. */
+    candidatesKept: 5,
   },
   invite: {
     /** An invite link (to become my partner) works once, for this many minutes. */
@@ -535,6 +549,13 @@ export const configSchema = z
       codeAlphabet: z.string().length(32),
       nameMaxLength: positiveInt,
       wrappedMaxChars: positiveInt,
+      secretBytes: z.number().int().min(16).max(64),
+      codeIterations: z.number().int().min(100000),
+      pendingSlackSec: positiveInt,
+      sessionsKept: positiveInt,
+      startOverCodesPerHour: positiveInt,
+      checkTimeoutMs: positiveInt,
+      candidatesKept: positiveInt,
     }),
     invite: z.object({ expiryMin: positiveInt, joinCheckSec: positiveInt }),
     retention: z.object({

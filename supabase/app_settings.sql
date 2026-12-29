@@ -12,6 +12,8 @@ insert into private.app_settings (key, value) values
   ('devices.maxDevices', '10'::jsonb),
   ('devices.nameMaxLength', '40'::jsonb),
   ('devices.wrappedMaxChars', '400'::jsonb),
+  ('devices.sessionsKept', '10'::jsonb),
+  ('devices.startOverCodesPerHour', '5'::jsonb),
   ('invite.expiryMin', '15'::jsonb),
   ('calendar.timeZone', '"Asia/Jerusalem"'::jsonb),
   ('patients.codePrefix', '"P-"'::jsonb),

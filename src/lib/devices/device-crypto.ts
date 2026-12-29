@@ -6,8 +6,11 @@
  * - "Wrapping" locks the data key for one device: only that device's private key opens it.
  *   How: a fresh one-time key pair + the device's public key → a shared secret (ECDH) → HKDF-SHA256
  *   → an AES-GCM key that locks the data key. The one-time public key travels with the result.
- * - The SHORT CODE is a fingerprint of a public key. The approving device compares it with what the
- *   new device shows, so a server can't slip in its own key.
+ * - SEALS (step 3): each device has a random secret S. Its row keeps S boxed with the data key (a row whose
+ *   box doesn't open was not written by one of my devices = an unknown device) and a TAG = HMAC(S, wrapped key):
+ *   a device refuses a wrapped key whose tag doesn't check (a key someone else made).
+ * - A NEW device's QR carries a long one-time secret; the typed SHORT CODE is a short one-time secret (random).
+ *   The database never sees either, so it can't fake the approval in either direction.
  */
 import { QR_PREFIX, type PublicKeyText, type WrappedKey } from "./types";
 
@@ -18,6 +21,9 @@ const CURVE = { name: "ECDH", namedCurve: "P-256" } as const;
 const WRAP_VERSION = "w1";
 const HKDF_INFO = "studental data key v1";
 const PROOF_INFO = "studental key proof v1";
+const BOX_VERSION = "s1";
+const TAG_INFO = "studental tag v1";
+const CODE_SEAL_INFO = "studental request v1";
 const IV_BYTES = 12;
 const PUBLIC_KEY_BYTES = 65; // uncompressed P-256 point: 0x04 ‖ x ‖ y
 const DATA_KEY_BYTES = 32;
@@ -169,23 +175,108 @@ export async function keyProof(dataKey: CryptoKey, userId: string, keyVersion: n
 }
 
 // ---------------------------------------------------------------------------
-// Short code and QR text
+// Seals (step 3)
 // ---------------------------------------------------------------------------
 
-/** The short code for a public key (no camera): SHA-256 → first codeChars×5 bits → "ABCDE-FGHJK". */
-export async function shortCode(publicKey: PublicKeyText, f: CodeFormat): Promise<string> {
-  const bytes = publicKeyBytes(publicKey);
-  if (!bytes) throw new Error("device-crypto: not a device public key");
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
-  let out = "";
-  for (let i = 0; i < f.codeChars; i++) {
-    // 5 bits starting at bit i*5 (big-endian across bytes)
-    const bit = i * 5;
-    const two = (hash[bit >> 3] << 8) | (hash[(bit >> 3) + 1] ?? 0);
-    out += f.codeAlphabet[(two >> (11 - (bit & 7))) & 31];
-  }
-  return group(out, f.codeGroup);
+/** A new random device secret (bytes from config devices.secretBytes), base64url. */
+export function newDeviceSecret(bytes: number): string {
+  return toB64u(crypto.getRandomValues(new Uint8Array(bytes)));
 }
+
+async function hmacKey(secret: string, usage: "sign" | "verify"): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [usage]);
+}
+
+async function hmac(secret: string, message: string): Promise<string> {
+  return toB64u(new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(secret, "sign"), enc.encode(message))));
+}
+
+/** Constant-time check of an HMAC made by hmac(). */
+async function hmacOk(secret: string, message: string, tag: string | null | undefined): Promise<boolean> {
+  const bytes = tag ? fromB64u(tag) : null;
+  if (!bytes || bytes.length !== 32) return false;
+  return crypto.subtle.verify("HMAC", await hmacKey(secret, "verify"), bytes as BufferSource, enc.encode(message));
+}
+
+const boxData = (userId: string, publicKey: PublicKeyText, keyVersion: number) => enc.encode(`box:${userId}:${publicKey}:${keyVersion}`);
+
+/** A device's secret locked with the data key, bound to the user, the device's public key and the key version: "s1.<iv>.<sealed>". */
+export async function boxSecret(o: { dataKey: CryptoKey; secret: string; userId: string; publicKey: PublicKeyText; keyVersion: number }): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
+  const sealed = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: boxData(o.userId, o.publicKey, o.keyVersion) },
+    o.dataKey,
+    enc.encode(o.secret),
+  );
+  return `${BOX_VERSION}.${toB64u(iv)}.${toB64u(new Uint8Array(sealed))}`;
+}
+
+/** Open a device's secret box. null = not made with this data key for this device and version (an unknown device). */
+export async function openSecretBox(o: { dataKey: CryptoKey; box: string | null | undefined; userId: string; publicKey: PublicKeyText; keyVersion: number }): Promise<string | null> {
+  const parts = (o.box ?? "").split(".");
+  if (parts.length !== 3 || parts[0] !== BOX_VERSION) return null;
+  const iv = fromB64u(parts[1]);
+  const sealed = fromB64u(parts[2]);
+  if (!iv || iv.length !== IV_BYTES || !sealed) return null;
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: iv as BufferSource, additionalData: boxData(o.userId, o.publicKey, o.keyVersion) },
+      o.dataKey,
+      sealed as BufferSource,
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    return null;
+  }
+}
+
+const tagMessage = (o: { userId: string; publicKey: PublicKeyText; keyVersion: number; wrapped: WrappedKey }) =>
+  `${TAG_INFO}:${o.userId}:${o.publicKey}:${o.keyVersion}:${o.wrapped}`;
+
+/** The tag of a wrapped key for one device: HMAC(device secret, user, public key, version, wrapped). 43 characters. */
+export function wrapTag(o: { secret: string; userId: string; publicKey: PublicKeyText; keyVersion: number; wrapped: WrappedKey }): Promise<string> {
+  return hmac(o.secret, tagMessage(o));
+}
+
+/** Was this wrapped key tagged with this device's secret? (A key someone without my devices made fails.) */
+export function checkWrapTag(o: { secret: string; userId: string; publicKey: PublicKeyText; keyVersion: number; wrapped: WrappedKey; tag: string | null | undefined }): Promise<boolean> {
+  return hmacOk(o.secret, tagMessage(o), o.tag);
+}
+
+/**
+ * The typed code, stretched: PBKDF2-SHA256(code, salt = user + the new device's public key, `iterations` from config
+ * devices.codeIterations) → 32 bytes, base64url. Each guess costs that much work, so the short code can't be found
+ * from what the database keeps within the request's few minutes (see the step 3 security review). Used as the secret
+ * for the request seal and for the approved key's tag.
+ */
+export async function stretchCode(o: { code: string; userId: string; publicKey: PublicKeyText; iterations: number }): Promise<string> {
+  const base = await crypto.subtle.importKey("raw", enc.encode(o.code), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: enc.encode(`${CODE_SEAL_INFO}:${o.userId}:${o.publicKey}`), iterations: o.iterations },
+    base,
+    256,
+  );
+  return toB64u(new Uint8Array(bits));
+}
+
+/** The new device's seal of its public key with the stretched code (the approver checks the key the server gives it). */
+export function codeSeal(codeKey: string, publicKey: PublicKeyText): Promise<string> {
+  return hmac(codeKey, `${CODE_SEAL_INFO}:${publicKey}`);
+}
+export function checkCodeSeal(codeKey: string, publicKey: PublicKeyText, seal: string | null | undefined): Promise<boolean> {
+  return hmacOk(codeKey, `${CODE_SEAL_INFO}:${publicKey}`, seal);
+}
+
+/** A random short code (no camera): codeChars characters from codeAlphabet, grouped. A one-time secret. */
+export function newShortCode(f: CodeFormat): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(f.codeChars));
+  // The alphabet has 32 characters: 5 random bits each, no bias.
+  return group([...bytes].map((b) => f.codeAlphabet[b & 31]).join(""), f.codeGroup);
+}
+
+// ---------------------------------------------------------------------------
+// Short code format and QR text
+// ---------------------------------------------------------------------------
 
 function group(chars: string, size: number): string {
   return chars.match(new RegExp(`.{1,${size}}`, "g"))!.join("-");
@@ -199,14 +290,14 @@ export function parseShortCode(text: string, f: CodeFormat): string | null {
   return group(chars, f.codeGroup);
 }
 
-/** QR text for a request, and back. */
-export function qrText(requestId: string, publicKey: PublicKeyText): string {
-  return `${QR_PREFIX}${requestId}:${publicKey}`;
+/** QR text for a request (with the new device's one-time secret), and back. */
+export function qrText(requestId: string, publicKey: PublicKeyText, secret: string): string {
+  return `${QR_PREFIX}${requestId}:${publicKey}:${secret}`;
 }
-export function parseQrText(text: string): { requestId: string; publicKey: PublicKeyText } | null {
+export function parseQrText(text: string): { requestId: string; publicKey: PublicKeyText; secret: string } | null {
   const t = text.trim();
   if (!t.startsWith(QR_PREFIX)) return null;
-  const m = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):([A-Za-z0-9_-]+)$/i.exec(t.slice(QR_PREFIX.length));
+  const m = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):([A-Za-z0-9_-]+):([A-Za-z0-9_-]{22,})$/i.exec(t.slice(QR_PREFIX.length));
   if (!m || !publicKeyBytes(m[2])) return null;
-  return { requestId: m[1].toLowerCase(), publicKey: m[2] };
+  return { requestId: m[1].toLowerCase(), publicKey: m[2], secret: m[3] };
 }

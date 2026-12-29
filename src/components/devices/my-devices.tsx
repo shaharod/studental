@@ -16,7 +16,7 @@ import { listMyDevices, renameDevice } from "@/server/devices/actions";
 type State = { kind: "loading" } | { kind: "ok"; devices: MyDevice[] } | { kind: "error"; message: string };
 
 export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: string; locale: string; nameMaxLength: number }) {
-  const { status } = useDeviceKey();
+  const { status, notice } = useDeviceKey();
   const thisId = status.kind === "ready" ? status.deviceId : null;
   const [state, setState] = useState<State>({ kind: "loading" });
   const [renaming, setRenaming] = useState<MyDevice | null>(null);
@@ -35,7 +35,7 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
     return () => {
       live = false;
     };
-  }, []);
+  }, [notice]); // an unknown device was just removed: show the list without it
 
   if (state.kind === "loading") return <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>;
   if (state.kind === "error") return <p role="alert" className="text-sm text-red-700 dark:text-red-300">{state.message}</p>;

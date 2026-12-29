@@ -50,7 +50,11 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByRole("link", { name: "Calendar", exact: true }).click(); // Home opens first
+  // Home opens first. A tap during the page's start-up is sometimes lost (about 1 in 8 runs): tap again until the calendar opens.
+  await expect(async () => {
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
+    await expect(page).toHaveURL(/\/calendar$/, { timeout: 3_000 });
+  }).toPass({ timeout: 15_000 });
 
   // An open slot tomorrow, then a patient in it.
   await page.getByRole("button", { name: "Open Slots", exact: true }).click();

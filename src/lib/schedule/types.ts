@@ -45,10 +45,10 @@ export type ScheduleNotice = {
    *  changed their name (M5 anti-scam: "<old> changed their name to <new>.", no times, no buttons);
    *  "device_added" = one of MY devices approved a new one (Revision 4: "New device added: <name>",
    *  sent to the same user, no partner, no times, no buttons). */
-  kind: "change" | "approved" | "name_change" | "device_added";
+  kind: "change" | "approved" | "name_change" | "device_added" | "start_over";
   /** For "name_change": the partner's full name before and after (null for other kinds). */
   names?: { old: string; new: string } | null;
-  /** For "device_added": the new device's name (null for other kinds). */
+  /** For "device_added" / "start_over" (my account started over on a new device): the device's name (null for other kinds). */
   deviceName?: string | null;
   actorId: string;
   /** The partner's first name ("Meredith"). */

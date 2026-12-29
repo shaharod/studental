@@ -1,4 +1,5 @@
 import { MyDevices } from "@/components/devices/my-devices";
+import { UnknownDeviceNote } from "@/components/devices/unknown-device-note";
 import { SettingsHeader, SettingsList, SettingsRow } from "@/components/settings/settings-parts";
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, accountSettingsRoute, settingsFrom } from "@/lib/app-routes";
@@ -15,6 +16,7 @@ export default async function MyDevicesPage({ searchParams }: PageProps<"/accoun
         These devices can read your patient names and phone numbers. They&apos;re locked so that only your devices can open
         them: not Studental, not your partner.
       </p>
+      <UnknownDeviceNote />
       <MyDevices
         timeZone={appConfig.calendar.timeZone}
         locale={appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale]}

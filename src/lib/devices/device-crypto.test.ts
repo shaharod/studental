@@ -2,16 +2,24 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { lockDetails, unlockDetails } from "@/lib/patients/sync-crypto";
 import {
+  boxSecret,
+  checkCodeSeal,
+  checkWrapTag,
+  codeSeal,
   keyProof,
   newDataKey,
   newDeviceKeyPair,
+  newDeviceSecret,
+  newShortCode,
+  openSecretBox,
+  stretchCode,
   parseQrText,
   parseShortCode,
   publicKeyText,
   qrText,
-  shortCode,
   unwrapDataKey,
   wrapDataKey,
+  wrapTag,
 } from "./device-crypto";
 import { QR_PREFIX } from "./types";
 
@@ -111,36 +119,20 @@ describe("key proof", () => {
   });
 });
 
-describe("short code", () => {
-  it("is the same for the same key, grouped, from the configured characters", async () => {
-    const { pub } = await device();
-    const code = await shortCode(pub, f);
-    expect(await shortCode(pub, f)).toBe(code);
-    const chars = code.replace(/-/g, "");
-    expect(chars.length).toBe(f.codeChars);
-    expect([...chars].every((c) => f.codeAlphabet.includes(c))).toBe(true);
-    expect(code.split("-").slice(0, -1).every((g) => g.length === f.codeGroup)).toBe(true);
-  });
-
-  it("differs between keys", async () => {
+describe("short code (a random one-time secret)", () => {
+  it("has the configured length and alphabet, and differs each time", () => {
     const codes = new Set<string>();
-    for (let i = 0; i < 20; i++) codes.add(await shortCode((await device()).pub, f));
+    for (let i = 0; i < 20; i++) {
+      const code = newShortCode(f);
+      expect(code.replace(/-/g, "")).toHaveLength(f.codeChars);
+      expect([...code.replace(/-/g, "")].every((c) => f.codeAlphabet.includes(c))).toBe(true);
+      codes.add(code);
+    }
     expect(codes.size).toBe(20);
   });
 
-  it("matches a known value (SHA-256 bits → alphabet)", async () => {
-    // The hash bits are read 5 at a time from the top; check against a direct bit-string reading.
-    const { pub } = await device();
-    const raw = Uint8Array.from(atob(pub.replace(/-/g, "+").replace(/_/g, "/") + "="), (c) => c.charCodeAt(0));
-    const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
-    const bits = [...hash].map((b) => b.toString(2).padStart(8, "0")).join("");
-    let want = "";
-    for (let i = 0; i < f.codeChars; i++) want += f.codeAlphabet[parseInt(bits.slice(i * 5, i * 5 + 5), 2)];
-    expect((await shortCode(pub, f)).replace(/-/g, "")).toBe(want);
-  });
-
-  it("typing forgives spaces, dashes and lower case; refuses the wrong length or characters", async () => {
-    const code = await shortCode((await device()).pub, f);
+  it("typing forgives spaces, dashes and lower case; refuses the wrong length or characters", () => {
+    const code = newShortCode(f);
     const plain = code.replace(/-/g, "");
     expect(parseShortCode(plain.toLowerCase(), f)).toBe(code);
     expect(parseShortCode(` ${plain.slice(0, 3)} ${plain.slice(3)} `, f)).toBe(code);
@@ -148,21 +140,85 @@ describe("short code", () => {
     expect(parseShortCode(plain.slice(1), f)).toBeNull();
     expect(parseShortCode("0" + plain.slice(1), f)).toBeNull(); // 0 is not in the alphabet
   });
+
+  it("is stretched (slow on purpose) and seals the new device's key: a key the server swapped in fails", async () => {
+    const real = (await device()).pub;
+    const fake = (await device()).pub;
+    const code = newShortCode(f);
+    const iterations = 1000; // the real count (config) is slow on purpose; the maths is the same
+    const key = await stretchCode({ code, userId: U1, publicKey: real, iterations });
+    expect(key).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await stretchCode({ code, userId: U1, publicKey: real, iterations })).toBe(key);
+    expect(await stretchCode({ code, userId: U2, publicKey: real, iterations })).not.toBe(key); // salted with the user
+    expect(await stretchCode({ code, userId: U1, publicKey: fake, iterations })).not.toBe(key); // and the device
+    const seal = await codeSeal(key, real);
+    expect(seal).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await checkCodeSeal(key, real, seal)).toBe(true);
+    expect(await checkCodeSeal(key, fake, seal)).toBe(false);
+    const other = await stretchCode({ code: newShortCode(f), userId: U1, publicKey: real, iterations });
+    expect(await checkCodeSeal(other, real, seal)).toBe(false);
+    expect(await checkCodeSeal(key, real, null)).toBe(false);
+  });
 });
 
 describe("QR text", () => {
-  it("goes there and back", async () => {
+  it("goes there and back, with the one-time secret", async () => {
     const { pub } = await device();
-    const text = qrText(REQ, pub);
+    const secret = newDeviceSecret(f.secretBytes);
+    const text = qrText(REQ, pub, secret);
     expect(text.startsWith(QR_PREFIX)).toBe(true);
-    expect(parseQrText(text)).toEqual({ requestId: REQ, publicKey: pub });
+    expect(parseQrText(text)).toEqual({ requestId: REQ, publicKey: pub, secret });
   });
 
   it("refuses other QR codes", async () => {
     const { pub } = await device();
+    const secret = newDeviceSecret(f.secretBytes);
     expect(parseQrText("https://example.com")).toBeNull();
-    expect(parseQrText(`${QR_PREFIX}not-a-uuid:${pub}`)).toBeNull();
-    expect(parseQrText(`${QR_PREFIX}${REQ}:short`)).toBeNull();
-    expect(parseQrText(`studental-device:2:${REQ}:${pub}`)).toBeNull();
+    expect(parseQrText(`${QR_PREFIX}not-a-uuid:${pub}:${secret}`)).toBeNull();
+    expect(parseQrText(`${QR_PREFIX}${REQ}:short:${secret}`)).toBeNull();
+    expect(parseQrText(`${QR_PREFIX}${REQ}:${pub}`)).toBeNull(); // no secret
+    expect(parseQrText(`studental-device:1:${REQ}:${pub}`)).toBeNull(); // the old kind
+  });
+});
+
+describe("seals", () => {
+  it("a device's secret box opens only with the same data key, user, device and version", async () => {
+    const { pub } = await device();
+    const other = (await device()).pub;
+    const dataKey = await newDataKey();
+    const secret = newDeviceSecret(f.secretBytes);
+    const box = await boxSecret({ dataKey, secret, userId: U1, publicKey: pub, keyVersion: 3 });
+    expect(box.startsWith("s1.")).toBe(true);
+    expect(box.length).toBeLessThanOrEqual(f.wrappedMaxChars);
+    expect(await openSecretBox({ dataKey, box, userId: U1, publicKey: pub, keyVersion: 3 })).toBe(secret);
+    // A row the database made up (another key), or a box moved to another device / user / version: doesn't open.
+    expect(await openSecretBox({ dataKey: await newDataKey(), box, userId: U1, publicKey: pub, keyVersion: 3 })).toBeNull();
+    expect(await openSecretBox({ dataKey, box, userId: U1, publicKey: other, keyVersion: 3 })).toBeNull();
+    expect(await openSecretBox({ dataKey, box, userId: U2, publicKey: pub, keyVersion: 3 })).toBeNull();
+    expect(await openSecretBox({ dataKey, box, userId: U1, publicKey: pub, keyVersion: 4 })).toBeNull();
+    expect(await openSecretBox({ dataKey, box: null, userId: U1, publicKey: pub, keyVersion: 3 })).toBeNull();
+    expect(await openSecretBox({ dataKey, box: "s1.junk.junk", userId: U1, publicKey: pub, keyVersion: 3 })).toBeNull();
+  });
+
+  it("a wrapped key's tag checks only with the device's secret: a key someone else wrapped is refused", async () => {
+    const d = await device();
+    const secret = newDeviceSecret(f.secretBytes);
+    const real = await wrapDataKey({ dataKey: await newDataKey(), recipient: d.pub, userId: U1, keyVersion: 2 });
+    const tag = await wrapTag({ secret, userId: U1, publicKey: d.pub, keyVersion: 2, wrapped: real });
+    expect(tag).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(await checkWrapTag({ secret, userId: U1, publicKey: d.pub, keyVersion: 2, wrapped: real, tag })).toBe(true);
+    // The database swaps in a key it made (it can: the public key is public) but can't make the tag.
+    const swapped = await wrapDataKey({ dataKey: await newDataKey(), recipient: d.pub, userId: U1, keyVersion: 2 });
+    expect(await checkWrapTag({ secret, userId: U1, publicKey: d.pub, keyVersion: 2, wrapped: swapped, tag })).toBe(false);
+    const guessed = await wrapTag({ secret: newDeviceSecret(f.secretBytes), userId: U1, publicKey: d.pub, keyVersion: 2, wrapped: swapped });
+    expect(await checkWrapTag({ secret, userId: U1, publicKey: d.pub, keyVersion: 2, wrapped: swapped, tag: guessed })).toBe(false);
+    expect(await checkWrapTag({ secret, userId: U1, publicKey: d.pub, keyVersion: 3, wrapped: real, tag })).toBe(false);
+    expect(await checkWrapTag({ secret, userId: U1, publicKey: d.pub, keyVersion: 2, wrapped: real, tag: null })).toBe(false);
+  });
+
+  it("device secrets are random and the configured size", () => {
+    const a = newDeviceSecret(f.secretBytes);
+    expect(a).not.toBe(newDeviceSecret(f.secretBytes));
+    expect(a.length).toBe(Math.ceil((f.secretBytes * 4) / 3));
   });
 });

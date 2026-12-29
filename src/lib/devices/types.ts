@@ -28,18 +28,24 @@ export type DeviceRequest = {
   name: string;
   publicKey: PublicKeyText;
   expiresAt: string; // ISO time
+  /** HMAC(typed code, publicKey) made by the new device: the approver checks the key with it (internal; screens ignore it). */
+  codeSeal: string | null;
 };
 
 /** What a device gets about itself from the server. */
 export type ThisDeviceState =
   | { kind: "first" } // I have no devices yet: this one may set itself up
-  | { kind: "known"; deviceId: string; keyVersion: number; wrapped: WrappedKey } // approved
-  | { kind: "unknown" } // I have devices, this one isn't one of them: needs approval
+  // approved. secretBox / tag: the seals (null on a device from before step 3 that isn't sealed yet)
+  | { kind: "known"; deviceId: string; keyVersion: number; wrapped: WrappedKey; secretBox: string | null; tag: string | null }
+  | { kind: "unknown"; keyVersion: number } // I have devices, this one isn't one of them: needs approval (or Start Over)
   | { kind: "removed" }; // this device was removed from the list: wipe local names, log out
 
-/** The QR code's text: "studental-device:1:<requestId>:<publicKey>". */
-export const QR_PREFIX = "studental-device:1:";
+/** The QR code's text: "studental-device:2:<requestId>:<publicKey>:<one-time secret>". */
+export const QR_PREFIX = "studental-device:2:";
 
 /** savePatientDetails(rows, keyVersion) returns { ok: false, error: KEY_CHANGED_ERROR } when keyVersion isn't my current
  *  version (another device changed the data key): re-fetch this device's wrapped key and try again. */
 export const KEY_CHANGED_ERROR = "key_changed";
+
+/** A device row as the key engine needs it (to check seals and wrap a new key). */
+export type DeviceKeyRow = { id: string; publicKey: PublicKeyText; keyVersion: number; wrapped: WrappedKey; secretBox: string | null; tag: string | null };

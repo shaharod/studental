@@ -137,6 +137,11 @@ export type DeviceClientSettings = {
   approvalCheckSec: number;
   requestMin: number;
   nameMaxLength: number;
+  secretBytes: number;
+  codeIterations: number;
+  pendingSlackSec: number;
+  checkTimeoutMs: number;
+  candidatesKept: number;
 };
 
 /** What every calendar server action answers. */

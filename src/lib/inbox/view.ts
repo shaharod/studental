@@ -42,7 +42,7 @@ export function menuActions(m: Pick<InboxMessage, "read" | "archived">, waiting:
  *  or "Studental" (a new device on my own account). */
 export function messageFrom(m: InboxMessage): string {
   if (m.box === "bookings") return "Booking Link";
-  if (m.notice.kind === "device_added") return "Studental";
+  if (m.notice.kind === "device_added" || m.notice.kind === "start_over") return "Studental";
   return m.notice.actorName.trim().split(/\s+/)[0] ?? "";
 }
 
