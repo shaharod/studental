@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AuthCard, AuthLink } from "@/components/auth/auth-parts";
 import { LegalLinks } from "@/components/legal/legal-links";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
@@ -12,18 +12,15 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
   const joinToken = isInviteToken(joinParam) ? joinParam : undefined;
   return (
     <>
-      <SignUpForm
-        passwordMinLength={appConfig.auth.passwordMinLength}
-        nameMaxLength={appConfig.profile.nameMaxLength}
-        joinToken={joinToken}
-        legalHrefs={{ privacy: ROUTES.privacy, terms: ROUTES.terms }}
-      />
-      <p className="text-center text-sm">
-        Already have an account?{" "}
-        <Link href={withJoinParam(ROUTES.login, joinToken ?? null)} className="underline">
-          Log in
-        </Link>
-      </p>
+      <AuthCard>
+        <SignUpForm
+          passwordMinLength={appConfig.auth.passwordMinLength}
+          nameMaxLength={appConfig.profile.nameMaxLength}
+          joinToken={joinToken}
+          legalHrefs={{ privacy: ROUTES.privacy, terms: ROUTES.terms }}
+        />
+      </AuthCard>
+      <AuthLink before="Already have an account?" href={withJoinParam(ROUTES.login, joinToken ?? null)}>Log in</AuthLink>
       <LegalLinks />
     </>
   );

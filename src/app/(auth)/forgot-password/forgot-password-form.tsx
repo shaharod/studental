@@ -1,6 +1,8 @@
 "use client";
 import { useActionState } from "react";
-import { Field, FormError, SubmitButton, useFormCheck } from "@/components/ui/form";
+import { AuthSubmit } from "@/components/auth/auth-parts";
+import { TextField } from "@/components/ui/field";
+import { FormError, useFormCheck } from "@/components/ui/form";
 import { requestPasswordReset } from "@/server/auth/account-actions";
 
 export function ForgotPasswordForm() {
@@ -8,9 +10,9 @@ export function ForgotPasswordForm() {
   const check = useFormCheck();
   return (
     <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
-      <Field label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
+      <TextField label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
       <FormError message={check.message ?? state?.error} />
-      <SubmitButton>Send Link</SubmitButton>
+      <AuthSubmit>Send Link</AuthSubmit>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AuthCard, AuthLink } from "@/components/auth/auth-parts";
 import { ROUTES } from "@/lib/auth/routes";
 import { NeverAskNote } from "@/components/security/never-ask-note";
 
@@ -16,15 +16,11 @@ export default async function CheckEmailPage({ searchParams }: PageProps<"/check
   const text = reason === "reset" ? TEXT.reset : TEXT.signup;
   return (
     <>
-      <h2 className="text-xl font-semibold">Check Your Email</h2>
-      <p role="status" className="text-sm text-zinc-700 dark:text-zinc-300">{text}</p>
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
-        Nothing there? Check the spam folder. The email comes from Studental.
-      </p>
-      <NeverAskNote />
-      <p className="text-center text-sm">
-        <Link href={ROUTES.login} className="underline">Back to Log In</Link>
-      </p>
+      <AuthCard title="Check Your Email" text={<p role="status">{text}</p>}>
+        <p className="text-subhead text-ink-2">Nothing there? Check the spam folder. The email comes from Studental.</p>
+        <NeverAskNote />
+      </AuthCard>
+      <AuthLink href={ROUTES.login}>Back to Log In</AuthLink>
     </>
   );
 }

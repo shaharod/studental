@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { CONSENT_FIELD } from "@/lib/auth/account-constants";
-import { Field, FormError, RequiredMark, SubmitButton, useFormCheck } from "@/components/ui/form";
+import { AuthSubmit } from "@/components/auth/auth-parts";
+import { TextField } from "@/components/ui/field";
+import { FormError, RequiredMark, useFormCheck } from "@/components/ui/form";
 import { JOIN_PARAM } from "@/lib/partners/invite";
 import { signUp } from "@/server/auth/actions";
 
@@ -17,10 +19,10 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
   return (
     <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
       {joinToken && <input type="hidden" name={JOIN_PARAM} value={joinToken} />}
-      <Field label="First name" name="firstName" autoComplete="given-name" required maxLength={nameMaxLength} />
-      <Field label="Last name" name="lastName" autoComplete="family-name" required maxLength={nameMaxLength} />
-      <Field label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
-      <Field
+      <TextField label="First name" name="firstName" autoComplete="given-name" required maxLength={nameMaxLength} />
+      <TextField label="Last name" name="lastName" autoComplete="family-name" required maxLength={nameMaxLength} />
+      <TextField label="Email" name="email" type="email" autoComplete="email" required dir="ltr" />
+      <TextField
         label="Password"
         name="password"
         type="password"
@@ -29,21 +31,21 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
         minLength={passwordMinLength}
         dir="ltr"
       />
-      <p className="text-xs text-zinc-500">
+      <p className="-mt-2 text-footnote text-ink-2">
         At least {passwordMinLength} characters, with a lowercase letter, an uppercase letter and a digit.
       </p>
       {/* L3: required; the server saves the version and the time. */}
-      <label className="flex items-start gap-2 text-sm">
-        <input type="checkbox" name={CONSENT_FIELD} required className="mt-0.5 size-4 shrink-0" suppressHydrationWarning />
+      <label className="flex items-start gap-3 text-subhead text-ink">
+        <input type="checkbox" name={CONSENT_FIELD} required className="size-5 shrink-0 accent-accent" suppressHydrationWarning />
         <span>
           I accept the{" "}
-          <Link href={legalHrefs.privacy} target="_blank" className="underline">Privacy Policy</Link> and{" "}
-          <Link href={legalHrefs.terms} target="_blank" className="underline">Terms</Link>
+          <Link href={legalHrefs.privacy} target="_blank" className="text-accent">Privacy Policy</Link> and{" "}
+          <Link href={legalHrefs.terms} target="_blank" className="text-accent">Terms</Link>
           <RequiredMark />
         </span>
       </label>
       <FormError message={check.message ?? state?.error} />
-      <SubmitButton>Create account</SubmitButton>
+      <AuthSubmit>Create account</AuthSubmit>
     </form>
   );
 }
