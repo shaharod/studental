@@ -401,6 +401,9 @@ export const defaults = {
     localeCookie: "sd-lang",
     /** Cookie with how Hebrew addresses the user (profile choice, copied here like the language). */
     addressAsCookie: "sd-address",
+    /** Set when the language is picked on a page without an account (login, sign-up): the newest choice,
+     *  so after the login it is saved to the account instead of being replaced by the account's language. */
+    pickedCookie: "sd-lang-picked",
     /** How long the two cookies last. */
     cookieMaxAgeDays: 400,
     /** "Address me as" choices (Hebrew verbs/adjectives differ). Not chosen = neutral wording. */
@@ -715,6 +718,7 @@ export const configSchema = z
       formatLocale: z.object({ he: z.string().min(2), en: z.string().min(2) }),
       localeCookie: z.string().regex(/^[\w-]+$/),
       addressAsCookie: z.string().regex(/^[\w-]+$/),
+      pickedCookie: z.string().regex(/^[\w-]+$/),
       cookieMaxAgeDays: positiveInt,
       addressAs: z.array(z.enum(["m", "f"])).length(2),
     }),

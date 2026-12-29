@@ -114,8 +114,9 @@ export async function readStartOverCode(email: string, after: number): Promise<s
 /** On the code page: type the emailed code and continue. */
 export async function enterLoginCode(page: Page, email: string, sentAfter: number): Promise<void> {
   await expect(page).toHaveURL(/\/login\/code/);
-  await page.getByLabel("Code").fill(await readLoginCode(email, sentAfter));
-  await page.getByRole("button", { name: "Continue" }).click();
+  // The code page may be in English or Hebrew: find the field and button by their form roles.
+  await page.locator('input[name="code"]').fill(await readLoginCode(email, sentAfter));
+  await page.locator('form:has(input[name="code"]) button[type="submit"]').click();
 }
 
 /**

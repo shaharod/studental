@@ -8,6 +8,8 @@
  *    second device (an English browser) logs in: the login code email is English (before the login
  *    only the browser is known), then the app shows itself in Hebrew (the profile's choice).
  * 3. A server answer comes back in the caller's language (a wrong password in Hebrew).
+ * 4. A language picked on the login page is the newest choice: the app opens in it after the login and
+ *    the account saves it (user, 2026-12-29), even when the account had another language.
  *
  * Fields are found by name and texts come from the catalog, so the test keeps working as the screens
  * get their Hebrew words.
@@ -115,10 +117,11 @@ test("the language follows the account to a second device; server answers come i
   await two.page.locator('form button[type="submit"]').first().click();
   await expect(two.page.locator("p[role=alert]")).toHaveText(he.errors.wrongLogin);
 
-  // Back to English on this browser, then log in: the code email is English, the app turns Hebrew (the profile).
-  await two.page.getByRole("button", { name: en.settings.language.english }).click();
+  // Forget this browser's pick (a pick on the login page would win, see the next test), then log in:
+  // the code email is English (only the browser is known), the app turns Hebrew (the profile).
+  await two.context.clearCookies();
+  await two.page.goto("/login");
   await expectLanguage(two.page, "en");
-  await two.page.goto("/login"); // a fresh page: no error left from the tries above
   await two.page.locator('input[name="email"]').fill(email);
   await two.page.locator('input[name="password"]').fill(PASSWORD);
   const started = Date.now();
@@ -131,5 +134,36 @@ test("the language follows the account to a second device; server answers come i
   await expectLanguage(two.page, "he");
 
   await one.context.close();
+  await two.context.close();
+});
+
+test("a language picked on the login page carries into the app and is saved to the account", async ({ browser }) => {
+  // An account saved as English.
+  const one = await browserIn(browser, "en");
+  const email = await signUp(one.page, "Miranda");
+  await expect.poll(() => languageOf(email)).toEqual({ profile: "en", metadata: "en" });
+  await one.context.close();
+
+  // Another browser (English): pick עברית on the login page, then log in.
+  const two = await browserIn(browser, "en");
+  await two.page.goto("/login");
+  await expectLanguage(two.page, "en");
+  await two.page.getByRole("button", { name: en.settings.language.hebrew }).click();
+  await expectLanguage(two.page, "he");
+  await two.page.locator('input[name="email"]').fill(email);
+  await two.page.locator('input[name="password"]').fill(PASSWORD);
+  const started = Date.now();
+  await two.page.locator('form button[type="submit"]').first().click();
+  await enterLoginCode(two.page, email, started);
+  await two.page.waitForURL((u) => !u.pathname.startsWith("/login"));
+  await two.page.goto("/");
+  await expectLanguage(two.page, "he");
+  await expect.poll(async () => (await languageOf(email)).profile, { timeout: 15_000 }).toBe("he");
+  // Saved: the "picked" mark is gone, and a reload stays Hebrew.
+  await expect
+    .poll(async () => (await two.context.cookies()).some((c) => c.name === appConfig.i18n.pickedCookie))
+    .toBe(false);
+  await two.page.reload();
+  await expectLanguage(two.page, "he");
   await two.context.close();
 });
