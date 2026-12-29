@@ -9,7 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
-import { LINK_STATUS_LABEL } from "../src/lib/booking/messages";
+import { en as BOOKING } from "../src/lib/i18n/messages/booking";
 import { whatsappNumber } from "../src/lib/booking/whatsapp";
 import { addNewPatient, randomPatientName, randomPhone } from "./booking";
 import { expectCurrentView, expectUnread, inboxBack, inboxLink, inboxPage, rowButton } from "./inbox";
@@ -133,12 +133,12 @@ test("booking link: send, request waits on the calendar, approve; a second one d
 
   // 1. Send a link; it waits for the patient.
   const first = await sendLink(page, name, phone);
-  await expect(linksSection(page).getByRole("listitem").first()).toContainText(LINK_STATUS_LABEL.open);
+  await expect(linksSection(page).getByRole("listitem").first()).toContainText(BOOKING.linkStatus.open);
 
   // 2. The patient picks a time: it waits for me, on the patient's page and as a dashed block.
   await patientRequests(first.token);
   await page.reload();
-  await expect(linksSection(page).getByRole("listitem").first()).toContainText(LINK_STATUS_LABEL.requested);
+  await expect(linksSection(page).getByRole("listitem").first()).toContainText(BOOKING.linkStatus.requested);
   await showTestDay(page);
   const block = page.locator(".sd-appt-waiting");
   await expect(block).toContainText(`Waiting · Filling · ${name}`);
@@ -156,7 +156,7 @@ test("booking link: send, request waits on the calendar, approve; a second one d
 
   // 4. A second link; the patient picks; Home lists the request; Decline sends the same link again.
   await openPatient(page, code, name);
-  await expect(linksSection(page).getByRole("listitem").first()).toContainText(LINK_STATUS_LABEL.booked);
+  await expect(linksSection(page).getByRole("listitem").first()).toContainText(BOOKING.linkStatus.booked);
   const second = await sendLink(page, name, phone, 1);
   await patientRequests(second.token);
   await page.getByRole("link", { name: "Home", exact: true }).click();
@@ -182,10 +182,10 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   // 5. The declined link waits for the patient again; the trash can cancels it.
   await openPatient(page, code, name);
   const newest = linksSection(page).getByRole("listitem").first();
-  await expect(newest).toContainText(LINK_STATUS_LABEL.open);
+  await expect(newest).toContainText(BOOKING.linkStatus.open);
   await newest.getByRole("button", { name: "Cancel link" }).click();
   await page.getByRole("dialog", { name: "Cancel Link?" }).getByRole("button", { name: "Cancel link" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Link cancelled.");
-  await expect(newest).toContainText(LINK_STATUS_LABEL.cancelled);
+  await expect(newest).toContainText(BOOKING.linkStatus.cancelled);
   await expect(newest.getByRole("button", { name: "Cancel link" })).toHaveCount(0);
 });

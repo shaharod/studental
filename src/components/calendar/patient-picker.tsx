@@ -9,11 +9,12 @@
  *   * As ASSISTANT: the patient is my partner's, and I have no names for them, so only
  *     "New patient" (they add the name on their own device).
  */
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError, REQUIRED_MISSING, RequiredMarkInside } from "@/components/ui/form";
-import type { findLookAlikes, LookAlikeReason } from "@/lib/patients/look-alike";
+import type { findLookAlikes } from "@/lib/patients/look-alike";
 import type { PatientCode } from "@/lib/calendar/types";
 
 export const NEW_PATIENT = "new";
@@ -48,6 +49,7 @@ export function PatientPicker({
   onChoose: (patientId: string) => void;
   onClose: () => void;
 }) {
+  const T = useT().calendar;
   /** Which field the magnifying glass is searching my patients by, if any. */
   const [searchBy, setSearchBy] = useState<"name" | "phone" | null>(null);
   const [error, setError] = useState<string>();
@@ -71,10 +73,10 @@ export function PatientPicker({
     <div className="flex flex-col gap-1">
       {rows.length === 0 ? (
         <p className="text-subhead text-ink-2">
-          {named.length === 0 ? "No patients yet." : "No patient matches."}
+          {named.length === 0 ? T.noPatientsYet : T.noPatientMatch}
         </p>
       ) : (
-        <ul aria-label="My patients" className="flex max-h-48 flex-col overflow-y-auto rounded-field bg-surface-2">
+        <ul aria-label={T.myPatientsList} className="flex max-h-48 flex-col overflow-y-auto rounded-field bg-surface-2">
           {rows.map((r) => (
             <li key={r.id} className="border-b-[0.5px] border-separator last:border-b-0">
               <button type="button" onClick={() => onChoose(r.id)} className="w-full px-3 py-2 text-left hover:bg-fill/60">
@@ -90,23 +92,21 @@ export function PatientPicker({
 
   if (!iOwnPatient) {
     return (
-      <Dialog title="Add Patient" onClose={onClose}>
+      <Dialog title={T.addPatient} onClose={onClose}>
         <div className="flex flex-col gap-4">
-          <p className="text-subhead text-ink-2">
-            {partnerName} is the main. The patient belongs to them; they add the name on their own device.
-          </p>
-          <Button variant="filled" onClick={() => onChoose(NEW_PATIENT)}>New patient</Button>
+          <p className="text-subhead text-ink-2">{T.partnerIsMain(partnerName)}</p>
+          <Button variant="filled" onClick={() => onChoose(NEW_PATIENT)}>{T.newPatient}</Button>
         </div>
       </Dialog>
     );
   }
 
   return (
-    <Dialog title="Add Patient" onClose={onClose}>
+    <Dialog title={T.addPatient} onClose={onClose}>
       <div className="flex flex-col gap-3">
         <SearchableField
-          label="Patient name"
-          searchLabel="Search my patients by name"
+          label={T.patientName}
+          searchLabel={T.searchByName}
           value={name}
           onChange={onName}
           searching={searchBy === "name"}
@@ -114,8 +114,8 @@ export function PatientPicker({
         />
         {searchBy === "name" && results}
         <SearchableField
-          label="Phone"
-          searchLabel="Search my patients by phone"
+          label={T.phone}
+          searchLabel={T.searchByPhone}
           type="tel"
           value={phone}
           onChange={onPhone}
@@ -128,11 +128,11 @@ export function PatientPicker({
         )}
         <p className="text-footnote text-ink-2">
           {local.syncOnHere
-            ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-            : "Saved on this device. Sent locked to your other devices once this device is added."}
+            ? T.savedSynced
+            : T.savedNotYet}
         </p>
         <FormError message={error} />
-        <Button variant="filled" onClick={addNew}>Add Patient</Button>
+        <Button variant="filled" onClick={addNew}>{T.addPatient}</Button>
       </div>
     </Dialog>
   );
@@ -192,12 +192,6 @@ function SearchableField({
   );
 }
 
-const REASON_TEXT: Record<LookAlikeReason, string> = {
-  phone: "Same phone",
-  name: "Same name",
-  similarName: "Similar name",
-};
-
 /**
  * "Already in My Patients?": pick one of the look-alikes. Not picking one = someone else.
  * Also on My Patients' Add Patient, where the button opens that patient instead.
@@ -205,26 +199,27 @@ const REASON_TEXT: Record<LookAlikeReason, string> = {
 export function LookAlikeBox({
   lookAlikes,
   onUse,
-  useLabel = "Use this patient",
+  useLabel,
 }: {
   lookAlikes: LookAlikes;
   onUse: (patientId: string) => void;
   useLabel?: string;
 }) {
+  const T = useT().calendar;
   return (
-    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-field bg-surface-2 p-3 text-ink">
-      <p className="text-subhead font-semibold">Already in My Patients?</p>
+    <div role="group" aria-label={T.alreadyIn} className="flex flex-col gap-2 rounded-field bg-surface-2 p-3 text-ink">
+      <p className="text-subhead font-semibold">{T.alreadyIn}</p>
       <ul className="flex flex-col gap-2">
         {lookAlikes.map(({ patient, reason }) => (
           <li key={patient.patientId} className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
-              <p className="truncate text-subhead font-medium">{patient.name || "No name yet"}</p>
+              <p className="truncate text-subhead font-medium">{patient.name || T.noNameYet}</p>
               <p className="truncate text-footnote text-ink-2">
-                {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
+                {[patient.phone, patient.code, T.lookAlike[reason]].filter(Boolean).join(" · ")}
               </p>
             </div>
             <Button variant="tinted" size="small" className="shrink-0 self-center" onClick={() => onUse(patient.patientId)}>
-              {useLabel}
+              {useLabel ?? T.usePatient}
             </Button>
           </li>
         ))}

@@ -16,6 +16,8 @@ import type { BookingDecision } from "@/lib/booking/types";
 import { bookingUrl, whatsappLink } from "@/lib/booking/whatsapp";
 import { formatRange } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import type { Messages } from "@/lib/i18n/messages";
+import { useT } from "@/lib/i18n/client";
 import { useOutbox } from "@/components/offline/outbox";
 import { SAVED_WILL_SEND } from "@/lib/form-messages";
 
@@ -26,10 +28,11 @@ export function replyFor(
   name: string | undefined,
   settings: CalendarSettings,
   origin: string,
+  T?: Messages["booking"],
 ): string {
   return choice === "approve"
-    ? confirmMessage(name, formatRange(d.start, d.end, settings.timeZone, settings.formatLocale), d.address)
-    : declineMessage(name, bookingUrl(origin, d.token));
+    ? confirmMessage(name, formatRange(d.start, d.end, settings.timeZone, settings.formatLocale), d.address, T)
+    : declineMessage(name, bookingUrl(origin, d.token), T);
 }
 
 export function RequestActions({
@@ -62,6 +65,7 @@ export function RequestActions({
    *  request, after "Decline it?" was confirmed, M2-H). Then the reply as usual. */
   declineNow?: boolean;
 }) {
+  const t = useT();
   const { send } = useOutbox();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -73,19 +77,19 @@ export function RequestActions({
     setError(undefined);
     const o = { formatLocale: settings.formatLocale, timeZone: settings.timeZone };
     const when = `${formatAs("day", start, o)} ${formatTime(start, o)}`;
-    const label = `${choice === "approve" ? "Approve" : "Decline"}: ${title}, ${when}`;
+    const label = t.booking.decisionLabel(choice === "approve", title, when);
     const kind = choice === "approve" ? "approveRequest" : "declineRequest";
     let r: Awaited<ReturnType<typeof send<"approveRequest">>>;
     try {
       r = await send({ kind, appointmentId }, label);
     } catch {
-      r = { status: "failed", error: "Couldn't reach the server. Please try again." };
+      r = { status: "failed", error: t.common.serverUnreachable };
     }
     setBusy(false);
     if (r.status === "failed") return setError(r.error);
     const decision = r.status === "sent" ? r.data : request;
     const origin = window.location.origin;
-    setReply({ choice, text: decision && replyFor(choice, decision, name, settings, origin), queued: r.status === "queued" });
+    setReply({ choice, text: decision && replyFor(choice, decision, name, settings, origin, t.booking), queued: r.status === "queued" });
     onDecided(choice, r.status === "queued");
   }
 
@@ -107,10 +111,10 @@ export function RequestActions({
           <>
             <p role={reply.queued ? undefined : "status"} className="text-headline">
               {reply.choice === "approve"
-                ? "Approved. Let the patient know:"
+                ? t.booking.approvedTell
                 : reply.queued
-                  ? "Declined. Let the patient know:"
-                  : "Declined. The time is free again. Let the patient know:"}
+                  ? t.booking.declinedTell
+                  : t.booking.declinedFreeTell}
             </p>
             <p className="rounded-field bg-surface-2 px-3 py-2.5 break-words select-all">{reply.text}</p>
             <a
@@ -119,11 +123,11 @@ export function RequestActions({
               rel="noopener noreferrer"
               className={buttonClass("filled")}
             >
-              Send on WhatsApp
+              {t.booking.sendWhatsApp}
             </a>
           </>
         )}
-        <Button variant="tinted" onClick={onClose}>Done</Button>
+        <Button variant="tinted" onClick={onClose}>{t.common.done}</Button>
       </div>
     );
   }
@@ -132,8 +136,8 @@ export function RequestActions({
     return (
       <div className="flex flex-col gap-3">
         <FormError message={error} />
-        {busy && <p role="status" className="text-subhead text-ink-2">Declining…</p>}
-        {error && <Button variant="tinted" onClick={onClose}>Done</Button>}
+        {busy && <p role="status" className="text-subhead text-ink-2">{t.booking.declining}</p>}
+        {error && <Button variant="tinted" onClick={onClose}>{t.common.done}</Button>}
       </div>
     );
   }
@@ -142,8 +146,8 @@ export function RequestActions({
     <div className="flex flex-col gap-3">
       <FormError message={error} />
       <div className="flex gap-2">
-        <Button variant="filled" className="flex-1" onClick={() => decide("approve")} disabled={busy}>Approve</Button>
-        <Button variant="tinted" className="flex-1" onClick={() => decide("decline")} disabled={busy}>Decline</Button>
+        <Button variant="filled" className="flex-1" onClick={() => decide("approve")} disabled={busy}>{t.booking.approve}</Button>
+        <Button variant="tinted" className="flex-1" onClick={() => decide("decline")} disabled={busy}>{t.booking.decline}</Button>
       </div>
     </div>
   );
