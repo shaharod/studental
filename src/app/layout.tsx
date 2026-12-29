@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import { PwaSetup } from "@/components/pwa/pwa-setup";
 import { appConfig } from "@/config/app.config";
+import { I18nProvider } from "@/lib/i18n/client";
+import { dirOf } from "@/lib/i18n/negotiate";
+import { i18nForBrowser } from "@/lib/i18n/server";
 import { iconPath } from "@/lib/pwa/paths";
 import "./globals.css";
 
@@ -34,22 +37,22 @@ export const viewport: Viewport = {
   ],
 };
 
-// English (LTR) for now; a language toggle (Hebrew RTL / English) comes later.
-const locale = appConfig.i18n.defaultLocale;
-const dir = locale === "he" ? "rtl" : "ltr";
-
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Every page is made per request, never at build time: the security policy's nonce
   // (src/proxy.ts) is new on every request, and a page built in advance wouldn't carry it,
   // so its scripts would be blocked.
   await connection();
+  // Language (HE stage): saved choice (cookie) → the browser's language → default. Hebrew = right to left.
+  const i18n = await i18nForBrowser();
   return (
     // suppressHydrationWarning: browsers and extensions often add their own attributes to
     // <html>/<body> (e.g. translation, dark-mode helpers). Ignore those two tags only.
-    <html lang={locale} dir={dir} className="h-full antialiased" suppressHydrationWarning>
+    <html lang={i18n.locale} dir={dirOf(i18n.locale)} className="h-full antialiased" suppressHydrationWarning>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <PwaSetup />
-        {children}
+        <I18nProvider {...i18n}>
+          <PwaSetup />
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

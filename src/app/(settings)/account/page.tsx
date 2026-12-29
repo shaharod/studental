@@ -1,7 +1,7 @@
 import { LogOutEverywhere } from "@/components/log-out-everywhere";
 import { DeleteMyAccount } from "@/components/settings/delete-my-account";
 import { DownloadMyData } from "@/components/settings/download-my-data";
-import { KeyIcon, PageIcon, PartnersIcon, MobileIcon, ScreenIcon, ShieldIcon } from "@/components/settings/settings-icons";
+import { GlobeIcon, KeyIcon, PageIcon, PartnersIcon, MobileIcon, ScreenIcon, ShieldIcon } from "@/components/settings/settings-icons";
 import { SettingsPage } from "@/components/settings/settings-parts";
 import { MyName } from "@/components/settings/my-name";
 import { Card, CardRow } from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { BookIcon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, guideRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { requireUser } from "@/server/auth/session";
 import { getPartnerState } from "@/server/partners/actions";
 import { getMyName } from "@/server/profile/actions";
@@ -20,7 +21,8 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
   const user = await requireUser();
   const fromParam = (await searchParams)[SETTINGS_FROM];
   const from = settingsFrom(fromParam);
-  const [partnerState, myName] = await Promise.all([getPartnerState(), getMyName()]);
+  const [partnerState, myName, t] = await Promise.all([getPartnerState(), getMyName(), getT()]);
+  const locale = await getLocale();
   const partnerStatus = partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name)) : undefined;
   return (
     <SettingsPage back={{ href: settingsBackPath(fromParam), label: "Back" }} title="Account Settings">
@@ -36,6 +38,15 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         <CardRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} icon={<MobileIcon />} label="My Devices" />
         <CardRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} icon={<ScreenIcon />} label="This Device" />
         <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} icon={<KeyIcon />} label="Passkeys" />
+      </Card>
+      <Card>
+        <CardRow
+          href={accountScreenRoute(APP_ROUTES.accountLanguage, from)}
+          icon={<GlobeIcon />}
+          tile="indigo"
+          label={t.settings.language.row}
+          value={locale === "he" ? t.settings.language.hebrew : t.settings.language.english}
+        />
       </Card>
       <Card>
         <DownloadMyData

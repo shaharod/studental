@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { BookingPrivacyLine } from "@/components/booking-public/privacy-line";
+import { LanguageSwitch } from "@/components/settings/language-switch";
+import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 
 // The patient's booking page is not our app for them: no install file (manifest), no home-screen
@@ -17,6 +19,8 @@ export default function PublicBookingLayout({ children }: LayoutProps<"/b">) {
     <main className="sd-page-grey mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-8">
       {children}
       <BookingPrivacyLine privacyHref={ROUTES.privacy} />
+      {/* The patient's own language (browser), with a visible switch (user, 2026-12-29). */}
+      <LanguageSwitch locales={appConfig.i18n.locales} />
     </main>
   );
 }

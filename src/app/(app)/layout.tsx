@@ -9,6 +9,7 @@ import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { myNames } from "@/server/auth/profile";
+import { LanguageSyncFor } from "@/components/settings/language-sync-server";
 import { requireUser } from "@/server/auth/session";
 import { inboxCounts } from "@/server/inbox/actions";
 import { calendarSettings } from "@/server/calendar/settings";
@@ -37,6 +38,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // Online or not (O1; while offline, the bar at the top), changes waiting on the device (O2),
     // the Inbox's unread counts (M2-H).
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
+      <LanguageSyncFor userId={user.id} />
       {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} />}
       <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}

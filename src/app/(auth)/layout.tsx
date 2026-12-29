@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { appConfig } from "@/config/app.config";
+import { LanguageSwitch } from "@/components/settings/language-switch";
 import { iconPath } from "@/lib/pwa/paths";
 
 // Shared frame for login, sign-up and login-code pages: the app icon and name, then white cards on the grey page. The "(auth)" folder name is a
@@ -13,6 +14,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
         <h1 className="text-title text-ink">{appConfig.pwa.shortName}</h1>
       </div>
       {children}
+      <LanguageSwitch locales={appConfig.i18n.locales} />
     </main>
   );
 }

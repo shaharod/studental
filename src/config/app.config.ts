@@ -387,6 +387,14 @@ export const defaults = {
     defaultLocale: "en" as "he" | "en",
     /** How dates and times are written per language: "en-gb" = 10/12/2026 (day first) and 24-hour times. */
     formatLocale: { he: "he", en: "en-gb" },
+    /** Cookie with the chosen language (works before login; after login the profile wins and is copied here). */
+    localeCookie: "sd-lang",
+    /** Cookie with how Hebrew addresses the user (profile choice, copied here like the language). */
+    addressAsCookie: "sd-address",
+    /** How long the two cookies last. */
+    cookieMaxAgeDays: 400,
+    /** "Address me as" choices (Hebrew verbs/adjectives differ). Not chosen = neutral wording. */
+    addressAs: ["m", "f"] as ("m" | "f")[],
   },
   consent: {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
@@ -690,6 +698,10 @@ export const configSchema = z
       locales: z.array(z.enum(["he", "en"])).min(1),
       defaultLocale: z.enum(["he", "en"]),
       formatLocale: z.object({ he: z.string().min(2), en: z.string().min(2) }),
+      localeCookie: z.string().regex(/^[\w-]+$/),
+      addressAsCookie: z.string().regex(/^[\w-]+$/),
+      cookieMaxAgeDays: positiveInt,
+      addressAs: z.array(z.enum(["m", "f"])).length(2),
     }),
     consent: z.object({ version: z.string().min(1) }),
     legal: z.object({
