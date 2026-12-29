@@ -24,6 +24,7 @@ export const en = {
   passkeyText: "Use Face ID, fingerprint or your phone's PIN instead of your password and an emailed code.",
   notNow: "Not Now",
   turnOn: "Turn On",
+  passkeyLater: "You can change this any time in Account Settings → Passkeys.",
 };
 
 export const he: HebrewOf<typeof en> = {
@@ -46,4 +47,5 @@ export const he: HebrewOf<typeof en> = {
   passkeyText: "אפשר להשתמש ב-Face ID, בטביעת אצבע או בקוד הטלפון במקום בסיסמה ובקוד שנשלח במייל.",
   notNow: "לא עכשיו",
   turnOn: "הפעלה",
+  passkeyLater: "אפשר לשנות את זה בכל זמן בהגדרות חשבון ← מפתחות גישה.",
 };
