@@ -38,8 +38,8 @@ export const he: HebrewOf<typeof en> = {
   yes: "כן",
   no: "לא",
   retry: "לנסות שוב",
-  loading: "טוען…",
-  saving: "שומר…",
+  loading: "בטעינה…",
+  saving: "בשמירה…",
   requiredMissing: "יש למלא את כל שדות החובה.",
   serverUnreachable: "אין חיבור לשרת. יש לנסות שוב.",
   joinNames: (names: string[]) =>
