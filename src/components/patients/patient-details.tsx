@@ -71,7 +71,7 @@ export function PatientDetails({
   const loading = !(local.ready || local.unavailable);
 
   return (
-    <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col gap-7">
+    <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       {/* Like a contact on the iPhone: name and code, then a row of round buttons.
           The round back button is in the frame's top row (components/nav/top-row.tsx). */}
       <section className="flex flex-col items-center gap-5">

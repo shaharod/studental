@@ -8,7 +8,7 @@ import { calendarSettings } from "@/server/calendar/settings";
 export default async function PatientsPage() {
   const user = await requireUser();
   return (
-    <div className="sd-page-grey mx-auto w-full max-w-2xl">
+    <div className="sd-page-grey sd-column mx-auto w-full max-w-2xl">
       <PatientsManager
         settings={calendarSettings()}
         userId={user.id}

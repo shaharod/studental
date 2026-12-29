@@ -36,7 +36,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     : calendar;
   const settings = calendarSettings();
   return (
-    <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col gap-7">
+    <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       <div className="-mb-4">
         <PageTitle kicker={local.toFormat("cccc d LLLL")} title={greeting} />
       </div>
