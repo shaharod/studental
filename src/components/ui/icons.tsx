@@ -123,6 +123,20 @@ export function CalendarIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+/** A calendar page with a "+": add to (my own) calendar. */
+export function CalendarPlusIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size}>
+      <path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7" />
+      <path d="M3 10h18" />
+      <path d="M8 3v4" />
+      <path d="M16 3v4" />
+      <path d="M18 15v6" />
+      <path d="M15 18h6" />
+    </svg>
+  );
+}
+
 /** A small clock: a time box (16 × 16 unless a size is given). */
 export function ClockIcon({ size = 16 }: { size?: number }) {
   return (
