@@ -59,7 +59,7 @@ async function newDevice(browser: Browser) {
 async function logIn(page: Page, email: string) {
   await page.goto("/login");
   await logInWithPassword(page, email, PASSWORD);
-  await expect(page.getByRole("link", { name: "My Patients" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Patients", exact: true })).toBeVisible();
   await closeWelcomeIfShown(page);
 }
 
@@ -79,7 +79,7 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   await p1.getByLabel("Password").fill(PASSWORD);
   await p1.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await p1.getByRole("button", { name: "Create account" }).click();
-  await expect(p1.getByRole("link", { name: "My Patients" })).toBeVisible();
+  await expect(p1.getByRole("link", { name: "Patients", exact: true })).toBeVisible();
   await closeWelcomeIfShown(p1);
   await expect(p1.getByText("Patient names are locked on this device.")).toHaveCount(0);
 
@@ -97,14 +97,14 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   await addNewPatient(p1, name, phoneNo);
   await p1.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(p1.locator("p[role=status]", { hasText: "Booked " })).toContainText(`Booked ${appConfig.patients.codePrefix}`);
-  await p1.getByRole("link", { name: "My Patients" }).click();
+  await p1.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(p1.getByText(name)).toBeVisible({ timeout: 20_000 });
 
   // Device 2: log in. Names are locked here: the banner leads to Add This Device.
   const two = await newDevice(browser);
   const p2 = two.page;
   await logIn(p2, email);
-  await p2.getByRole("link", { name: "My Patients" }).click();
+  await p2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(p2.getByText("Patient names are locked on this device.")).toBeVisible({ timeout: 20_000 });
   await expect(p2.getByText(name)).toHaveCount(0);
   await p2.getByRole("link", { name: "Add This Device" }).click();
@@ -137,7 +137,7 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   // Device 2 moves on by itself, and now shows the name.
   await expect(p2.locator("p[role=status]")).toContainText("This device is added", { timeout: 20_000 });
   await p2.getByRole("link", { name: "Done" }).click();
-  await p2.getByRole("link", { name: "My Patients" }).click();
+  await p2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(p2.getByText(name)).toBeVisible({ timeout: 20_000 });
   await expect(p2.getByText("Patient names are locked on this device.")).toHaveCount(0);
 
@@ -157,7 +157,7 @@ test("add a device with its code, see names there, remove it", async ({ browser 
 
   // Logging in again on device 2: names were wiped there, so only codes show (and the banner).
   await logIn(p2, email);
-  await p2.getByRole("link", { name: "My Patients" }).click();
+  await p2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(p2.getByText("Patient names are locked on this device.")).toBeVisible({ timeout: 20_000 });
   await expect(p2.getByRole("listitem", { name: /^Patient / })).toHaveCount(1);
   await expect(p2.getByText(name)).toHaveCount(0);

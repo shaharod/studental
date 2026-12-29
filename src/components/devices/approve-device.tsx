@@ -9,7 +9,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
 import { QrScanner } from "@/components/devices/qr-scanner";
+import { buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { TextField } from "@/components/ui/field";
 import { CheckIcon } from "@/components/ui/icons";
 import type { DeviceRequest } from "@/lib/devices/types";
 
@@ -48,36 +51,38 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
     setFound(null);
   }
 
-  if (status.kind === "loading") return <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>;
+  if (status.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
   if (status.kind !== "ready") {
     return (
-      <p role="alert" className="text-sm text-red-700 dark:text-red-300">
-        {status.kind === "error" ? status.message : "This device isn't added yet, so it can't approve others. Approve it first from a device you already use."}
-      </p>
+      <Card className="p-4">
+        <p role="alert" className="text-subhead text-danger">
+          {status.kind === "error" ? status.message : "This device isn't added yet, so it can't approve others. Approve it first from a device you already use."}
+        </p>
+      </Card>
     );
   }
 
   if (added) {
     return (
-      <div className="flex flex-col gap-3">
-        <p role="status" className="flex items-center gap-2 text-lg font-semibold">
+      <Card className="flex flex-col gap-3 p-4">
+        <p role="status" className="flex items-center gap-2 text-headline text-ink">
           {added} is added <CheckIcon />
         </p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">Patient names show on it now.</p>
-        <Link href={doneHref} className="self-start text-sm underline">Done</Link>
-      </div>
+        <p className="text-subhead text-ink-2">Patient names show on it now.</p>
+        <Link href={doneHref} className={buttonClass("tinted", "small")}>Done</Link>
+      </Card>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <Card className="flex flex-col gap-4 p-4">
+      <p className="text-subhead text-ink-2">
         On the new device, log in and open Add This Device. Then scan the QR code it shows, or type the code under it.
       </p>
       {mode === "scan" ? (
         <>
           <QrScanner onText={(qr) => void find({ qr })} />
-          <Button size="small" onClick={() => setMode("type")}>No Camera? Type the Code</Button>
+          <Button variant="tinted" size="small" onClick={() => setMode("type")}>No Camera? Type the Code</Button>
         </>
       ) : mode === "type" ? (
         <form
@@ -87,51 +92,49 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
           }}
           className="flex flex-col gap-3"
         >
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Code on the new device</span>
-            <input
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value);
-                setError(null);
-              }}
-              required
-              autoFocus
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              dir="ltr"
-              placeholder="ABCDE-FGHJK"
-              className="rounded-lg border border-zinc-300 px-3 py-2 font-mono text-lg tracking-wider uppercase dark:border-zinc-700 dark:bg-zinc-900"
-            />
-          </label>
+          <TextField
+            label="Code on the new device"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setError(null);
+            }}
+            required
+            autoFocus
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            dir="ltr"
+            placeholder="ABCDE-FGHJK"
+            className="font-mono tracking-wider uppercase"
+          />
           <div className="flex gap-2">
-            <Button type="submit" variant="primary" size="small" disabled={busy || code.trim() === ""}>{busy && !found ? "Checking…" : "Next"}</Button>
-            <Button size="small" onClick={() => setMode("scan")}>Scan Instead</Button>
+            <Button type="submit" variant="filled" size="small" disabled={busy || code.trim() === ""}>{busy && !found ? "Checking…" : "Next"}</Button>
+            <Button variant="tinted" size="small" onClick={() => setMode("scan")}>Scan Instead</Button>
           </div>
         </form>
       ) : (
         <div className="flex gap-2">
-          <Button variant="primary" size="small" onClick={() => setMode("scan")}>Scan QR Code</Button>
-          <Button size="small" onClick={() => setMode("type")}>Type the Code</Button>
+          <Button variant="filled" size="small" onClick={() => setMode("scan")}>Scan QR Code</Button>
+          <Button variant="tinted" size="small" onClick={() => setMode("type")}>Type the Code</Button>
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
+      {error && <p role="alert" className="text-subhead text-danger">{error}</p>}
       {found && (
         <Dialog title={`Add ${found.name}?`} onClose={() => !busy && setFound(null)} narrow>
-          <div className="flex flex-col gap-3 text-sm">
+          <div className="flex flex-col gap-3 text-subhead text-ink">
             <p>It will see your patient names and phone numbers.</p>
             <p className="font-medium">
               Only approve a device you&apos;re holding yourself. Studental will never ask you to approve someone else&apos;s device.
             </p>
-            {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button onClick={() => setFound(null)} disabled={busy}>Cancel</Button>
-              <Button variant="primary" onClick={confirm} disabled={busy}>Add</Button>
+              <Button variant="plain" onClick={() => setFound(null)} disabled={busy}>Cancel</Button>
+              <Button variant="filled" onClick={confirm} disabled={busy}>Add</Button>
             </div>
           </div>
         </Dialog>
       )}
-    </div>
+    </Card>
   );
 }

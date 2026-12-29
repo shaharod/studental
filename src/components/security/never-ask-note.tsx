@@ -2,5 +2,5 @@
 import { NEVER_ASK } from "@/lib/security/never-ask";
 
 export function NeverAskNote({ className = "" }: { className?: string }) {
-  return <p className={`text-xs text-zinc-600 dark:text-zinc-400 ${className}`}>{NEVER_ASK}</p>;
+  return <p className={`text-footnote text-ink-2 ${className}`}>{NEVER_ASK}</p>;
 }

@@ -1,14 +1,15 @@
 "use client";
 /**
- * A simple pop-up window (a "dialog"), sliding up from the bottom on phones.
+ * A simple pop-up window (a "dialog"), sliding up from the bottom on phones (a sheet with a small
+ * grey bar on top, like iPhone sheets); in the middle of the screen on wider ones. Corner 20, round grey ✕.
  * Tapping the dark background or pressing Escape closes it.
  * hideTitle: no title row (and no ×); the title still names the window for screen readers.
- * narrow: a little narrower on wide screens (phones are full width either way).
+ * narrow: a little narrower on wide screens (phones are full width either way: the width limit starts at sm).
  * Once the user taps the main button (Save, Book…) or the browser blocks a form as incomplete,
  * the window is marked "tried": every required field still empty then gets a red frame (globals.css).
  */
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { CalendarIcon, ClockIcon } from "./icons";
+import { CalendarIcon, ClockIcon, XIcon } from "./icons";
 import { RequiredMark } from "./form";
 
 export function Dialog({
@@ -45,18 +46,20 @@ export function Dialog({
           if (b && (b.dataset.variant === "primary" || b.type === "submit")) setTried(true);
         }}
         onInvalidCapture={() => setTried(true)}
-        className={`${tried ? "sd-tried " : ""}max-h-[90dvh] w-full ${narrow ? "max-w-sm" : "max-w-md"} overflow-y-auto rounded-t-2xl bg-white p-5 sd-safe-bottom shadow-xl sm:rounded-2xl dark:bg-zinc-900`}
+        className={`${tried ? "sd-tried " : ""}max-h-[90dvh] w-full ${narrow ? "sm:max-w-sm" : "sm:max-w-md"} overflow-y-auto rounded-t-sheet bg-surface px-5 pt-2 pb-5 text-ink sd-safe-bottom shadow-xl sm:rounded-sheet sm:pt-5`}
       >
+        {/* The grabber bar of an iPhone sheet (phones only; looks only, the sheet doesn't drag). */}
+        <div aria-hidden className="mx-auto mb-3 h-1.5 w-9 rounded-full bg-fill sm:hidden" />
         {!hideTitle && (
           <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+            <h2 id={titleId} className="text-title text-ink">{title}</h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="-me-2 flex h-10 w-10 items-center justify-center rounded-full text-2xl leading-none text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+              className="sd-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2"
             >
-              ×
+              <XIcon size={14} />
             </button>
           </div>
         )}
@@ -82,16 +85,14 @@ export function Choice<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <fieldset className="flex flex-col gap-1 text-sm">
-      <legend className="mb-1 font-medium">{label}</legend>
-      <div className="flex gap-2">
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1.5 text-footnote font-medium text-ink-2">{label}</legend>
+      <div className="flex gap-0.5 rounded-full bg-fill p-0.5">
         {options.map((o) => (
           <label
             key={o.value}
-            className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-center ${
-              value === o.value
-                ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
-                : "border-zinc-300 dark:border-zinc-700"
+            className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-center text-subhead transition-colors ${
+              value === o.value ? "bg-thumb font-semibold text-ink shadow-sm" : "text-ink-2"
             } ${o.disabled ? "opacity-40" : ""}`}
           >
             <input
@@ -128,33 +129,31 @@ export function TimeFields({
   // enough (the boxes overlapped): `sd-datetime` drops their built-in look there (globals.css).
   // With icons, the browser's own picker sign is made see-through (still tappable on a computer)
   // and ours is drawn over it (`sd-own-icon`, globals.css); phones show none of their own.
-  const input = `sd-datetime w-full min-w-0 rounded-lg border border-zinc-300 bg-white py-2 text-base dark:border-zinc-700 dark:bg-zinc-900 ${
-    icons ? "sd-own-icon pl-2 pr-6" : "px-2"
-  }`;
+  const input = `sd-datetime sd-input min-w-0 !py-2 text-base ${icons ? "sd-own-icon !pl-2 !pr-6" : "!px-2"}`;
   const icon = (sign: ReactNode) =>
     icons && (
-      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-zinc-900 dark:text-zinc-100">
+      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
         {sign}
       </span>
     );
   return (
     <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-2 text-sm" dir="ltr">
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium">Date<RequiredMark /></span>
+      <label className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-footnote font-medium text-ink-2">Date<RequiredMark /></span>
         <span className="relative">
           <input type="date" className={input} value={date} onChange={(e) => onChange({ date: e.target.value, from, to })} required />
           {icon(<CalendarIcon size={14} />)}
         </span>
       </label>
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium">From<RequiredMark /></span>
+      <label className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-footnote font-medium text-ink-2">From<RequiredMark /></span>
         <span className="relative">
           <input type="time" className={input} value={from} onChange={(e) => onChange({ date, from: e.target.value, to })} required />
           {icon(<ClockIcon size={14} />)}
         </span>
       </label>
-      <label className="flex min-w-0 flex-col gap-1">
-        <span className="font-medium">To<RequiredMark /></span>
+      <label className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-footnote font-medium text-ink-2">To<RequiredMark /></span>
         <span className="relative">
           <input type="time" className={input} value={to} onChange={(e) => onChange({ date, from, to: e.target.value })} required />
           {icon(<ClockIcon size={14} />)}
