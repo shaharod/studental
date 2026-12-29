@@ -1,5 +1,5 @@
 import { ApproveDevice } from "@/components/devices/approve-device";
-import { SettingsHeader } from "@/components/settings/settings-parts";
+import { SettingsPage } from "@/components/settings/settings-parts";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, settingsFrom } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 
@@ -9,9 +9,8 @@ export default async function ApproveDevicePage({ searchParams }: PageProps<"/ac
   const from = settingsFrom((await searchParams)[SETTINGS_FROM]);
   const devicesHref = accountScreenRoute(APP_ROUTES.accountDevices, from);
   return (
-    <div className="flex max-w-md flex-col gap-4">
-      <SettingsHeader backHref={devicesHref} backLabel="My Devices" title="Approve a Device" />
+    <SettingsPage back={{ href: devicesHref, label: "My Devices" }} title="Approve a Device">
       <ApproveDevice doneHref={devicesHref} />
-    </div>
+    </SettingsPage>
   );
 }

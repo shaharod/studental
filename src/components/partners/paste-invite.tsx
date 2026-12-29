@@ -5,9 +5,11 @@
  * browser instead (on an iPhone, Safari, where you may not be logged in).
  */
 import { useRouter } from "next/navigation";
-import { RequiredMark } from "@/components/ui/form";
 import { useState } from "react";
+import { SettingsError, SettingsText } from "@/components/settings/settings-parts";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/dialog";
+import { TextField } from "@/components/ui/field";
 import { joinRoute, tokenFromText } from "@/lib/partners/invite";
 
 export function PasteInvite() {
@@ -23,16 +25,13 @@ export function PasteInvite() {
   }
 
   return (
-    <form onSubmit={go} className="flex flex-col gap-3">
-      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+    <form onSubmit={go} className="flex flex-col gap-5">
+      <SettingsText>
         Paste the invite link your partner sent you. It works once, for a few minutes.
-      </p>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-medium">
-          Invite link
-          <RequiredMark />
-        </span>
-        <input
+      </SettingsText>
+      <Card className="flex flex-col gap-4 p-4">
+        <TextField
+          label="Invite link"
           value={text}
           required
           onChange={(e) => {
@@ -43,11 +42,11 @@ export function PasteInvite() {
           autoCapitalize="off"
           spellCheck={false}
           dir="ltr"
-          className="rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm dark:border-zinc-700 dark:bg-zinc-900"
+          className="font-mono"
         />
-      </label>
-      {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-      <Button type="submit" variant="primary" size="small" disabled={text.trim() === ""}>Join</Button>
+        {error && <SettingsError>{error}</SettingsError>}
+        <Button type="submit" variant="filled" size="small" disabled={text.trim() === ""}>Join</Button>
+      </Card>
     </form>
   );
 }

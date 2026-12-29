@@ -5,7 +5,10 @@
  * makes one on this device.
  */
 import { useCallback, useEffect, useState } from "react";
+import { DetailParts, ItemRow, RowIconButton } from "@/components/settings/settings-parts";
+import { Card } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { TextField } from "@/components/ui/field";
 import { PencilIcon, TrashIcon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/calendar/time";
 import type { MyPasskey } from "@/lib/auth/passkey-types";
@@ -53,8 +56,8 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
     void load();
   }
 
-  if (state.kind === "loading") return <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>;
-  if (state.kind === "error") return <p role="alert" className="text-sm text-red-700 dark:text-red-300">{state.message}</p>;
+  if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
+  if (state.kind === "error") return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{state.message}</p></Card>;
 
   const now = new Date().toISOString();
   const day = (iso: string) => formatDay(iso, now, props.timeZone, props.locale);
@@ -62,52 +65,40 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
 
   return (
     <>
-      {state.passkeys.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">No passkeys yet.</p>
-      ) : (
-        <ul aria-label="My passkeys" className="divide-y divide-zinc-200 border-y border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
-          {state.passkeys.map((p) => (
-            <li key={p.id} className="flex items-center gap-1 py-3">
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-medium">{p.name}</span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Added {day(p.createdAt)} · {p.lastUsedAt ? `Last used ${day(p.lastUsedAt)}` : "Not used yet"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRenaming(p)}
-                aria-label={`Rename ${p.name}`}
-                title="Rename"
-                className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      <Card>
+        {state.passkeys.length === 0 ? (
+          <p className="px-4 py-3 text-body text-ink-2">No passkeys yet.</p>
+        ) : (
+          <ul aria-label="My passkeys">
+            {state.passkeys.map((p) => (
+              <ItemRow
+                key={p.id}
+                name={p.name}
+                detail={<DetailParts parts={[`Added ${day(p.createdAt)}`, p.lastUsedAt ? `Last used ${day(p.lastUsedAt)}` : "Not used yet"]} />}
               >
-                <PencilIcon />
-              </button>
-              <button
-                type="button"
-                onClick={() => setRemoving(p)}
-                aria-label={`Remove ${p.name}`}
-                title="Remove"
-                className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
-              >
-                <TrashIcon />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <RowIconButton label={`Rename ${p.name}`} tip="Rename" onClick={() => setRenaming(p)}>
+                  <PencilIcon />
+                </RowIconButton>
+                <RowIconButton label={`Remove ${p.name}`} tip="Remove" danger onClick={() => setRemoving(p)}>
+                  <TrashIcon />
+                </RowIconButton>
+              </ItemRow>
+            ))}
+          </ul>
+        )}
+      </Card>
       {supported ? (
-        <div className="flex flex-col gap-2">
-          <Button variant="primary" onClick={add} disabled={adding || full}>
+        <div className="flex flex-col items-start gap-2">
+          <Button variant="filled" onClick={add} disabled={adding || full}>
             {adding ? "…" : "Add a Passkey"}
           </Button>
           {full && (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">You can keep up to {props.maxPerUser} passkeys. Remove one to add another.</p>
+            <p className="text-footnote text-ink-2">You can keep up to {props.maxPerUser} passkeys. Remove one to add another.</p>
           )}
-          {addError && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{addError}</p>}
+          {addError && <p role="alert" className="text-subhead text-danger">{addError}</p>}
         </div>
       ) : (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">This browser can&apos;t make passkeys. Try Safari or Chrome on your phone.</p>
+        <p className="text-subhead text-ink-2">This browser can&apos;t make passkeys. Try Safari or Chrome on your phone.</p>
       )}
       {renaming && (
         <RenameDialog
@@ -153,22 +144,12 @@ function RenameDialog({ passkey, maxLength, onClose, onDone }: { passkey: MyPass
 
   return (
     <Dialog title="Rename Passkey" onClose={() => !busy && onClose()} narrow>
-      <form onSubmit={save} className="flex flex-col gap-3 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium">Name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={maxLength}
-            autoComplete="off"
-            className="rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
-          />
-        </label>
-        {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+      <form onSubmit={save} className="flex flex-col gap-3 text-subhead text-ink">
+        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={maxLength} autoComplete="off" />
+        {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy || name.trim() === ""}>Save</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" variant="filled" disabled={busy || name.trim() === ""}>Save</Button>
         </div>
       </form>
     </Dialog>
@@ -190,12 +171,12 @@ function RemoveDialog({ passkey, onClose, onDone }: { passkey: MyPasskey; onClos
 
   return (
     <Dialog title={`Remove ${passkey.name}?`} onClose={() => !busy && onClose()} narrow>
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-3 text-subhead text-ink">
         <p>You won&apos;t be able to log in with it any more. You can still log in with your email and password.</p>
-        {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+        {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="danger" onClick={remove} disabled={busy}>Remove</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button variant="destructive" onClick={remove} disabled={busy}>Remove</Button>
         </div>
       </div>
     </Dialog>

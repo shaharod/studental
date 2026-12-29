@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { PasteInvite } from "@/components/partners/paste-invite";
-import { SettingsHeader } from "@/components/settings/settings-parts";
+import { SettingsPage } from "@/components/settings/settings-parts";
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, settingsFrom } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
@@ -14,9 +14,8 @@ export default async function JoinPartnerPage({ searchParams }: PageProps<"/acco
   const state = await getPartnerState();
   if (state.ok && state.data.partners.length >= appConfig.partners.max) redirect(partnersHref);
   return (
-    <div className="flex max-w-md flex-col gap-4">
-      <SettingsHeader backHref={partnersHref} backLabel="Partners" title="Join a Partner" />
+    <SettingsPage back={{ href: partnersHref, label: "Partners" }} title="Join a Partner">
       <PasteInvite />
-    </div>
+    </SettingsPage>
   );
 }
