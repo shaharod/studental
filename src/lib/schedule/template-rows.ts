@@ -4,7 +4,7 @@
  *  - the short row summary shown on Apply, the Apply date check and its result line.
  */
 import { REQUIRED_MISSING } from "@/lib/form-messages";
-import { weekdayName as formatWeekday } from "@/lib/i18n/format";
+import { formatTimeRange, weekdayName as formatWeekday } from "@/lib/i18n/format";
 import type { ApplyResult, TemplateRow } from "./types";
 
 /** The limits the checks need: config schedule.* (in the browser: settings.schedule). */
@@ -65,7 +65,7 @@ export function rowsSummary(rows: TemplateRow[], locale: string, weekStart = 0):
   const groups: { weekday: number; times: string[] }[] = [];
   for (const r of sortRows(rows, weekStart)) {
     const last = groups[groups.length - 1];
-    const time = `${r.from}–${r.to}`;
+    const time = formatTimeRange(r.from, r.to, locale);
     if (last?.weekday === r.weekday) last.times.push(time);
     else groups.push({ weekday: r.weekday, times: [time] });
   }
