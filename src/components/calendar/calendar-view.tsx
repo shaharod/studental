@@ -881,7 +881,7 @@ export function CalendarView({
                   : arg.event.title;
                 return (
                   <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
-                    <div className="font-semibold break-normal">{title}</div>
+                    <div className="text-[11px] break-normal">{title}</div>
                     {arg.event.extendedProps.subtitle && (
                       <div className="text-[10px] break-normal opacity-80">{arg.event.extendedProps.subtitle as string}</div>
                     )}
