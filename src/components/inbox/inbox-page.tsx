@@ -1,8 +1,9 @@
 "use client";
 /**
  * The Inbox page (M2-H redesign), like Gmail.
- *  - Wide screens (md and up): the list, with General | Bookings | Archive above it | the open message
- *    ("No message selected" when none). The app's own sidebar is at the left on computers.
+ *  - Wide screens (md and up): the list | the open message ("No message selected" when none), next to
+ *    the app's own sidebar. From xl also a column General n | Bookings n | Archive at the start; below
+ *    xl these are the switch above the list, so the message keeps enough room (user, 2026-12-29).
  *  - Phone: one part at a time: the list with General | Bookings | Archive at the top, then a tapped
  *    message with "‹" back (the browser's Back too).
  * Every row has a "⋯" (More) menu (Archive / Mark as Unread / Delete) that works without opening the
@@ -33,7 +34,7 @@ import { useEffect, useRef, useState } from "react";
 import { MessageRow } from "@/components/inbox/message-row";
 import { menuItems } from "@/components/inbox/more-menu";
 import { OpenedMessage } from "@/components/inbox/opened-message";
-import { ViewTabs } from "@/components/inbox/view-tabs";
+import { InboxSidebar, ViewTabs } from "@/components/inbox/view-tabs";
 import { useInboxCounts, useSetInboxCounts } from "@/components/inbox/inbox-count";
 import { useConnection } from "@/components/offline/connection";
 import { useOutbox } from "@/components/offline/outbox";
@@ -245,10 +246,12 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     <div className={openKey ? "hidden md:block" : ""}>
       <PageTitle title="Inbox" back={{ href: settingsBackPath(from) }} />
     </div>
-    <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6">
+    <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6 xl:grid-cols-[10rem_minmax(0,20rem)_minmax(0,1fr)]">
+      {/* Wide computer screens: the boxes as a column of their own; narrower ones: the switch above the list. */}
+      <InboxSidebar value={view} counts={counts} onChange={switchView} className="hidden xl:flex" />
       {/* The list: on the phone only while no message is open. */}
       <section aria-label="Messages" className={`flex flex-col gap-4 ${openKey ? "hidden md:flex" : ""}`}>
-        <ViewTabs value={view} counts={counts} onChange={switchView} panelId={LIST_ID} />
+        <ViewTabs value={view} counts={counts} onChange={switchView} panelId={LIST_ID} className="xl:hidden" />
         <div id={LIST_ID} role="tabpanel" aria-label={view === "archive" ? "Archive" : view === "bookings" ? "Bookings" : "General"} className="flex flex-col gap-2">
           {state.kind === "loading" && <p className="px-1 text-subhead text-ink-2">Loading…</p>}
           {state.kind === "error" && (
