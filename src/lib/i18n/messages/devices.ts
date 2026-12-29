@@ -66,6 +66,7 @@ export const en = {
   },
   list: {
     label: "My devices",
+    intro: "These devices can read your patient names and phone numbers. They're locked so that only your devices can open them: not Studental, not your partner.",
     thisDevice: "This Device",
     added: (day: string) => `Added ${day}`,
     lastUsed: (day: string) => `Last used ${day}`,
@@ -187,8 +188,10 @@ export const he: HebrewOf<typeof en> = {
   },
   list: {
     label: "המכשירים שלי",
+    intro: "המכשירים האלה יכולים לקרוא את שמות המטופלים ומספרי הטלפון שלהם. הם נעולים כך שרק המכשירים שלך יכולים לפתוח אותם: לא Studental ולא השותפים.",
     thisDevice: "המכשיר הזה",
-    added: (day: string) => `נוסף ב-${day}`,
+    // "ביום ג׳, 29 בדצמ׳" (a Hebrew word: the prefix joins it); "ב-29.12" (digits/Latin: a hyphen).
+    added: (day: string) => (/^[\d\p{Script=Latin}]/u.test(day) ? `נוסף ב-${day}` : `נוסף ב${day}`),
     lastUsed: (day: string) => `שימוש אחרון: ${day}`,
     rename: "שינוי שם",
     renameWho: (name: string) => `שינוי השם של ${name}`,

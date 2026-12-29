@@ -14,8 +14,7 @@ export default async function PasskeysPage({ searchParams }: PageProps<"/account
   return (
     <SettingsPage back={{ href: accountSettingsRoute(from), label: t.nav.accountSettings }} title={t.auth.passkeys.title}>
       <SettingsText>
-        Log in with Face ID, fingerprint or your phone&apos;s PIN instead of a password. A passkey stays on your phone or
-        in your password manager; Studental never sees it.
+        {t.auth.passkeys.intro}
       </SettingsText>
       <MyPasskeys
         timeZone={appConfig.calendar.timeZone}

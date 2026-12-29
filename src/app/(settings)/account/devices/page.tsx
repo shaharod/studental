@@ -15,8 +15,7 @@ export default async function MyDevicesPage({ searchParams }: PageProps<"/accoun
   return (
     <SettingsPage back={{ href: accountSettingsRoute(from), label: t.nav.accountSettings }} title={t.devices.titles.myDevices}>
       <SettingsText>
-        These devices can read your patient names and phone numbers. They&apos;re locked so that only your devices can open
-        them: not Studental, not your partner.
+        {t.devices.list.intro}
       </SettingsText>
       <UnknownDeviceNote />
       <MyDevices
