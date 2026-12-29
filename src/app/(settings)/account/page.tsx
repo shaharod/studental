@@ -44,7 +44,6 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         <CardRow
           href={accountScreenRoute(APP_ROUTES.accountLanguage, from)}
           icon={<GlobeIcon />}
-          tile="indigo"
           label={t.settings.language.row}
           value={locale === "he" ? t.settings.language.hebrew : t.settings.language.english}
         />
