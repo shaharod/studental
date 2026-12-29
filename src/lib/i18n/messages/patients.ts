@@ -2,6 +2,7 @@
  * Texts: patients (My Patients, a patient's page, Add / Edit Patient, Find Duplicates / Similar,
  * Export). English is the source; Hebrew has exactly the same keys (see ../types.ts).
  */
+import { ltr } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -185,10 +186,10 @@ export const he: HebrewOf<typeof en> = {
   noNameYet: "עדיין אין שם",
   noPhone: "אין טלפון",
   noProcedure: "ללא טיפול",
-  patientCode: (code: string) => `מטופל ${code}`,
+  patientCode: (code: string) => `מטופל ${ltr(code)}`,
   name: "שם המטופל",
   phone: "טלפון",
-  mergedInto: (code: string) => `אוחד לתוך ${code}.`,
+  mergedInto: (code: string) => `אוחד לתוך ${ltr(code)}.`,
   savedSynced: "נשמר במכשיר הזה ונשלח נעול למכשירים האחרים שלך. אף אחד אחר לא יכול לקרוא אותו.",
   savedNotSynced: "נשמר במכשיר הזה. יישלח נעול למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.",
   list: {
@@ -206,7 +207,7 @@ export const he: HebrewOf<typeof en> = {
   },
   backup: {
     title: "גיבוי",
-    synced: "כדאי לשמור גם קובץ גיבוי, למקרה שכל המכשירים יאבדו. יש לשמור אחד באופן קבוע (קבצים, iCloud Drive, Google Drive). ",
+    synced: "כדאי לשמור גם קובץ גיבוי, למקרה שכל המכשירים יאבדו. כדאי לשמור קובץ כזה באופן קבוע (קבצים, iCloud Drive, Google Drive). ",
     notSynced:
       "השמות נמצאים רק במכשיר הזה. יש לשמור קובץ גיבוי באופן קבוע (קבצים, iCloud Drive, Google Drive) ולטעון אותו במכשיר חדש. ",
     readOnly:
@@ -265,15 +266,15 @@ export const he: HebrewOf<typeof en> = {
     samePhone: "למטופל אחר יש את הטלפון הזה",
     samePerson: "אותו אדם? אז עדיף להשתמש במטופל ההוא.",
     saveAnyway: "לשמור בכל זאת",
-    savedLocked: (code: string) => `${code} נשמר במכשיר הזה. הוא יעבור למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.`,
-    savedAll: (code: string) => `${code} נשמר בכל המכשירים שלך.`,
-    savedHere: (code: string) => `${code} נשמר במכשיר הזה.`,
+    savedLocked: (code: string) => `${ltr(code)} נשמר במכשיר הזה. הוא יעבור למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.`,
+    savedAll: (code: string) => `${ltr(code)} נשמר בכל המכשירים שלך.`,
+    savedHere: (code: string) => `${ltr(code)} נשמר במכשיר הזה.`,
   },
   page: {
     call: "שיחה",
     callWho: (who: string) => `שיחה אל ${who}`,
     sendLink: "שליחת קישור לקביעת תור",
-    linkWord: "קישור לתור",
+    linkWord: "קישור לקביעת תור",
     editNamePhone: "עריכת שם וטלפון",
     edit: "עריכה",
     findSimilar: "חיפוש דומים",
@@ -293,11 +294,7 @@ export const he: HebrewOf<typeof en> = {
   visit: {
     when: "מתי",
     patient: "מטופל",
-    you: {
-      m: "אתה",
-      f: "את",
-      n: "התפקיד שלך",
-    },
+    you: "התפקיד שלי",
     partner: "שותף",
     booked: "נקבע",
     main: "מטפל ראשי",
@@ -337,9 +334,9 @@ export const he: HebrewOf<typeof en> = {
     youSaidNotSame: " · סומן: לא אותו אדם",
     allSimilar: "כל הדומים",
     lookAlikeGroup: "מטופלים דומים",
-    markedNotSame: "סימנת שאלה לא אותו אדם.",
+    markedNotSame: "סימנת שזה לא אותו אדם.",
     merge: "איחוד…",
-    undoNotSame: "ביטול “לא אותו אדם”",
+    undoNotSame: 'ביטול "לא אותו אדם"',
     notSame: "לא אותו אדם",
     skip: "לדלג בינתיים",
     counts: (upcoming: number, past: number) => `${upcoming} קרובים · ${past} קודמים`,
@@ -349,9 +346,9 @@ export const he: HebrewOf<typeof en> = {
     nameToKeep: "השם שיישאר",
     phoneToKeep: "הטלפון שיישאר",
     remains: "יישאר מטופל אחד,",
-    dropNone: (code: string) => `ל-${code} אין תורים; הוא יימחק.`,
+    dropNone: (code: string) => `ל-${ltr(code)} אין תורים; הוא יימחק.`,
     dropMoves: (n: number, code: string) =>
-      `${n === 1 ? "תור אחד יעבור" : `${n} תורים יעברו`} אליו מ-${code}, שיימחק.`,
+      `${n === 1 ? "תור אחד יעבור" : `${n} תורים יעברו`} אליו מ-${ltr(code)}, שיימחק.`,
     partnerSeesCode: " השותף שלך יראה את הקוד החדש בתורים המשותפים.",
     cantUndo: "אי אפשר לבטל את הפעולה.",
     mergeConfirm: "איחוד המטופלים",
