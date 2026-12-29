@@ -5,6 +5,7 @@ import { SettingsPage, SettingsText } from "@/components/settings/settings-parts
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, accountSettingsRoute, settingsFrom } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
+import { formatLocaleOf, getLocale } from "@/lib/i18n/server";
 
 // Account Settings → My Devices: the devices that can read my patient names, and Approve a Device.
 export default async function MyDevicesPage({ searchParams }: PageProps<"/account/devices">) {
@@ -19,7 +20,7 @@ export default async function MyDevicesPage({ searchParams }: PageProps<"/accoun
       <UnknownDeviceNote />
       <MyDevices
         timeZone={appConfig.calendar.timeZone}
-        locale={appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale]}
+        locale={formatLocaleOf(await getLocale())}
         nameMaxLength={appConfig.devices.nameMaxLength}
       />
       <Card>

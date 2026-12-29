@@ -6,6 +6,7 @@ import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getCoursesData } from "@/server/courses/actions";
 import { coursesSettings } from "@/server/courses/settings";
+import { getLocale } from "@/lib/i18n/server";
 
 // One of my courses: requirements, progress and the procedures I logged.
 // The back button (to My Courses, or Home when opened from Home) is in the frame's top row.
@@ -27,8 +28,8 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
       key={course.id}
       course={course}
       data={result.data}
-      settings={coursesSettings()}
-      calendarSettings={calendarSettings()}
+      settings={coursesSettings(await getLocale())}
+      calendarSettings={calendarSettings(await getLocale())}
       userId={user.id}
     />
   );

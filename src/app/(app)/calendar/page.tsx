@@ -7,6 +7,7 @@ import { fetchCalendar, loadCalendarShow } from "@/server/calendar/actions";
 import { listBookingRequests } from "@/server/booking/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { z } from "@/lib/zod";
+import { getLocale } from "@/lib/i18n/server";
 
 const focusShape = z.object({
   appointmentId: z.uuid(),
@@ -31,7 +32,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   const [show, first, requests] = await Promise.all([loadCalendarShow(), loadFirstWeek(focus?.at), listBookingRequests()]);
   return (
     <CalendarView
-      settings={calendarSettings()}
+      settings={calendarSettings(await getLocale())}
       userId={user.id}
       focus={focus}
       initialShow={show}
