@@ -34,7 +34,7 @@ test("getting started and my devices", async ({ browser }) => {
   await consent.check();
   await shot(page, "start-signup", [consent, page.getByRole("button", { name: "Create account" })]);
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith$/ })).toBeVisible();
 
   // The second-device reminder (one device only): pictured, then Never Show Again, so later Home pictures don't have it.
   const reminder = page.getByRole("note", { name: "Add a second device" });
@@ -152,7 +152,7 @@ test("getting started and my devices", async ({ browser }) => {
   await shot(page, "start-login-passkey", passkeyButton);
   await passkeyButton.click();
   await closeWelcome(page);
-  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith$/ })).toBeVisible();
 
   await savePhone(context, MEREDITH);
   await context.close();
