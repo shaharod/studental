@@ -9,11 +9,12 @@ import { FormError } from "@/components/ui/form";
 import { PasskeyError, runPasskeyGet } from "@/lib/auth/webauthn-browser";
 import { finishPasskeyLogin, startPasskeyLogin } from "@/server/auth/passkey-actions";
 import { usePasskeysSupported } from "./use-passkeys-supported";
+import { useT } from "@/lib/i18n/client";
 
-const TRY_AGAIN = "That didn't work. Please try again.";
 
 export function PasskeyLoginButton({ joinToken }: { joinToken?: string }) {
   const supported = usePasskeysSupported();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   if (!supported) return null;
@@ -30,7 +31,7 @@ export function PasskeyLoginButton({ joinToken }: { joinToken?: string }) {
       if (!result.ok) setError(result.error);
     } catch (e) {
       // Closing the Face ID prompt is not an error.
-      if (!(e instanceof PasskeyError && e.reason === "cancelled")) setError(TRY_AGAIN);
+      if (!(e instanceof PasskeyError && e.reason === "cancelled")) setError(t.auth.tryAgain);
     } finally {
       setBusy(false);
     }
@@ -39,13 +40,13 @@ export function PasskeyLoginButton({ joinToken }: { joinToken?: string }) {
   return (
     <div className="flex flex-col gap-2">
       <Button variant="tinted" onClick={logIn} disabled={busy}>
-        {busy ? "…" : "Log In with Passkey"}
+        {busy ? "…" : t.auth.passkey.logIn}
       </Button>
-      <p className="text-center text-footnote text-ink-2">Face ID, fingerprint or your phone&apos;s PIN</p>
+      <p className="text-center text-footnote text-ink-2">{t.auth.passkey.how}</p>
       <FormError message={error} />
       <div className="flex items-center gap-3 pt-2 text-footnote text-ink-2" aria-hidden>
         <span className="h-px flex-1 bg-separator" />
-        or
+        {t.auth.passkey.or}
         <span className="h-px flex-1 bg-separator" />
       </div>
     </div>

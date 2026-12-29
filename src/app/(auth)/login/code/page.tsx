@@ -9,20 +9,23 @@ import { NEVER_ASK_CODE } from "@/lib/email/login-code";
 import { JOIN_PARAM, isInviteToken } from "@/lib/partners/invite";
 import { loginCodeStatus } from "@/server/auth/code-actions";
 import { CodeForm } from "./code-form";
+import { getT } from "@/lib/i18n/server";
 
 export default async function LoginCodePage({ searchParams }: PageProps<"/login/code">) {
   const params = await searchParams;
   const join = params[JOIN_PARAM];
-  const status = await loginCodeStatus();
+  const [status, t] = await Promise.all([loginCodeStatus(), getT()]);
+  const C = t.auth.code;
   const { length, validMin, resendSec } = appConfig.auth.loginCode;
   return (
     <>
       <AuthCard
-        title="Check Your Email"
+        title={C.title}
         text={
           <>
-            We sent a {length}-digit code to <span dir="ltr">{status.maskedEmail}</span>. It works for {validMin} minutes.
-            Check the spam folder too.
+            {C.sentBefore(length)}
+            <span dir="ltr">{status.maskedEmail}</span>
+            {C.sentAfter(validMin)}
           </>
         }
       >

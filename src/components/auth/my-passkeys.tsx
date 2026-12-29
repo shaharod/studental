@@ -15,12 +15,15 @@ import type { MyPasskey } from "@/lib/auth/passkey-types";
 import { deletePasskey, listMyPasskeys, renamePasskey } from "@/server/auth/passkey-actions";
 import { addPasskeyHere } from "./add-passkey";
 import { usePasskeysSupported } from "./use-passkeys-supported";
+import { useT } from "@/lib/i18n/client";
 
 type State = { kind: "loading" } | { kind: "ok"; passkeys: MyPasskey[] } | { kind: "error"; message: string };
-const LOAD_ERROR = "Couldn't load your passkeys. Please try again.";
 
 export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLength: number; maxPerUser: number }) {
   const supported = usePasskeysSupported();
+  const t = useT();
+  const K = t.auth.passkeys;
+  const LOAD_ERROR = K.loadError;
   const [state, setState] = useState<State>({ kind: "loading" });
   const [renaming, setRenaming] = useState<MyPasskey | null>(null);
   const [removing, setRemoving] = useState<MyPasskey | null>(null);
@@ -33,7 +36,7 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
     } catch {
       setState({ kind: "error", message: LOAD_ERROR });
     }
-  }, []);
+  }, [LOAD_ERROR]);
 
   useEffect(() => {
     let live = true;
@@ -44,19 +47,19 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
     return () => {
       live = false;
     };
-  }, []);
+  }, [LOAD_ERROR]);
 
   async function add() {
     setAdding(true);
     setAddError(undefined);
-    const r = await addPasskeyHere();
+    const r = await addPasskeyHere(t.auth.tryAgain);
     setAdding(false);
     if (r === "cancelled") return;
     if (!r.ok) return setAddError(r.error);
     void load();
   }
 
-  if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
+  if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
   if (state.kind === "error") return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{state.message}</p></Card>;
 
   const now = new Date().toISOString();
@@ -67,19 +70,19 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
     <>
       <Card>
         {state.passkeys.length === 0 ? (
-          <p className="px-4 py-3 text-body text-ink-2">No passkeys yet.</p>
+          <p className="px-4 py-3 text-body text-ink-2">{K.none}</p>
         ) : (
-          <ul aria-label="My passkeys">
+          <ul aria-label={K.listLabel}>
             {state.passkeys.map((p) => (
               <ItemRow
                 key={p.id}
                 name={p.name}
-                detail={<DetailParts parts={[`Added ${day(p.createdAt)}`, p.lastUsedAt ? `Last used ${day(p.lastUsedAt)}` : "Not used yet"]} />}
+                detail={<DetailParts parts={[K.added(day(p.createdAt)), p.lastUsedAt ? K.lastUsed(day(p.lastUsedAt)) : K.notUsed]} />}
               >
-                <RowIconButton label={`Rename ${p.name}`} tip="Rename" onClick={() => setRenaming(p)}>
+                <RowIconButton label={K.renameWho(p.name)} tip={K.rename} onClick={() => setRenaming(p)}>
                   <PencilIcon />
                 </RowIconButton>
-                <RowIconButton label={`Remove ${p.name}`} tip="Remove" danger onClick={() => setRemoving(p)}>
+                <RowIconButton label={K.removeWho(p.name)} tip={K.remove} danger onClick={() => setRemoving(p)}>
                   <TrashIcon />
                 </RowIconButton>
               </ItemRow>
@@ -90,15 +93,15 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
       {supported ? (
         <div className="flex flex-col items-start gap-2">
           <Button variant="filled" onClick={add} disabled={adding || full}>
-            {adding ? "…" : "Add a Passkey"}
+            {adding ? "…" : K.add}
           </Button>
           {full && (
-            <p className="text-footnote text-ink-2">You can keep up to {props.maxPerUser} passkeys. Remove one to add another.</p>
+            <p className="text-footnote text-ink-2">{K.max(props.maxPerUser)}</p>
           )}
           {addError && <p role="alert" className="text-subhead text-danger">{addError}</p>}
         </div>
       ) : (
-        <p className="text-subhead text-ink-2">This browser can&apos;t make passkeys. Try Safari or Chrome on your phone.</p>
+        <p className="text-subhead text-ink-2">{K.unsupported}</p>
       )}
       {renaming && (
         <RenameDialog
@@ -126,6 +129,8 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
 }
 
 function RenameDialog({ passkey, maxLength, onClose, onDone }: { passkey: MyPasskey; maxLength: number; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const K = t.auth.passkeys;
   const [name, setName] = useState(passkey.name);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -143,13 +148,13 @@ function RenameDialog({ passkey, maxLength, onClose, onDone }: { passkey: MyPass
   }
 
   return (
-    <Dialog title="Rename Passkey" onClose={() => !busy && onClose()} narrow>
+    <Dialog title={K.renameTitle} onClose={() => !busy && onClose()} narrow>
       <form onSubmit={save} className="flex flex-col gap-3 text-subhead text-ink">
-        <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={maxLength} autoComplete="off" />
+        <TextField label={K.name} value={name} onChange={(e) => setName(e.target.value)} required maxLength={maxLength} autoComplete="off" />
         {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button type="submit" variant="filled" disabled={busy || name.trim() === ""}>Save</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>{t.common.cancel}</Button>
+          <Button type="submit" variant="filled" disabled={busy || name.trim() === ""}>{t.common.save}</Button>
         </div>
       </form>
     </Dialog>
@@ -157,6 +162,8 @@ function RenameDialog({ passkey, maxLength, onClose, onDone }: { passkey: MyPass
 }
 
 function RemoveDialog({ passkey, onClose, onDone }: { passkey: MyPasskey; onClose: () => void; onDone: () => void }) {
+  const t = useT();
+  const K = t.auth.passkeys;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -170,13 +177,13 @@ function RemoveDialog({ passkey, onClose, onDone }: { passkey: MyPasskey; onClos
   }
 
   return (
-    <Dialog title={`Remove ${passkey.name}?`} onClose={() => !busy && onClose()} narrow>
+    <Dialog title={K.removeTitle(passkey.name)} onClose={() => !busy && onClose()} narrow>
       <div className="flex flex-col gap-3 text-subhead text-ink">
-        <p>You won&apos;t be able to log in with it any more. You can still log in with your email and password.</p>
+        <p>{K.removeBody}</p>
         {error && <p role="alert" className="text-danger">{error}</p>}
         <div className="mt-2 flex justify-end gap-2">
-          <Button variant="plain" onClick={onClose} disabled={busy}>Cancel</Button>
-          <Button variant="destructive" onClick={remove} disabled={busy}>Remove</Button>
+          <Button variant="plain" onClick={onClose} disabled={busy}>{t.common.cancel}</Button>
+          <Button variant="destructive" onClick={remove} disabled={busy}>{K.remove}</Button>
         </div>
       </div>
     </Dialog>
