@@ -10,7 +10,7 @@ import { expect, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 
 const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
-const CODE_SUBJECT = /^(\d+) is your Studental login code$/;
+const CODE_SUBJECT = /^(\d+) (?:is your Studental login code|הוא קוד ההתחברות שלך ל-Studental)$/; // English or Hebrew
 
 type Found = { code: string; at: number };
 

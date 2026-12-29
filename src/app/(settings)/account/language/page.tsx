@@ -11,7 +11,7 @@ export default async function AccountLanguagePage({ searchParams }: PageProps<"/
   const from = settingsFrom((await searchParams)[SETTINGS_FROM]);
   const t = await getT();
   return (
-    <SettingsPage back={{ href: accountSettingsRoute(from), label: "Account Settings" }} title={t.settings.language.title}>
+    <SettingsPage back={{ href: accountSettingsRoute(from), label: t.nav.accountSettings }} title={t.settings.language.title}>
       <LanguageScreen locales={appConfig.i18n.locales} />
     </SettingsPage>
   );
