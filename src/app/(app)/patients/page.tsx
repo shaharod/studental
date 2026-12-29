@@ -8,9 +8,12 @@ import { calendarSettings } from "@/server/calendar/settings";
 export default async function PatientsPage() {
   const user = await requireUser();
   return (
-    <div className="flex flex-col gap-4">
-      <NeedsApprovalBanner addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, APP_ROUTES.patients)} />
-      <PatientsManager settings={calendarSettings()} userId={user.id} />
+    <div className="sd-page-grey mx-auto w-full max-w-2xl">
+      <PatientsManager
+        settings={calendarSettings()}
+        userId={user.id}
+        banner={<NeedsApprovalBanner addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, APP_ROUTES.patients)} />}
+      />
     </div>
   );
 }

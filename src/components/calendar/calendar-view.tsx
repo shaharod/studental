@@ -677,7 +677,7 @@ export function CalendarView({
       </div>
 
       {/* Offline, and this week was never saved on the device (quiet, not an error). */}
-      {notSaved && !online && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">{NOT_SAVED_OFFLINE}</p>}
+      {notSaved && !online && <p role="status" className="text-subhead text-ink-2">{NOT_SAVED_OFFLINE}</p>}
 
       {mounted && (
         // The box scrolls: up/down for the hours (the row of dates stays on top), sideways between
@@ -994,7 +994,7 @@ export function CalendarView({
         />
       )}
       {local.unavailable && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-subhead text-danger">
           This browser won&apos;t store patient names (private window?). Names can&apos;t be shown or saved here.
         </p>
       )}

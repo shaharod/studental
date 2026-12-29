@@ -46,7 +46,7 @@ test("passkey: offered after a password login, then logs in with Face ID; remove
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith$/ })).toBeVisible();
   await logOut(page, "this device");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(PASSWORD);
@@ -63,7 +63,7 @@ test("passkey: offered after a password login, then logs in with Face ID; remove
   // Log out, log in with the passkey: straight in, no code, no offer.
   await logOut(page, "this device");
   await page.getByRole("button", { name: "Log In with Passkey" }).click();
-  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith$/ })).toBeVisible();
   await expect(welcomeDialog(page)).toBeVisible();
   await closeWelcome(page);
   await expect(offer(page)).toHaveCount(0);
@@ -85,7 +85,7 @@ test("passkey: offered after a password login, then logs in with Face ID; remove
   await page.getByRole("dialog", { name: "Remove Meredith's Phone?" }).getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No passkeys yet.")).toBeVisible();
   await backFromSettingsScreen(page);
-  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Meredith$/ })).toBeVisible();
   await logOut(page, "this device");
   await page.getByRole("button", { name: "Log In with Passkey" }).click();
   await expect(page.locator("p[role=alert]")).toContainText("isn't set up for Studental");
@@ -102,7 +102,7 @@ test("Not Now: the offer doesn't come back on this device for a while", async ({
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: /^Good \w+, Cristina!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+, Cristina$/ })).toBeVisible();
 
   for (const round of [1, 2]) {
     await logOut(page, "this device");
@@ -116,7 +116,7 @@ test("Not Now: the offer doesn't come back on this device for a while", async ({
       await offer(page).getByRole("button", { name: "Not Now" }).click();
       await expect(offer(page)).toHaveCount(0);
     } else {
-      await expect(page.getByRole("heading", { name: /^Good \w+, Cristina!$/ })).toBeVisible();
+      await expect(page.getByRole("heading", { name: /^Good \w+, Cristina$/ })).toBeVisible();
       await expect(offer(page)).toHaveCount(0);
     }
   }

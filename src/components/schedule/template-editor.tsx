@@ -21,7 +21,7 @@ import { checkTemplate, sortRows, weekdayName, weekdaysFrom, type DraftRow } fro
 import type { WeekTemplate } from "@/lib/schedule/types";
 import { saveTemplate } from "@/server/schedule/actions";
 
-const box = "w-full min-w-0 rounded-lg border border-zinc-300 bg-white py-2 text-base dark:border-zinc-700 dark:bg-zinc-900";
+const box = "sd-input min-w-0 !py-2 text-base";
 
 /** A row key for React (rows have no id of their own). */
 let lastKey = 0;
@@ -94,8 +94,8 @@ export function TemplateEditor({
   return (
     <Dialog title={template ? "Edit Template" : "New Template"} onClose={onClose}>
       <div className="flex flex-col gap-6">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Name<RequiredMark /></span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-footnote font-medium text-ink-2">Name<RequiredMark /></span>
           <input
             value={name}
             onChange={(e) => {
@@ -110,16 +110,16 @@ export function TemplateEditor({
         </label>
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-medium">Open Slots Each Week</h3>
-          {rows.length === 0 && <p className="text-sm text-zinc-600 dark:text-zinc-400">No rows yet. Add one for each open slot of the week.</p>}
+          <h3 className="text-subhead font-semibold">Open Slots Each Week</h3>
+          {rows.length === 0 && <p className="text-subhead text-ink-2">No rows yet. Add one for each open slot of the week.</p>}
           <ul className="flex flex-col gap-3">
             {rows.map((r, i) => {
               const label = `Row ${i + 1}`;
               return (
-                <li key={r.key} aria-label={label} className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-3 dark:border-zinc-700">
+                <li key={r.key} aria-label={label} className="flex flex-col gap-3 rounded-card bg-surface-2 p-3">
                   <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 text-sm" dir="ltr">
-                    <label className="flex min-w-0 flex-col gap-1">
-                      <span className="font-medium">Day</span>
+                    <label className="flex min-w-0 flex-col gap-1.5">
+                      <span className="text-footnote font-medium text-ink-2">Day</span>
                       <select
                         value={r.weekday}
                         onChange={(e) => change(r.key, { weekday: Number(e.target.value) }, true)}
@@ -140,7 +140,7 @@ export function TemplateEditor({
                         setError(undefined);
                         setRows((list) => list.filter((x) => x.key !== r.key));
                       }}
-                      className="-me-1 flex h-10 w-10 items-center justify-center rounded-md text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950"
+                      className="-me-1 flex h-10 w-10 items-center justify-center rounded-full text-danger hover:bg-fill/60"
                     >
                       <TrashIcon />
                     </button>
@@ -150,14 +150,14 @@ export function TemplateEditor({
               );
             })}
           </ul>
-          <Button size="small" onClick={addRow} disabled={full}>Add Row</Button>
-          {full && <p className="text-xs text-zinc-600 dark:text-zinc-400">A template can have at most {limits.maxTemplateRows} rows.</p>}
+          <Button variant="tinted" size="small" onClick={addRow} disabled={full}>Add Row</Button>
+          {full && <p className="text-footnote text-ink-2">A template can have at most {limits.maxTemplateRows} rows.</p>}
         </div>
 
         <div className="flex flex-col gap-2">
           <FormError message={error} />
-          <Button variant="primary" onClick={save} {...guard("Save", busy)}>Save</Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="filled" onClick={save} {...guard("Save", busy)}>Save</Button>
+          <Button variant="plain" onClick={onClose}>Cancel</Button>
           <NeedsInternetNote />
         </div>
       </div>
@@ -173,8 +173,8 @@ function TimeBox({ label, value, onChange, onLeave }: {
   onLeave: () => void;
 }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1">
-      <span className="font-medium">{label}<RequiredMark /></span>
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className="text-footnote font-medium text-ink-2">{label}<RequiredMark /></span>
       <span className="relative">
         <input
           type="time"
@@ -184,7 +184,7 @@ function TimeBox({ label, value, onChange, onLeave }: {
           onBlur={onLeave}
           className={`sd-datetime sd-own-icon ${box} pl-2 pr-6`}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-zinc-900 dark:text-zinc-100">
+        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
           <ClockIcon size={14} />
         </span>
       </span>

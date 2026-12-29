@@ -278,3 +278,12 @@ export function PhoneIcon({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
+
+/** ✕: close a window (the round grey button in a Dialog's title row). */
+export function XIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size} strokeWidth={2.5}>
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}

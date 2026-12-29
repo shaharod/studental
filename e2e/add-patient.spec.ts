@@ -22,10 +22,10 @@ test("Add Patient from My Patients", async ({ page }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
 
   // No patients yet: the Add icon is there, Export isn't.
-  await expect(page.getByText("No patients yet.")).toBeVisible();
+  await expect(page.getByText("No Patients Yet")).toBeVisible();
   const add = page.getByRole("button", { name: "Add Patient", exact: true });
   await expect(add).toBeEnabled();
   await expect(page.getByRole("button", { name: "Export to Excel" })).toHaveCount(0);

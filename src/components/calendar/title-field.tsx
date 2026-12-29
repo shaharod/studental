@@ -35,7 +35,7 @@ export function TitleField({
   return (
     <label className="flex flex-col gap-1 text-sm">
       {!labelInside && (
-        <span className="font-medium">
+        <span className="text-footnote font-medium text-ink-2">
           Procedure
           <RequiredMark />
         </span>
@@ -50,7 +50,7 @@ export function TitleField({
           required
           autoComplete="off"
           placeholder={labelInside ? "Procedure" : "e.g. Composite filling"}
-          className={`rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900 ${labelInside ? "pe-7" : ""}`}
+          className={`sd-input text-base ${labelInside ? "!pe-7" : ""}`}
         />
         {labelInside && <RequiredMarkInside />}
       </span>
@@ -60,7 +60,7 @@ export function TitleField({
         ))}
       </datalist>
       {note && (
-        <span className="text-xs text-zinc-600 dark:text-zinc-400">
+        <span className="text-footnote text-ink-2">
           Your partner sees this. The procedure only, never the patient&apos;s name.
         </span>
       )}

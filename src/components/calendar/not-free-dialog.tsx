@@ -34,10 +34,10 @@ export function NotFreeDialog({
             {one ? `${one} has no open slot at this time.` : "None of your partners has an open slot at this time."}
           </p>
           <div className="flex flex-col gap-2">
-            <Button variant="primary" onClick={onBookWithoutPartner}>
+            <Button variant="filled" onClick={onBookWithoutPartner}>
               {one ? `Book without ${one}` : "Book without a partner"}
             </Button>
-            <Button onClick={onClose}>Cancel</Button>
+            <Button variant="plain" onClick={onClose}>Cancel</Button>
           </div>
         </div>
       </Dialog>
@@ -47,14 +47,14 @@ export function NotFreeDialog({
     <Dialog title="No Open Slot" onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p role="alert" className="text-sm">You have no open slot at this time.</p>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+        <p className="text-subhead text-ink-2">
           To book here,{" "}
           <button type="button" onClick={onAddSlot} className="underline underline-offset-2">
             add an open slot first
           </button>
           .
         </p>
-        <Button onClick={onClose}>OK</Button>
+        <Button variant="tinted" onClick={onClose}>OK</Button>
       </div>
     </Dialog>
   );

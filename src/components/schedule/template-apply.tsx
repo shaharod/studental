@@ -17,7 +17,7 @@ import type { WeekTemplate } from "@/lib/schedule/types";
 import { applyTemplate } from "@/server/schedule/actions";
 
 const box =
-  "sd-datetime sd-own-icon w-full min-w-0 rounded-lg border border-zinc-300 bg-white py-2 pl-2 pr-6 text-base dark:border-zinc-700 dark:bg-zinc-900";
+  "sd-datetime sd-own-icon sd-input min-w-0 !py-2 !pl-2 !pr-6 text-base";
 
 export function TemplateApply({
   settings,
@@ -49,8 +49,8 @@ export function TemplateApply({
   }
 
   const field = (label: string, value: string, set: (v: string) => void) => (
-    <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
-      <span className="font-medium">{label}<RequiredMark /></span>
+    <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span className="text-footnote font-medium text-ink-2">{label}<RequiredMark /></span>
       <span className="relative">
         <input
           type="date"
@@ -63,7 +63,7 @@ export function TemplateApply({
           }}
           className={box}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-zinc-900 dark:text-zinc-100">
+        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
           <CalendarIcon size={14} />
         </span>
       </span>
@@ -75,22 +75,22 @@ export function TemplateApply({
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-1 text-sm">
           <p className="font-medium break-words">{template.name}</p>
-          <p className="text-zinc-600 dark:text-zinc-400">{rowsSummary(template.rows, settings.formatLocale, settings.weekStart)}</p>
+          <p className="text-ink-2">{rowsSummary(template.rows, settings.formatLocale, settings.weekStart)}</p>
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex gap-2" dir="ltr">
             {field("From", from, setFrom)}
             {field("To", to, setTo)}
           </div>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="text-footnote text-ink-2">
             Every week in these dates gets the template&apos;s open slots. Past, booked and already open times are
             skipped; nothing is removed.
           </p>
         </div>
         <div className="flex flex-col gap-2">
           <FormError message={error} />
-          <Button variant="primary" onClick={apply} {...guard("Apply", busy)}>Apply</Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="filled" onClick={apply} {...guard("Apply", busy)}>Apply</Button>
+          <Button variant="plain" onClick={onClose}>Cancel</Button>
           <NeedsInternetNote />
         </div>
       </div>

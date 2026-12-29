@@ -32,7 +32,7 @@ import { NO_LINKS_MESSAGE, hasWebAddress } from "@/lib/text/no-links";
 
 const NO_PARTNER = "";
 const input =
-  "w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base dark:border-zinc-700 dark:bg-zinc-900";
+  "sd-input min-w-0 text-base";
 
 export function SendLinkDialog({
   patientId,
@@ -159,8 +159,8 @@ export function SendLinkDialog({
           first={courses.find((c) => c.id === courseId)?.procedures} />
 
         <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1 text-sm">
-            <span className="font-medium">Length<RequiredMark /></span>
+          <label className="flex flex-1 flex-col gap-1.5">
+            <span className="text-footnote font-medium text-ink-2">Length<RequiredMark /></span>
             <select value={durationMin} onChange={(e) => setDurationMin(Number(e.target.value))} className={input}>
               {lengths.map((m) => (
                 <option key={m} value={m}>{formatDuration(m)}</option>
@@ -168,8 +168,8 @@ export function SendLinkDialog({
             </select>
           </label>
           {partners.length > 0 && (
-            <label className="flex flex-1 flex-col gap-1 text-sm">
-              <span className="font-medium">With</span>
+            <label className="flex flex-1 flex-col gap-1.5">
+              <span className="text-footnote font-medium text-ink-2">With</span>
               <select aria-label="With" value={withId} onChange={(e) => setWithId(e.target.value)} className={input}>
                 <option value={NO_PARTNER}>No partner</option>
                 {partners.map((p) => (
@@ -184,30 +184,30 @@ export function SendLinkDialog({
 
         <div className="flex flex-col gap-1">
           <div className="grid grid-cols-2 gap-3 text-sm" dir="ltr">
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="font-medium">From<RequiredMark /></span>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-footnote font-medium text-ink-2">From<RequiredMark /></span>
               <input type="date" required min={today} value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)} className={`sd-datetime ${input}`} />
             </label>
-            <label className="flex min-w-0 flex-col gap-1">
-              <span className="font-medium">To<RequiredMark /></span>
+            <label className="flex min-w-0 flex-col gap-1.5">
+              <span className="text-footnote font-medium text-ink-2">To<RequiredMark /></span>
               <input type="date" required min={dateFrom || today} max={dateFrom ? lastDay(dateFrom) : undefined}
                 value={dateTo} onChange={(e) => setDateTo(e.target.value)} className={`sd-datetime ${input}`} />
             </label>
           </div>
-          {rangeNote && <p className="text-xs text-red-700 dark:text-red-300">{rangeNote}</p>}
+          {rangeNote && <p className="text-footnote text-danger">{rangeNote}</p>}
         </div>
 
         {/* The windows, once the dates are set. */}
         {rangeOk && (
           <section aria-label="Times to offer" className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium">Times to Offer</h3>
+            <h3 className="text-subhead font-semibold">Times to Offer</h3>
             {found?.error ? (
               <FormError message={found.error} />
             ) : windows === null ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">Finding times…</p>
+              <p className="text-subhead text-ink-2">Finding times…</p>
             ) : windows.length === 0 ? (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-subhead text-ink-2">
                 No open time of {formatDuration(durationMin)}
                 {withId ? ` shared with ${partners.find((p) => p.id === withId)?.name}` : ""} in these dates. Add open
                 slots in the calendar, or choose other dates.
@@ -218,8 +218,8 @@ export function SendLinkDialog({
           </section>
         )}
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Address (optional)</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-footnote font-medium text-ink-2">Address (optional)</span>
           <input value={address} onChange={(e) => setAddress(e.target.value)} list={addressListId}
             maxLength={b.addressMaxLength} autoComplete="off" placeholder="e.g. Clinic 3, second floor" className={input} />
           <datalist id={addressListId}>
@@ -229,15 +229,15 @@ export function SendLinkDialog({
           </datalist>
         </label>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">Note for the Patient (optional)</span>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-footnote font-medium text-ink-2">Note for the Patient (optional)</span>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={b.noteMaxLength} rows={2}
             placeholder="e.g. Bring your X-rays" className={input} />
-          <span className="text-xs text-zinc-600 dark:text-zinc-400">The patient sees the address and note. Don&apos;t write names, phone numbers or links.</span>
+          <span className="text-footnote text-ink-2">The patient sees the address and note. Don&apos;t write names, phone numbers or links.</span>
         </label>
 
         <FormError message={error} />
-        <Button variant="primary" onClick={create} {...guard("Create Link", busy || windows === null)}>Create Link</Button>
+        <Button variant="filled" onClick={create} {...guard("Create Link", busy || windows === null)}>Create Link</Button>
         <NeedsInternetNote />
       </div>
     </Dialog>
@@ -275,17 +275,17 @@ function LinkReady({
   return (
     <Dialog title="Link Ready" onClose={onClose}>
       <div className="flex flex-col gap-4 text-sm">
-        <p className="rounded-lg bg-zinc-100 px-3 py-2 break-words select-all dark:bg-zinc-800">{message}</p>
-        {!phone && <p className="text-zinc-600 dark:text-zinc-400">No phone saved for this patient: WhatsApp will ask which chat.</p>}
+        <p className="rounded-field bg-surface-2 px-3 py-2 break-words select-all">{message}</p>
+        {!phone && <p className="text-ink-2">No phone saved for this patient: WhatsApp will ask which chat.</p>}
         <a
           href={whatsappLink(phone ?? "", message, wa)}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-center font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+          className="sd-press rounded-full bg-accent px-5 py-2.5 text-center font-medium text-on-accent"
         >
           Send on WhatsApp
         </a>
-        <Button onClick={copy} className="inline-flex items-center justify-center gap-2">
+        <Button variant="tinted" onClick={copy} className="inline-flex items-center justify-center gap-2">
           {copied ? <CheckIcon /> : <CopyIcon />}
           {copied ? "Copied" : "Copy Message"}
         </Button>

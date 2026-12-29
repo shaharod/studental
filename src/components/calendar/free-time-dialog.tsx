@@ -122,15 +122,15 @@ export function FreeTimeDialog({
         <div className="flex flex-col gap-2">
           <FormError message={error} />
           {refused ? (
-            <Button variant="primary" onClick={onClose}>OK</Button>
+            <Button variant="filled" onClick={onClose}>OK</Button>
           ) : mode !== "edit" ? (
-            <Button variant="primary" onClick={() => run("add")} {...guard(mode === "match" ? "I'm Open Then Too" : "Add Open Slot", busy === "add")}>
+            <Button variant="filled" onClick={() => run("add")} {...guard(mode === "match" ? "I'm Open Then Too" : "Add Open Slot", busy === "add")}>
               {mode === "match" ? "I'm Open Then Too" : "Add Open Slot"}
             </Button>
           ) : (
             <div className="flex flex-col gap-2">
-              <Button variant="primary" onClick={() => run("save")} {...guard("Save Changes", busy === "save")}>Save Changes</Button>
-              <Button variant="danger" onClick={() => run("remove")} {...guard("Remove", busy === "remove")}>Remove</Button>
+              <Button variant="filled" onClick={() => run("save")} {...guard("Save Changes", busy === "save")}>Save Changes</Button>
+              <Button variant="destructive" onClick={() => run("remove")} {...guard("Remove", busy === "remove")}>Remove</Button>
             </div>
           )}
           <NeedsInternetNote />

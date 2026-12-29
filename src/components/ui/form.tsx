@@ -47,7 +47,7 @@ export function useFormCheck() {
  */
 export function RequiredMark() {
   // The "*" is drawn by CSS (.sd-required), so it isn't part of the field's name ("From", not "From *").
-  return <span aria-hidden className="sd-required ms-0.5 text-red-600 dark:text-red-400" />;
+  return <span aria-hidden className="sd-required ms-0.5 text-danger" />;
 }
 
 /** The red "*" at the right end inside a box whose label is the faded text inside it. */
@@ -55,7 +55,7 @@ export function RequiredMarkInside() {
   return (
     <span
       aria-hidden
-      className="sd-required pointer-events-none absolute inset-y-0 end-3 flex items-center text-red-600 dark:text-red-400"
+      className="sd-required pointer-events-none absolute inset-y-0 end-3 flex items-center text-danger"
     />
   );
 }
@@ -70,7 +70,7 @@ export function Field({ label, ...input }: { label: string } & InputHTMLAttribut
       <input
         {...input}
         suppressHydrationWarning
-        className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-300"
+        className="sd-input text-base"
       />
     </label>
   );
@@ -83,7 +83,7 @@ export function SubmitButton({ children }: { children: ReactNode }) {
     <button
       type="submit"
       disabled={pending}
-      className="rounded-lg bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+      className="sd-press rounded-full bg-accent px-5 py-2.5 font-medium text-on-accent disabled:opacity-50"
     >
       {pending ? "…" : children}
     </button>
@@ -93,7 +93,7 @@ export function SubmitButton({ children }: { children: ReactNode }) {
 export function FormError({ message }: { message?: string }) {
   if (!message) return null;
   return (
-    <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">
+    <p role="alert" className="rounded-field bg-surface-2 px-3 py-2 text-subhead text-danger">
       {message}
     </p>
   );

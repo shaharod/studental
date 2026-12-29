@@ -38,7 +38,8 @@ export function TopRow({
   const inner = isInnerPage(path);
   const back = fromHome ? TAB_PAGES[0] : TAB_PAGES[tabIndex(path)];
   return (
-    <div className={`flex items-center justify-between gap-3 ${inner ? "" : "lg:hidden"}`}>
+    // <header>: the page's banner (screen readers and tests find the Inbox button in it).
+    <header className={`flex items-center justify-between gap-3 ${inner ? "" : "lg:hidden"}`}>
       {inner && back ? (
         <BackButton href={back.href} label={`Back to ${back.label}`} />
       ) : (
@@ -47,6 +48,6 @@ export function TopRow({
       <div className="lg:hidden">
         <InboxButton badgeMax={badgeMax} iconSize={iconSize} />
       </div>
-    </div>
+    </header>
   );
 }

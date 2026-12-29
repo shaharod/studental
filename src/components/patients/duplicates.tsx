@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
+import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
 import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import type { LocalPatient } from "@/lib/patients/backup";
@@ -86,19 +87,19 @@ export function FindDuplicatesDialog({
 
   return (
     <Dialog title="Find Duplicates" onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
         <FormError message={error} />
-        {done && <p role="status" className="text-green-800 dark:text-green-300">{done}</p>}
-        {!error && (!visits || !notSame) && <p className="text-zinc-600 dark:text-zinc-400">Looking…</p>}
+        {done && <p role="status" className="text-ink-2">{done}</p>}
+        {!error && (!visits || !notSame) && <p className="text-ink-2">Looking…</p>}
         {visits && notSame && !pair && (
           <>
             <p>{checkedSome ? "That's all for now." : "No look-alike patients found."}</p>
-            <Button className="self-start" onClick={onClose}>Close</Button>
+            <Button variant="tinted" className="self-start" onClick={onClose}>Close</Button>
           </>
         )}
         {visits && notSame && pair && (
           <>
-            <p className="text-zinc-600 dark:text-zinc-400">
+            <p className="text-ink-2">
               {left.length === 1 ? "1 pair" : `${left.length} pairs`} to check. Are these the same person?
             </p>
             <PairReview
@@ -158,28 +159,28 @@ export function FindSimilarDialog({
 
   return (
     <Dialog title="Find Similar" onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-4 text-subhead text-ink">
         <FormError message={error} />
-        {!error && (!visits || !notSame) && <p className="text-zinc-600 dark:text-zinc-400">Looking…</p>}
+        {!error && (!visits || !notSame) && <p className="text-ink-2">Looking…</p>}
         {visits && notSame && !chosen && (
           similar.length === 0 ? (
             <>
               <p>No patients look like this one.</p>
-              <Button className="self-start" onClick={onClose}>Close</Button>
+              <Button variant="tinted" className="self-start" onClick={onClose}>Close</Button>
             </>
           ) : (
             <ul className="flex flex-col">
               {similar.map(({ patient, reason }) => (
-                <li key={patient.patientId} className="relative after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
-                  <button type="button" onClick={() => setOpen(patient.patientId)} className="flex w-full items-center gap-3 py-2.5 text-left">
+                <li key={patient.patientId} className="relative after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
+                  <button type="button" onClick={() => setOpen(patient.patientId)} className="flex w-full items-center gap-3 py-3 text-start">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate font-medium">{patient.name || "No name yet"}</span>
-                      <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                      <span className="text-footnote text-ink-2">
                         {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
                         {notSame.has(pairKey(self.patientId, patient.patientId)) && " · You said: not the same"}
                       </span>
                     </span>
-                    <span aria-hidden className="text-xl text-zinc-400 dark:text-zinc-500">›</span>
+                    <span aria-hidden className="sd-flip-rtl text-ink-3"><ChevronRightIcon size={16} /></span>
                   </button>
                 </li>
               ))}
@@ -188,8 +189,8 @@ export function FindSimilarDialog({
         )}
         {visits && notSame && chosen && (
           <>
-            <button type="button" onClick={() => setOpen(null)} className="flex items-center gap-1 self-start text-zinc-600 dark:text-zinc-400">
-              <span aria-hidden className="text-lg leading-none">‹</span> All similar
+            <button type="button" onClick={() => setOpen(null)} className="sd-press flex min-h-11 items-center gap-1 self-start text-accent">
+              <span aria-hidden className="sd-flip-rtl"><ChevronLeftIcon size={16} /></span> All similar
             </button>
             <PairReview
               key={chosen.patient.patientId}
@@ -274,21 +275,21 @@ function PairReview({
 
   return (
     <div role="group" aria-label="Look-alike patients" className="flex flex-col gap-3">
-      <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">{REASON_TEXT[pair.reason]}</p>
+      <p className="text-footnote font-medium text-ink-2">{REASON_TEXT[pair.reason]}</p>
       <div className="grid grid-cols-2 gap-2">
         <PatientCard patient={a} visits={visits.get(a.patientId) ?? []} now={now} settings={settings} />
         <PatientCard patient={b} visits={visits.get(b.patientId) ?? []} now={now} settings={settings} />
       </div>
-      {markedNotSame && <p className="text-zinc-600 dark:text-zinc-400">You said these are not the same person.</p>}
+      {markedNotSame && <p className="text-ink-2">You said these are not the same person.</p>}
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => setMerging(true)} {...guard("Merge…", busy)}>Merge…</Button>
+        <Button variant="filled" onClick={() => setMerging(true)} {...guard("Merge…", busy)}>Merge…</Button>
         {markedNotSame ? (
-          <Button onClick={() => mark(false)} {...guard("Undo “not the same”", busy)}>Undo &ldquo;not the same&rdquo;</Button>
+          <Button variant="tinted" onClick={() => mark(false)} {...guard("Undo “not the same”", busy)}>Undo &ldquo;not the same&rdquo;</Button>
         ) : (
-          <Button onClick={() => mark(true)} {...guard("Not the same person", busy)}>Not the same person</Button>
+          <Button variant="tinted" onClick={() => mark(true)} {...guard("Not the same person", busy)}>Not the same person</Button>
         )}
-        {onSkip && <Button disabled={busy} onClick={onSkip}>Skip for now</Button>}
+        {onSkip && <Button variant="plain" className="w-full" disabled={busy} onClick={onSkip}>Skip for now</Button>}
       </div>
     </div>
   );
@@ -315,14 +316,14 @@ function PatientCard({
   const when = (v: PatientVisit) => formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale);
 
   return (
-    <div aria-label={`Patient ${patient.code}`} className="flex min-w-0 flex-col gap-1 rounded-lg border border-zinc-300 p-2.5 text-xs dark:border-zinc-700">
-      <p className="truncate text-sm font-semibold">{patient.name || "No name yet"}</p>
+    <div aria-label={`Patient ${patient.code}`} className="flex min-w-0 flex-col gap-1 rounded-field bg-surface-2 p-3 text-footnote">
+      <p className="truncate text-subhead font-semibold">{patient.name || "No name yet"}</p>
       <p className="truncate" dir="ltr">{patient.phone || "No phone"}</p>
-      <p className="font-mono text-zinc-600 dark:text-zinc-400" dir="ltr">{patient.code}</p>
+      <p className="font-mono text-ink-2" dir="ltr">{patient.code}</p>
       <p className="mt-1">{upcoming.length} upcoming · {past.length} past</p>
-      {next && <p className="text-zinc-600 dark:text-zinc-400">Next: {when(next)}</p>}
-      {last && <p className="text-zinc-600 dark:text-zinc-400">Last: {when(last)}</p>}
-      {procedures.length > 0 && <p className="text-zinc-600 dark:text-zinc-400">{procedures.join(", ")}</p>}
+      {next && <p className="text-ink-2">Next: {when(next)}</p>}
+      {last && <p className="text-ink-2">Last: {when(last)}</p>}
+      {procedures.length > 0 && <p className="text-ink-2">{procedures.join(", ")}</p>}
     </div>
   );
 }
@@ -387,8 +388,8 @@ function MergeStep({
       <p className="font-medium">This can&apos;t be undone.</p>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="danger" onClick={merge} {...guard("Merge patients", busy)}>Merge patients</Button>
-        <Button disabled={busy} onClick={onBack}>Back</Button>
+        <Button variant="destructive" onClick={merge} {...guard("Merge patients", busy)}>Merge patients</Button>
+        <Button variant="tinted" disabled={busy} onClick={onBack}>Back</Button>
       </div>
     </div>
   );
@@ -416,8 +417,8 @@ function Pick({
     <fieldset className="flex flex-col gap-1.5">
       <legend className="mb-1 font-medium">{label}</legend>
       {options.map((o) => (
-        <label key={o} className="flex items-center gap-2">
-          <input type="radio" name={label} checked={value === o} onChange={() => onChange(o)} />
+        <label key={o} className="flex min-h-11 items-center gap-3 text-body">
+          <input type="radio" className="h-5 w-5 accent-accent" name={label} checked={value === o} onChange={() => onChange(o)} />
           <span dir="auto">{o}</span>
         </label>
       ))}
