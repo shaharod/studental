@@ -307,7 +307,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
             busy={busy}
             error={actionError}
             startDelete={deleteOnOpen === keyOf(opened)}
-            backClassName="md:hidden"
+            backClassName="mt-2 md:hidden"
             onBack={closeMessage}
             onTop={(a) => void runAction(opened, a)}
             onNoticeAnswered={() => {
@@ -323,7 +323,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
         ) : (
           <div className="flex flex-col gap-4">
             {openKey && (
-              <IconButton label="Back to Inbox" onClick={closeMessage} className="md:hidden">
+              <IconButton label="Back to Inbox" onClick={closeMessage} className="mt-2 md:hidden">
                 <span className="sd-flip-rtl flex -translate-x-px">
                   <ChevronLeftIcon size={20} />
                 </span>
