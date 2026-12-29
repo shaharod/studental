@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  /* Native controls (date, time, select, radio, scroll bars) follow light / dark mode. */
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #171717;
 }

@@ -282,7 +282,7 @@ export function LogDialog({
           max={settings.today}
           onChange={(e) => setDate(e.target.value)}
           required
-          className="sd-datetime"
+          className="sd-datetime scheme-light-dark"
         />
         {requirement.countsAs === "either" && (
           <Choice

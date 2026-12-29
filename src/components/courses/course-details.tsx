@@ -10,7 +10,8 @@ import { DateTime } from "luxon";
 import { Button, buttonClass, IconButton } from "@/components/ui/button";
 import { Card, CardRow, SectionHeader } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress-bar";
-import { ArchiveIcon, PencilIcon, TrashIcon } from "@/components/ui/icons";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ArchiveIcon, PencilIcon, TabCoursesIcon, TrashIcon } from "@/components/ui/icons";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { countsAsLabel, courseProgress, type RequirementProgress } from "@/lib/courses/progress";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -22,6 +23,7 @@ import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useWaitingCourses } from "./use-waiting-courses";
+import { FitLine } from "@/components/ui/fit-line";
 
 type Open =
   | { kind: "rename" }
@@ -84,7 +86,7 @@ export function CourseDetails({
         <div className="flex items-start justify-between gap-3">
           {/* text-title, not the large title: long course names share the line with three buttons. */}
           <div className="flex min-w-0 flex-col items-start gap-1.5">
-            <h1 className="max-w-full text-title break-words text-ink">{course.name}</h1>
+            <FitLine className="max-w-full text-title text-ink">{course.name}</FitLine>
             {/* Not Pill: its grey is the page's own grey, so it wouldn't show here. */}
             {course.archived && <span className="rounded-full bg-fill px-2 py-0.5 text-caption font-medium text-ink-2">Archived</span>}
           </div>
@@ -126,9 +128,11 @@ export function CourseDetails({
         />
         <Card>
           {progress.requirements.length === 0 ? (
-            <p className="px-4 py-3.5 text-body text-ink-2">
-              Add what this course asks for, e.g. 5 composite fillings as main.
-            </p>
+            <EmptyState
+              icon={<TabCoursesIcon />}
+              title="No Requirements Yet"
+              text="Add what this course asks for, e.g. 5 composite fillings as main."
+            />
           ) : (
             <ul className="flex flex-col">
               {progress.requirements.map((r) => (
@@ -163,7 +167,7 @@ export function CourseDetails({
             title={
               <>
                 This Week
-                <span className="ms-2 text-subhead font-normal text-ink-2">{planned.length}</span>
+                <span className="ms-2 inline-block text-subhead font-normal text-ink-2">{planned.length}</span>
               </>
             }
           />

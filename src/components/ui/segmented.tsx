@@ -3,6 +3,8 @@
  * A switch between a few choices (like "Day | Week"). The chosen one is marked by
  * a "window" that slides over to it.
  */
+import type { CSSProperties } from "react";
+
 type Option<T extends string> = { value: T; label: string };
 
 export function Segmented<T extends string>({
@@ -36,12 +38,13 @@ export function Segmented<T extends string>({
       {/* The sliding window, under the labels. */}
       <span
         aria-hidden
-        className={`absolute ${capsule ? "top-0.5 bottom-0.5 left-0.5" : "top-1 bottom-1 left-1"} shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${
+        className={`absolute ${capsule ? "top-0.5 bottom-0.5 start-0.5" : "top-1 bottom-1 start-1"} translate-x-(--slide) rtl:-translate-x-(--slide) shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${
           capsule
             ? "rounded-full bg-thumb"
             : `rounded-lg ${dark ? "bg-zinc-900 dark:bg-zinc-100" : "bg-white dark:bg-zinc-950"}`
         }`}
-        style={{ width: `calc(${width}% - ${(capsule ? 4 : 8) / options.length}px)`, transform: `translateX(${index * 100}%)` }}
+        // --slide: the window moves toward the end of the row (right in English, left in Hebrew).
+        style={{ width: `calc(${width}% - ${(capsule ? 4 : 8) / options.length}px)`, "--slide": `${index * 100}%` } as CSSProperties}
       />
       {options.map((o) => {
         const active = o.value === value;

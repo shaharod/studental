@@ -2,11 +2,12 @@
 /**
  * How the Inbox page switches between its views (M2-H redesign): General (was Schedule), Bookings (each with its
  * unread count, none when 0) and Archive (no count).
- *  - Phone: `ViewTabs`, a row at the top of the list that looks like the calendar's Day | Week switch
+ *  - Phone and narrow windows: `ViewTabs`, a row at the top of the list that looks like the calendar's Day | Week switch
  *    (components/ui/segmented.tsx: a white "window" slides to the chosen one), as real tabs.
- *  - Wide screens: `InboxSidebar`, a side bar on the left like Gmail's, Archive at the bottom of it
+ *  - Wide screens: `InboxSidebar`, a column of its own next to the list (from xl), Archive at the bottom of it
  *    (under a thin line).
  */
+import type { CSSProperties } from "react";
 import { ArchiveIcon } from "@/components/ui/icons";
 import type { InboxView } from "@/lib/app-routes";
 import type { InboxCounts } from "@/lib/inbox/types";
@@ -56,8 +57,8 @@ export function ViewTabs({
       {/* The sliding window, under the labels. */}
       <span
         aria-hidden
-        className="absolute top-0.5 bottom-0.5 left-0.5 rounded-full bg-thumb shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
-        style={{ width: `calc(${width}% - ${4 / VIEWS.length}px)`, transform: `translateX(${index * 100}%)` }}
+        className="absolute top-0.5 bottom-0.5 start-0.5 translate-x-(--slide) rounded-full bg-thumb rtl:-translate-x-(--slide) shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+        style={{ width: `calc(${width}% - ${4 / VIEWS.length}px)`, "--slide": `${index * 100}%` } as CSSProperties}
       />
       {VIEWS.map((t) => {
         const active = t.value === value;

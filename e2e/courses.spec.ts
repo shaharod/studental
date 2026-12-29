@@ -95,7 +95,7 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await expect(page.locator("p[role=status]")).toHaveText("Course archived.");
   await page.getByRole("link", { name: "Back to My Courses" }).click();
   await expect(page.getByRole("heading", { name: /Archived/ })).toBeVisible();
-  await expect(page.getByText("No active courses.")).toBeVisible();
+  await expect(page.getByText("No Active Courses")).toBeVisible();
 
   // Delete: back to an empty list.
   await page.getByRole("link", { name: /Operative 4/ }).click();
