@@ -27,6 +27,10 @@ export type WindowDay = {
   date: string;
   /** "Sun 20 Dec" (with the year when it isn't the year of `now`). */
   label: string;
+  /** The parts of a day's button: "Sun", "20", "Dec" (the year is only in `label`). */
+  weekday: string;
+  dayOfMonth: string;
+  month: string;
   windows: BookingWindow[];
 };
 
@@ -40,7 +44,14 @@ export function groupByDay(windows: BookingWindow[], now: string, timeZone: stri
     const date = dt.toISODate()!;
     let day = days.at(-1);
     if (day?.date !== date) {
-      day = { date, label: dt.toFormat(dt.year === nowYear ? "ccc d LLL" : "ccc d LLL yyyy"), windows: [] };
+      day = {
+        date,
+        label: dt.toFormat(dt.year === nowYear ? "ccc d LLL" : "ccc d LLL yyyy"),
+        weekday: dt.toFormat("ccc"),
+        dayOfMonth: dt.toFormat("d"),
+        month: dt.toFormat("LLL"),
+        windows: [],
+      };
       days.push(day);
     }
     day.windows.push(w);

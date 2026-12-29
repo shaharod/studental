@@ -9,9 +9,9 @@ export const BOOKING_PRIVACY_TEXT =
 
 export function BookingPrivacyLine({ privacyHref }: { privacyHref: string }) {
   return (
-    <footer className="mt-auto border-t border-zinc-200 pt-4 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+    <footer className="mt-auto px-4 pt-4 text-footnote text-ink-2">
       {BOOKING_PRIVACY_TEXT}{" "}
-      <Link href={privacyHref} className="underline">Privacy Policy</Link>
+      <Link href={privacyHref} className="text-accent">Privacy Policy</Link>
     </footer>
   );
 }
