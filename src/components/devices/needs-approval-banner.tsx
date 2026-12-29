@@ -52,13 +52,13 @@ function KeyErrorNote({ message, canReset }: { message: string; canReset: boolea
       {canReset && <Button variant="tinted" size="small" onClick={() => setAsking(true)}>Set Up This Device Again</Button>}
       {asking && (
         <Dialog title="Set Up This Device Again?" onClose={() => !busy && setAsking(false)} narrow>
-          <div className="flex flex-col gap-3 text-sm">
+          <div className="flex flex-col gap-3 text-subhead text-ink">
             <p>This device forgets its keys. Then add it again from another device, or Start Over.</p>
             <p className="font-medium">If this is your only device, the patient names saved before are lost.</p>
-            {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+            {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
-              <Button variant="danger" onClick={confirm} {...guard("Set Up Again", busy)}>Set Up Again</Button>
+              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
+              <Button variant="destructive" onClick={confirm} {...guard("Set Up Again", busy)}>Set Up Again</Button>
             </div>
             <NeedsInternetNote className="text-end" />
           </div>

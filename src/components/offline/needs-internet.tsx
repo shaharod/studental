@@ -32,5 +32,5 @@ export function useNeedsInternet() {
 export function NeedsInternetNote({ className = "" }: { className?: string }) {
   const { online } = useConnection();
   if (online) return null;
-  return <p className={`text-xs text-zinc-500 dark:text-zinc-400 ${className}`}>{NEEDS_INTERNET}</p>;
+  return <p className={`text-footnote text-ink-2 ${className}`}>{NEEDS_INTERNET}</p>;
 }
