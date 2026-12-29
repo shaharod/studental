@@ -19,6 +19,10 @@
         "email": {
           "enable_confirmations": true
         },
+        // Online the project-wide email cap stays 30/hour (the local 2/hour would block real users).
+        "rate_limit": {
+          "email_sent": 30
+        },
         // Passkeys online belong to the live address only.
         "webauthn": {
           "rp_display_name": "Studental",
