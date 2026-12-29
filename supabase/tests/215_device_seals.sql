@@ -1,7 +1,7 @@
 -- Device seals, Start Over and the second-device banner (Revision 4 step 3, migration 33).
 -- The database only stores and shape-checks the seals; the browsers check them (unit tests in device-crypto.test.ts).
 begin;
-select plan(53);
+select plan(55);
 
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c, repeat('D', 87) as pub_d \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
@@ -160,6 +160,7 @@ insert into private.verified_sessions (session_id, user_id, how) values (:'sess_
 select tests.act_in_session(:'mer', :'sess_e');
 select is(public.my_start_over_step(), 'code', 'a passkey login still needs the emailed code');
 select tests.reset_role();
+update public.user_keys set nudge_snoozed_until = now() + interval '1 hour' where user_id = :'mer'; -- Remind Me Next Time
 select tests.act_in_session(:'mer', :'sess_b');
 select is(public.my_start_over_step(), 'ready', 'the right code: Start Over may run');
 select throws_ok(format('select public.start_over(%L, %L, 2, %L, %L, %L, %L)', :'pub_d', 'iPad', :'w3', :'proof3', :'box_c', :'tag_c'),
@@ -178,6 +179,8 @@ select ok(exists (select 1 from public.removed_devices where user_id = :'mer' an
 select is((select device_name from public.schedule_notices where recipient_id = :'mer' and kind = 'start_over'), 'iPad',
   'a "started over" notice (and push) for my devices');
 select is((select count(*) from private.start_over_codes where user_id = :'mer'), 0::bigint, 'the code is used up');
+select is((select nudge_snoozed_until from public.user_keys where user_id = :'mer'), null, 'Start Over clears Remind Me Next Time');
+select is((select nudge_off from public.user_keys where user_id = :'mer'), false, 'and Never Show Again (the banner shows: one device again)');
 
 select * from finish();
 rollback;
