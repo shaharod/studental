@@ -78,7 +78,7 @@ export function CourseDetails({
   }
 
   return (
-    <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col gap-7">
+    <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       <section className="flex flex-col gap-4 pt-2">
         {/* The round back button ("‹ <back>") is in the frame's top row (components/nav/top-row.tsx). */}
         <div className="flex items-start justify-between gap-3">

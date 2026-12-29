@@ -8,7 +8,7 @@ import { BackButton } from "@/components/ui/button";
 /** A whole settings screen: the round ‹ (named "<back label>") and the title, then its cards. No `back`: title only. */
 export function SettingsPage({ back, title, children }: { back?: { href: string; label: string }; title: string; children: ReactNode }) {
   return (
-    <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-5">
       <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-3.5">
         {back && <BackButton href={back.href} label={back.label} />}
         <h1 className="text-large-title text-ink">{title}</h1>

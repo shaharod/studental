@@ -172,6 +172,11 @@
    redone puts `sd-page-grey` on its outer box. (Once every screen is done, body gets it for good.) */
 body:has(.sd-page-grey) { background: var(--sd-page); }
 
+/* A page in one centred column (Home, My Patients, My Courses, Settings…: `sd-column`, max-w-2xl):
+   the top row (back button, Inbox) and the banners above it line up with that column. */
+.sd-frame:has(.sd-column) > :not(main),
+.sd-frame-plain:has(.sd-column) > :not(main) { width: 100%; max-width: var(--container-2xl); margin-inline: auto; }
+
 /* Banners (install, device notes): a grey box on a white page, a white card on the grey page. */
 .sd-banner { background: var(--sd-surface-2); }
 body:has(.sd-page-grey) .sd-banner { background: var(--sd-surface); }

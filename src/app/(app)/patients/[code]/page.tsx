@@ -17,7 +17,7 @@ export default async function PatientPage({ params }: PageProps<"/patients/[code
   const partners = partnerState.ok ? partnerState.data.partners.map(({ id, name, fullName }) => ({ id, name, fullName })) : [];
   if (!result.ok || !result.data) {
     return (
-      <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col items-start gap-3 text-body text-ink">
+      <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col items-start gap-3 text-body text-ink">
         <p role="alert">{result.ok ? "This patient isn't in your list (maybe deleted)." : result.error}</p>
         <Link href={APP_ROUTES.patients} className={buttonClass("tinted", "small")}>Back to My Patients</Link>
       </div>

@@ -31,7 +31,7 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
   const toReview = reviewCounts(data);
 
   return (
-    <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col gap-7">
+    <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       <div className="-mb-7">
         <PageTitle
           title="My Courses"
