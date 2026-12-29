@@ -1,25 +1,27 @@
 "use client";
 /**
- * One row of an Inbox list (M2-H): the one-line text (bold = unread), a small grey time and "›".
- * Booking rows show their status in the soft colors of the old booking archive (Waiting grey,
+ * One row of an Inbox list (M2-H), like Mail: a blue dot and bold text while unread, the one-line
+ * text, a small grey time.
+ * Booking rows show their status in soft colors under the line (Waiting grey,
  * Approved light green, Declined light red, Expired light yellow); answered schedule notices their
  * outcome word in grey. The row is a button whose name starts with the one-line text. On the Inbox
  * page each row also has a "⋯" (More) menu (Archive / Mark as Unread / Delete) that works without
  * opening the message, and in the Archive a small grey label with its box.
  */
 import { MoreMenu, type MenuItem } from "@/components/inbox/more-menu";
+import { ChevronRightIcon } from "@/components/ui/icons";
 import { BOOKING_STATUS_WORD, messageLine, rowTime } from "@/lib/inbox/summary";
 import type { BookingMessageStatus, InboxMessage } from "@/lib/inbox/types";
 import { BOX_LABEL, type MenuAction } from "@/lib/inbox/view";
 import { OUTCOME_WORD } from "@/lib/schedule/notice-text";
 
 export const STATUS_COLOR: Record<BookingMessageStatus, string> = {
-  waiting: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
-  approved: "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
-  declined: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300",
-  expired: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300",
+  waiting: "bg-fill text-ink",
+  approved: "bg-tile-green/20 text-ink",
+  declined: "bg-tile-red/15 text-danger",
+  expired: "bg-tile-orange/20 text-ink",
 };
-const GREY = "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+const GREY = "bg-fill text-ink";
 
 /** The small word after the line, with its colors (none for an unanswered notice). */
 export function statusMark(m: InboxMessage, decidedHere?: "approve" | "decline"): { word: string; color: string } | null {
@@ -47,7 +49,7 @@ export function MessageRow({
   /** Approve / Decline given on this device, still waiting to be sent. */
   decidedHere?: "approve" | "decline";
   onOpen: () => void;
-  /** It is the message open next to the list (wide screens): a light grey background. */
+  /** It is the message open next to the list (wide screens): a light blue background. */
   selected?: boolean;
   /** In the Archive: a small grey "General" / "Bookings" saying which box it came from. */
   boxLabel?: boolean;
@@ -59,8 +61,8 @@ export function MessageRow({
   const mark = statusMark(m, decidedHere);
   return (
     <li
-      className={`relative flex items-center gap-1 rounded-lg after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700 ${
-        selected ? "bg-zinc-100 dark:bg-zinc-800" : ""
+      className={`relative flex items-center after:absolute after:start-8 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden ${
+        selected ? "bg-accent-tint" : ""
       }`}
     >
       <button
@@ -68,17 +70,29 @@ export function MessageRow({
         onClick={onOpen}
         aria-current={selected ? "true" : undefined}
         aria-label={`${line}${mark ? `, ${mark.word}` : ""}, ${time}${m.read ? "" : ", unread"}`}
-        className={`flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left text-sm ${menu ? "ps-2" : ""}`}
+        className={`flex min-h-14 min-w-0 flex-1 items-center gap-2.5 py-2.5 ps-3 text-start active:bg-fill ${menu ? "" : "pe-4"}`}
       >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className={`truncate ${m.read ? "font-normal" : "font-semibold"}`} data-unread={m.read ? undefined : ""}>
-            {line}
+        {/* The blue dot of an unread message (its place stays empty when read, so the lines keep in line). */}
+        <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.read ? "" : "bg-accent"}`} />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex items-baseline gap-2">
+            <span className={`min-w-0 flex-1 truncate text-ink ${m.read ? "text-body" : "text-headline"}`} data-unread={m.read ? undefined : ""}>
+              {line}
+            </span>
+            <span className="shrink-0 text-footnote text-ink-2">{time}</span>
           </span>
-          {boxLabel && <span className="text-xs text-zinc-500 dark:text-zinc-400">{BOX_LABEL[m.box]}</span>}
+          {(mark || boxLabel) && (
+            <span className="flex items-center gap-2">
+              {mark && <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${mark.color}`}>{mark.word}</span>}
+              {boxLabel && <span className="text-footnote text-ink-2">{BOX_LABEL[m.box]}</span>}
+            </span>
+          )}
         </span>
-        {mark && <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${mark.color}`}>{mark.word}</span>}
-        <span className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">{time}</span>
-        {!menu && <span aria-hidden className="text-xl leading-none text-zinc-400 dark:text-zinc-500">›</span>}
+        {!menu && (
+          <span aria-hidden className="sd-flip-rtl text-ink-3">
+            <ChevronRightIcon size={16} />
+          </span>
+        )}
       </button>
       {menu && <MoreMenu items={menu.items} disabled={menu.disabled} onChoose={menu.onChoose} className="shrink-0" />}
     </li>
