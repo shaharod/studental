@@ -23,7 +23,7 @@ type Step =
   | { kind: "apply"; template: WeekTemplate }
   | { kind: "delete"; template: WeekTemplate };
 
-const iconBtn = "flex h-10 w-10 items-center justify-center rounded-md disabled:opacity-50";
+const iconBtn = "flex h-10 w-10 items-center justify-center rounded-full disabled:opacity-50";
 
 export function TemplatesDialog({
   settings,
@@ -76,10 +76,10 @@ export function TemplatesDialog({
   return (
     <Dialog title="Templates" onClose={onClose}>
       <div className="flex flex-col gap-4">
-        {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
-        {templates === null && !error && <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading…</p>}
+        {message && <p role="status" className="text-subhead text-ink-2">{message}</p>}
+        {templates === null && !error && <p className="text-subhead text-ink-2">Loading…</p>}
         {templates?.length === 0 && (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          <p className="text-subhead text-ink-2">
             A template is a week of open slots (e.g. &quot;Semester A&quot;). Apply it to a range of dates to open
             the same slots every week.
           </p>
@@ -90,11 +90,11 @@ export function TemplatesDialog({
               <li
                 key={t.id}
                 aria-label={t.name}
-                className="relative flex items-center gap-2 py-2.5 text-sm after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
+                className="relative flex items-center gap-2 py-2.5 text-sm after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden"
               >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-medium break-words">{t.name}</span>
-                  <span className="text-zinc-600 dark:text-zinc-400">{rowsSummary(t.rows, settings.formatLocale, settings.weekStart)}</span>
+                  <span className="text-ink-2">{rowsSummary(t.rows, settings.formatLocale, settings.weekStart)}</span>
                 </span>
                 <button
                   type="button"
@@ -102,7 +102,7 @@ export function TemplatesDialog({
                   title="Edit"
                   onClick={() => setStep({ kind: "edit", template: t })}
                   {...guard(`Edit ${t.name}`)}
-                  className={`${iconBtn} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800`}
+                  className={`${iconBtn} text-accent hover:bg-fill/60`}
                 >
                   <PencilIcon />
                 </button>
@@ -112,11 +112,11 @@ export function TemplatesDialog({
                   title="Delete"
                   onClick={() => setStep({ kind: "delete", template: t })}
                   {...guard(`Delete ${t.name}`)}
-                  className={`${iconBtn} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950`}
+                  className={`${iconBtn} text-danger hover:bg-fill/60`}
                 >
                   <TrashIcon />
                 </button>
-                <Button size="small" className="self-center" onClick={() => setStep({ kind: "apply", template: t })} {...guard("Apply")}>
+                <Button variant="tinted" size="small" className="self-center" onClick={() => setStep({ kind: "apply", template: t })} {...guard("Apply")}>
                   Apply
                 </Button>
               </li>
@@ -125,10 +125,10 @@ export function TemplatesDialog({
         )}
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Button variant="primary" onClick={() => setStep({ kind: "edit", template: null })} {...guard("New Template", full || templates === null)}>
+          <Button variant="filled" onClick={() => setStep({ kind: "edit", template: null })} {...guard("New Template", full || templates === null)}>
             New Template
           </Button>
-          {full && <p className="text-xs text-zinc-600 dark:text-zinc-400">You can keep at most {settings.schedule.maxTemplates} templates.</p>}
+          {full && <p className="text-footnote text-ink-2">You can keep at most {settings.schedule.maxTemplates} templates.</p>}
           <NeedsInternetNote />
         </div>
       </div>
@@ -147,7 +147,7 @@ function DeleteTemplate({ template, onClose, onDone }: { template: WeekTemplate;
         <FormError message={error} />
         <div className="flex gap-2">
           <Button
-            variant="danger"
+            variant="destructive"
             className="flex-1"
             {...guard("Delete", busy)}
             onClick={async () => {
@@ -160,7 +160,7 @@ function DeleteTemplate({ template, onClose, onDone }: { template: WeekTemplate;
           >
             Delete
           </Button>
-          <Button className="flex-1" onClick={onClose}>Cancel</Button>
+          <Button variant="plain" className="flex-1" onClick={onClose}>Cancel</Button>
         </div>
       </div>
     </Dialog>

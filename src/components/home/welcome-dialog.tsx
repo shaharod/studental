@@ -71,11 +71,11 @@ export function WelcomeDialog({ passkeyOffer }: { passkeyOffer: Offer | null }) 
       <Dialog title="Log In with a Passkey Next Time?" onClose={() => !busy && notNow()}>
         <div className="flex flex-col gap-4 text-sm">
           <p>Use Face ID, fingerprint or your phone&apos;s PIN instead of your password and an emailed code.</p>
-          <p className="text-zinc-600 dark:text-zinc-400">You can change this any time in Account Settings → Passkeys.</p>
-          {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+          <p className="text-ink-2">You can change this any time in Account Settings → Passkeys.</p>
+          {error && <p role="alert" className="text-danger">{error}</p>}
           <div className="flex justify-end gap-2">
-            <Button onClick={notNow} disabled={busy}>Not Now</Button>
-            <Button variant="primary" onClick={turnOn} disabled={busy}>{busy ? "…" : "Turn On"}</Button>
+            <Button variant="plain" onClick={notNow} disabled={busy}>Not Now</Button>
+            <Button variant="filled" onClick={turnOn} disabled={busy}>{busy ? "…" : "Turn On"}</Button>
           </div>
         </div>
       </Dialog>
@@ -86,7 +86,7 @@ export function WelcomeDialog({ passkeyOffer }: { passkeyOffer: Offer | null }) 
     <Dialog title="Welcome!" onClose={closeWelcome}>
       <div className="flex flex-col gap-4">
         <p className="text-sm">This app holds sensitive information (patient names and procedures).</p>
-        <Button variant="primary" onClick={closeWelcome}>OK</Button>
+        <Button variant="filled" onClick={closeWelcome}>OK</Button>
       </div>
     </Dialog>
   );

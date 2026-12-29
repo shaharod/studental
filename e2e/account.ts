@@ -45,6 +45,6 @@ export const SYNCED_LINE = "Names and phones are synced, locked, to your other d
 
 /** My Patients → wait until this device is set up (first device: silent) and names sync. */
 export async function waitForSync(page: Page): Promise<void> {
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByText(SYNCED_LINE)).toBeVisible({ timeout: 20_000 });
 }

@@ -21,7 +21,7 @@ test("Home: my courses with progress and what's still needed", async ({ page }) 
   await page.getByRole("button", { name: "Create account" }).click();
 
   const courses = page.getByRole("region", { name: "My Courses" });
-  await expect(courses).toContainText("No courses yet.");
+  await expect(courses).toContainText("No Courses Yet");
   await courses.getByRole("link", { name: "Add a course" }).click();
 
   await page.getByRole("button", { name: "+ Add Course" }).click();

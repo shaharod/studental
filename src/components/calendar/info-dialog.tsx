@@ -7,7 +7,7 @@ export function InfoDialog({ title, message, onClose }: { title: string; message
     <Dialog title={title} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <p role="status" className="text-sm">{message}</p>
-        <Button variant="primary" onClick={onClose}>OK</Button>
+        <Button variant="filled" onClick={onClose}>OK</Button>
       </div>
     </Dialog>
   );

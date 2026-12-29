@@ -135,7 +135,7 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   await expect(page.locator(".fc")).toBeVisible();
   await expect(bar).toBeVisible();
 
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page.getByRole("heading", { name: "My Patients" })).toBeVisible();
   await expect(bar).toBeVisible();
 

@@ -234,12 +234,12 @@ export function BookingDialog({
                 { value: "main", label: "Main" },
                 { value: "assistant", label: "Assistant" },
               ]}
-              dark
+              capsule
               className="w-48"
             />
             <div className="flex flex-col gap-1">
               <label className="flex items-center gap-3 text-sm">
-                <span className="w-10 shrink-0 font-medium">
+                <span className="w-10 shrink-0 text-subhead font-medium text-ink-2">
                   With
                   {role === "assistant" && <RequiredMark />}
                 </span>
@@ -249,7 +249,7 @@ export function BookingDialog({
                   required={role === "assistant"}
                   onChange={(e) => changeWith(e.target.value)}
                   disabled={role === "assistant" && listed.length === 0}
-                  className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900"
+                  className="sd-input min-w-0 flex-1 text-base"
                 >
                   {role === "main" ? (
                     <option value={NO_PARTNER}>No partner</option>
@@ -264,10 +264,10 @@ export function BookingDialog({
                 </select>
               </label>
               {dropped && (
-                <p className="ps-13 text-xs text-zinc-600 dark:text-zinc-400">{dropped} has no open slot at this time.</p>
+                <p className="ps-13 text-footnote text-ink-2">{dropped} has no open slot at this time.</p>
               )}
               {role === "assistant" && openIds && listed.length === 0 && (
-                <p className="ps-13 text-xs text-zinc-600 dark:text-zinc-400">No partner is open with you at this time.</p>
+                <p className="ps-13 text-footnote text-ink-2">No partner is open with you at this time.</p>
               )}
             </div>
           </>
@@ -294,16 +294,16 @@ export function BookingDialog({
         />
 
         {chosen ? (
-          <div role="group" aria-label="Patient" className="flex items-center gap-3 rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700">
+          <div role="group" aria-label="Patient" className="flex items-center gap-3 rounded-field bg-surface-2 px-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{chosen.main}</p>
-              {chosen.sub && <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">{chosen.sub}</p>}
+              {chosen.sub && <p className="truncate text-footnote text-ink-2">{chosen.sub}</p>}
             </div>
-            <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>Change</Button>
+            <Button variant="tinted" className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>Change</Button>
           </div>
         ) : (
           // Waits for my patient codes and this device's list: the look-alike check and the search need both.
-          <Button
+          <Button variant="tinted"
             disabled={codes === null || !(local.ready || local.unavailable)}
             onClick={() => setPicking(true)}
             data-required-missing
@@ -317,24 +317,24 @@ export function BookingDialog({
           (showCourse || courseId ? (
             <CourseField choices={courses} value={courseId} onChange={setCourseId} />
           ) : (
-            <Button onClick={() => setShowCourse(true)}>+ Add Course</Button>
+            <Button variant="tinted" onClick={() => setShowCourse(true)}>+ Add Course</Button>
           ))}
 
         <FormError message={error} />
         {notFree?.me && (
           // I have no open slot then: pick another time (or add an open slot first).
           <div className="flex flex-col gap-2">
-            <Button onClick={() => { setError(undefined); setNotFree(undefined); }}>Pick another time</Button>
+            <Button variant="tinted" onClick={() => { setError(undefined); setNotFree(undefined); }}>Pick another time</Button>
           </div>
         )}
         {notFree?.partner && !notFree.me && role === "main" && (
           // Only my partner isn't free: I can still book alone, in my own free time.
-          <Button onClick={() => book({ withoutPartner: true })} {...guard(`Book without ${notFree.partner}`, busy)}>
+          <Button variant="tinted" onClick={() => book({ withoutPartner: true })} {...guard(`Book without ${notFree.partner}`, busy)}>
             Book without {notFree.partner}
           </Button>
         )}
         {!notFree && (
-          <Button variant="primary" onClick={() => book()} {...guard("Book", busy)}>Book</Button>
+          <Button variant="filled" onClick={() => book()} {...guard("Book", busy)}>Book</Button>
         )}
       </div>
       <NeedsInternetNote />

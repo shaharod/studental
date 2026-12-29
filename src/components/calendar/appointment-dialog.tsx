@@ -74,7 +74,7 @@ export function AppointmentDialog({
       {back && !editing && (
         <Link
           href={back.href}
-          className="-mt-1 mb-3 flex items-center gap-1 text-sm text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          className="-mt-1 mb-3 flex items-center gap-1 text-subhead text-accent"
         >
           <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
         </Link>
@@ -90,11 +90,11 @@ export function AppointmentDialog({
       ) : (
         <div className="flex flex-col gap-4 text-sm">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-            <dt className="text-zinc-500 dark:text-zinc-400">When</dt>
+            <dt className="text-ink-2">When</dt>
             <dd>{formatRange(a.start, a.end, tz, settings.formatLocale)}</dd>
             {a.kind === "patient" && (
               <>
-                <dt className="text-zinc-500 dark:text-zinc-400">Patient</dt>
+                <dt className="text-ink-2">Patient</dt>
                 <dd>
                   {isOwner && saved?.name ? (
                     saved.name
@@ -106,9 +106,9 @@ export function AppointmentDialog({
             )}
             {isOwner && saved?.phone && (
               <>
-                <dt className="text-zinc-500 dark:text-zinc-400">Phone</dt>
+                <dt className="text-ink-2">Phone</dt>
                 <dd>
-                  <a href={`tel:${saved.phone}`} className="text-blue-700 underline dark:text-blue-300" dir="ltr">
+                  <a href={`tel:${saved.phone}`} className="text-accent" dir="ltr">
                     {saved.phone}
                   </a>
                 </dd>
@@ -116,14 +116,14 @@ export function AppointmentDialog({
             )}
             {a.participants.map((p) => (
               <div key={p.userId} className="contents">
-                <dt className="text-zinc-500 dark:text-zinc-400">{p.role === "main" ? "Main" : "Assistant"}</dt>
+                <dt className="text-ink-2">{p.role === "main" ? "Main" : "Assistant"}</dt>
                 <dd>{personName(p.userId)}</dd>
               </div>
             ))}
           </dl>
 
           {(waiting || decided) && (
-            <section className="flex flex-col gap-3 rounded-lg border border-dashed border-zinc-400 p-3 dark:border-zinc-500">
+            <section className="flex flex-col gap-3 rounded-card border border-dashed border-ink-3 p-3">
               {!decided && (
                 <p className="font-medium">
                   {isOwner ? "The patient asked for this time. It waits for your approval." : `Waiting for ${ownerName} to approve.`}
@@ -151,15 +151,15 @@ export function AppointmentDialog({
           {a.kind === "patient" && !decided && <AppointmentCourse appointmentId={a.id} />}
 
           {a.kind === "patient" && isOwner && !saved?.name && !waiting && !decided && (
-            <p className="text-zinc-600 dark:text-zinc-400">No patient name on this device yet. Add it with Edit.</p>
+            <p className="text-ink-2">No patient name on this device yet. Add it with Edit.</p>
           )}
           {!isOwner && (
-            <p className="text-zinc-600 dark:text-zinc-400">
+            <p className="text-ink-2">
               The patient&apos;s details are on {ownerName}&apos;s device. Only {ownerName} can change this appointment.
             </p>
           )}
           {isOwner && !waiting && !decided && (
-            <Button variant="primary" onClick={() => setEditing(true)} {...guard("Edit")}>Edit</Button>
+            <Button variant="filled" onClick={() => setEditing(true)} {...guard("Edit")}>Edit</Button>
           )}
         </div>
       )}
@@ -245,26 +245,26 @@ function EditForm({
       <TimeFields date={times.date} from={times.from} to={times.to} onChange={setTimes} />
 
       {a.kind === "patient" && a.patientId && (
-        <div className="flex flex-col gap-3 rounded-lg bg-zinc-50 p-3 dark:bg-zinc-800/50">
+        <div className="flex flex-col gap-3 rounded-card bg-surface-2 p-3">
           <p>
             Patient code: <span className="font-mono" dir="ltr">{a.patientCode}</span>
           </p>
           <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">Name and phone are saved only on this device. Never sent to the server.</p>
+          <p className="text-footnote text-ink-2">Name and phone are saved only on this device. Never sent to the server.</p>
         </div>
       )}
 
       <FormError message={error} />
-      <Button variant="primary" onClick={save} {...guard("Save changes", busy)}>Save changes</Button>
-      <Button disabled={busy} onClick={onBack}>Back</Button>
+      <Button variant="filled" onClick={save} {...guard("Save changes", busy)}>Save changes</Button>
+      <Button variant="plain" disabled={busy} onClick={onBack}>Back</Button>
       {confirmCancel ? (
         <div className="flex gap-2">
-          <Button variant="danger" className="flex-1" onClick={cancel} {...guard("Yes, cancel it", busy)}>Yes, cancel it</Button>
-          <Button className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
+          <Button variant="destructive" className="flex-1" onClick={cancel} {...guard("Yes, cancel it", busy)}>Yes, cancel it</Button>
+          <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
         </div>
       ) : (
-        <Button variant="danger" onClick={() => setConfirmCancel(true)} {...guard("Cancel appointment")}>Cancel appointment</Button>
+        <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard("Cancel appointment")}>Cancel appointment</Button>
       )}
     </div>
   );

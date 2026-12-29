@@ -77,7 +77,7 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   await bookNew(page, 2 * HOUR, "Teddy Altman", phone);
 
   // Find Duplicates: two pairs, the same phone first.
-  await page.getByRole("link", { name: "My Patients", exact: true }).click();
+  await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("button", { name: "Find Duplicates" }).click();
   const dialog = page.getByRole("dialog", { name: "Find Duplicates" });
   await expect(dialog).toContainText("2 pairs to check.");
