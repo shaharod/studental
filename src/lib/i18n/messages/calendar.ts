@@ -252,7 +252,7 @@ export const he: HebrewOf<typeof en> = {
   newAppointment: "תור חדש",
   myRole: "התפקיד שלי",
   roleMain: "מטפל ראשי",
-  roleAssistant: "אסיסטנט",
+  roleAssistant: "סייע",
   noPartnerOpenOption: "אין שותף פנוי",
   checking: "בבדיקה…",
   noPartnerOpenWithYou: "אין שותף שפנוי איתך בזמן הזה.",

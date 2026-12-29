@@ -152,7 +152,7 @@ export const he: HebrewOf<typeof en> = {
   thisWeek: "השבוע",
   noProcedure: "ללא טיפול",
   roleMain: "מטפל ראשי",
-  roleAssistant: "אסיסטנט",
+  roleAssistant: "סייע",
   either: "כל תפקיד",
   archivedMsg: "הקורס הועבר לארכיון.",
   unarchivedMsg: "הקורס חזר לקורסים הפעילים.",
@@ -177,7 +177,7 @@ export const he: HebrewOf<typeof en> = {
   toReviewMore: (n: number) => `${n} לבדיקה ‹`,
   doneMore: (n: number) => `${n} בוצעו ‹`,
   showDone: (procedure: string) => `הצגת ${procedure} שבוצעו`,
-  countsAs: { main: "כמטפל ראשי", assistant: "כאסיסטנט", either: "מטפל ראשי או אסיסטנט" },
+  countsAs: { main: "כמטפל ראשי", assistant: "כסייע", either: "מטפל ראשי או סייע" },
 
   courseName: "שם הקורס",
   courseNamePlaceholder: "למשל: רפואה משמרת 4",
@@ -214,7 +214,7 @@ export const he: HebrewOf<typeof en> = {
   countFor: (what: string, when: string) => `לספור את ${what} מ-${when}`,
   skipFor: (what: string, when: string) => `דילוג על ${what} מ-${when}`,
   requirementFor: (what: string, when: string) => `דרישה עבור ${what} מ-${when}`,
-  noFitting: (asMain: boolean) => `אף דרישה בקורס הזה לא נחשבת ${asMain ? "כמטפל ראשי" : "כאסיסטנט"}.`,
+  noFitting: (asMain: boolean) => `אף דרישה בקורס הזה לא נחשבת ${asMain ? "כמטפל ראשי" : "כסייע"}.`,
   countTowards: "לספור עבור…",
 
   courseOptional: "קורס (לא חובה)",
