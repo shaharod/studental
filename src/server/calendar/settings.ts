@@ -12,6 +12,7 @@ export function calendarSettings(): CalendarSettings {
     inbox: { ...inbox },
     offline: offlineSettings(),
     timeZone: calendar.timeZone,
+    addToCalendar: { ...calendar.addToCalendar },
     locale: i18n.defaultLocale,
     formatLocale: i18n.formatLocale[i18n.defaultLocale],
     weekStart: calendar.weekStart,
