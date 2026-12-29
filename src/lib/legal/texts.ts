@@ -8,9 +8,14 @@
 export type LegalSection = { heading: string; paragraphs: string[] };
 export type LegalText = { title: string; intro: string; sections: LegalSection[] };
 
-export const DRAFT_NOTICE = "Draft: this text is being reviewed by a lawyer and may change before launch.";
+import { en as legalEn } from "@/lib/i18n/messages/legal";
+import type { Locale } from "@/lib/i18n/types";
 
-export function privacyPolicy(contactEmail: string): LegalText {
+/** @deprecated use t.legal.draft */
+export const DRAFT_NOTICE = legalEn.draft;
+
+export function privacyPolicy(contactEmail: string, locale: Locale = "en"): LegalText {
+  if (locale === "he") return privacyPolicyHe(contactEmail);
   return {
     title: "Privacy Policy",
     intro:
@@ -67,7 +72,8 @@ export function privacyPolicy(contactEmail: string): LegalText {
   };
 }
 
-export function terms(contactEmail: string): LegalText {
+export function terms(contactEmail: string, locale: Locale = "en"): LegalText {
+  if (locale === "he") return termsHe(contactEmail);
   return {
     title: "Terms",
     intro: "By creating an account you agree to these terms.",
@@ -101,6 +107,105 @@ export function terms(contactEmail: string): LegalText {
         paragraphs: [
           "When these terms or the Privacy Policy change, the app asks you to accept the new version.",
           `Questions: ${contactEmail}.`,
+        ],
+      },
+    ],
+  };
+}
+
+/* ----- Hebrew (a translation of the English draft above; the English is the source). ----- */
+
+function privacyPolicyHe(contactEmail: string): LegalText {
+  return {
+    title: "מדיניות פרטיות",
+    intro:
+      "Studental היא אפליקציה לתיאום תורים ולמעקב התקדמות לסטודנטים לרפואת שיניים. הדף הזה מסביר מה נשמר, למה, איפה, ומה אפשר לעשות בנושא.",
+    sections: [
+      {
+        heading: "מי אנחנו",
+        paragraphs: [
+          `את Studental מפעיל המפתח שלה כפרויקט עצמאי קטן. בכל נושא של פרטיות או נתונים, אפשר לכתוב אל ${contactEmail}.`,
+        ],
+      },
+      {
+        heading: "מה נשמר",
+        paragraphs: [
+          "החשבון: שם פרטי ושם משפחה, אימייל, סיסמה (נשמרת רק כגיבוב מאובטח), ומתי המדיניות הזו אושרה.",
+          "היומן והלימודים: חלונות פנויים, תורים (שעה, טיפול, תפקיד, איזה שותף), קורסים, דרישות והטיפולים שנרשמו, תבניות שבועיות, קישורים לקביעת תור והבקשות שמטופלים שולחים דרכם.",
+          "מטופלים: השרת שומר רק קוד מטופל אקראי. שמות ומספרי טלפון של מטופלים נשארים במכשירים שלך. בין המכשירים שלך הם עוברים נעולים במפתח שרק המכשירים שלך מחזיקים: אנחנו לא יכולים לקרוא אותם.",
+          "רישומי אבטחה: התחברויות, ניסיונות התחברות שנכשלו ואירועי חשבון אחרים (עם מזהה אקראי לכל מכשיר, אף פעם לא הסיסמה), כדי להגן על החשבון.",
+        ],
+      },
+      {
+        heading: "למה",
+        paragraphs: [
+          "כדי להפעיל את האפליקציה עבורך ועבור השותפים: להציג את היומן, לאפשר לשותפים לתכנן מטופלים יחד, לאפשר למטופלים לבחור זמן, ולעקוב אחרי דרישות הקורסים. אנחנו לא מוכרים את הנתונים, לא מציגים פרסומות ולא משתמשים בהם לשום דבר אחר.",
+        ],
+      },
+      {
+        heading: "איפה הנתונים נשמרים, ומי עוזר לנו",
+        paragraphs: [
+          "מסד הנתונים (Supabase) והאפליקציה (Vercel) פועלים באירלנד, באיחוד האירופי. כשהבדיקה מופעלת, Cloudflare בודקת שבקשות תור מגיעות מאדם. אימיילים (אישורים, איפוס סיסמה, התראות התחברות) נשלחים דרך Gmail ומכילים רק את הכתובת וקישור, אף פעם לא פרטי מטופלים.",
+        ],
+      },
+      {
+        heading: "השותפים והמטופלים",
+        paragraphs: [
+          "שותפים שמקושרים אליך רואים את השם שלך, את החלונות הפנויים שבחרת להציג להם ואת התורים המשותפים. הם אף פעם לא רואים שמות של מטופלים שלך.",
+          "מטופל שפותח קישור לקביעת תור רואה את השם שלך, את משך התור, את הכתובת וההערה שכתבת, ואת הזמנים המוצעים. המטופל לא מקליד כלום; נשמר רק הזמן שנבחר.",
+        ],
+      },
+      {
+        heading: "לכמה זמן",
+        paragraphs: [
+          "הנתונים נשמרים כל עוד יש לך חשבון. רישומי אבטחה נשמרים עד 24 חודשים. במחיקת החשבון, כל מה ששייך לך נמחק מהשרת מיד; גיבוי שמכיל אותו נדרס בתוך תקופת הגיבוי.",
+        ],
+      },
+      {
+        heading: "הזכויות שלך",
+        paragraphs: [
+          "אפשר לראות ולהוריד את הנתונים (הגדרות חשבון ← הורדת הנתונים שלי), לתקן את השם (הגדרות חשבון), ולמחוק את החשבון ואת כל מה ששייך לך (הגדרות חשבון ← מחיקת החשבון שלי).",
+          `לכל דבר אחר, או אם משהו נראה לא תקין, אפשר לכתוב אל ${contactEmail}. אפשר גם להגיש תלונה לרשות להגנת הפרטיות.`,
+        ],
+      },
+    ],
+  };
+}
+
+function termsHe(contactEmail: string): LegalText {
+  return {
+    title: "תנאי שימוש",
+    intro: "יצירת חשבון היא הסכמה לתנאים האלה.",
+    sections: [
+      {
+        heading: "כלי לסטודנטים",
+        paragraphs: [
+          "Studental עוזרת לתכנן תורים עם שותפים ומטופלים ולעקוב אחרי דרישות הקורסים. היא אינה רשומה רפואית ואינה נותנת ייעוץ רפואי.",
+        ],
+      },
+      {
+        heading: "פרטי המטופלים באחריותך",
+        paragraphs: [
+          "ההחלטה אילו מטופלים להוסיף ומה לכתוב היא שלך. יש לפעול לפי הכללים של בית הספר והמרפאה לגבי מידע על מטופלים. שמות וטלפונים של מטופלים נמצאים במכשירים שלך: אם כל המכשירים יאבדו, גם הם יאבדו, ואנחנו לא יכולים לשחזר אותם.",
+        ],
+      },
+      {
+        heading: "שימוש הוגן",
+        paragraphs: [
+          "יש להשתמש בשם האמיתי, לשמור את הסיסמה לעצמך, לא לכתוב כתובות אינטרנט או כל דבר מטעה בקישורים לקביעת תור, ולא להשתמש באפליקציה כדי להטריד או להטעות אף אחד. אנחנו עשויים לסגור חשבונות שעושים זאת.",
+        ],
+      },
+      {
+        heading: "בלי התחייבות",
+        paragraphs: [
+          "אנחנו עושים מאמץ לשמור על Studental זמינה ובטוחה, אבל היא מוצעת כמו שהיא. כדאי לשמור עותק משלך של כל מה שאסור שיאבד (הורדת הנתונים שלי, ייצוא לאקסל).",
+        ],
+      },
+      {
+        heading: "שינויים ויצירת קשר",
+        paragraphs: [
+          "כשהתנאים האלה או מדיניות הפרטיות משתנים, האפליקציה מבקשת לאשר את הגרסה החדשה.",
+          `שאלות: ${contactEmail}.`,
         ],
       },
     ],

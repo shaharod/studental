@@ -5,18 +5,20 @@ import { FitLine } from "@/components/ui/fit-line";
 import { Card } from "@/components/ui/card";
 import { appConfig } from "@/config/app.config";
 import { LegalBackLink } from "./back-link";
-import { DRAFT_NOTICE, type LegalText } from "@/lib/legal/texts";
+import type { LegalText } from "@/lib/legal/texts";
+import { getT } from "@/lib/i18n/server";
 
-export function LegalPage({ text, updatedOn, other }: { text: LegalText; updatedOn: string; other: { href: string; label: string } }) {
+export async function LegalPage({ text, updatedOn, other }: { text: LegalText; updatedOn: string; other: { href: string; label: string } }) {
+  const t = await getT();
   return (
     <article className="flex flex-col gap-5">
       <LegalBackLink />
       <header>
         <p className="text-footnote font-semibold text-ink-2">{appConfig.pwa.shortName}</p>
         <FitLine className="text-large-title text-ink">{text.title}</FitLine>
-        <p className="mt-1 text-subhead text-ink-2">Last updated {updatedOn}</p>
+        <p className="mt-1 text-subhead text-ink-2">{t.legal.lastUpdated(updatedOn)}</p>
       </header>
-      <p className="rounded-card bg-surface px-4 py-3 text-subhead text-ink-2">{DRAFT_NOTICE}</p>
+      <p className="rounded-card bg-surface px-4 py-3 text-subhead text-ink-2">{t.legal.draft}</p>
       <Card className="flex flex-col gap-6 p-5">
         <p className="text-body text-ink">{text.intro}</p>
         {text.sections.map((s) => (

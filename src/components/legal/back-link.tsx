@@ -11,6 +11,7 @@ import type { MouseEvent } from "react";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { iconButtonClass } from "@/components/ui/button";
 import { ChevronLeftIcon } from "@/components/ui/icons";
+import { useT } from "@/lib/i18n/client";
 
 /** Is there a page of this app to go back to? (Older browsers only know how many pages the tab has had.) */
 function canGoBack(): boolean {
@@ -20,6 +21,7 @@ function canGoBack(): boolean {
 
 export function LegalBackLink() {
   const router = useRouter();
+  const t = useT();
   const goBack = (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return; // "open in a new tab" stays a normal link
     e.preventDefault();
@@ -32,8 +34,8 @@ export function LegalBackLink() {
       href={APP_ROUTES.home}
       prefetch={false}
       onClick={goBack}
-      aria-label="Back"
-      title="Back"
+      aria-label={t.legal.back}
+      title={t.legal.back}
       className={`self-start ${iconButtonClass("neutral")}`}
     >
       <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">

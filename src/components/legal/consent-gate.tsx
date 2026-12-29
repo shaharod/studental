@@ -11,8 +11,10 @@ import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { acceptLegal } from "@/server/auth/account-actions";
 import { signOut } from "@/server/auth/actions";
+import { useT } from "@/lib/i18n/client";
 
 export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; termsHref: string }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -27,18 +29,20 @@ export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; t
     router.refresh();
   };
   return (
-    <Dialog title="Privacy Policy and Terms" onClose={() => {}} narrow>
+    <Dialog title={t.legal.consentTitle} onClose={() => {}} narrow>
       <div className="flex flex-col gap-4">
         <p className="text-subhead text-ink-2">
-          To keep using Studental, please read and accept our{" "}
-          <Link href={privacyHref} target="_blank" className="text-accent">Privacy Policy</Link> and{" "}
-          <Link href={termsHref} target="_blank" className="text-accent">Terms</Link>.
+          {t.legal.consentBefore}
+          <Link href={privacyHref} target="_blank" className="text-accent">{t.legal.privacy}</Link>
+          {t.legal.and}
+          <Link href={termsHref} target="_blank" className="text-accent">{t.legal.terms}</Link>
+          {t.legal.consentAfter}
         </p>
         <FormError message={error} />
         <div className="flex flex-col gap-2">
-          <Button variant="filled" onClick={accept} disabled={busy}>{busy ? "…" : "I Accept"}</Button>
+          <Button variant="filled" onClick={accept} disabled={busy}>{busy ? "…" : t.legal.accept}</Button>
           <form action={signOut}>
-            <Button type="submit" variant="tinted" className="w-full">Log Out</Button>
+            <Button type="submit" variant="tinted" className="w-full">{t.legal.logOut}</Button>
           </form>
         </div>
       </div>
