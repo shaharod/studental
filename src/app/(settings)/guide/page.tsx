@@ -7,6 +7,7 @@ import { GUIDE_BODY } from "@/lib/guide/body.generated";
 import { guideHtml } from "@/lib/guide/render";
 import { FitTitles } from "./fit-titles";
 import "./guide.css";
+import { getT } from "@/lib/i18n/server";
 
 // The user guide inside the app (the book icon in the header): the same text and pictures as the PDF,
 // as one long page: a white card on the grey page. "‹ Back" and the download icon stay pinned at the top, and under them
@@ -15,11 +16,12 @@ import "./guide.css";
 export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
   const back = settingsBackPath((await searchParams)[SETTINGS_FROM]);
   const { filesPath, pdfFileName } = appConfig.guide;
+  const t = await getT();
   return (
     <div className="sd-guide-page sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-3">
       {/* Pinned at the top while scrolling (guide.css): ‹ Back and the download icon. */}
       <div className="sd-guide-bar flex items-center justify-between">
-        <BackButton href={back} />
+        <BackButton href={back} label={t.common.back} />
         <a
           href={`${filesPath}/${pdfFileName}`}
           download

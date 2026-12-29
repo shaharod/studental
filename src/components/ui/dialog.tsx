@@ -12,6 +12,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { CalendarIcon, ClockIcon, XIcon } from "./icons";
 import { RequiredMark } from "./form";
 import { FitLine } from "./fit-line";
+import { useT } from "@/lib/i18n/client";
 
 export function Dialog({
   title,
@@ -26,6 +27,7 @@ export function Dialog({
   hideTitle?: boolean;
   narrow?: boolean;
 }) {
+  const t = useT();
   const titleId = useId();
   const [tried, setTried] = useState(false);
   useEffect(() => {
@@ -57,7 +59,8 @@ export function Dialog({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t.common.close}
+              title={t.common.close}
               className="sd-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-fill text-ink-2"
             >
               <XIcon size={14} />
