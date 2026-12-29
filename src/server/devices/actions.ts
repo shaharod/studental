@@ -7,6 +7,7 @@
  * The server can't open any of them.
  */
 import { after } from "next/server";
+import { formatLocaleOf, getLocale, getT } from "@/lib/i18n/server";
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/auth/routes";
@@ -49,43 +50,41 @@ const proof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const box = z.string().max(cfg.wrappedMaxChars).regex(/^s1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]+$/);
 const tag = proof;
 
-const NO_PROOF = "This device can't do that.";
 
-const FAILED = "Couldn't reach the server. Please try again.";
-const BAD = "Something isn't right with this request. Please start again.";
 
 type DbError = { code?: string; message?: string } | null;
 
 /** The database's answer → words for the screen (codes only in the log, never keys). */
-function errorText(where: string, error: NonNullable<DbError>): string {
+async function errorText(where: string, error: NonNullable<DbError>): Promise<string> {
+  const e = (await getT()).errors;
   const code = error.code ?? "";
   const msg = error.message ?? "";
   if (code === "55000" && msg.includes("key changed")) return KEY_CHANGED_ERROR;
-  if (code === "P0002") return msg.includes("request") ? "This request has expired. On the new device, open Add This Device again." : "That device isn't on your list any more.";
+  if (code === "P0002") return msg.includes("request") ? e.deviceRequestExpired : e.deviceGone;
   if (code === "54000") {
     return msg.includes("devices")
-      ? `You already have ${cfg.maxDevices} devices. Remove one you don't use first.`
-      : "Too many devices are waiting to be added. Wait a few minutes and try again.";
+      ? e.devicesMax(cfg.maxDevices)
+      : e.devicesWaiting;
   }
-  if (code === "23505") return msg.includes("already added") ? "This device is already added." : "You already have a device. Approve this one from it.";
-  if (code === "42501" && msg.includes("key proof")) return NO_PROOF;
-  if (code === "42501" && msg.includes("emailed code")) return "Enter the code we emailed you first.";
-  if (code === "42501" && msg.includes("removed")) return "This device was removed from your account.";
+  if (code === "23505") return msg.includes("already added") ? e.deviceAlreadyAdded : e.deviceApproveFromOld;
+  if (code === "42501" && msg.includes("key proof")) return (await getT()).errors.noProof;
+  if (code === "42501" && msg.includes("emailed code")) return e.enterEmailedCode;
+  if (code === "42501" && msg.includes("removed")) return e.deviceRemoved;
   if (code === "22023") {
-    if (msg.includes("web address")) return "A device name can't contain a web address.";
-    if (msg.includes("device name")) return `Please give the device a name (up to ${cfg.nameMaxLength} characters).`;
-    return BAD;
+    if (msg.includes("web address")) return e.deviceNameLink;
+    if (msg.includes("device name")) return e.deviceName(cfg.nameMaxLength);
+    return (await getT()).errors.badRequest;
   }
-  if (code === "55000") return BAD;
+  if (code === "55000") return (await getT()).errors.badRequest;
   console.error(`${where} failed`, code, msg);
-  return FAILED;
+  return (await getT()).common.serverUnreachable;
 }
 
-const fail = (where: string, error: NonNullable<DbError>) => ({ ok: false as const, error: errorText(where, error) });
+const fail = async (where: string, error: NonNullable<DbError>) => ({ ok: false as const, error: await errorText(where, error) });
 
 /** What the server knows about the device with this public key (see ThisDeviceState). Also updates "last used". */
 export async function getThisDevice(key: PublicKeyText): Promise<ActionResult<ThisDeviceState>> {
-  if (!publicKey.safeParse(key).success) return { ok: false, error: BAD };
+  if (!publicKey.safeParse(key).success) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("this_device", { p_public_key: key }).single<{
@@ -103,15 +102,15 @@ export async function getThisDevice(key: PublicKeyText): Promise<ActionResult<Th
       data: { kind: "known", deviceId: data.device_id, keyVersion: data.key_version, wrapped: data.wrapped, secretBox: data.secret_box, tag: data.wrapped_tag },
     };
   }
-  if (data.kind === "known") return { ok: false, error: FAILED };
-  if (data.kind === "unknown") return data.key_version ? { ok: true, data: { kind: "unknown", keyVersion: data.key_version } } : { ok: false, error: FAILED };
+  if (data.kind === "known") return { ok: false, error: (await getT()).common.serverUnreachable };
+  if (data.kind === "unknown") return data.key_version ? { ok: true, data: { kind: "unknown", keyVersion: data.key_version } } : { ok: false, error: (await getT()).common.serverUnreachable };
   return { ok: true, data: { kind: data.kind } as ThisDeviceState };
 }
 
 /** First device only (I have no devices): register this device with the data key it made and wrapped for itself (version 1). */
 export async function registerFirstDevice(o: { publicKey: PublicKeyText; name: string; wrapped: WrappedKey; proof: string; box: string; tag: string }): Promise<ActionResult<{ deviceId: string }>> {
   const p = z.object({ publicKey, name, wrapped, proof, box, tag }).safeParse(o);
-  if (!p.success) return { ok: false, error: BAD };
+  if (!p.success) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("register_first_device", {
@@ -129,7 +128,7 @@ export async function registerFirstDevice(o: { publicKey: PublicKeyText; name: s
 /** New device: ask to be added. Returns the request id (for the QR code) and when it expires. Replaces my earlier open request for the same key. */
 export async function requestDeviceApproval(o: { publicKey: PublicKeyText; name: string; codeSeal: string }): Promise<ActionResult<{ requestId: string; expiresAt: string }>> {
   const p = z.object({ publicKey, name, codeSeal: tag }).safeParse(o);
-  if (!p.success) return { ok: false, error: BAD };
+  if (!p.success) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
@@ -155,7 +154,7 @@ export async function listDeviceRequests(): Promise<ActionResult<DeviceRequest[]
  */
 export async function approveDevice(o: { requestId: string; publicKey: PublicKeyText; wrapped: WrappedKey; keyVersion: number; proof: string; box: string; tag: string }): Promise<ActionResult> {
   const p = z.object({ requestId: z.uuid(), publicKey, wrapped, keyVersion, proof, box, tag }).safeParse(o);
-  if (!p.success) return { ok: false, error: BAD };
+  if (!p.success) return { ok: false, error: (await getT()).errors.badRequest };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("approve_device", {
@@ -172,16 +171,20 @@ export async function approveDevice(o: { requestId: string; publicKey: PublicKey
   if (appConfig.email.newDeviceOn && user.email) {
     const { data: profile } = await supabase.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle();
     const origin = await siteOrigin();
-    const { calendar, i18n } = appConfig;
-    const message = newDeviceEmail({
-      firstName: (profile?.first_name as string | undefined) ?? "",
-      when: new Date(),
-      device: data as string,
-      timeZone: calendar.timeZone,
-      formatLocale: i18n.formatLocale[i18n.defaultLocale],
-      devicesUrl: `${origin}${APP_ROUTES.accountDevices}`,
-      forgotUrl: `${origin}${ROUTES.forgotPassword}`,
-    });
+    // To myself, while I'm using the app: my language (the cookie follows my profile).
+    const [t, locale] = await Promise.all([getT(), getLocale()]);
+    const message = newDeviceEmail(
+      {
+        firstName: (profile?.first_name as string | undefined) ?? "",
+        when: new Date(),
+        device: data as string,
+        timeZone: appConfig.calendar.timeZone,
+        formatLocale: formatLocaleOf(locale),
+        devicesUrl: `${origin}${APP_ROUTES.accountDevices}`,
+        forgotUrl: `${origin}${ROUTES.forgotPassword}`,
+      },
+      t.email,
+    );
     after(() => sendEmail({ to: user.email, ...message }));
   }
   return { ok: true, data: null };
@@ -211,7 +214,7 @@ export async function listMyDevices(): Promise<ActionResult<MyDevice[]>> {
 /** Rename one of my devices. */
 export async function renameDevice(o: { deviceId: string; name: string }): Promise<ActionResult> {
   const p = z.object({ deviceId: z.uuid(), name }).safeParse(o);
-  if (!p.success) return { ok: false, error: `Please give the device a name (up to ${cfg.nameMaxLength} characters).` };
+  if (!p.success) return { ok: false, error: (await getT()).errors.deviceName(cfg.nameMaxLength) };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("rename_device", { p_device: p.data.deviceId, p_name: p.data.name });
@@ -248,7 +251,7 @@ export async function removeDeviceAndRotate(o: {
       newProof: proof,
     })
     .safeParse(o);
-  if (!p.success || (p.data.deviceId === null && p.data.unknown.length === 0)) return { ok: false, error: BAD };
+  if (!p.success || (p.data.deviceId === null && p.data.unknown.length === 0)) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("remove_device_and_rotate", {
@@ -272,7 +275,7 @@ export async function removeDeviceAndRotate(o: {
  *  (a password alone must not be able to "forget" my real devices). The LAST device leaving also removes the
  *  locked details on the server (nobody can open them any more). */
 export async function forgetThisDevice(key: PublicKeyText, keyProof: string): Promise<ActionResult> {
-  if (!publicKey.safeParse(key).success || !proof.safeParse(keyProof).success) return { ok: false, error: BAD };
+  if (!publicKey.safeParse(key).success || !proof.safeParse(keyProof).success) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("forget_this_device", { p_public_key: key, p_proof: keyProof });
@@ -296,7 +299,7 @@ export async function listDeviceKeys(): Promise<ActionResult<DeviceKeyRow[]>> {
 /** Seal my devices from before step 3 (no box yet): exactly those, all at once. */
 export async function sealDevices(o: { keyVersion: number; rows: { deviceId: string; box: string; tag: string }[]; proof: string }): Promise<ActionResult> {
   const p = z.object({ keyVersion, rows: z.array(z.object({ deviceId: z.uuid(), box, tag })).max(cfg.maxDevices), proof }).safeParse(o);
-  if (!p.success) return { ok: false, error: BAD };
+  if (!p.success) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("seal_devices", { p_rows: p.data.rows, p_key_version: p.data.keyVersion, p_proof: p.data.proof });
@@ -308,7 +311,7 @@ export async function sealDevices(o: { keyVersion: number; rows: { deviceId: str
 /** A newly approved device: its own long secret instead of the one-time one it was approved with. */
 export async function finishDeviceSetup(o: { publicKey: PublicKeyText; keyVersion: number; box: string; tag: string; proof: string }): Promise<ActionResult> {
   const p = z.object({ publicKey, keyVersion, box, tag, proof }).safeParse(o);
-  if (!p.success) return { ok: false, error: BAD };
+  if (!p.success) return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("finish_device_setup", {
@@ -338,7 +341,7 @@ export async function startOverDevice(o: {
   code?: string;
 }): Promise<ActionResult<{ deviceId: string }>> {
   const p = z.object({ publicKey, name, newKeyVersion: keyVersion, wrapped, proof, box, tag, code: z.string().max(20).optional() }).safeParse(o);
-  if (!p.success) return { ok: false, error: BAD };
+  if (!p.success) return { ok: false, error: (await getT()).errors.badRequest };
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   if (p.data.code !== undefined) {
@@ -359,15 +362,18 @@ export async function startOverDevice(o: {
   if (appConfig.email.newDeviceOn && user.email) {
     const { data: profile } = await supabase.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle();
     const origin = await siteOrigin();
-    const { calendar, i18n } = appConfig;
-    const message = startOverEmail({
-      firstName: (profile?.first_name as string | undefined) ?? "",
-      when: new Date(),
-      device: p.data.name,
-      timeZone: calendar.timeZone,
-      formatLocale: i18n.formatLocale[i18n.defaultLocale],
-      forgotUrl: `${origin}${ROUTES.forgotPassword}`,
-    });
+    const [t, locale] = await Promise.all([getT(), getLocale()]);
+    const message = startOverEmail(
+      {
+        firstName: (profile?.first_name as string | undefined) ?? "",
+        when: new Date(),
+        device: p.data.name,
+        timeZone: appConfig.calendar.timeZone,
+        formatLocale: formatLocaleOf(locale),
+        forgotUrl: `${origin}${ROUTES.forgotPassword}`,
+      },
+      t.email,
+    );
     after(() => sendEmail({ to: user.email, ...message }));
   }
   return { ok: true, data: { deviceId: data as string } };
@@ -384,7 +390,7 @@ export async function getDeviceNudge(): Promise<ActionResult<{ show: boolean }>>
 
 /** Second-device banner: "later" = hide until the next calendar day, "never" = hide for good (saved on the account). */
 export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionResult> {
-  if (choice !== "later" && choice !== "never") return { ok: false, error: BAD };
+  if (choice !== "later" && choice !== "never") return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("set_device_nudge", { p_choice: choice });
@@ -397,7 +403,6 @@ export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionR
 // ---------------------------------------------------------------------------
 
 type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
-const TOO_MANY_CODES = "Too many codes were sent in the last hour. Please try again later.";
 export type StartOverStep = "ready" | "code";
 
 function hashStartOverCode(sessionId: string, code: string): string {
@@ -422,13 +427,17 @@ async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | 
     return "failed";
   }
   if (data === "wait" || data === "limit") return data;
-  const message = startOverCodeEmail({
-    firstName: s.firstName,
-    code,
-    validMin,
-    device: describeDevice((await headers()).get("user-agent")),
-    forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
-  });
+  const t = await getT();
+  const message = startOverCodeEmail(
+    {
+      firstName: s.firstName,
+      code,
+      validMin,
+      device: describeDevice((await headers()).get("user-agent"), t.email),
+      forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
+    },
+    t.email,
+  );
   return (await sendEmail({ to: s.email, ...message })) ? "sent" : "failed";
 }
 
@@ -436,27 +445,27 @@ async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | 
 async function checkStartOverCode(supabase: Supabase, typed: string): Promise<string | null> {
   const { length, maxTries } = appConfig.auth.loginCode;
   const code = parseLoginCode(typed, length);
-  if (!code) return `Enter the ${length}-digit code from the email.`;
+  if (!code) return (await getT()).errors.enterCode(length);
   const s = await currentLoginSession(supabase);
-  if (!s) return FAILED;
+  if (!s) return (await getT()).common.serverUnreachable;
   // The same lockout as the login code (wrong guesses count across codes, sessions and resends).
   const ip = await clientIp();
   if (await isLockedOut(s.email, ip)) {
     await auditEvent("login_failed", { userId: s.userId, extra: { step: "start_over_code", reason: "locked" } });
-    return "Too many failed attempts. Please wait a while and try again.";
+    return (await getT()).errors.locked;
   }
   const { data, error } = await createAdminClient().rpc("start_over_code_check", {
     p_session: s.sessionId,
     p_code_hash: hashStartOverCode(s.sessionId, code),
     p_max_tries: maxTries,
   });
-  if (error) return FAILED;
+  if (error) return (await getT()).common.serverUnreachable;
   if (data === "ok" || data === "wrong" || data === "used_up") await recordAttempt(s.email, ip, "code", data === "ok");
   if (data !== "ok") await auditEvent("login_failed", { userId: s.userId, extra: { step: "start_over_code", reason: String(data) } });
   if (data === "ok") return null;
-  if (data === "wrong") return "That code didn't work. Check the newest email and try again.";
-  if (data === "used_up") return "Too many wrong codes. Send a new code and try again.";
-  return "This code has expired. Send a new code.";
+  if (data === "wrong") return (await getT()).errors.codeWrong;
+  if (data === "used_up") return (await getT()).errors.codeUsedUp;
+  return (await getT()).errors.codeExpired;
 }
 
 /**
@@ -471,8 +480,8 @@ export async function prepareStartOver(): Promise<ActionResult<{ step: StartOver
   const step = data as StartOverStep;
   if (step !== "code") return { ok: true, data: { step, maskedEmail: null } };
   const sent = await sendStartOverCode(supabase); // "wait": this login's code was sent a moment ago (still works)
-  if (sent === "limit") return { ok: false, error: TOO_MANY_CODES };
-  if (sent === "failed") return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
+  if (sent === "limit") return { ok: false, error: (await getT()).errors.tooManyCodes };
+  if (sent === "failed") return { ok: false, error: (await getT()).errors.emailNotSent };
   return { ok: true, data: { step, maskedEmail: maskEmail(user.email ?? "") } };
 }
 
@@ -481,7 +490,7 @@ export async function resendStartOverCode(): Promise<ActionResult> {
   await requireUser();
   const sent = await sendStartOverCode(await createSupabaseServerClient());
   if (sent === "sent") return { ok: true, data: null };
-  if (sent === "wait") return { ok: false, error: "A code was just sent. Please wait a moment before asking for another." };
-  if (sent === "limit") return { ok: false, error: TOO_MANY_CODES };
-  return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
+  if (sent === "wait") return { ok: false, error: (await getT()).errors.codeJustSent };
+  if (sent === "limit") return { ok: false, error: (await getT()).errors.tooManyCodes };
+  return { ok: false, error: (await getT()).errors.emailNotSent };
 }

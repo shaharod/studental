@@ -2,6 +2,7 @@
  * After a login is complete (server only; NOT a server action, so the browser can't call it).
  */
 import "server-only";
+import { formatLocaleOf, getLocale, getT } from "@/lib/i18n/server";
 import { headers } from "next/headers";
 import { after } from "next/server";
 import { appConfig } from "@/config/app.config";
@@ -26,16 +27,20 @@ export async function loginFinished(
   if (step === "code" || !newDevice || !appConfig.email.newLoginOn || !email) return;
   const userAgent = (await headers()).get("user-agent");
   const origin = await siteOrigin();
-  const { calendar, i18n } = appConfig;
-  const message = newLoginEmail({
-    firstName: typeof meta?.first_name === "string" ? meta.first_name : "",
-    when: new Date(),
-    device: describeDevice(userAgent),
-    timeZone: calendar.timeZone,
-    formatLocale: i18n.formatLocale[i18n.defaultLocale],
-    forgotUrl: `${origin}${ROUTES.forgotPassword}`,
-    accountUrl: `${origin}/account`,
-  });
+  // The language of this browser (the login page's language; the cookie follows the profile).
+  const [t, locale] = await Promise.all([getT(), getLocale()]);
+  const message = newLoginEmail(
+    {
+      firstName: typeof meta?.first_name === "string" ? meta.first_name : "",
+      when: new Date(),
+      device: describeDevice(userAgent, t.email),
+      timeZone: appConfig.calendar.timeZone,
+      formatLocale: formatLocaleOf(locale),
+      forgotUrl: `${origin}${ROUTES.forgotPassword}`,
+      accountUrl: `${origin}/account`,
+    },
+    t.email,
+  );
   after(() => sendEmail({ to: email, ...message }));
 }
 

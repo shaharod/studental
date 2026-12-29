@@ -9,6 +9,7 @@
  * attacker can't learn which accounts exist.
  */
 import { redirect } from "next/navigation";
+import { getLocale, getT } from "@/lib/i18n/server";
 import { appConfig } from "@/config/app.config";
 import { CONSENT_FIELD, CONSENT_MISSING, consentGiven } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
@@ -31,16 +32,10 @@ function joinTarget(form: FormData): string | null {
   return isInviteToken(token) ? joinRoute(token) : null;
 }
 
-const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
-const SIGNUP_SERVER_ERROR = "Something went wrong on our side, so the account wasn't created. Please try again later.";
-const CODE_NOT_SENT = "We couldn't send the login code email. Please try again in a minute.";
-const LOGIN_SERVER_ERROR = "Something went wrong on our side. Please try again.";
-const NOT_CONFIRMED_MESSAGE = "Please confirm your email first: open the link in the email we sent you (check the spam folder too).";
 
-const TOO_MANY_EMAILS = "Too many tries from here. Please wait an hour and try again.";
 
-function firstIssue(error: { issues: { message: string }[] }): string {
-  return error.issues[0]?.message ?? "Please check the form.";
+async function firstIssue(error: { issues: { message: string }[] }): Promise<string> {
+  return error.issues[0]?.message ?? (await getT()).errors.checkForm;
 }
 
 // ---------------------------------------------------------------------------
@@ -53,11 +48,11 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
     email: form.get("email"),
     password: form.get("password"),
   });
-  if (!parsed.success) return { error: firstIssue(parsed.error) };
+  if (!parsed.success) return { error: await firstIssue(parsed.error) };
   // L3: the Privacy Policy and Terms box; its version is saved with the time (migration 28).
   if (!consentGiven(form.get(CONSENT_FIELD))) return { error: CONSENT_MISSING };
   // L6 M2: sign-up sends a confirmation email; strangers can't use it to flood an inbox.
-  if (!(await emailSendAllowed(parsed.data.email))) return { error: TOO_MANY_EMAILS };
+  if (!(await emailSendAllowed(parsed.data.email))) return { error: (await getT()).errors.tooManyEmails };
 
   const supabase = await createSupabaseServerClient();
   const origin = await siteOrigin();
@@ -69,14 +64,17 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
         first_name: parsed.data.firstName,
         last_name: parsed.data.lastName,
         legal_version: appConfig.legal.version,
+        // HE: the language the sign-up page was in (migration 41 copies it into profiles.locale;
+        // the Supabase email templates read it as .Data.locale).
+        locale: await getLocale(),
       },
       // With email confirmation on (online): the link in the email comes back here.
       emailRedirectTo: `${origin}${ROUTES.authConfirm}`,
     },
   });
   // A server-side failure (e.g. the confirmation email couldn't be sent) is not the person's fault.
-  if (error && (error.status ?? 0) >= 500) return { error: SIGNUP_SERVER_ERROR };
-  if (error) return { error: "Could not create the account. Try a different email or a stronger password." };
+  if (error && (error.status ?? 0) >= 500) return { error: (await getT()).errors.signupServer };
+  if (error) return { error: (await getT()).errors.signupFailed };
   if (data.user) await auditEvent("sign_up", { userId: data.user.id });
 
   // Email confirmation on: no login yet; the person confirms from the email first (the link
@@ -84,7 +82,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   if (!data.session) redirect(`${ROUTES.checkEmail}?for=signup`);
   // Email confirmation off (locally): this new browser is fully logged in right away.
   const session = await currentLoginSession(supabase);
-  if (!session) return { error: SIGNUP_SERVER_ERROR };
+  if (!session) return { error: (await getT()).errors.signupServer };
   await markFullyLoggedIn(supabase, session, "signup");
   redirect(joinTarget(form) ?? ROUTES.home);
 }
@@ -94,13 +92,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
 // ---------------------------------------------------------------------------
 export async function signIn(_prev: FormState, form: FormData): Promise<FormState> {
   const parsed = signInSchema.safeParse({ email: form.get("email"), password: form.get("password") });
-  if (!parsed.success) return { error: "Wrong email or password." };
+  if (!parsed.success) return { error: (await getT()).errors.wrongLogin };
   const { email, password } = parsed.data;
 
   const ip = await clientIp();
   if (await isLockedOut(email, ip)) {
     await auditEvent("login_failed", { email, extra: { step: "password", reason: "locked" } });
-    return { error: LOCKED_MESSAGE };
+    return { error: (await getT()).errors.locked };
   }
 
   const supabase = await createSupabaseServerClient();
@@ -109,13 +107,13 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   if (error) {
     await auditEvent("login_failed", { email, extra: { step: "password" } });
     // Email confirmation on (online): the account exists but its email isn't confirmed yet.
-    if (error.code === "email_not_confirmed") return { error: NOT_CONFIRMED_MESSAGE };
-    return { error: "Wrong email or password." };
+    if (error.code === "email_not_confirmed") return { error: (await getT()).errors.notConfirmed };
+    return { error: (await getT()).errors.wrongLogin };
   }
   // The password was right. A browser that passed the code in the last trustDays days goes
   // straight in; any other gets a code by email first (a half login until then).
   const session = await currentLoginSession(supabase);
-  if (!session) return { error: LOGIN_SERVER_ERROR };
+  if (!session) return { error: (await getT()).errors.serverSide };
   if (await browserIsTrusted(session.userId)) {
     await markFullyLoggedIn(supabase, session, "trusted");
     // Logged (L4); a new device is told about by email (L2).
@@ -125,7 +123,7 @@ export async function signIn(_prev: FormState, form: FormData): Promise<FormStat
   const sent = await sendLoginCode(session);
   if (sent === "failed") {
     await supabase.auth.signOut({ scope: "local" });
-    return { error: CODE_NOT_SENT };
+    return { error: (await getT()).errors.codeNotSent };
   }
   const join = joinTarget(form) ? `?${JOIN_PARAM}=${encodeURIComponent(String(form.get(JOIN_PARAM)))}` : "";
   redirect(`${ROUTES.loginCode}${join}`);

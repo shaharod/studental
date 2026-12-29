@@ -8,6 +8,7 @@
  */
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
+import { getT } from "@/lib/i18n/server";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import type { ActionResult } from "@/lib/calendar/types";
 import type {
@@ -22,11 +23,10 @@ import { requireUser } from "@/server/auth/session";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const BAD_INPUT = "Please check the details and try again.";
 
-function fail(error: DbError | null | undefined): { ok: false; error: string } {
+async function fail(error: DbError | null | undefined): Promise<{ ok: false; error: string }> {
   const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }) };
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }, undefined, await getT()) };
 }
 
 async function db() {
@@ -70,29 +70,29 @@ export async function listTemplates(): Promise<ActionResult<WeekTemplate[]>> {
 /** Create (id null) or replace a template (name + all its rows). Returns its id. */
 export async function saveTemplate(input: SaveTemplateInput): Promise<ActionResult<{ id: string }>> {
   const parsed = saveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { data, error } = await supabase.rpc("save_week_template", {
     p_id: parsed.data.id,
     p_name: parsed.data.name,
     p_rows: parsed.data.rows,
   });
-  return error ? fail(error) : { ok: true, data: { id: data as string } };
+  return error ? await fail(error) : { ok: true, data: { id: data as string } };
 }
 
 /** Delete a template. Slots it already filled in stay. */
 export async function deleteTemplate(templateId: string): Promise<ActionResult> {
-  if (!id.safeParse(templateId).success) return { ok: false, error: BAD_INPUT };
+  if (!id.safeParse(templateId).success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { error } = await supabase.rpc("delete_week_template", { p_id: templateId });
-  return error ? fail(error) : { ok: true, data: null };
+  return error ? await fail(error) : { ok: true, data: null };
 }
 
 /** Fill in every week of the range with the template's slots (past, booked and already-open times
  *  skipped; nothing removed). Partners who can see new slots get ONE notice each. */
 export async function applyTemplate(input: ApplyTemplateInput): Promise<ActionResult<ApplyResult>> {
   const parsed = z.object({ templateId: id, from: day, to: day }).safeParse(input);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { data, error } = await supabase
     .rpc("apply_week_template", { p_template: parsed.data.templateId, p_from: parsed.data.from, p_to: parsed.data.to })
@@ -107,7 +107,7 @@ export async function applyTemplate(input: ApplyTemplateInput): Promise<ActionRe
 /** Open the Same: open the notice's still-future opened times for me too, visible to the partner
  *  (times I'm booked skipped). The partner then gets a notice of their own. */
 export async function openTheSame(noticeId: string): Promise<ActionResult<ApplyResult>> {
-  if (!id.safeParse(noticeId).success) return { ok: false, error: BAD_INPUT };
+  if (!id.safeParse(noticeId).success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { data, error } = await supabase.rpc("open_the_same", { p_notice: noticeId }).single<ApplyResult>();
   if (error) return fail(error);
@@ -119,7 +119,7 @@ export async function openTheSame(noticeId: string): Promise<ActionResult<ApplyR
  *  visible only to that partner are removed; ones also visible to others stop showing to that partner.
  *  Only the same hours are touched. Returns what was done ("ok" = nothing of mine matched any more). */
 export async function matchRemoval(noticeId: string): Promise<ActionResult<Extract<NoticeOutcome, "removed_mine" | "stopped_showing" | "ok">>> {
-  if (!id.safeParse(noticeId).success) return { ok: false, error: BAD_INPUT };
+  if (!id.safeParse(noticeId).success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { data, error } = await supabase.rpc("match_removal", { p_notice: noticeId });
   if (error) return fail(error);

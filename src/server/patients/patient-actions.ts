@@ -7,12 +7,12 @@
  * browser adds them from this device (or the locked synced copy).
  */
 import { FORMER_PARTNER } from "@/lib/partners/former";
+import { getT } from "@/lib/i18n/server";
 import { z } from "@/lib/zod";
 import type { ActionResult, PatientCode, Role } from "@/lib/calendar/types";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const FAILED = "Couldn't reach the server. Please try again.";
 
 /** One appointment of the patient, as the patient page shows it. */
 export type PatientVisit = {
@@ -44,9 +44,9 @@ export async function createMyPatient(): Promise<ActionResult<PatientCode>> {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data: id, error } = await supabase.rpc("create_patient");
-  if (error || !id) return { ok: false, error: FAILED };
+  if (error || !id) return { ok: false, error: (await getT()).common.serverUnreachable };
   const { data, error: readError } = await supabase.from("patients").select("id, code").eq("id", id).single();
-  if (readError) return { ok: false, error: FAILED };
+  if (readError) return { ok: false, error: (await getT()).common.serverUnreachable };
   return { ok: true, data: { id: data.id, code: data.code, ownerUserId: user.id } };
 }
 
@@ -65,10 +65,10 @@ export async function getMyPatient(code: string): Promise<ActionResult<PatientPa
     .eq("code", code)
     .eq("owner_user_id", user.id)
     .maybeSingle();
-  if (error) return { ok: false, error: FAILED };
+  if (error) return { ok: false, error: (await getT()).common.serverUnreachable };
   if (!patient) return { ok: true, data: null };
   const visits = await visitsOf(supabase, user.id, [patient.id]);
-  if (!visits) return { ok: false, error: FAILED };
+  if (!visits) return { ok: false, error: (await getT()).common.serverUnreachable };
   return { ok: true, data: { id: patient.id, code: patient.code, visits: visits.get(patient.id) ?? [] } };
 }
 
@@ -80,9 +80,9 @@ export async function listMyPatientsWithVisits(): Promise<ActionResult<PatientPa
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data: patients, error } = await supabase.from("patients").select("id, code").eq("owner_user_id", user.id);
-  if (error) return { ok: false, error: FAILED };
+  if (error) return { ok: false, error: (await getT()).common.serverUnreachable };
   const visits = await visitsOf(supabase, user.id, patients.map((p) => p.id as string));
-  if (!visits) return { ok: false, error: FAILED };
+  if (!visits) return { ok: false, error: (await getT()).common.serverUnreachable };
   return {
     ok: true,
     data: patients.map((p) => ({ id: p.id as string, code: p.code as string, visits: visits.get(p.id as string) ?? [] })),
@@ -168,7 +168,7 @@ async function visitsOf(
  * An upcoming appointment my partner owns always refuses.
  */
 export async function deleteMyPatient(patientId: string, cancelUpcoming = false): Promise<ActionResult> {
-  if (!z.uuid().safeParse(patientId).success) return { ok: false, error: FAILED };
+  if (!z.uuid().safeParse(patientId).success) return { ok: false, error: (await getT()).common.serverUnreachable };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("delete_my_patient", {
@@ -176,15 +176,15 @@ export async function deleteMyPatient(patientId: string, cancelUpcoming = false)
     p_cancel_upcoming: cancelUpcoming === true,
   });
   if (error?.code === "55006") {
-    return { ok: false, error: "This patient has new upcoming appointments. Close this and try again." };
+    return { ok: false, error: (await getT()).errors.patientNewAppointments };
   }
   if (error?.code === "55000") {
-    return { ok: false, error: "Your partner has an upcoming appointment with this patient, so it can't be deleted yet." };
+    return { ok: false, error: (await getT()).errors.patientPartnerAppointment };
   }
-  if (error?.code === "42501") return { ok: false, error: "This patient was already deleted." };
+  if (error?.code === "42501") return { ok: false, error: (await getT()).errors.patientDeleted };
   if (error) {
     console.error("delete_my_patient failed", error.code, error.message);
-    return { ok: false, error: FAILED };
+    return { ok: false, error: (await getT()).common.serverUnreachable };
   }
   return { ok: true, data: null };
 }
@@ -194,6 +194,6 @@ export async function listDeletedPatients(): Promise<ActionResult<string[]>> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("deleted_patients").select("patient_id");
-  if (error) return { ok: false, error: FAILED };
+  if (error) return { ok: false, error: (await getT()).common.serverUnreachable };
   return { ok: true, data: (data ?? []).map((r) => r.patient_id as string) };
 }
