@@ -1,6 +1,7 @@
 import { LogOutEverywhere } from "@/components/log-out-everywhere";
 import { DeleteMyAccount } from "@/components/settings/delete-my-account";
 import { DownloadMyData } from "@/components/settings/download-my-data";
+import { KeyIcon, PageIcon, PartnersIcon, MobileIcon, ScreenIcon, ShieldIcon } from "@/components/settings/settings-icons";
 import { SettingsPage } from "@/components/settings/settings-parts";
 import { MyName } from "@/components/settings/my-name";
 import { Card, CardRow } from "@/components/ui/card";
@@ -31,10 +32,10 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         </Card>
       )}
       <Card>
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} label="Partners" value={partnerStatus} />
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} label="My Devices" />
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} label="This Device" />
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} label="Passkeys" />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} icon={<PartnersIcon />} label="Partners" value={partnerStatus} />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} icon={<MobileIcon />} label="My Devices" />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} icon={<ScreenIcon />} label="This Device" />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} icon={<KeyIcon />} label="Passkeys" />
       </Card>
       <Card>
         <DownloadMyData
@@ -44,8 +45,8 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
           timeZone={appConfig.calendar.timeZone}
         />
         <CardRow href={guideRoute(from)} icon={<BookIcon size={18} />} tile="grey" label="User Guide" />
-        <CardRow href={ROUTES.privacy} label="Privacy Policy" />
-        <CardRow href={ROUTES.terms} label="Terms" />
+        <CardRow href={ROUTES.privacy} icon={<ShieldIcon />} tile="grey" label="Privacy Policy" />
+        <CardRow href={ROUTES.terms} icon={<PageIcon />} tile="grey" label="Terms" />
       </Card>
       <Card>
         <LogOutEverywhere />
