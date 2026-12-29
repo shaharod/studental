@@ -59,7 +59,8 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   // Before a digit Hebrew writes ו־ (ו־10:00); before a word, joined (וחמישי).
-  and: (last: string) => (/^[\d\p{Script=Latin}]/u.test(last) ? `ו־${last}` : `ו${last}`),
+  // (A time range starts with an invisible left-to-right mark, see format.ts.)
+  and: (last: string) => (/^\u2066?[\d\p{Script=Latin}]/u.test(last) ? `ו־${last}` : `ו${last}`),
   andMore: "ועוד",
   weekdayPlural: (weekday: number) => `ימי ${HE_DAYS[weekday] ?? ""}`,
   opened: (who: string, what: string) => `${who}: נפתחו חלונות משותפים, ${what}.`,

@@ -163,12 +163,12 @@ describe("Hebrew (texts = t.notices in Hebrew)", () => {
     const opened = weekly("2027-02-28", "2027-06-27", [0, 4], "10:00", "13:00");
     const s = noticeSentence(n(opened), ho);
     expect(s.startsWith("Meredith: ")).toBe(true);
-    expect(s).toContain("ימי ראשון וימי חמישי, 10:00–13:00");
+    expect(s.replace(/[\u2066\u2069]/g, "")).toContain("ימי ראשון וימי חמישי, 10:00–13:00");
   });
 
   it("hours joined with ו־ before a digit", () => {
     const day = [span("2027-03-07", "10:00", "11:00"), span("2027-03-07", "12:00", "13:00")];
-    expect(describeSpans(day, ho)).toContain("10:00–11:00 ו־12:00–13:00");
+    expect(describeSpans(day, ho).replace(/[\u2066\u2069]/g, "")).toContain("10:00–11:00 ו־12:00–13:00");
   });
 
   it("buttons and arrival time", () => {

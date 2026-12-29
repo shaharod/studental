@@ -2,6 +2,7 @@
  * Small helpers for our own emails' html: escaping, a value in bold inside a translated sentence,
  * and the text direction (Hebrew emails are right-to-left).
  */
+import { formatLongDateTime } from "@/lib/i18n/format";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
 
 /** The email words (catalog area `email`), in the recipient's language. */
@@ -34,5 +35,5 @@ export function wrapDir(html: string, w: EmailTexts): string {
 
 /** "Tuesday, 29 December 2026 at 20:00" in the email's language and the app's time zone. */
 export function fullWhen(when: Date, formatLocale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(formatLocale, { timeZone, dateStyle: "full", timeStyle: "short" }).format(when);
+  return formatLongDateTime(when, { formatLocale, timeZone });
 }
