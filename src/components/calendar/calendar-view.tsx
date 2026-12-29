@@ -731,7 +731,7 @@ export function CalendarView({
                 return (
                   <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
                     <span className="text-xs text-ink-2">
-                      {fmt(arg.date, { weekday: isDay ? "long" : "short" })}
+                      {isDay ? fmt(arg.date, { weekday: "long" }) : T.weekdayShort(fmt(arg.date, { weekday: "short" }))}
                     </span>
                     <span
                       className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${

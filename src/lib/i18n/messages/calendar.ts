@@ -160,6 +160,9 @@ export const en = {
   yesCancel: "Yes, cancel it",
   keepIt: "Keep it",
   cancelAppointment: "Cancel appointment",
+
+  /** The week view's short weekday over each day, from the browser's own name ("Sun"). */
+  weekdayShort: (name: string) => name,
 };
 
 export const he: HebrewOf<typeof en> = {
@@ -304,4 +307,7 @@ export const he: HebrewOf<typeof en> = {
   yesCancel: "כן, לבטל",
   keepIt: "להשאיר",
   cancelAppointment: "ביטול התור",
+
+  // "יום א׳" is too wide for a phone's week column: "א׳".
+  weekdayShort: (name: string) => name.replace(/^יום\s+/, ""),
 };
