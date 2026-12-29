@@ -5,6 +5,7 @@
  */
 import { DateTime } from "luxon";
 import type { BookingWindow } from "@/lib/booking/types";
+import { useT } from "@/lib/i18n/client";
 
 /** A window's key in the ticked set. */
 export const windowKey = (w: BookingWindow) => w.start;
@@ -22,6 +23,7 @@ export function WindowList({
   timeZone: string;
   formatLocale: string;
 }) {
+  const t = useT();
   // Group by local day, keeping the order (soonest first).
   const days: { label: string; windows: BookingWindow[] }[] = [];
   for (const w of windows) {
@@ -43,14 +45,14 @@ export function WindowList({
     <div className="flex flex-col gap-2 text-sm">
       <div className="flex items-center gap-3">
         <span className="flex-1 text-ink-2">
-          {ticked.size} of {windows.length} selected
+          {t.booking.selected(ticked.size, windows.length)}
         </span>
         <button type="button" className="text-accent" onClick={() => onChange(new Set(windows.map(windowKey)))}>
-          Select All
+          {t.booking.selectAll}
         </button>
         <span aria-hidden className="text-ink-3">·</span>
         <button type="button" className="text-accent" onClick={() => onChange(new Set())}>
-          Clear
+          {t.booking.clear}
         </button>
       </div>
       <div className="flex max-h-72 flex-col gap-3 overflow-y-auto rounded-card bg-surface-2 p-3">

@@ -2,6 +2,7 @@
  * Date/time helpers for the calendar forms. All local times are in the
  * configured time zone (Asia/Jerusalem), whatever the device is set to.
  */
+import { en as calendarEn } from "@/lib/i18n/messages/calendar";
 import { DateTime } from "luxon";
 
 /** "2026-12-10T09:00:00+02:00" -> { date: "2026-12-10", time: "09:00" } in the given zone. */
@@ -47,11 +48,11 @@ export function formatVisit(startIso: string, endIso: string, now: string, timeZ
 }
 
 /** A length in minutes, written short: "45 min", "1 h", "1 h 30 min". */
-export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+const durationEn = calendarEn.duration;
+
+/** "45 min", "1 h 30 min"; pass `t.calendar.duration` for the user's language. */
+export function formatDuration(minutes: number, words: (h: number, m: number) => string = durationEn): string {
+  return words(Math.floor(minutes / 60), minutes % 60);
 }
 
 /** "Sat 12 Dec", with the year added when it isn't the year of `now`. */
