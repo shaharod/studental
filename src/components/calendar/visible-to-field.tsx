@@ -70,11 +70,9 @@ export function VisibleToField({ partners, value, onChange }: {
           }}
           className="flex h-8 w-8 items-center justify-center rounded-full text-accent hover:bg-fill/60"
         >
-          <span
-            aria-hidden
-            className={`text-xl leading-none transition-transform ${listOpen && value !== null ? "rotate-90" : ""}`}
-          >
-            ›
+          {/* Outer span mirrors in right-to-left (points left when closed); the inner one turns down when open. */}
+          <span aria-hidden className="sd-flip-rtl flex">
+            <span className={`text-xl leading-none transition-transform ${listOpen && value !== null ? "rotate-90" : ""}`}>›</span>
           </span>
         </button>
       </div>

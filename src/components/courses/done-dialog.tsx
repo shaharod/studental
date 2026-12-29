@@ -18,7 +18,6 @@ import type { CalendarSettings } from "@/lib/calendar/types";
 import { countsAsLabel } from "@/lib/courses/progress";
 import type { CoursesSettings, LogEntry, Requirement } from "@/lib/courses/types";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
-import { WAITING_TO_SEND } from "@/lib/form-messages";
 
 export function DoneDialog({
   requirement,
@@ -78,7 +77,7 @@ export function DoneDialog({
                     <span className="text-headline">{day(DateTime.fromISO(l.performedOn))}</span>
                     <span className="text-ink-2">
                       {t.courses.loggedByHand}
-                      {l.waiting && <span className="ms-2 text-footnote text-ink-2">{WAITING_TO_SEND}</span>}
+                      {l.waiting && <span className="ms-2 text-footnote text-ink-2">{t.offline.waitingTag}</span>}
                     </span>
                   </span>
                   {role}

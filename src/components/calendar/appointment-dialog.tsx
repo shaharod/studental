@@ -12,11 +12,12 @@
  *  - "Add to Calendar" (main and assistant, scheduled appointments only) puts a one-time copy in
  *    the user's own calendar app: procedure + patient code, never a name. Works offline.
  */
+import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { Field, FormError, REQUIRED_MISSING } from "@/components/ui/form";
+import { Field, FormError } from "@/components/ui/form";
 import { appointmentLabel } from "@/lib/calendar/events";
 import { formatRange, fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -29,7 +30,6 @@ import { TitleField } from "./title-field";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { CalendarPlusIcon } from "@/components/ui/icons";
 import { addToCalendar } from "@/lib/calendar/add-to-calendar";
-import { ADD_TO_CALENDAR_TEXT } from "@/lib/calendar/add-to-calendar-text";
 
 export function AppointmentDialog({
   settings,
@@ -60,9 +60,11 @@ export function AppointmentDialog({
   /** The requests waiting for me, as loaded with the page: an answer given offline builds the reply from them. */
   requests?: BookingRequest[];
 }) {
+  const t = useT();
+  const T = t.calendar;
   const { guard } = useNeedsInternet();
   const tz = settings.timeZone;
-  const { title } = appointmentLabel(a, partner ? [me, partner] : [me]);
+  const { title } = appointmentLabel(a, partner ? [me, partner] : [me], undefined, t);
   const isOwner = a.ownerUserId === me.id;
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const [editing, setEditing] = useState(false);
@@ -71,11 +73,11 @@ export function AppointmentDialog({
   const [decided, setDecided] = useState(false);
 
   const personName = (id: string) =>
-    id === me.id ? `${me.name} (me)` : id === partner?.id ? partner.name : (others?.find((o) => o.id === id)?.name ?? "—");
-  const ownerName = a.ownerUserId === partner?.id ? partner.name : "the main";
+    id === me.id ? T.me(me.name) : id === partner?.id ? partner.name : (others?.find((o) => o.id === id)?.name ?? "—");
+  const ownerName = a.ownerUserId === partner?.id ? partner.name : T.theMain;
 
   return (
-    <Dialog title={waiting || decided ? `Booking Request · ${title}` : title} onClose={onClose}>
+    <Dialog title={waiting || decided ? T.bookingRequestTitle(title) : title} onClose={onClose}>
       {back && !editing && (
         <Link
           href={back.href}
@@ -95,11 +97,11 @@ export function AppointmentDialog({
       ) : (
         <div className="flex flex-col gap-4 text-sm">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-            <dt className="text-ink-2">When</dt>
+            <dt className="text-ink-2">{T.when}</dt>
             <dd>{formatRange(a.start, a.end, tz, settings.formatLocale)}</dd>
             {a.kind === "patient" && (
               <>
-                <dt className="text-ink-2">Patient</dt>
+                <dt className="text-ink-2">{T.patient}</dt>
                 <dd>
                   {isOwner && saved?.name ? (
                     saved.name
@@ -111,7 +113,7 @@ export function AppointmentDialog({
             )}
             {isOwner && saved?.phone && (
               <>
-                <dt className="text-ink-2">Phone</dt>
+                <dt className="text-ink-2">{T.phone}</dt>
                 <dd>
                   <a href={`tel:${saved.phone}`} className="text-accent" dir="ltr">
                     {saved.phone}
@@ -121,7 +123,7 @@ export function AppointmentDialog({
             )}
             {a.participants.map((p) => (
               <div key={p.userId} className="contents">
-                <dt className="text-ink-2">{p.role === "main" ? "Main" : "Assistant"}</dt>
+                <dt className="text-ink-2">{p.role === "main" ? T.roleMain : T.roleAssistant}</dt>
                 <dd>{personName(p.userId)}</dd>
               </div>
             ))}
@@ -131,7 +133,7 @@ export function AppointmentDialog({
             <section className="flex flex-col gap-3 rounded-card border border-dashed border-ink-3 p-3">
               {!decided && (
                 <p className="font-medium">
-                  {isOwner ? "The patient asked for this time. It waits for your approval." : `Waiting for ${ownerName} to approve.`}
+                  {isOwner ? T.waitsForYou : T.waitingFor(ownerName)}
                 </p>
               )}
               {isOwner && (
@@ -156,19 +158,17 @@ export function AppointmentDialog({
           {a.kind === "patient" && !decided && <AppointmentCourse appointmentId={a.id} />}
 
           {a.kind === "patient" && isOwner && !saved?.name && !waiting && !decided && (
-            <p className="text-ink-2">No patient name on this device yet. Add it with Edit.</p>
+            <p className="text-ink-2">{T.noNameHere}</p>
           )}
           {!isOwner && (
-            <p className="text-ink-2">
-              The patient&apos;s details are on {ownerName}&apos;s device. Only {ownerName} can change this appointment.
-            </p>
+            <p className="text-ink-2">{T.partnerOwns(ownerName)}</p>
           )}
           {!waiting && !decided && (
             <Button
               variant="tinted"
               className="inline-flex items-center justify-center gap-2"
-              aria-label={ADD_TO_CALENDAR_TEXT.button}
-              title={ADD_TO_CALENDAR_TEXT.button}
+              aria-label={T.addToCalendar}
+              title={T.addToCalendar}
               onClick={() =>
                 addToCalendar(
                   {
@@ -179,15 +179,16 @@ export function AppointmentDialog({
                     end: a.end,
                   },
                   { ...settings.addToCalendar, timeZone: settings.timeZone },
+                  T,
                 )
               }
             >
               <CalendarPlusIcon />
-              {ADD_TO_CALENDAR_TEXT.button}
+              {T.addToCalendar}
             </Button>
           )}
           {isOwner && !waiting && !decided && (
-            <Button variant="filled" onClick={() => setEditing(true)} {...guard("Edit")}>Edit</Button>
+            <Button variant="filled" onClick={() => setEditing(true)} {...guard(t.common.edit)}>{t.common.edit}</Button>
           )}
         </div>
       )}
@@ -209,6 +210,8 @@ function EditForm({
   onBack: () => void;
   onDone: (message: string) => void;
 }) {
+  const t = useT();
+  const T = t.calendar;
   const { guard } = useNeedsInternet();
   const tz = settings.timeZone;
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
@@ -226,14 +229,14 @@ function EditForm({
   async function save() {
     const from = fromLocalParts(times.date, times.from, tz);
     const to = fromLocalParts(times.date, times.to, tz);
-    if (!from || !to) return setError("Please check the date and times.");
+    if (!from || !to) return setError(T.checkDateTimes);
     const titleChanged = newTitle.trim() !== (a.title ?? "");
     const timeChanged = JSON.stringify(times) !== JSON.stringify(startTimes);
     const detailsChanged = name.trim() !== (saved?.name ?? "") || phone.trim() !== (saved?.phone ?? "");
     if (titleChanged) {
-      if (!newTitle.trim()) return setError(REQUIRED_MISSING);
+      if (!newTitle.trim()) return setError(t.common.requiredMissing);
       if (patientNameIn(newTitle, [...local.names.values(), name], settings.nameCheckMinLetters)) {
-        return setError("The procedure looks like it contains a patient's name. Write the procedure only.");
+        return setError(T.nameInTitle);
       }
     }
     if (!titleChanged && !timeChanged && !detailsChanged) return onBack();
@@ -256,7 +259,7 @@ function EditForm({
       await local.save({ patientId: a.patientId, code: a.patientCode, name, phone });
     }
     setBusy(false);
-    onDone("Changes saved.");
+    onDone(T.changesSaved);
   }
 
   async function cancel() {
@@ -264,7 +267,7 @@ function EditForm({
     const r = await cancelAppointment(a.id);
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    onDone("Appointment cancelled.");
+    onDone(T.appointmentCancelled);
   }
 
   return (
@@ -275,24 +278,24 @@ function EditForm({
       {a.kind === "patient" && a.patientId && (
         <div className="flex flex-col gap-3 rounded-card bg-surface-2 p-3">
           <p>
-            Patient code: <span className="font-mono" dir="ltr">{a.patientCode}</span>
+            {T.patientCode} <span className="font-mono" dir="ltr">{a.patientCode}</span>
           </p>
-          <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-          <p className="text-footnote text-ink-2">Name and phone are saved only on this device. Never sent to the server.</p>
+          <Field label={T.patientName} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+          <Field label={T.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+          <p className="text-footnote text-ink-2">{T.localOnly}</p>
         </div>
       )}
 
       <FormError message={error} />
-      <Button variant="filled" onClick={save} {...guard("Save changes", busy)}>Save changes</Button>
-      <Button variant="plain" disabled={busy} onClick={onBack}>Back</Button>
+      <Button variant="filled" onClick={save} {...guard(T.saveChanges, busy)}>{T.saveChanges}</Button>
+      <Button variant="plain" disabled={busy} onClick={onBack}>{t.common.back}</Button>
       {confirmCancel ? (
         <div className="flex gap-2">
-          <Button variant="destructive" className="flex-1" onClick={cancel} {...guard("Yes, cancel it", busy)}>Yes, cancel it</Button>
-          <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>Keep it</Button>
+          <Button variant="destructive" className="flex-1" onClick={cancel} {...guard(T.yesCancel, busy)}>{T.yesCancel}</Button>
+          <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>{T.keepIt}</Button>
         </div>
       ) : (
-        <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard("Cancel appointment")}>Cancel appointment</Button>
+        <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard(T.cancelAppointment)}>{T.cancelAppointment}</Button>
       )}
     </div>
   );
