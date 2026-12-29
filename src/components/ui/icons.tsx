@@ -217,7 +217,7 @@ const tab = (selected: boolean, size: number) => ({
   ...common,
   width: size,
   height: size,
-  strokeWidth: 1.6,
+  strokeWidth: 1.35,
   fill: selected ? "currentColor" : "none",
 });
 
