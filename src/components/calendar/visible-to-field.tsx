@@ -19,13 +19,13 @@ export function VisibleToField({ partners, value, onChange }: {
   value: VisibleTo;
   onChange: (v: VisibleTo) => void;
 }) {
+  const T = useT().calendar;
   const [listOpen, setListOpen] = useState(false);
   const listId = useId();
   if (partners.length === 0) return null;
   const ticked = value ?? [];
   const chosen = partners.filter((p) => ticked.includes(p.id)).map((p) => p.fullName || p.name);
   const radio = "h-4 w-4 accent-accent";
-  const T = useT().calendar;
 
   return (
     <fieldset className="flex flex-col gap-2 text-sm">
