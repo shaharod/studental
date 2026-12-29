@@ -7,7 +7,7 @@
  * The server can't open any of them.
  */
 import { after } from "next/server";
-import { getT } from "@/lib/i18n/server";
+import { formatLocaleOf, getLocale, getT } from "@/lib/i18n/server";
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/auth/routes";
@@ -171,16 +171,20 @@ export async function approveDevice(o: { requestId: string; publicKey: PublicKey
   if (appConfig.email.newDeviceOn && user.email) {
     const { data: profile } = await supabase.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle();
     const origin = await siteOrigin();
-    const { calendar, i18n } = appConfig;
-    const message = newDeviceEmail({
-      firstName: (profile?.first_name as string | undefined) ?? "",
-      when: new Date(),
-      device: data as string,
-      timeZone: calendar.timeZone,
-      formatLocale: i18n.formatLocale[i18n.defaultLocale],
-      devicesUrl: `${origin}${APP_ROUTES.accountDevices}`,
-      forgotUrl: `${origin}${ROUTES.forgotPassword}`,
-    });
+    // To myself, while I'm using the app: my language (the cookie follows my profile).
+    const [t, locale] = await Promise.all([getT(), getLocale()]);
+    const message = newDeviceEmail(
+      {
+        firstName: (profile?.first_name as string | undefined) ?? "",
+        when: new Date(),
+        device: data as string,
+        timeZone: appConfig.calendar.timeZone,
+        formatLocale: formatLocaleOf(locale),
+        devicesUrl: `${origin}${APP_ROUTES.accountDevices}`,
+        forgotUrl: `${origin}${ROUTES.forgotPassword}`,
+      },
+      t.email,
+    );
     after(() => sendEmail({ to: user.email, ...message }));
   }
   return { ok: true, data: null };
@@ -358,15 +362,18 @@ export async function startOverDevice(o: {
   if (appConfig.email.newDeviceOn && user.email) {
     const { data: profile } = await supabase.from("profiles").select("first_name").eq("user_id", user.id).maybeSingle();
     const origin = await siteOrigin();
-    const { calendar, i18n } = appConfig;
-    const message = startOverEmail({
-      firstName: (profile?.first_name as string | undefined) ?? "",
-      when: new Date(),
-      device: p.data.name,
-      timeZone: calendar.timeZone,
-      formatLocale: i18n.formatLocale[i18n.defaultLocale],
-      forgotUrl: `${origin}${ROUTES.forgotPassword}`,
-    });
+    const [t, locale] = await Promise.all([getT(), getLocale()]);
+    const message = startOverEmail(
+      {
+        firstName: (profile?.first_name as string | undefined) ?? "",
+        when: new Date(),
+        device: p.data.name,
+        timeZone: appConfig.calendar.timeZone,
+        formatLocale: formatLocaleOf(locale),
+        forgotUrl: `${origin}${ROUTES.forgotPassword}`,
+      },
+      t.email,
+    );
     after(() => sendEmail({ to: user.email, ...message }));
   }
   return { ok: true, data: { deviceId: data as string } };
@@ -420,13 +427,17 @@ async function sendStartOverCode(supabase: Supabase): Promise<"sent" | "wait" | 
     return "failed";
   }
   if (data === "wait" || data === "limit") return data;
-  const message = startOverCodeEmail({
-    firstName: s.firstName,
-    code,
-    validMin,
-    device: describeDevice((await headers()).get("user-agent")),
-    forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
-  });
+  const t = await getT();
+  const message = startOverCodeEmail(
+    {
+      firstName: s.firstName,
+      code,
+      validMin,
+      device: describeDevice((await headers()).get("user-agent"), t.email),
+      forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
+    },
+    t.email,
+  );
   return (await sendEmail({ to: s.email, ...message })) ? "sent" : "failed";
 }
 

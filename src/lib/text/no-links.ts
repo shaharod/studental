@@ -7,9 +7,10 @@
  * message before anything is sent. Endings come from config (text.linkTlds).
  */
 import { appConfig } from "@/config/app.config";
+import { getMessages } from "@/lib/i18n/messages";
 
-/** The message shown when a text has a web address in it. */
-export const NO_LINKS_MESSAGE = "Please remove the web address: links aren't allowed here.";
+/** The message shown when a text has a web address in it: `t.errors.noLinks` (this English copy is for old callers). */
+export const NO_LINKS_MESSAGE = getMessages("en", null).errors.noLinks;
 
 /** Regexes for one list of endings (exported for tests). */
 export function linkPatterns(tlds: readonly string[]): RegExp[] {
