@@ -212,18 +212,18 @@ export function LookAlikeBox({
   useLabel?: string;
 }) {
   return (
-    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-lg border border-zinc-400 bg-white p-3 dark:border-zinc-500 dark:bg-zinc-900">
-      <p className="text-sm font-semibold">Already in My Patients?</p>
+    <div role="group" aria-label="Already in My Patients?" className="flex flex-col gap-2 rounded-field bg-surface-2 p-3 text-ink">
+      <p className="text-subhead font-semibold">Already in My Patients?</p>
       <ul className="flex flex-col gap-2">
         {lookAlikes.map(({ patient, reason }) => (
           <li key={patient.patientId} className="flex items-center gap-3">
-            <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium">{patient.name || "No name yet"}</p>
-              <p className="truncate text-xs text-zinc-600 dark:text-zinc-400">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-subhead font-medium">{patient.name || "No name yet"}</p>
+              <p className="truncate text-footnote text-ink-2">
                 {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <Button className="shrink-0 px-3 py-1 text-sm" onClick={() => onUse(patient.patientId)}>
+            <Button variant="tinted" size="small" className="shrink-0 self-center" onClick={() => onUse(patient.patientId)}>
               {useLabel}
             </Button>
           </li>

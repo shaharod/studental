@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PatientDetails } from "@/components/patients/patient-details";
+import { buttonClass } from "@/components/ui/button";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
@@ -16,9 +17,9 @@ export default async function PatientPage({ params }: PageProps<"/patients/[code
   const partners = partnerState.ok ? partnerState.data.partners.map(({ id, name, fullName }) => ({ id, name, fullName })) : [];
   if (!result.ok || !result.data) {
     return (
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col items-start gap-3 text-body text-ink">
         <p role="alert">{result.ok ? "This patient isn't in your list (maybe deleted)." : result.error}</p>
-        <Link href={APP_ROUTES.patients} className="font-medium underline">Back to My Patients</Link>
+        <Link href={APP_ROUTES.patients} className={buttonClass("tinted", "small")}>Back to My Patients</Link>
       </div>
     );
   }
