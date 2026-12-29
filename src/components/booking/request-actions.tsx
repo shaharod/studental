@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { DateTime } from "luxon";
-import { Button } from "@/components/ui/dialog";
+import { Button, buttonClass } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
 import { confirmMessage, declineMessage } from "@/lib/booking/messages";
 import type { BookingDecision } from "@/lib/booking/types";
@@ -100,29 +100,29 @@ export function RequestActions({
   if (reply) {
     const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
     return (
-      <div className="flex flex-col gap-3 text-sm">
+      <div className="flex flex-col gap-3 text-subhead text-ink">
         {reply.queued && <p role="status">{SAVED_WILL_SEND}</p>}
         {reply.text !== undefined && (
           <>
-            <p role={reply.queued ? undefined : "status"} className="font-medium">
+            <p role={reply.queued ? undefined : "status"} className="text-headline">
               {reply.choice === "approve"
                 ? "Approved. Let the patient know:"
                 : reply.queued
                   ? "Declined. Let the patient know:"
                   : "Declined. The time is free again. Let the patient know:"}
             </p>
-            <p className="rounded-lg bg-zinc-100 px-3 py-2 break-words select-all dark:bg-zinc-800">{reply.text}</p>
+            <p className="rounded-field bg-surface-2 px-3 py-2.5 break-words select-all">{reply.text}</p>
             <a
               href={whatsappLink(phone ?? "", reply.text, wa)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-center font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+              className={buttonClass("filled")}
             >
               Send on WhatsApp
             </a>
           </>
         )}
-        <Button onClick={onClose}>Done</Button>
+        <Button variant="tinted" onClick={onClose}>Done</Button>
       </div>
     );
   }
@@ -131,8 +131,8 @@ export function RequestActions({
     return (
       <div className="flex flex-col gap-3">
         <FormError message={error} />
-        {busy && <p role="status" className="text-sm text-zinc-500 dark:text-zinc-400">Declining…</p>}
-        {error && <Button onClick={onClose}>Done</Button>}
+        {busy && <p role="status" className="text-subhead text-ink-2">Declining…</p>}
+        {error && <Button variant="tinted" onClick={onClose}>Done</Button>}
       </div>
     );
   }
@@ -141,8 +141,8 @@ export function RequestActions({
     <div className="flex flex-col gap-3">
       <FormError message={error} />
       <div className="flex gap-2">
-        <Button variant="primary" className="flex-1" onClick={() => decide("approve")} disabled={busy}>Approve</Button>
-        <Button className="flex-1" onClick={() => decide("decline")} disabled={busy}>Decline</Button>
+        <Button variant="filled" className="flex-1" onClick={() => decide("approve")} disabled={busy}>Approve</Button>
+        <Button variant="tinted" className="flex-1" onClick={() => decide("decline")} disabled={busy}>Decline</Button>
       </div>
     </div>
   );

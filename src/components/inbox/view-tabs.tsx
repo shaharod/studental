@@ -20,15 +20,10 @@ const VIEWS: { value: InboxView; label: string }[] = [
 /** A view's unread count (0 for the Archive, or while not known). */
 const countOf = (counts: InboxCounts | null, v: InboxView) => (v === "archive" || !counts ? 0 : counts[v]);
 
-function Count({ n, active }: { n: number; active?: boolean }) {
+function Count({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span
-      aria-hidden
-      className={`rounded-full px-1.5 text-xs font-medium leading-5 ${
-        active ? "bg-zinc-200 text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100" : "bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200"
-      }`}
-    >
+    <span aria-hidden className="rounded-full bg-accent px-1.5 text-caption leading-5 font-semibold text-on-accent tabular-nums">
       {n}
     </span>
   );
@@ -55,14 +50,14 @@ export function ViewTabs({
     <div
       role="tablist"
       aria-label="Inbox"
-      className={`relative grid rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800 ${className}`}
+      className={`relative grid h-10 rounded-full bg-fill p-0.5 ${className}`}
       style={{ gridTemplateColumns: `repeat(${VIEWS.length}, minmax(0, 1fr))` }}
     >
       {/* The sliding window, under the labels. */}
       <span
         aria-hidden
-        className="absolute top-1 bottom-1 left-1 rounded-lg bg-white shadow-sm transition-transform duration-200 ease-out dark:bg-zinc-950"
-        style={{ width: `calc(${width}% - ${8 / VIEWS.length}px)`, transform: `translateX(${index * 100}%)` }}
+        className="absolute top-0.5 bottom-0.5 left-0.5 rounded-full bg-thumb shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none"
+        style={{ width: `calc(${width}% - ${4 / VIEWS.length}px)`, transform: `translateX(${index * 100}%)` }}
       />
       {VIEWS.map((t) => {
         const active = t.value === value;
@@ -75,8 +70,8 @@ export function ViewTabs({
             aria-controls={panelId}
             aria-label={t.label}
             onClick={() => onChange(t.value)}
-            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-sm transition-colors duration-200 ${
-              active ? "font-medium text-zinc-900 dark:text-zinc-100" : "text-zinc-500 dark:text-zinc-400"
+            className={`relative z-10 flex items-center justify-center gap-1.5 rounded-full px-2 text-subhead transition-colors duration-200 ${
+              active ? "font-semibold text-ink" : "text-ink-2"
             }`}
           >
             {t.label}
@@ -107,19 +102,19 @@ export function InboxSidebar({
         aria-current={active ? "page" : undefined}
         aria-label={label}
         onClick={() => onChange(v)}
-        className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm ${
+        className={`flex w-full items-center min-h-10 gap-2.5 rounded-field px-3 text-start text-body ${
           active
-            ? "bg-zinc-100 font-medium text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100"
-            : "text-zinc-600 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:bg-zinc-900"
+            ? "bg-accent-tint font-semibold text-accent"
+            : "text-ink hover:bg-fill"
         }`}
       >
         {icon && (
-          <span aria-hidden className="flex w-5 justify-center text-zinc-500 dark:text-zinc-400">
+          <span aria-hidden className="flex w-5 justify-center">
             {icon}
           </span>
         )}
         <span className="flex-1">{label}</span>
-        <Count n={countOf(counts, v)} active={active} />
+        <Count n={countOf(counts, v)} />
       </button>
     );
   };
@@ -127,7 +122,7 @@ export function InboxSidebar({
     <nav aria-label="Inbox" className={`flex flex-col gap-1 ${className}`}>
       {item("schedule", "General", null)}
       {item("bookings", "Bookings", null)}
-      <div aria-hidden className="mx-3 my-2 h-px bg-zinc-200 dark:bg-zinc-800" />
+      <div aria-hidden className="mx-3 my-2 h-[0.5px] bg-separator" />
       {item("archive", "Archive", <ArchiveIcon />)}
     </nav>
   );
