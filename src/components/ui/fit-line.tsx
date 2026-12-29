@@ -1,23 +1,28 @@
 "use client";
 /**
- * A title that always stays on ONE line (user, 2026-12-29): when it is wider than its box, its
- * letters get smaller (down to `minScale` of the normal size); only past that is the end cut
- * with "…". Measured again whenever the box changes size (phone turned, window resized).
+ * A title on ONE line where it can be (user, 2026-12-29): when it is wider than its box, its letters get
+ * a little smaller (down to `minScale` of the normal size). If even that is too wide, it goes on two
+ * balanced lines at that size instead (never cut with "…", words never changed).
+ * Measured again whenever the box changes size (phone turned, window resized).
  *
  * Use it in place of the heading's own tag: `<FitLine as="h1" className="text-large-title">…</FitLine>`.
  */
 import { useLayoutEffect, useRef, type ElementType, type ReactNode } from "react";
 
+/** The smallest a title may shrink to, as a share of its normal size; below that it wraps instead
+ *  (also used by the guide's titles, app/(settings)/guide/fit-titles.tsx). */
+export const TITLE_MIN_SCALE = 0.8;
+
 export function FitLine({
   as: Tag = "h1",
   className = "",
-  minScale = 0.6,
+  minScale = TITLE_MIN_SCALE,
   children,
   ...rest
 }: {
   as?: ElementType;
   className?: string;
-  /** The smallest size, as a share of the normal one (0.6 = 60%). */
+  /** The smallest size, as a share of the normal one (0.8 = 80%). */
   minScale?: number;
   children: ReactNode;
   id?: string;
@@ -28,7 +33,10 @@ export function FitLine({
     const el = ref.current;
     if (!el) return;
     const fit = () => {
-      el.style.fontSize = ""; // back to the normal size (from the class), then shrink if needed
+      // Back to the normal size and one line (from the classes), then shrink if needed.
+      el.style.fontSize = "";
+      el.style.whiteSpace = "";
+      el.style.textWrap = "";
       const normal = parseFloat(getComputedStyle(el).fontSize);
       if (el.scrollWidth <= el.clientWidth || !normal) return;
       // Small letters are a little wider for their size (Apple's font), so measure again after each shrink.
@@ -37,7 +45,14 @@ export function FitLine({
         size = Math.max(normal * minScale, size * (el.clientWidth / el.scrollWidth));
         el.style.fontSize = `${size}px`;
       }
-      // The browser measures in whole pixels: a hair smaller, so a hidden half pixel doesn't bring the "…".
+      if (el.scrollWidth > el.clientWidth) {
+        // Too long even at the smallest size: stays at that size, on two (balanced) lines.
+        el.style.fontSize = `${normal * minScale}px`;
+        el.style.whiteSpace = "normal";
+        el.style.textWrap = "balance";
+        return;
+      }
+      // The browser measures in whole pixels: a hair smaller, so a hidden half pixel doesn't cut the end.
       el.style.fontSize = `${Math.max(normal * minScale, size * 0.99)}px`;
     };
     fit();

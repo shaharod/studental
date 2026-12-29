@@ -2,13 +2,12 @@
 /**
  * Keeps every title inside the guide on one line. The guide's text is ready-made HTML, so its headings
  * can't use <FitLine> (components/ui/fit-line.tsx); this does the same to them: a title wider than its
- * line gets smaller letters, down to MIN_SCALE; past that its end is cut with "…" (guide.css).
+ * line gets smaller letters, down to TITLE_MIN_SCALE; past that it goes on two balanced lines at that
+ * size (never "…", words never changed).
  * Measured again when the page changes width.
  */
 import { useLayoutEffect, useRef, type ReactNode } from "react";
-
-/** The same smallest size as FitLine. */
-const MIN_SCALE = 0.6;
+import { TITLE_MIN_SCALE } from "@/components/ui/fit-line";
 /** Small letters are a little wider for their size (Apple's font), so one shrink isn't enough: measure again. */
 const MAX_PASSES = 5;
 const SPARE = 0.99;
@@ -23,8 +22,8 @@ export function FitTitles({ children }: { children: ReactNode }) {
     const fit = () => {
       if (el.clientWidth === width) return; // only the height changed (a picture loaded)
       width = el.clientWidth;
-      for (const t of titles) t.style.fontSize = "";
-      const smallest = titles.map((t) => parseFloat(getComputedStyle(t).fontSize) * MIN_SCALE);
+      for (const t of titles) Object.assign(t.style, { fontSize: "", whiteSpace: "", textWrap: "" });
+      const smallest = titles.map((t) => parseFloat(getComputedStyle(t).fontSize) * TITLE_MIN_SCALE);
       const shrunk = new Map<number, number>(); // title number → its new size
       const apply = () => shrunk.forEach((size, i) => (titles[i].style.fontSize = `${size}px`));
       for (let pass = 0; pass < MAX_PASSES; pass++) {
@@ -38,6 +37,10 @@ export function FitTitles({ children }: { children: ReactNode }) {
       // The browser measures in whole pixels: a hair smaller, so a hidden half pixel doesn't bring the "…".
       shrunk.forEach((size, i) => shrunk.set(i, Math.max(smallest[i], size * SPARE)));
       apply();
+      // Still too wide at the smallest size: that size, on two balanced lines.
+      titles.forEach((t, i) => {
+        if (t.scrollWidth > t.clientWidth) Object.assign(t.style, { fontSize: `${smallest[i]}px`, whiteSpace: "normal", textWrap: "balance" });
+      });
     };
     fit();
     const watch = new ResizeObserver(fit);
