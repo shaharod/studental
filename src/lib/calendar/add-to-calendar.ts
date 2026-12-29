@@ -9,7 +9,11 @@
  * (procedure titles are already checked for patient names when they're typed).
  */
 import { buildIcs, downloadIcs, icsFileName } from "@/lib/booking/ics";
-import { ADD_TO_CALENDAR_TEXT as T } from "./add-to-calendar-text";
+import type { Messages } from "@/lib/i18n/messages";
+import { en as calendarEn } from "@/lib/i18n/messages/calendar";
+
+/** The title words; pass `t.calendar` for the user's language (English when left out). */
+type Words = Pick<Messages["calendar"], "eventTitle">;
 
 export type AddToCalendarSettings = { googleUrl: string; uidDomain: string; fileUrlKeepMs: number; timeZone: string };
 
@@ -25,16 +29,16 @@ export type CalendarCopy = {
 };
 
 /** "Composite filling · K7Q2M" */
-export function eventTitle(c: CalendarCopy): string {
+export function eventTitle(c: CalendarCopy, T: Words = calendarEn): string {
   return T.eventTitle(c.procedure.trim(), c.patientCode);
 }
 
 /** The .ics text. Same appointment = same UID, so adding it again updates the event. */
-export function appointmentIcs(c: CalendarCopy, s: AddToCalendarSettings, now: Date): string {
+export function appointmentIcs(c: CalendarCopy, s: AddToCalendarSettings, now: Date, T: Words = calendarEn): string {
   return buildIcs({
     start: c.start,
     end: c.end,
-    title: eventTitle(c),
+    title: eventTitle(c, T),
     location: null,
     description: null,
     now,
@@ -45,10 +49,10 @@ export function appointmentIcs(c: CalendarCopy, s: AddToCalendarSettings, now: D
 }
 
 /** Google Calendar's "new event" address, filled in (times in UTC, shown in the app's zone). */
-export function googleCalendarUrl(c: CalendarCopy, s: AddToCalendarSettings): string {
+export function googleCalendarUrl(c: CalendarCopy, s: AddToCalendarSettings, T: Words = calendarEn): string {
   const params = new URLSearchParams({
     action: "TEMPLATE",
-    text: eventTitle(c),
+    text: eventTitle(c, T),
     dates: `${utcStamp(c.start)}/${utcStamp(c.end)}`,
     ctz: s.timeZone,
   });
@@ -61,12 +65,12 @@ export function isAndroid(userAgent: string): boolean {
 }
 
 /** Does it (browser only): opens Google Calendar on Android, otherwise saves the .ics file. */
-export function addToCalendar(c: CalendarCopy, s: AddToCalendarSettings): void {
+export function addToCalendar(c: CalendarCopy, s: AddToCalendarSettings, T: Words = calendarEn): void {
   if (isAndroid(navigator.userAgent)) {
-    window.open(googleCalendarUrl(c, s), "_blank", "noopener");
+    window.open(googleCalendarUrl(c, s, T), "_blank", "noopener");
     return;
   }
-  downloadIcs(appointmentIcs(c, s, new Date()), icsFileName(c.start, s.timeZone), s.fileUrlKeepMs);
+  downloadIcs(appointmentIcs(c, s, new Date(), T), icsFileName(c.start, s.timeZone), s.fileUrlKeepMs);
 }
 
 /** "20261220T060000Z" */

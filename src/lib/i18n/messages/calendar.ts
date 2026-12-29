@@ -137,6 +137,29 @@ export const en = {
   /** The key on the free-time screen. */
   shared: "Shared",
   onlyYou: "Only you",
+
+  // Add to Calendar (lib/calendar/add-to-calendar.ts)
+  /** The button's label (aria-label + tooltip when it shows as an icon). */
+  addToCalendar: "Add to Calendar",
+  /** The event's title in the user's calendar: procedure + patient code, never a name. */
+  eventTitle: (procedure: string, code: string | null) => (procedure && code ? `${procedure} · ${code}` : procedure || (code ?? "")),
+
+  // An appointment's box (appointment-dialog)
+  bookingRequestTitle: (title: string) => `Booking Request · ${title}`,
+  me: (name: string) => `${name} (me)`,
+  theMain: "the main",
+  when: "When",
+  waitsForYou: "The patient asked for this time. It waits for your approval.",
+  waitingFor: (name: string) => `Waiting for ${name} to approve.`,
+  noNameHere: "No patient name on this device yet. Add it with Edit.",
+  partnerOwns: (name: string) => `The patient's details are on ${name}'s device. Only ${name} can change this appointment.`,
+  changesSaved: "Changes saved.",
+  appointmentCancelled: "Appointment cancelled.",
+  patientCode: "Patient code:",
+  localOnly: "Name and phone are saved only on this device. Never sent to the server.",
+  yesCancel: "Yes, cancel it",
+  keepIt: "Keep it",
+  cancelAppointment: "Cancel appointment",
 };
 
 export const he: HebrewOf<typeof en> = {
@@ -258,4 +281,27 @@ export const he: HebrewOf<typeof en> = {
   alreadyOpen: "כבר יש לך חלון פנוי בזמן הזה.",
   shared: "משותף",
   onlyYou: "רק לך",
+
+  addToCalendar: "הוספה ליומן",
+  // The code stays left-to-right inside Hebrew (Unicode isolate marks around it).
+  eventTitle: (procedure: string, code: string | null) => {
+    const ltr = code ? `\u2066${code}\u2069` : "";
+    return procedure && code ? `${procedure} · ${ltr}` : procedure || ltr;
+  },
+
+  bookingRequestTitle: (title: string) => `בקשת תור · ${title}`,
+  me: (name: string) => `${name} (אני)`,
+  theMain: "המטפל הראשי",
+  when: "מתי",
+  waitsForYou: "המטופל ביקש את הזמן הזה. הבקשה ממתינה לאישור שלך.",
+  waitingFor: (name: string) => `ממתין לאישור של ${name}.`,
+  noNameHere: "עדיין אין שם מטופל במכשיר הזה. אפשר להוסיף אותו בעריכה.",
+  partnerOwns: (name: string) => `פרטי המטופל נמצאים במכשיר של ${name}. את התור הזה אפשר לשנות רק מהחשבון של ${name}.`,
+  changesSaved: "השינויים נשמרו.",
+  appointmentCancelled: "התור בוטל.",
+  patientCode: "קוד מטופל:",
+  localOnly: "השם והטלפון נשמרים רק במכשיר הזה ולא נשלחים לשרת.",
+  yesCancel: "כן, לבטל",
+  keepIt: "להשאיר",
+  cancelAppointment: "ביטול התור",
 };
