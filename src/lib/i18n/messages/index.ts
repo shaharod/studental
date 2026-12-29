@@ -17,6 +17,7 @@ import * as home from "./home";
 import * as inbox from "./inbox";
 import * as legal from "./legal";
 import * as nav from "./nav";
+import * as notices from "./notices";
 import * as offline from "./offline";
 import * as patients from "./patients";
 import * as push from "./push";
@@ -27,7 +28,7 @@ import * as ui from "./ui";
 
 const areas = {
   auth, booking, bookingPublic, calendar, common, courses, devices, email, errors, home,
-  inbox, legal, nav, offline, patients, push, pwa, schedule, settings, ui,
+  inbox, legal, nav, notices, offline, patients, push, pwa, schedule, settings, ui,
 };
 type Areas = typeof areas;
 
