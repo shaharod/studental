@@ -32,8 +32,8 @@ import type { CalendarSettings } from "@/lib/calendar/types";
 import { messageLine } from "@/lib/inbox/summary";
 import type { InboxMessage } from "@/lib/inbox/types";
 import { arrivedAt, menuActions, messageFrom, type MenuAction } from "@/lib/inbox/view";
-import { SAVED_WILL_SEND } from "@/lib/form-messages";
 import type { NoticeTextOptions } from "@/lib/schedule/notice-text";
+import { useT } from "@/lib/i18n/client";
 
 /** An item of the More menu (kept under its old name for the pop-up Inbox). */
 export type TopAction = MenuAction;
@@ -84,6 +84,8 @@ export function OpenedMessage({
   backClassName?: string;
 }) {
   const { guard } = useNeedsInternet();
+  const t = useT();
+  const B = t.inbox.booking;
   /** Delete on a waiting request: asking "Decline it?", then declining. */
   const [deleting, setDeleting] = useState<"ask" | "declining" | null>(startDelete ? "ask" : null);
   const { timeZone, formatLocale } = settings;
@@ -101,11 +103,11 @@ export function OpenedMessage({
   const [decidedAtOpen] = useState(decidedHere);
   const showActions = answered || (m.waiting && !decidedAtOpen);
   const choose = (action: MenuAction) => (action === "delete" && waiting ? setDeleting("ask") : onTop(action));
-  const text: NoticeTextOptions = { timeZone, locale: formatLocale, now, maxGroups: settings.schedule.noticeTextMaxGroups };
+  const text: NoticeTextOptions = { timeZone, locale: formatLocale, now, maxGroups: settings.schedule.noticeTextMaxGroups, texts: t.notices };
 
   return (
     <div className="flex flex-col gap-4">
-      <IconButton label="Back to Inbox" onClick={onBack} className={backClassName}>
+      <IconButton label={t.inbox.back} onClick={onBack} className={backClassName}>
         <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
           <ChevronLeftIcon size={20} />
         </span>
@@ -113,13 +115,13 @@ export function OpenedMessage({
       <Card className="flex flex-col gap-4 p-4 text-subhead text-ink">
       <div className="flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-section text-ink">{messageLine(m)}</h2>
+          <h2 className="text-section text-ink">{messageLine(m, t.notices)}</h2>
           <p className="text-subhead text-ink-2">
-            <span className="font-medium text-ink">{messageFrom(m)}</span> · {arrivedAt(m.createdAt, now, timeZone, formatLocale)}
+            <span className="font-medium text-ink">{messageFrom(m, t.inbox.from)}</span> · {arrivedAt(m.createdAt, now, timeZone, formatLocale)}
           </p>
         </div>
         <MoreMenu
-          items={menuItems(menuActions(m, waiting))}
+          items={menuItems(menuActions(m, waiting), t.inbox.menu)}
           disabled={busy || deleting !== null}
           onChoose={choose}
           className="-me-2 -mt-2 shrink-0"
@@ -147,30 +149,30 @@ export function OpenedMessage({
       {m.box === "bookings" && (
         <div className="flex flex-col gap-4">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-            <dt className="text-ink-2">When</dt>
+            <dt className="text-ink-2">{B.when}</dt>
             <dd>{formatVisit(m.booking.start, m.booking.end, now, timeZone, formatLocale)}</dd>
-            <dt className="text-ink-2">Patient</dt>
+            <dt className="text-ink-2">{B.patient}</dt>
             <dd>{name || <span className="font-mono" dir="ltr">{m.booking.patientCode}</span>}</dd>
             {m.booking.request?.address && (
               <>
-                <dt className="text-ink-2">Address</dt>
+                <dt className="text-ink-2">{B.address}</dt>
                 <dd>{m.booking.request.address}</dd>
               </>
             )}
-            <dt className="text-ink-2">Procedure</dt>
+            <dt className="text-ink-2">{B.procedure}</dt>
             <dd>{m.booking.title}</dd>
           </dl>
 
           {deleting === "ask" && (
-            <div role="group" aria-label="Decline it?" className="flex flex-col gap-3 rounded-field bg-surface-2 p-3">
+            <div role="group" aria-label={B.declineIt} className="flex flex-col gap-3 rounded-field bg-surface-2 p-3">
               <p>
-                <span className="font-semibold">Decline it?</span> The patient can pick another time from the same link.
+                <span className="font-semibold">{B.declineIt}</span> {B.declineHint}
               </p>
               <div className="flex flex-col gap-2">
-                <Button variant="destructive" onClick={() => setDeleting("declining")} {...guard("Decline")}>
-                  Decline
+                <Button variant="destructive" onClick={() => setDeleting("declining")} {...guard(B.decline)}>
+                  {B.decline}
                 </Button>
-                <Button variant="tinted" onClick={() => setDeleting(null)}>Cancel</Button>
+                <Button variant="tinted" onClick={() => setDeleting(null)}>{t.common.cancel}</Button>
               </div>
             </div>
           )}
@@ -213,13 +215,14 @@ function Decided({
   decidedHere?: "approve" | "decline";
   onOpenPatient: () => void;
 }) {
-  const mark = statusMark(m, decidedHere);
+  const t = useT();
+  const mark = statusMark(m, decidedHere, t.notices);
   return (
     <div className="flex flex-col items-start gap-3">
       {mark && <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${mark.color}`}>{mark.word}</span>}
-      {decidedHere && m.booking.status === "waiting" && <p role="status">{SAVED_WILL_SEND}</p>}
+      {decidedHere && m.booking.status === "waiting" && <p role="status">{t.offline.savedWillSend}</p>}
       <Link href={patientRoute(m.booking.patientCode)} onClick={onOpenPatient} className={buttonClass("tinted", "small")}>
-        Open Patient Page
+        {t.inbox.booking.openPatient}
       </Link>
     </div>
   );
