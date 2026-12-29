@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { REQUIRED_MISSING } from "@/lib/form-messages";
 import { getMessages } from "@/lib/i18n/messages";
+
+const REQUIRED_MISSING = getMessages("en", null).common.requiredMissing;
 import {
   applyResultText,
   checkApplyRange,

@@ -46,7 +46,6 @@ import type {
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { useConnection } from "@/components/offline/connection";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
-import { NOT_SAVED_OFFLINE } from "@/lib/form-messages";
 import { Button } from "@/components/ui/dialog";
 import { buttonClass, iconButtonClass } from "@/components/ui/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
@@ -684,7 +683,7 @@ export function CalendarView({
       </div>
 
       {/* Offline, and this week was never saved on the device (quiet, not an error). */}
-      {notSaved && !online && <p role="status" className="text-subhead text-ink-2">{NOT_SAVED_OFFLINE}</p>}
+      {notSaved && !online && <p role="status" className="text-subhead text-ink-2">{t.offline.notSavedOffline}</p>}
 
       {mounted && (
         // The box scrolls: up/down for the hours (the row of dates stays on top), sideways between
@@ -732,7 +731,7 @@ export function CalendarView({
                 return (
                   <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
                     <span className="text-xs text-ink-2">
-                      {fmt(arg.date, { weekday: isDay ? "long" : "short" })}
+                      {isDay ? fmt(arg.date, { weekday: "long" }) : T.weekdayShort(fmt(arg.date, { weekday: "short" }))}
                     </span>
                     <span
                       className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${

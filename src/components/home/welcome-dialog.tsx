@@ -73,7 +73,7 @@ export function WelcomeDialog({ passkeyOffer }: { passkeyOffer: Offer | null }) 
       <Dialog title={t.home.passkeyTitle} onClose={() => !busy && notNow()}>
         <div className="flex flex-col gap-4 text-sm">
           <p>{t.home.passkeyText}</p>
-          <p className="text-ink-2">You can change this any time in Account Settings → Passkeys.</p>
+          <p className="text-ink-2">{t.home.passkeyLater}</p>
           {error && <p role="alert" className="text-danger">{error}</p>}
           <div className="flex justify-end gap-2">
             <Button variant="plain" onClick={notNow} disabled={busy}>{t.home.notNow}</Button>

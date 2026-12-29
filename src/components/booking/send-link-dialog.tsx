@@ -28,7 +28,6 @@ import { useT } from "@/lib/i18n/client";
 import { createBookingLink, fetchWindowCandidates, listSavedAddresses } from "@/server/booking/actions";
 import { WindowList, windowKey } from "./window-list";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
-import { NEEDS_INTERNET } from "@/lib/form-messages";
 import { NO_LINKS_MESSAGE, hasWebAddress } from "@/lib/text/no-links";
 
 const NO_PARTNER = "";
@@ -107,7 +106,7 @@ export function SendLinkDialog({
     const timer = setTimeout(async () => {
       setFound({ key, windows: null });
       const r = await fetchWindowCandidates({ durationMin, dateFrom, dateTo, partnerId: withId || null }).catch(
-        () => ({ ok: false as const, error: NEEDS_INTERNET }),
+        () => ({ ok: false as const, error: t.offline.needsInternet }),
       );
       if (!live) return;
       if (!r.ok) return setFound({ key, windows: [], error: r.error });
@@ -118,7 +117,7 @@ export function SendLinkDialog({
       live = false;
       clearTimeout(timer);
     };
-  }, [key, rangeOk, durationMin, dateFrom, dateTo, withId, settings.partnerCheckDelayMs]);
+  }, [key, rangeOk, durationMin, dateFrom, dateTo, withId, settings.partnerCheckDelayMs, t.offline.needsInternet]);
 
   // Length choices: every grid step from the shortest to the longest appointment.
   const lengths: number[] = [];

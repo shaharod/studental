@@ -23,7 +23,6 @@ import {
 } from "@/server/courses/actions";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useOutbox } from "@/components/offline/outbox";
-import { SAVED_WILL_SEND } from "@/lib/form-messages";
 
 /** Runs a server action with a busy flag and an error message. */
 function useAction() {
@@ -268,7 +267,7 @@ export function LogDialog({
     }
     setBusy(false);
     if (r.status === "sent") onSaved(t.courses.logged(requirement.procedure));
-    else if (r.status === "queued") onSaved(SAVED_WILL_SEND, true);
+    else if (r.status === "queued") onSaved(t.offline.savedWillSend, true);
     else setError(r.error);
   }
   return (
