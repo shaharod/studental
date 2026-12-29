@@ -130,10 +130,10 @@ export function TimeFields({
   // enough (the boxes overlapped): `sd-datetime` drops their built-in look there (globals.css).
   // With icons, the browser's own picker sign is made see-through (still tappable on a computer)
   // and ours is drawn over it (`sd-own-icon`, globals.css); phones show none of their own.
-  const input = `sd-datetime sd-input min-w-0 !py-2 text-base ${icons ? "sd-own-icon !pl-2 !pr-6" : "!px-2"}`;
+  const input = `sd-datetime sd-input min-w-0 !py-2 text-base ${icons ? "sd-own-icon !ps-2 !pe-6" : "!px-2"}`;
   const icon = (sign: ReactNode) =>
     icons && (
-      <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
+      <span className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-ink-2">
         {sign}
       </span>
     );

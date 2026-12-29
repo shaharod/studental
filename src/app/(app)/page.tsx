@@ -17,6 +17,7 @@ import { requireUser } from "@/server/auth/session";
 import { fetchCalendar } from "@/server/calendar/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getCoursesData } from "@/server/courses/actions";
+import { formatAs } from "@/lib/i18n/format";
 
 // Home: the date and a greeting (by the local hour) as the page's title, then today's appointments (booking requests are in the inbox icon at the top), my courses' progress below. The whole page scrolls.
 // Right after a login ("?welcome=1"), the welcome message shows on top (stage E1).
@@ -34,18 +35,19 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     getLocale(),
   ]);
   const { timeZone, greetingHours } = appConfig.calendar;
-  const local = DateTime.fromJSDate(now, { zone: timeZone }).setLocale(formatLocaleOf(locale));
+  const formatLocale = formatLocaleOf(locale);
+  const local = DateTime.fromJSDate(now, { zone: timeZone });
   const who = firstName(names.display);
   const greeting = `${greetingFor(local.hour, greetingHours, t.home.greeting)}${who ? `, ${who}` : ""}`;
   // Waiting booking requests aren't appointments yet: they're in the inbox at the top, not in Today.
   const result: typeof calendar = calendar.ok
     ? { ok: true, data: { ...calendar.data, appointments: calendar.data.appointments.filter((a) => a.status !== "requested") } }
     : calendar;
-  const settings = calendarSettings();
+  const settings = calendarSettings(await getLocale());
   return (
     <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       <div className="-mb-4">
-        <PageTitle kicker={local.toFormat("cccc d LLLL")} title={greeting} />
+        <PageTitle kicker={formatAs("fullDay", now, { formatLocale, timeZone })} title={greeting} />
       </div>
       <NeedsApprovalBanner addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, APP_ROUTES.home)} />
       <UnknownDeviceNote />

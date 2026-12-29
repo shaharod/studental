@@ -7,6 +7,7 @@
  */
 import { useT } from "@/lib/i18n/client";
 import { DateTime } from "luxon";
+import { formatAs } from "@/lib/i18n/format";
 import { useState } from "react";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
@@ -156,6 +157,6 @@ export function ReviewDialog({
 
 /** "Sun 13 Dec", with the year when it isn't this year. */
 function formatDate(iso: string, settings: CoursesSettings): string {
-  const d = DateTime.fromISO(iso, { zone: settings.timeZone }).setLocale(settings.formatLocale);
-  return d.year === DateTime.fromISO(settings.today).year ? d.toFormat("ccc d LLL") : d.toFormat("d LLL yyyy");
+  const sameYear = DateTime.fromISO(iso, { zone: settings.timeZone }).year === DateTime.fromISO(settings.today).year;
+  return formatAs(sameYear ? "day" : "dateYear", iso, settings);
 }

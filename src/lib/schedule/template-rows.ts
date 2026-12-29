@@ -3,6 +3,7 @@
  *  - sorting rows (weekday, then time) and checking them before saving,
  *  - the short row summary shown on Apply, the Apply date check and its result line.
  */
+import { formatTimeRange, weekdayName as formatWeekday } from "@/lib/i18n/format";
 import { getMessages, type Messages } from "@/lib/i18n/messages";
 import type { ApplyResult, TemplateRow } from "./types";
 
@@ -22,8 +23,7 @@ export type DraftRow = TemplateRow & { key: string };
 
 /** Weekday names in the user's language. 0 = Sunday … 6 = Saturday. */
 export function weekdayName(weekday: number, locale: string, width: "short" | "long" = "short"): string {
-  // 4 Jan 1970 was a Sunday (UTC).
-  return new Intl.DateTimeFormat(locale, { weekday: width, timeZone: "UTC" }).format(Date.UTC(1970, 0, 4 + weekday));
+  return formatWeekday(weekday, locale, width);
 }
 
 /** The 7 weekdays in calendar order, starting on the week's first day. */
@@ -75,7 +75,7 @@ export function rowsSummary(rows: TemplateRow[], locale: string, weekStart = 0):
   const groups: { weekday: number; times: string[] }[] = [];
   for (const r of sortRows(rows, weekStart)) {
     const last = groups[groups.length - 1];
-    const time = `${r.from}–${r.to}`;
+    const time = formatTimeRange(r.from, r.to, locale);
     if (last?.weekday === r.weekday) last.times.push(time);
     else groups.push({ weekday: r.weekday, times: [time] });
   }

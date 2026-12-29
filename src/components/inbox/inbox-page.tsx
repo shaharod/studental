@@ -327,7 +327,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
           <div className="flex flex-col gap-4">
             {openKey && (
               <IconButton label="Back to Inbox" onClick={closeMessage} className="mt-2 md:hidden">
-                <span className="sd-flip-rtl flex -translate-x-px">
+                <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
                   <ChevronLeftIcon size={20} />
                 </span>
               </IconButton>

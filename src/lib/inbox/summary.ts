@@ -6,6 +6,7 @@
  * a schedule message names only the partner, a booking message says "New booking request".
  */
 import { DateTime } from "luxon";
+import { formatDay } from "@/lib/i18n/format";
 import type { BookingMessageStatus, InboxBox, InboxMessage } from "@/lib/inbox/types";
 import type { ScheduleNotice } from "@/lib/schedule/types";
 import { getMessages } from "@/lib/i18n/messages";
@@ -39,10 +40,10 @@ export function messageLine(m: InboxMessage, w: NoticeTexts = english()): string
 /** The small grey time of a row: today "16:05"; another day "Mon 21 Dec" (with the year when it
  *  isn't this year: "Mon 21 Dec 2025"). */
 export function rowTime(createdAt: string, now: string, timeZone: string, locale: string): string {
-  const t = DateTime.fromISO(createdAt, { zone: timeZone }).setLocale(locale);
+  const t = DateTime.fromISO(createdAt, { zone: timeZone });
   const today = DateTime.fromISO(now, { zone: timeZone });
   if (t.hasSame(today, "day")) return t.toFormat("HH:mm");
-  return t.toFormat(t.year === today.year ? "ccc d LLL" : "ccc d LLL yyyy");
+  return formatDay(t, today, { formatLocale: locale, timeZone });
 }
 
 /** One tab's list: its messages in the inbox (archived false) or in the archive (true), newest first. */

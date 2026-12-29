@@ -14,7 +14,7 @@
  *   approved        → "Meredith approved your open slots" · "Sundays, 10:00–13:00, 1 Mar – 30 Jun"
  *   device added    → "New device added" · "Safari on iPhone" (one of MY devices approved it)
  */
-import { DateTime } from "luxon";
+import { formatDayTime } from "@/lib/i18n/format";
 import { inboxRoute } from "@/lib/app-routes";
 import { getMessages } from "@/lib/i18n/messages";
 import { describeSpans, nameChangeSentence, startOverSentence, type NoticeTextOptions } from "@/lib/schedule/notice-text";
@@ -52,9 +52,7 @@ export type PushItem =
 
 /** "Tue 17 Dec, 10:00" (with the year when it isn't this year). */
 export function whenText(iso: string, o: Pick<NoticeTextOptions, "timeZone" | "locale" | "now">): string {
-  const t = DateTime.fromISO(iso, { zone: o.timeZone }).setLocale(o.locale);
-  const thisYear = DateTime.fromISO(o.now, { zone: o.timeZone }).year;
-  return t.toFormat(t.year === thisYear ? "ccc d LLL, HH:mm" : "ccc d LLL yyyy, HH:mm");
+  return formatDayTime(iso, o.now, { formatLocale: o.locale, timeZone: o.timeZone });
 }
 
 /** `o.texts`: the RECIPIENT's words (messagesFor(their locale, address_as).notices); English when left out. */

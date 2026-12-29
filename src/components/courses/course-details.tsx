@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n/client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DateTime } from "luxon";
+import { formatAs, formatDate, formatTime } from "@/lib/i18n/format";
 import { Button, buttonClass, IconButton } from "@/components/ui/button";
 import { Card, CardRow, SectionHeader } from "@/components/ui/card";
 import { ProgressBar, SplitProgressBar } from "@/components/ui/progress-bar";
@@ -190,7 +191,7 @@ export function CourseDetails({
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="truncate text-headline text-ink">{p.title ?? t.courses.noProcedure}</span>
                     <span className="text-subhead text-ink-2 tabular-nums">
-                      {DateTime.fromISO(p.start, { zone: settings.timeZone }).setLocale(settings.formatLocale).toFormat("ccc d LLL HH:mm")}
+                      {formatAs("day", p.start, settings)} {formatTime(p.start, settings)}
                     </span>
                   </span>
                   <span className="shrink-0 text-subhead text-ink-2">{p.myRole === "main" ? t.courses.roleMain : t.courses.roleAssistant}</span>
@@ -363,6 +364,6 @@ function RequirementRow({
 
 /** "Sun 13 Dec", or with the year when it isn't this year. */
 function formatLogDate(isoDate: string, today: string, locale: string): string {
-  const d = DateTime.fromISO(isoDate).setLocale(locale);
-  return d.year === DateTime.fromISO(today).year ? d.toFormat("ccc d LLL") : d.toFormat("d LLL yyyy");
+  const sameYear = DateTime.fromISO(isoDate).year === DateTime.fromISO(today).year;
+  return formatDate(sameYear ? "day" : "dateYear", isoDate, locale);
 }

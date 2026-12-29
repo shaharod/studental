@@ -75,6 +75,8 @@ import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { TemplatesDialog } from "@/components/schedule/template-list";
 import { StripOverlay } from "./strip-overlay";
+import { useLocale } from "@/lib/i18n/client";
+import { dirOf } from "@/lib/i18n/negotiate";
 import { useStripPaging } from "./use-strip-paging";
 import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
@@ -185,6 +187,8 @@ export function CalendarView({
   }
 
   // Week or day view, for our own Day | Week switch. (The month and year are the title of the top row.)
+  /** Right-to-left in Hebrew: FullCalendar's direction, and later dates to the left when sliding. */
+  const dir = dirOf(useLocale());
   const [viewType, setViewType] = useState<ViewType>("stripWeek");
   /** The first day shown (the middle of the three), for the month and year in the title. */
   const [shownStart, setShownStart] = useState<string | null>(null);
@@ -424,7 +428,7 @@ export function CalendarView({
     onStep: (step) => (step === 1 ? api()?.next() : api()?.prev()),
     pageWidth: () => (scrollerRef.current ? scrollerRef.current.clientWidth - settings.axisPx : 0),
     quietMs: settings.wheelQuietMs,
-    rtl: settings.locale === "he",
+    rtl: dir === "rtl",
   });
 
   /** "sd-period-start" / "sd-period-end" on the first / last day of a week (both on every day in Day view);
@@ -745,7 +749,7 @@ export function CalendarView({
               timeZone={settings.timeZone}
               locales={[heLocale, enGbLocale]}
               locale={settings.formatLocale}
-              direction={settings.locale === "he" ? "rtl" : "ltr"}
+              direction={dir}
               firstDay={settings.weekStart}
               slotMinTime={settings.dayStart}
               slotMaxTime={settings.dayEnd}

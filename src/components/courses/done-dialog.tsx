@@ -9,6 +9,7 @@
 import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { DateTime } from "luxon";
+import { formatAs, formatTime, formatTimeRange } from "@/lib/i18n/format";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { ChevronRightIcon, TrashIcon } from "@/components/ui/icons";
@@ -43,7 +44,8 @@ export function DoneDialog({
   const local = useLocalPatients(calendarSettings, userId);
   const zone = settings.timeZone;
   const thisYear = DateTime.fromISO(settings.today).year;
-  const day = (d: DateTime) => d.setLocale(settings.formatLocale).toFormat(d.year === thisYear ? "ccc d LLL" : "d LLL yyyy");
+  const o = { formatLocale: settings.formatLocale, timeZone: zone };
+  const day = (d: DateTime) => formatAs(d.year === thisYear ? "day" : "dateYear", d, o);
 
   return (
     <Dialog title={requirement.procedure} onClose={onClose}>
@@ -95,7 +97,7 @@ export function DoneDialog({
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-headline">
-                      {day(start)}, {start.toFormat("HH:mm")}–{DateTime.fromISO(a.end, { zone }).toFormat("HH:mm")}
+                      {day(start)}, {formatTimeRange(formatTime(start, o), formatTime(a.end, o), o.formatLocale)}
                     </span>
                     <span className="truncate text-ink-2">
                       {name ?? <span className="font-mono" dir="ltr">{a.patientCode ?? "–"}</span>}

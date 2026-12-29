@@ -18,7 +18,7 @@ import type { WeekTemplate } from "@/lib/schedule/types";
 import { applyTemplate } from "@/server/schedule/actions";
 
 const box =
-  "sd-datetime sd-own-icon sd-input min-w-0 !py-2 !pl-2 !pr-6 text-base";
+  "sd-datetime sd-own-icon sd-input min-w-0 !py-2 !ps-2 !pe-6 text-base";
 
 export function TemplateApply({
   settings,
@@ -65,7 +65,7 @@ export function TemplateApply({
           }}
           className={box}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
+        <span className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-ink-2">
           <CalendarIcon size={14} />
         </span>
       </span>

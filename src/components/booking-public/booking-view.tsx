@@ -206,7 +206,7 @@ function ChooseTime({
                       setMessage(undefined);
                     }}
                   >
-                    {formatHours(w, timeZone)}
+                    {formatHours(w, timeZone, formatLocale)}
                   </Button>
                 </li>
               ))}

@@ -8,7 +8,7 @@
  * what this device has (the request's time, address and link), so "Send on WhatsApp" works anyway.
  */
 import { useEffect, useRef, useState } from "react";
-import { DateTime } from "luxon";
+import { formatAs, formatTime } from "@/lib/i18n/format";
 import { Button, buttonClass } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form";
 import { confirmMessage, declineMessage } from "@/lib/booking/messages";
@@ -75,7 +75,8 @@ export function RequestActions({
   async function decide(choice: "approve" | "decline") {
     setBusy(true);
     setError(undefined);
-    const when = DateTime.fromISO(start, { zone: settings.timeZone }).setLocale(settings.formatLocale).toFormat("ccc d LLL HH:mm");
+    const o = { formatLocale: settings.formatLocale, timeZone: settings.timeZone };
+    const when = `${formatAs("day", start, o)} ${formatTime(start, o)}`;
     const label = t.booking.decisionLabel(choice === "approve", title, when);
     const kind = choice === "approve" ? "approveRequest" : "declineRequest";
     let r: Awaited<ReturnType<typeof send<"approveRequest">>>;

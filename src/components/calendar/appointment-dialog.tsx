@@ -83,7 +83,7 @@ export function AppointmentDialog({
           href={back.href}
           className="-mt-1 mb-3 flex items-center gap-1 text-subhead text-accent"
         >
-          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
+          <span aria-hidden className="sd-flip-rtl inline-block text-lg leading-none">‹</span> {back.label}
         </Link>
       )}
       {editing ? (
