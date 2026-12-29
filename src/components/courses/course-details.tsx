@@ -7,6 +7,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DateTime } from "luxon";
+import { Button, buttonClass, IconButton } from "@/components/ui/button";
+import { Card, CardRow, SectionHeader } from "@/components/ui/card";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { ArchiveIcon, PencilIcon, TrashIcon } from "@/components/ui/icons";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { countsAsLabel, courseProgress, type RequirementProgress } from "@/lib/courses/progress";
@@ -15,15 +18,10 @@ import { courseReview, plannedThisWeek } from "@/lib/courses/review";
 import type { Course, CoursesData, CoursesSettings, LogEntry, Requirement } from "@/lib/courses/types";
 import { deleteCourse, deleteLogEntry, setCourseArchived } from "@/server/courses/actions";
 import { ConfirmDialog, CourseNameDialog, LogDialog, RequirementDialog } from "./course-dialogs";
-import { ProgressBar } from "./progress-bar";
 import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useWaitingCourses } from "./use-waiting-courses";
-
-/** The small icon buttons next to the course name. */
-const iconBtnBase = "inline-flex items-center justify-center rounded-md p-2 disabled:opacity-50";
-const iconBtn = `${iconBtnBase} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800`;
 
 type Open =
   | { kind: "rename" }
@@ -80,120 +78,113 @@ export function CourseDetails({
   }
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <div className="flex flex-col gap-2">
+    <div className="sd-page-grey mx-auto flex w-full max-w-2xl flex-col gap-7">
+      <section className="flex flex-col gap-4 pt-2">
         {/* The round back button ("‹ <back>") is in the frame's top row (components/nav/top-row.tsx). */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="min-w-0 text-xl font-semibold break-words">
-              {course.name}
-              {course.archived && <span className="ml-2 align-middle text-sm font-normal text-zinc-500 dark:text-zinc-400">Archived</span>}
-            </h2>
-            {/* Rename, Archive and Delete, on the course name's line. */}
-            <div className="-mr-2 flex shrink-0 items-center">
-              <button type="button" aria-label="Rename" title="Rename" onClick={() => setOpen({ kind: "rename" })} className={iconBtn} {...guard("Rename")}>
-                <PencilIcon />
-              </button>
-              <button
-                type="button"
-                aria-label={course.archived ? "Unarchive" : "Archive"}
-                title={course.archived ? "Unarchive" : "Archive"}
-                onClick={toggleArchived}
-                {...guard(course.archived ? "Unarchive" : "Archive", archiving)}
-                className={iconBtn}
-              >
-                <ArchiveIcon />
-              </button>
-              <button
-                type="button"
-                aria-label="Delete course"
-                title="Delete course"
-                onClick={() => setOpen({ kind: "delete" })}
-                {...guard("Delete course")}
-                className={`${iconBtnBase} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950`}
-              >
-                <TrashIcon />
-              </button>
-            </div>
+        <div className="flex items-start justify-between gap-3">
+          {/* text-title, not the large title: long course names share the line with three buttons. */}
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
+            <h1 className="max-w-full text-title break-words text-ink">{course.name}</h1>
+            {/* Not Pill: its grey is the page's own grey, so it wouldn't show here. */}
+            {course.archived && <span className="rounded-full bg-fill px-2 py-0.5 text-caption font-medium text-ink-2">Archived</span>}
           </div>
-          {progress.required > 0 && (
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm text-zinc-600 tabular-nums dark:text-zinc-400">
-                {progress.complete ? "✓ All done" : `${progress.done} of ${progress.required} done · ${progress.left} left`}
-              </span>
-              <ProgressBar percent={progress.percent} complete={progress.complete} label={`${course.name}: ${progress.percent}%`} />
-            </div>
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            <IconButton label="Rename" onClick={() => setOpen({ kind: "rename" })} {...guard("Rename")}>
+              <PencilIcon />
+            </IconButton>
+            <IconButton
+              label={course.archived ? "Unarchive" : "Archive"}
+              onClick={toggleArchived}
+              {...guard(course.archived ? "Unarchive" : "Archive", archiving)}
+            >
+              <ArchiveIcon />
+            </IconButton>
+            <IconButton label="Delete course" tone="danger" onClick={() => setOpen({ kind: "delete" })} {...guard("Delete course")}>
+              <TrashIcon />
+            </IconButton>
+          </div>
         </div>
-        {message && <p role="status" className="text-sm text-green-800 dark:text-green-300">{message}</p>}
-      </div>
-
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-4">
-          <h3 className="font-semibold">Requirements</h3>
-          <button
-            type="button"
-            onClick={() => setOpen({ kind: "requirement" })}
-            {...guard("+ Add Requirement")}
-            className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
-          >
-            + Add Requirement
-          </button>
-        </div>
-        {progress.requirements.length === 0 ? (
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Add what this course asks for, e.g. 5 composite fillings as main.
-          </p>
-        ) : (
-          <ul className="flex flex-col">
-            {progress.requirements.map((r) => (
-              <RequirementRow
-                key={r.requirement.id}
-                row={r}
-                onEdit={() => setOpen({ kind: "requirement", requirement: r.requirement })}
-                onLog={() => setOpen({ kind: "log", requirement: r.requirement })}
-                toReview={review.byRequirement.get(r.requirement.id)?.length ?? 0}
-                onReview={() => setOpen({ kind: "review", target: { kind: "requirement", requirement: r.requirement } })}
-                onShowDone={() => setOpen({ kind: "done", requirement: r.requirement })}
-              />
-            ))}
-          </ul>
-        )}
-        {review.other.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setOpen({ kind: "review", target: { kind: "other", requirements: ownRequirements } })}
-            className="flex items-center justify-between gap-3 rounded-lg bg-zinc-100 px-3 py-2.5 text-left text-sm dark:bg-zinc-800"
-          >
-            <span>
-              <span className="font-medium">Other procedures</span>
-              <span className="text-zinc-600 dark:text-zinc-400"> · {review.other.length} to review</span>
+        {progress.required > 0 && (
+          <Card className="flex flex-col gap-2.5 p-4">
+            <span className="text-headline text-ink tabular-nums">
+              {progress.complete ? "✓ All done" : `${progress.done} of ${progress.required} done · ${progress.left} left`}
             </span>
-            <span aria-hidden className="text-xl leading-none text-zinc-400 dark:text-zinc-500">›</span>
-          </button>
+            <ProgressBar percent={progress.percent} label={`${course.name}: ${progress.percent}%`} />
+          </Card>
+        )}
+        {message && <p role="status" className="px-1 text-subhead text-ink-2">{message}</p>}
+      </section>
+
+      <section className="flex flex-col">
+        <SectionHeader
+          title="Requirements"
+          action={
+            <Button variant="tinted" size="small" onClick={() => setOpen({ kind: "requirement" })} {...guard("+ Add Requirement")}>
+              + Add Requirement
+            </Button>
+          }
+        />
+        <Card>
+          {progress.requirements.length === 0 ? (
+            <p className="px-4 py-3.5 text-body text-ink-2">
+              Add what this course asks for, e.g. 5 composite fillings as main.
+            </p>
+          ) : (
+            <ul className="flex flex-col">
+              {progress.requirements.map((r) => (
+                <RequirementRow
+                  key={r.requirement.id}
+                  row={r}
+                  onEdit={() => setOpen({ kind: "requirement", requirement: r.requirement })}
+                  onLog={() => setOpen({ kind: "log", requirement: r.requirement })}
+                  toReview={review.byRequirement.get(r.requirement.id)?.length ?? 0}
+                  onReview={() => setOpen({ kind: "review", target: { kind: "requirement", requirement: r.requirement } })}
+                  onShowDone={() => setOpen({ kind: "done", requirement: r.requirement })}
+                />
+              ))}
+            </ul>
+          )}
+        </Card>
+        {review.other.length > 0 && (
+          <Card className="mt-3">
+            <CardRow
+              label="Other procedures"
+              value={<span className="text-subhead font-semibold text-accent">{review.other.length} to review</span>}
+              onClick={() => setOpen({ kind: "review", target: { kind: "other", requirements: ownRequirements } })}
+              chevron
+            />
+          </Card>
         )}
       </section>
 
       {planned.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="font-semibold">
-            This Week
-            <span className="ml-2 text-sm font-normal text-zinc-500 dark:text-zinc-400">{planned.length}</span>
-          </h3>
-          <ul className="flex flex-col">
-            {planned.map((p) => (
-              <li
-                key={p.appointmentId}
-                className="relative flex items-center gap-3 py-2 text-sm after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700"
-              >
-                <span className="w-32 shrink-0 text-zinc-600 tabular-nums dark:text-zinc-400">
-                  {DateTime.fromISO(p.start, { zone: settings.timeZone }).setLocale(settings.formatLocale).toFormat("ccc d LLL HH:mm")}
-                </span>
-                <span className="min-w-0 flex-1 truncate">{p.title ?? "No procedure"}</span>
-                <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{p.myRole === "main" ? "Main" : "Assistant"}</span>
-              </li>
-            ))}
-          </ul>
+        <section>
+          <SectionHeader
+            title={
+              <>
+                This Week
+                <span className="ms-2 text-subhead font-normal text-ink-2">{planned.length}</span>
+              </>
+            }
+          />
+          <Card>
+            <ul className="flex flex-col">
+              {planned.map((p) => (
+                <li
+                  key={p.appointmentId}
+                  className="relative flex items-center gap-3 px-4 py-3 after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden"
+                >
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate text-headline text-ink">{p.title ?? "No procedure"}</span>
+                    <span className="text-subhead text-ink-2 tabular-nums">
+                      {DateTime.fromISO(p.start, { zone: settings.timeZone }).setLocale(settings.formatLocale).toFormat("ccc d LLL HH:mm")}
+                    </span>
+                  </span>
+                  <span className="shrink-0 text-subhead text-ink-2">{p.myRole === "main" ? "Main" : "Assistant"}</span>
+                </li>
+              ))}
+            </ul>
+          </Card>
         </section>
       )}
 
@@ -220,7 +211,7 @@ export function CourseDetails({
             {progress.requirements.length === 1 ? "requirement" : "requirements"} and the {logs.length} logged{" "}
             {logs.length === 1 ? "procedure" : "procedures"} will be deleted. This can&apos;t be undone.
           </p>
-          <p className="text-zinc-600 dark:text-zinc-400">To keep it but hide it, use Archive instead.</p>
+          <p className="text-ink-2">To keep it but hide it, use Archive instead.</p>
         </ConfirmDialog>
       )}
       {open?.kind === "requirement" && (
@@ -283,7 +274,7 @@ export function CourseDetails({
             as {open.entry.role}.
           </p>
           {open.entry.fromAppointment && (
-            <p className="text-zinc-600 dark:text-zinc-400">It was counted from an appointment, which goes back to review.</p>
+            <p className="text-ink-2">It was counted from an appointment, which goes back to review.</p>
           )}
         </ConfirmDialog>
       )}
@@ -309,46 +300,36 @@ function RequirementRow({
   const { guard } = useNeedsInternet();
   const r = row.requirement;
   return (
-    <li className="relative flex flex-col gap-1 py-2.5 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-zinc-300/70 last:after:hidden dark:after:bg-zinc-700">
-      <div className="flex items-center gap-3">
-        <button type="button" onClick={onEdit} aria-label={`Edit ${r.procedure}`} {...guard(`Edit ${r.procedure}`)} className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
-          <span className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0">
-              <span className="font-medium">{r.procedure}</span>
-              <span className="text-zinc-600 dark:text-zinc-400"> · {countsAsLabel(r.countsAs)}</span>
+    <li className="relative flex flex-col px-4 py-3 after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
+      <div className="flex items-center gap-4">
+        <button type="button" onClick={onEdit} aria-label={`Edit ${r.procedure}`} {...guard(`Edit ${r.procedure}`)} className="sd-press flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-2 text-start">
+          <span className="flex w-full items-baseline justify-between gap-3">
+            <span className="flex min-w-0 flex-col">
+              <span className="text-headline text-ink">{r.procedure}</span>
+              <span className="text-subhead text-ink-2">{countsAsLabel(r.countsAs)}</span>
             </span>
-            <span className="shrink-0 text-zinc-600 tabular-nums dark:text-zinc-400">
+            <span className="shrink-0 text-subhead text-ink-2 tabular-nums">
               {row.complete && "✓ "}
               {row.done} of {r.requiredCount}
             </span>
           </span>
-          <ProgressBar percent={row.percent} complete={row.complete} label={`${r.procedure}: ${row.done} of ${r.requiredCount}`} />
+          <ProgressBar percent={row.percent} label={`${r.procedure}: ${row.done} of ${r.requiredCount}`} />
         </button>
-        <button
-          type="button"
-          onClick={onLog}
-          aria-label={`Log ${r.procedure}`}
-          className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:border-zinc-700"
-        >
+        <button type="button" onClick={onLog} aria-label={`Log ${r.procedure}`} className={`${buttonClass("tinted", "small")} shrink-0 self-center`}>
           + Log
         </button>
       </div>
       {(toReview > 0 || row.done > 0) && (
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div className="-mb-2 flex items-center justify-between gap-3 text-subhead">
           {toReview > 0 ? (
-            <button type="button" onClick={onReview} className="py-1 font-medium text-zinc-900 underline-offset-2 hover:underline dark:text-zinc-100">
+            <button type="button" onClick={onReview} className="sd-press min-h-11 font-semibold text-accent">
               {toReview} to review ›
             </button>
           ) : (
             <span />
           )}
           {row.done > 0 && (
-            <button
-              type="button"
-              onClick={onShowDone}
-              aria-label={`Show done ${r.procedure}`}
-              className="py-1 text-zinc-600 underline-offset-2 hover:underline dark:text-zinc-400"
-            >
+            <button type="button" onClick={onShowDone} aria-label={`Show done ${r.procedure}`} className="sd-press min-h-11 text-ink-2">
               {row.done} done ›
             </button>
           )}

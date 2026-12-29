@@ -7,6 +7,6 @@ import { coursesSettings } from "@/server/courses/settings";
 export default async function CoursesPage() {
   await requireUser();
   const result = await getCoursesData();
-  if (!result.ok) return <p role="alert" className="text-sm">{result.error}</p>;
+  if (!result.ok) return <p role="alert" className="sd-page-grey text-body text-ink">{result.error}</p>;
   return <CoursesList data={result.data} settings={coursesSettings()} />;
 }
