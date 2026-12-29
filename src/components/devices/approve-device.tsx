@@ -15,11 +15,14 @@ import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { CheckIcon } from "@/components/ui/icons";
 import type { DeviceRequest } from "@/lib/devices/types";
+import { useT } from "@/lib/i18n/client";
 
 type Mode = "start" | "scan" | "type";
 
 export function ApproveDevice({ doneHref }: { doneHref: string }) {
   const { status, findRequest, approve } = useDeviceKey();
+  const t = useT();
+  const A = t.devices.approve;
   const [mode, setMode] = useState<Mode>("start");
   const [code, setCode] = useState("");
   const [found, setFound] = useState<DeviceRequest | null>(null);
@@ -51,12 +54,12 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
     setFound(null);
   }
 
-  if (status.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
+  if (status.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
   if (status.kind !== "ready") {
     return (
       <Card className="p-4">
         <p role="alert" className="text-subhead text-danger">
-          {status.kind === "error" ? status.message : "This device isn't added yet, so it can't approve others. Approve it first from a device you already use."}
+          {status.kind === "error" ? status.message : A.notAdded}
         </p>
       </Card>
     );
@@ -66,10 +69,10 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
     return (
       <Card className="flex flex-col gap-3 p-4">
         <p role="status" className="flex items-center gap-2 text-headline text-ink">
-          {added} is added <CheckIcon />
+          {A.added(added)} <CheckIcon />
         </p>
-        <p className="text-subhead text-ink-2">Patient names show on it now.</p>
-        <Link href={doneHref} className={buttonClass("tinted", "small")}>Done</Link>
+        <p className="text-subhead text-ink-2">{A.namesShow}</p>
+        <Link href={doneHref} className={buttonClass("tinted", "small")}>{t.common.done}</Link>
       </Card>
     );
   }
@@ -77,12 +80,12 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
   return (
     <Card className="flex flex-col gap-4 p-4">
       <p className="text-subhead text-ink-2">
-        On the new device, log in and open Add This Device. Then scan the QR code it shows, or type the code under it.
+        {A.howTo}
       </p>
       {mode === "scan" ? (
         <>
           <QrScanner onText={(qr) => void find({ qr })} />
-          <Button variant="tinted" size="small" onClick={() => setMode("type")}>No Camera? Type the Code</Button>
+          <Button variant="tinted" size="small" onClick={() => setMode("type")}>{A.noCamera}</Button>
         </>
       ) : mode === "type" ? (
         <form
@@ -93,7 +96,7 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
           className="flex flex-col gap-3"
         >
           <TextField
-            label="Code on the new device"
+            label={A.codeLabel}
             value={code}
             onChange={(e) => {
               setCode(e.target.value);
@@ -109,28 +112,28 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
             className="font-mono tracking-wider uppercase"
           />
           <div className="flex gap-2">
-            <Button type="submit" variant="filled" size="small" disabled={busy || code.trim() === ""}>{busy && !found ? "Checking…" : "Next"}</Button>
-            <Button variant="tinted" size="small" onClick={() => setMode("scan")}>Scan Instead</Button>
+            <Button type="submit" variant="filled" size="small" disabled={busy || code.trim() === ""}>{busy && !found ? A.checking : A.next}</Button>
+            <Button variant="tinted" size="small" onClick={() => setMode("scan")}>{A.scanInstead}</Button>
           </div>
         </form>
       ) : (
         <div className="flex gap-2">
-          <Button variant="filled" size="small" onClick={() => setMode("scan")}>Scan QR Code</Button>
-          <Button variant="tinted" size="small" onClick={() => setMode("type")}>Type the Code</Button>
+          <Button variant="filled" size="small" onClick={() => setMode("scan")}>{A.scan}</Button>
+          <Button variant="tinted" size="small" onClick={() => setMode("type")}>{A.type}</Button>
         </div>
       )}
       {error && <p role="alert" className="text-subhead text-danger">{error}</p>}
       {found && (
-        <Dialog title={`Add ${found.name}?`} onClose={() => !busy && setFound(null)} narrow>
+        <Dialog title={A.confirmTitle(found.name)} onClose={() => !busy && setFound(null)} narrow>
           <div className="flex flex-col gap-3 text-subhead text-ink">
-            <p>It will see your patient names and phone numbers.</p>
+            <p>{A.willSee}</p>
             <p className="font-medium">
-              Only approve a device you&apos;re holding yourself. Studental will never ask you to approve someone else&apos;s device.
+              {A.onlyYours}
             </p>
             {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button variant="plain" onClick={() => setFound(null)} disabled={busy}>Cancel</Button>
-              <Button variant="filled" onClick={confirm} disabled={busy}>Add</Button>
+              <Button variant="plain" onClick={() => setFound(null)} disabled={busy}>{t.common.cancel}</Button>
+              <Button variant="filled" onClick={confirm} disabled={busy}>{A.add}</Button>
             </div>
           </div>
         </Dialog>

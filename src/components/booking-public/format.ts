@@ -3,23 +3,12 @@
  * Times are always in the configured zone (calendar.timeZone), whatever the patient's phone says.
  */
 import { DateTime } from "luxon";
+import { formatAs, formatTimeRange } from "@/lib/i18n/format";
 import type { BookingWindow } from "@/lib/booking/types";
 
 /** "Meredith Grey" -> "Meredith". */
 export function firstName(fullName: string): string {
   return fullName.trim().split(/\s+/)[0] ?? fullName;
-}
-
-/** A length for the patient, in words: "About 45 minutes", "About 1 hour", "About 2½ hours",
- *  "About 2 hours 15 minutes". */
-export function aboutLength(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  const hours = (n: number | string, plural: boolean) => `${n} ${plural ? "hours" : "hour"}`;
-  if (h === 0) return `About ${m} minutes`;
-  if (m === 0) return `About ${hours(h, h > 1)}`;
-  if (m === 30) return `About ${hours(`${h}½`, true)}`;
-  return `About ${hours(h, h > 1)} ${m} minutes`;
 }
 
 export type WindowDay = {
@@ -40,16 +29,17 @@ export function groupByDay(windows: BookingWindow[], now: string, timeZone: stri
   const nowYear = DateTime.fromISO(now, { zone: timeZone }).year;
   const days: WindowDay[] = [];
   for (const w of sorted) {
-    const dt = DateTime.fromISO(w.start, { zone: timeZone }).setLocale(locale);
+    const dt = DateTime.fromISO(w.start, { zone: timeZone });
+    const o = { formatLocale: locale, timeZone };
     const date = dt.toISODate()!;
     let day = days.at(-1);
     if (day?.date !== date) {
       day = {
         date,
-        label: dt.toFormat(dt.year === nowYear ? "ccc d LLL" : "ccc d LLL yyyy"),
-        weekday: dt.toFormat("ccc"),
+        label: formatAs(dt.year === nowYear ? "day" : "dayYear", dt, o),
+        weekday: formatAs("weekday", dt, o),
         dayOfMonth: dt.toFormat("d"),
-        month: dt.toFormat("LLL"),
+        month: formatAs("month", dt, o),
         windows: [],
       };
       days.push(day);
@@ -59,11 +49,11 @@ export function groupByDay(windows: BookingWindow[], now: string, timeZone: stri
   return days;
 }
 
-/** "10:00–13:00" */
-export function formatHours(w: BookingWindow, timeZone: string): string {
+/** "10:00–13:00" (kept left-to-right in Hebrew when `locale` is given). */
+export function formatHours(w: BookingWindow, timeZone: string, locale = ""): string {
   const s = DateTime.fromISO(w.start, { zone: timeZone });
   const e = DateTime.fromISO(w.end, { zone: timeZone });
-  return `${s.toFormat("HH:mm")}–${e.toFormat("HH:mm")}`;
+  return formatTimeRange(s.toFormat("HH:mm"), e.toFormat("HH:mm"), locale);
 }
 
 /** A quick shape check before asking the database: URL-safe characters only, and not longer than

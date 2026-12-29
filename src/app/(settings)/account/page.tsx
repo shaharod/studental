@@ -9,6 +9,7 @@ import { BookIcon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, guideRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
+import type { Messages } from "@/lib/i18n/messages";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { requireUser } from "@/server/auth/session";
 import { getPartnerState } from "@/server/partners/actions";
@@ -23,9 +24,9 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
   const from = settingsFrom(fromParam);
   const [partnerState, myName, t] = await Promise.all([getPartnerState(), getMyName(), getT()]);
   const locale = await getLocale();
-  const partnerStatus = partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name)) : undefined;
+  const partnerStatus = partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name), t) : undefined;
   return (
-    <SettingsPage back={{ href: settingsBackPath(fromParam), label: "Back" }} title="Account Settings">
+    <SettingsPage back={{ href: settingsBackPath(fromParam), label: t.settings.back }} title={t.settings.title}>
       {myName.ok ? (
         <MyName name={myName.data} email={user.email} maxLength={appConfig.profile.nameMaxLength} />
       ) : (
@@ -34,16 +35,15 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         </Card>
       )}
       <Card>
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} icon={<PartnersIcon />} label="Partners" value={partnerStatus} />
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} icon={<MobileIcon />} label="My Devices" />
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} icon={<ScreenIcon />} label="This Device" />
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} icon={<KeyIcon />} label="Passkeys" />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountPartners, from)} icon={<PartnersIcon />} label={t.settings.rows.partners} value={partnerStatus} />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevices, from)} icon={<MobileIcon />} label={t.settings.rows.myDevices} />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevice, from)} icon={<ScreenIcon />} label={t.settings.rows.thisDevice} />
+        <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} icon={<KeyIcon />} label={t.settings.rows.passkeys} />
       </Card>
       <Card>
         <CardRow
           href={accountScreenRoute(APP_ROUTES.accountLanguage, from)}
           icon={<GlobeIcon />}
-          tile="indigo"
           label={t.settings.language.row}
           value={locale === "he" ? t.settings.language.hebrew : t.settings.language.english}
         />
@@ -55,9 +55,9 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
           filePrefix={appConfig.legal.exportFilePrefix}
           timeZone={appConfig.calendar.timeZone}
         />
-        <CardRow href={guideRoute(from)} icon={<BookIcon size={18} />} tile="grey" label="User Guide" />
-        <CardRow href={ROUTES.privacy} icon={<ShieldIcon />} tile="grey" label="Privacy Policy" />
-        <CardRow href={ROUTES.terms} icon={<PageIcon />} tile="grey" label="Terms" />
+        <CardRow href={guideRoute(from)} icon={<BookIcon size={18} />} tile="grey" label={t.settings.rows.userGuide} />
+        <CardRow href={ROUTES.privacy} icon={<ShieldIcon />} tile="grey" label={t.settings.rows.privacy} />
+        <CardRow href={ROUTES.terms} icon={<PageIcon />} tile="grey" label={t.settings.rows.terms} />
       </Card>
       <Card>
         <LogOutEverywhere />
@@ -68,7 +68,7 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
 }
 
 /** The Partners row's status: "None", "Lexie", "Lexie, Owen", or "3 partners". */
-function partnersStatus(names: string[]): string {
-  if (names.length === 0) return "None";
-  return names.length <= 2 ? names.join(", ") : `${names.length} partners`;
+function partnersStatus(names: string[], t: Messages): string {
+  if (names.length === 0) return t.settings.partnersNone;
+  return names.length <= 2 ? names.join(", ") : t.settings.partnersCount(names.length);
 }

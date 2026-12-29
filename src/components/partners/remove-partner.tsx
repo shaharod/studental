@@ -10,9 +10,12 @@ import { RowIconButton } from "@/components/settings/settings-parts";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TrashIcon } from "@/components/ui/icons";
 import { removePartner, upcomingWithPartner } from "@/server/partners/actions";
+import { useT } from "@/lib/i18n/client";
 
 export function RemovePartner({ partnerId, partnerName }: { partnerId: string; partnerName: string }) {
   const router = useRouter();
+  const t = useT();
+  const P = t.settings.partners;
   const [open, setOpen] = useState(false);
   const [upcoming, setUpcoming] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,30 +40,27 @@ export function RemovePartner({ partnerId, partnerName }: { partnerId: string; p
     router.refresh();
   }
 
-  const title = `Remove ${partnerName} as Partner?`;
+  const title = P.removeTitle(partnerName);
   return (
     <>
-      <RowIconButton label={`Remove ${partnerName} as Partner`} danger onClick={() => setOpen(true)}>
+      <RowIconButton label={P.removeLabel(partnerName)} danger onClick={() => setOpen(true)}>
         <TrashIcon />
       </RowIconButton>
       {open && (
         <Dialog title={title} onClose={() => !busy && setOpen(false)} narrow>
           <div className="flex flex-col gap-3 text-subhead text-ink">
-            <p>You&apos;ll stop sharing open slots and appointments with {partnerName}.</p>
+            <p>{P.removeBody(partnerName)}</p>
             <ul className="list-disc space-y-1 ps-5 text-ink-2">
-              <li>Past appointments stay in both your histories.</li>
+              <li>{P.removePast}</li>
               {upcoming !== null && upcoming > 0 && (
-                <li>
-                  {upcoming === 1 ? "1 upcoming appointment" : `${upcoming} upcoming appointments`} together: the
-                  main keeps each one; the other person is taken off it.
-                </li>
+                <li>{P.removeUpcoming(upcoming)}</li>
               )}
-              <li>You both keep your own open slots and patients.</li>
+              <li>{P.removeKeep}</li>
             </ul>
             {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button variant="plain" onClick={() => setOpen(false)} disabled={busy}>Cancel</Button>
-              <Button variant="destructive" onClick={remove} disabled={busy || upcoming === null}>Remove</Button>
+              <Button variant="plain" onClick={() => setOpen(false)} disabled={busy}>{t.common.cancel}</Button>
+              <Button variant="destructive" onClick={remove} disabled={busy || upcoming === null}>{P.remove}</Button>
             </div>
           </div>
         </Dialog>

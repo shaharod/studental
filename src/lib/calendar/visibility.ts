@@ -5,6 +5,8 @@
  *   []        = only me.
  * Pure functions, so they're easy to test.
  */
+import type { Messages } from "@/lib/i18n/messages";
+import { en as calendarEn } from "@/lib/i18n/messages/calendar";
 import type { Person } from "./types";
 
 export type VisibleTo = string[] | null;
@@ -25,13 +27,17 @@ export function visibleToPartner(visibleTo: VisibleTo | undefined, partnerId: st
 /**
  * Who sees one of my open slots, under "Open" (user, 2026-12-14): "Visible to: Everyone" (all my
  * partners, the default), "Visible to: Lexie, Owen", or "Visible to: Only me". Null when I have no
- * partners. Former partners in the list are left out.
+ * partners. Former partners in the list are left out. Pass `t.calendar` for the user's language.
  */
-export function visibilityLabel(visibleTo: VisibleTo | undefined, partners: Person[]): string | null {
+export function visibilityLabel(
+  visibleTo: VisibleTo | undefined,
+  partners: Person[],
+  T: Messages["calendar"] = calendarEn,
+): string | null {
   if (partners.length === 0) return null;
-  if (visibleTo == null) return "Visible to: Everyone";
+  if (visibleTo == null) return T.visibleTo(T.everyone);
   const names = partners.filter((p) => visibleTo.includes(p.id)).map((p) => p.name);
-  return `Visible to: ${names.length === 0 ? "Only me" : names.join(", ")}`;
+  return T.visibleTo(names.length === 0 ? T.onlyMe : names.join(", "));
 }
 
 /** What to save: "all" → null; otherwise only the ticked partners (sorted, no repeats). */

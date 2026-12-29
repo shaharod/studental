@@ -16,6 +16,7 @@ import { calendarSettings } from "@/server/calendar/settings";
 import { offlineSettings } from "@/server/offline/settings";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
+import { getLocale } from "@/lib/i18n/server";
 
 // Frame around the tab pages (Home, Calendar, My Patients, Courses) and the pages under them
 // (components/nav/app-frame.tsx): phone = top row (initials | Inbox) + bottom tab bar; computer =
@@ -42,7 +43,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} />}
       <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}
-      <InboxWatcher settings={calendarSettings()} userId={user.id} />
+      <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
       <AppFrame
         name={names.full}
         tabs

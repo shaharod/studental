@@ -7,7 +7,7 @@
  * The current tab is blue with a filled icon.
  *
  * Tapping a tab slides the pages (TabSlide): to a tab further on, the new page comes in from the
- * right; further back, from the left.
+ * right; further back, from the left (the other way round in Hebrew).
  *
  * Offline (O1): a tab opens with a full page load instead, which the service worker answers with
  * the saved copy right away (the app's own page fetch would wait for a server that isn't there).
@@ -18,15 +18,16 @@ import { usePathname } from "next/navigation";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { prepareTabSlide } from "@/components/tab-slide";
 import { useConnection } from "@/components/offline/connection";
+import { useT } from "@/lib/i18n/client";
 import { TabCalendarIcon, TabCoursesIcon, TabHomeIcon, TabPatientsIcon } from "@/components/ui/icons";
 
 const LINKS = [
-  { href: APP_ROUTES.home, label: "Home", Icon: TabHomeIcon },
-  { href: APP_ROUTES.calendar, label: "Calendar", Icon: TabCalendarIcon },
+  { href: APP_ROUTES.home, label: "home", Icon: TabHomeIcon },
+  { href: APP_ROUTES.calendar, label: "calendar", Icon: TabCalendarIcon },
   // The tab says "Patients" (short); the page's title stays "My Patients".
-  { href: APP_ROUTES.patients, label: "Patients", Icon: TabPatientsIcon },
-  { href: APP_ROUTES.courses, label: "Courses", Icon: TabCoursesIcon },
-];
+  { href: APP_ROUTES.patients, label: "patients", Icon: TabPatientsIcon },
+  { href: APP_ROUTES.courses, label: "courses", Icon: TabCoursesIcon },
+] as const;
 
 /** Which tab a page belongs to (a page under a link, e.g. one patient, belongs to that link); -1 = none. */
 export function tabIndex(path: string): number {
@@ -59,9 +60,10 @@ function useTabs() {
 /** Phones: the bar at the bottom. `iconSize` from config (nav.tabIconSize). */
 export function TabBar({ iconSize }: { iconSize: number }) {
   const { current, tapped } = useTabs();
+  const t = useT();
   return (
     <nav
-      aria-label="Main"
+      aria-label={t.nav.mainNav}
       className="sd-tabbar fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t-[0.5px] border-separator bg-sidebar lg:hidden"
     >
       {LINKS.map(({ href, label, Icon }, i) => {
@@ -75,7 +77,7 @@ export function TabBar({ iconSize }: { iconSize: number }) {
             className={`flex flex-col items-center justify-center gap-0.5 pt-1.5 text-tab ${active ? "font-semibold text-accent" : "text-ink-3"}`}
           >
             <Icon selected={active} size={iconSize} />
-            {label}
+            {t.nav.tabs[label]}
           </Link>
         );
       })}
@@ -93,8 +95,9 @@ export function sidebarRowClass(active: boolean): string {
 /** Computers: the tab rows in the sidebar. */
 export function SidebarNav({ iconSize }: { iconSize: number }) {
   const { current, tapped } = useTabs();
+  const t = useT();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-0.5">
+    <nav aria-label={t.nav.mainNav} className="flex flex-col gap-0.5">
       {LINKS.map(({ href, label, Icon }, i) => {
         const active = i === current;
         return (
@@ -106,7 +109,7 @@ export function SidebarNav({ iconSize }: { iconSize: number }) {
             className={sidebarRowClass(active)}
           >
             <Icon selected={active} size={iconSize} />
-            {label}
+            {t.nav.tabs[label]}
           </Link>
         );
       })}

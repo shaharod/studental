@@ -9,6 +9,8 @@
  *  - A waiting booking request (M2-F) shows "Waiting for your approval" with Approve | Decline
  *    for the owner (the partner only sees that it waits); no Edit until it is approved.
  *    Offline (O2) the answer waits on this device and is sent later (the reply uses `request`).
+ *  - "Add to Calendar" (main and assistant, scheduled appointments only) puts a one-time copy in
+ *    the user's own calendar app: procedure + patient code, never a name. Works offline.
  */
 import Link from "next/link";
 import { useState } from "react";
@@ -25,6 +27,9 @@ import { RequestActions } from "@/components/booking/request-actions";
 import type { BookingRequest } from "@/lib/booking/types";
 import { TitleField } from "./title-field";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { CalendarPlusIcon } from "@/components/ui/icons";
+import { addToCalendar } from "@/lib/calendar/add-to-calendar";
+import { ADD_TO_CALENDAR_TEXT } from "@/lib/calendar/add-to-calendar-text";
 
 export function AppointmentDialog({
   settings,
@@ -76,7 +81,7 @@ export function AppointmentDialog({
           href={back.href}
           className="-mt-1 mb-3 flex items-center gap-1 text-subhead text-accent"
         >
-          <span aria-hidden className="text-lg leading-none">‹</span> {back.label}
+          <span aria-hidden className="sd-flip-rtl inline-block text-lg leading-none">‹</span> {back.label}
         </Link>
       )}
       {editing ? (
@@ -157,6 +162,29 @@ export function AppointmentDialog({
             <p className="text-ink-2">
               The patient&apos;s details are on {ownerName}&apos;s device. Only {ownerName} can change this appointment.
             </p>
+          )}
+          {!waiting && !decided && (
+            <Button
+              variant="tinted"
+              className="inline-flex items-center justify-center gap-2"
+              aria-label={ADD_TO_CALENDAR_TEXT.button}
+              title={ADD_TO_CALENDAR_TEXT.button}
+              onClick={() =>
+                addToCalendar(
+                  {
+                    appointmentId: a.id,
+                    procedure: a.title ?? title,
+                    patientCode: a.patientCode,
+                    start: a.start,
+                    end: a.end,
+                  },
+                  { ...settings.addToCalendar, timeZone: settings.timeZone },
+                )
+              }
+            >
+              <CalendarPlusIcon />
+              {ADD_TO_CALENDAR_TEXT.button}
+            </Button>
           )}
           {isOwner && !waiting && !decided && (
             <Button variant="filled" onClick={() => setEditing(true)} {...guard("Edit")}>Edit</Button>

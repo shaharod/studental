@@ -9,6 +9,7 @@ import { CardRow } from "@/components/ui/card";
 import { DownloadIcon } from "@/components/ui/icons";
 import { myDataFileName, withLocalNames, type LocalName } from "@/lib/legal/my-data";
 import { openPatientStore, wipeDue } from "@/lib/patients/local-store";
+import { useT } from "@/lib/i18n/client";
 import { getMyDataExport } from "@/server/auth/account-actions";
 
 type Props = { userId: string; patientsDbName: string; filePrefix: string; timeZone: string };
@@ -28,6 +29,7 @@ async function localNames(dbName: string, userId: string): Promise<LocalName[]> 
 }
 
 export function DownloadMyData({ userId, patientsDbName, filePrefix, timeZone }: Props) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const download = async () => {
@@ -50,7 +52,7 @@ export function DownloadMyData({ userId, patientsDbName, filePrefix, timeZone }:
     <CardRow
       icon={<DownloadIcon />}
       tile="grey"
-      label="Download My Data"
+      label={t.settings.rows.downloadMyData}
       detail={error && <span role="alert" className="whitespace-normal text-danger">{error}</span>}
       value={busy ? "…" : undefined}
       onClick={() => void download()}

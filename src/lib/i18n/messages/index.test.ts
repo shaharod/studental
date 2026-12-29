@@ -16,7 +16,7 @@ describe("catalog", () => {
     const he = texts(rawCatalogs.he, "", []);
     const hePaths = new Set(he.map(([p]) => p.replace(/\.(m|f|n)$/, "")));
     for (const p of en) expect(hePaths.has(p), p).toBe(true);
-    for (const [p, v] of he) if (typeof v === "string") expect(v.trim(), p).not.toBe("");
+    for (const [p, v] of he) if (typeof v === "string") expect(v, p).not.toBe(""); // a space is fine (a piece of a sentence around a link)
   });
   it("English never uses male/female forms", () => {
     const walk = (v: unknown): boolean =>

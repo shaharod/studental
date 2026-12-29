@@ -16,8 +16,8 @@ import { TextField } from "@/components/ui/field";
 import { FormError, useFormCheck } from "@/components/ui/form";
 import { CheckIcon } from "@/components/ui/icons";
 import { prepareStartOver, resendStartOverCode } from "@/server/devices/actions";
+import { useT } from "@/lib/i18n/client";
 
-const SOMETHING_WRONG = "Something went wrong. Please try again.";
 
 /** What the emailed code looks like (config auth.loginCode). */
 type CodeSettings = { length: number; validMin: number; resendSec: number };
@@ -27,6 +27,9 @@ type Needs = { step: "code"; maskedEmail: string };
 
 export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSettings: CodeSettings }) {
   const { status, startOver } = useDeviceKey();
+  const t = useT();
+  const S = t.devices.startOver;
+  const SOMETHING_WRONG = t.devices.errors.somethingWrong;
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -66,19 +69,19 @@ export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSe
     return (
       <Card className="flex flex-col gap-3 p-4">
         <p role="status" className="flex items-center gap-2 text-headline text-ink">
-          This device is set up <CheckIcon />
+          {S.done} <CheckIcon />
         </p>
-        <p className="text-subhead text-ink-2">Patient names you add from now on are saved.</p>
-        <Link href={doneHref} className={buttonClass("tinted", "small")}>Done</Link>
+        <p className="text-subhead text-ink-2">{S.namesFromNow}</p>
+        <Link href={doneHref} className={buttonClass("tinted", "small")}>{t.common.done}</Link>
       </Card>
     );
   }
   // `busy`: the device turns "ready" a moment before startOver() answers; keep the window until then.
   if (!busy) {
-    if (status.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">Loading…</p></Card>;
-    if (status.kind === "ready") return <Card className="p-4"><p className="text-subhead text-ink-2">This device is already added.</p></Card>;
+    if (status.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
+    if (status.kind === "ready") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.devices.alreadyAdded}</p></Card>;
     if (status.kind !== "needsApproval") {
-      return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{status.kind === "error" ? status.message : "This device was removed."}</p></Card>;
+      return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{status.kind === "error" ? status.message : t.devices.removed}</p></Card>;
     }
   }
 
@@ -90,26 +93,26 @@ export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSe
     <div className="flex flex-col gap-5">
       <Card className="flex flex-col gap-4 p-4 text-subhead text-ink">
         <p>
-          Only do this if you no longer have any device you used before. If you still have one, go back and approve this device from it.
+          {S.onlyIf}
         </p>
         <ul className="flex list-disc flex-col gap-2 ps-5 text-ink-2">
-          <li>Patient names and phone numbers saved before can&apos;t be opened any more, and are deleted for good.</li>
-          <li>Patient codes, appointments, procedures and courses stay.</li>
-          <li>Every other device is removed and logged out.</li>
-          <li>This device becomes your only device.</li>
+          <li>{S.item1}</li>
+          <li>{S.item2}</li>
+          <li>{S.item3}</li>
+          <li>{S.item4}</li>
         </ul>
       </Card>
       <Card>
-        <CardRow label="Start Over" danger onClick={() => setAsking(true)} />
+        <CardRow label={t.devices.titles.startOver} danger onClick={() => setAsking(true)} />
       </Card>
       {asking && (
-        <Dialog title="Start Over?" onClose={() => !busy && setAsking(false)} narrow>
+        <Dialog title={S.confirmTitle} onClose={() => !busy && setAsking(false)} narrow>
           <div className="flex flex-col gap-3">
-            <p>Your saved patient names and phone numbers are deleted for good. This can&apos;t be undone.</p>
+            <p>{S.confirmBody}</p>
             {error && <p role="alert" className="text-danger">{error}</p>}
             <div className="mt-2 flex justify-end gap-2">
-              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>Cancel</Button>
-              <Button variant="destructive" onClick={confirm} disabled={busy}>Start Over</Button>
+              <Button variant="plain" onClick={() => setAsking(false)} disabled={busy}>{t.common.cancel}</Button>
+              <Button variant="destructive" onClick={confirm} disabled={busy}>{t.devices.titles.startOver}</Button>
             </div>
           </div>
         </Dialog>
@@ -133,6 +136,9 @@ function CodeStep({
   onCode: (code: string) => void;
 }) {
   const check = useFormCheck();
+  const t = useT();
+  const S = t.devices.startOver;
+  const SOMETHING_WRONG = t.devices.errors.somethingWrong;
   const [waitSec, setWaitSec] = useState(settings.resendSec);
   const [resending, setResending] = useState(false);
   const [note, setNote] = useState<{ error?: string; info?: string }>({});
@@ -150,14 +156,14 @@ function CodeStep({
     const r = await resendStartOverCode().catch(() => ({ ok: false as const, error: SOMETHING_WRONG }));
     setResending(false);
     if (!r.ok) return setNote({ error: r.error });
-    setNote({ info: "A new code is on its way." });
+    setNote({ info: S.newCodeSent });
     setWaitSec(settings.resendSec);
   }
 
   return (
     <Card className="flex flex-col gap-4 p-4 text-subhead text-ink">
       <p>
-        We emailed a code to <span dir="ltr">{maskedEmail}</span>. It works for {settings.validMin} minutes. Check the spam folder too.
+        {S.emailedBefore} <span dir="ltr">{maskedEmail}</span>{S.emailedAfter(settings.validMin)}
       </p>
       <form
         {...check.props}
@@ -168,7 +174,7 @@ function CodeStep({
         className="flex flex-col gap-4"
       >
         <TextField
-          label="Code"
+          label={S.code}
           name="code"
           required
           dir="ltr"
@@ -178,10 +184,10 @@ function CodeStep({
           autoFocus
         />
         <FormError message={check.message ?? error ?? undefined} />
-        <Button type="submit" variant="destructive" size="small" disabled={busy}>{busy ? "Starting Over…" : "Start Over"}</Button>
+        <Button type="submit" variant="destructive" size="small" disabled={busy}>{busy ? S.starting : t.devices.titles.startOver}</Button>
       </form>
       <Button variant="tinted" size="small" onClick={resend} disabled={busy || resending || waitSec > 0}>
-        {waitSec > 0 ? `Send a New Code (${waitSec})` : "Send a New Code"}
+        {waitSec > 0 ? S.sendNewCodeIn(waitSec) : S.sendNewCode}
       </Button>
       {note.info && <p role="status">{note.info}</p>}
       <FormError message={note.error} />

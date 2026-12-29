@@ -1,6 +1,125 @@
-/** Texts: booking. English is the source; Hebrew has exactly the same keys (see ../types.ts). */
+/**
+ * Texts: booking links on the owner's side (Send Booking Link, Link Ready, the links list, Approve |
+ * Decline) and the WhatsApp messages the owner sends a patient. English is the source; Hebrew has
+ * exactly the same keys (see ../types.ts).
+ * WhatsApp texts are in the OWNER's app language (the patient's language isn't known when she sends
+ * them) and in neutral Hebrew (the patient has no profile). Built on her device: the name never reaches the server.
+ */
 import type { HebrewOf } from "../types";
 
-export const en = {};
+export const en = {
+  /** WhatsApp. `hi` is the greeting from `greeting()` ("Hi Lexie"). */
+  whatsapp: {
+    greeting: (first: string) => (first ? `Hi ${first}` : "Hi"),
+    invite: (hi: string, link: string) => `${hi}, please choose a time for your appointment: ${link}`,
+    confirm: (hi: string, when: string, address: string | null) =>
+      `${hi}, your appointment is confirmed: ${when}${address ? `, ${address}` : ""}.`,
+    decline: (hi: string, link: string) => `${hi}, that time doesn't work, please pick another: ${link}`,
+  },
+  /** A link's status in the list on the patient's page. */
+  linkStatus: {
+    open: "Waiting for the patient",
+    requested: "Waiting for you",
+    booked: "Booked",
+    expired: "Expired",
+    cancelled: "Cancelled",
+  },
+  /** First word of the dashed block on the calendar: "Waiting · Filling · Lexie". */
+  waiting: "Waiting",
+  links: "Booking Links",
+  cancelLink: "Cancel link",
+  cancelLinkTitle: "Cancel Link?",
+  cancelLinkBody: "The patient won't be able to use this link any more.",
+  cancelLinkFreed: "The time they asked for is freed.",
+  keepIt: "Keep it",
+  approve: "Approve",
+  decline: "Decline",
+  /** The waiting change's label offline: "Approve: Filling, Mon 15 Dec 10:00" (never a name). */
+  decisionLabel: (approve: boolean, title: string, when: string) => `${approve ? "Approve" : "Decline"}: ${title}, ${when}`,
+  approvedTell: "Approved. Let the patient know:",
+  declinedTell: "Declined. Let the patient know:",
+  declinedFreeTell: "Declined. The time is free again. Let the patient know:",
+  sendWhatsApp: "Send on WhatsApp",
+  declining: "Declining…",
+  sendTitle: "Send Booking Link",
+  from: "From",
+  to: "To",
+  toBeforeFrom: "“To” is before “From”.",
+  maxDays: (n: number) => `At most ${n} days.`,
+  timesToOffer: "Times to Offer",
+  findingTimes: "Finding times…",
+  noTimes: (length: string, partner: string | null) =>
+    `No open time of ${length}${partner ? ` shared with ${partner}` : ""} in these dates. Add open slots in the calendar, or choose other dates.`,
+  tickOne: "Please tick at least one time.",
+  address: "Address (optional)",
+  addressPlaceholder: "e.g. Clinic 3, second floor",
+  note: "Note for the Patient (optional)",
+  notePlaceholder: "e.g. Bring your X-rays",
+  patientSees: "The patient sees the address and note. Don't write names, phone numbers or links.",
+  createLink: "Create Link",
+  linkReady: "Link Ready",
+  noPhone: "No phone saved for this patient: WhatsApp will ask which chat.",
+  copied: "Copied",
+  copyMessage: "Copy Message",
+  copyFailed: "Couldn't copy. Select the message and copy it yourself.",
+  /** The window list's tick boxes. */
+  selected: (n: number, total: number) => `${n} of ${total} selected`,
+  selectAll: "Select All",
+  clear: "Clear",
+};
 
-export const he: HebrewOf<typeof en> = {};
+export const he: HebrewOf<typeof en> = {
+  whatsapp: {
+    greeting: (first: string) => (first ? `היי ${first}` : "היי"),
+    invite: (hi: string, link: string) => `${hi}, אפשר לבחור מועד לתור כאן: ${link}`,
+    confirm: (hi: string, when: string, address: string | null) =>
+      `${hi}, התור שלך נקבע: ${when}${address ? `, ${address}` : ""}.`,
+    decline: (hi: string, link: string) => `${hi}, המועד הזה לא מתאים. אפשר לבחור מועד אחר: ${link}`,
+  },
+  linkStatus: {
+    open: "ממתין למטופל",
+    requested: "ממתין לתשובה שלך",
+    booked: "נקבע",
+    expired: "פג תוקף",
+    cancelled: "בוטל",
+  },
+  waiting: "ממתין",
+  links: "קישורים לקביעת תור",
+  cancelLink: "ביטול הקישור",
+  cancelLinkTitle: "לבטל את הקישור?",
+  cancelLinkBody: "המטופל לא יוכל להשתמש יותר בקישור הזה.",
+  cancelLinkFreed: "המועד שהתבקש יתפנה.",
+  keepIt: "להשאיר",
+  approve: "אישור",
+  decline: "דחייה",
+  decisionLabel: (approve: boolean, title: string, when: string) => `${approve ? "אישור" : "דחייה"}: ${title}, ${when}`,
+  approvedTell: "אושר. יש לעדכן את המטופל:",
+  declinedTell: "נדחה. יש לעדכן את המטופל:",
+  declinedFreeTell: "נדחה, והמועד פנוי שוב. יש לעדכן את המטופל:",
+  sendWhatsApp: "שליחה בוואטסאפ",
+  declining: "דוחה…",
+  sendTitle: "שליחת קישור לקביעת תור",
+  from: "מתאריך",
+  to: "עד תאריך",
+  toBeforeFrom: "תאריך הסיום מוקדם מתאריך ההתחלה.",
+  maxDays: (n: number) => `עד ${n} ימים.`,
+  timesToOffer: "מועדים להציע",
+  findingTimes: "חיפוש מועדים…",
+  noTimes: (length: string, partner: string | null) =>
+    `אין חלון פנוי של ${length}${partner ? ` משותף עם ${partner}` : ""} בתאריכים האלה. אפשר להוסיף חלונות פנויים ביומן או לבחור תאריכים אחרים.`,
+  tickOne: "יש לסמן לפחות מועד אחד.",
+  address: "כתובת (לא חובה)",
+  addressPlaceholder: "למשל: מרפאה 3, קומה שנייה",
+  note: "הערה למטופל (לא חובה)",
+  notePlaceholder: "למשל: להביא צילומי רנטגן",
+  patientSees: "המטופל רואה את הכתובת ואת ההערה. אין לכתוב שמות, מספרי טלפון או קישורים.",
+  createLink: "יצירת קישור",
+  linkReady: "הקישור מוכן",
+  noPhone: "לא שמור טלפון למטופל הזה: וואטסאפ ישאל לאיזה צ'אט לשלוח.",
+  copied: "הועתק",
+  copyMessage: "העתקת ההודעה",
+  copyFailed: "ההעתקה לא הצליחה. יש לסמן את ההודעה ולהעתיק אותה ידנית.",
+  selected: (n: number, total: number) => `${n} מתוך ${total} נבחרו`,
+  selectAll: "בחירת הכול",
+  clear: "ניקוי",
+};

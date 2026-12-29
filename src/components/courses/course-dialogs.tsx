@@ -4,8 +4,9 @@
  * log a procedure, and "are you sure?" for deleting.
  * Logging a procedure also works offline (O2): it waits on this device and is sent when back online.
  */
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
-import { DateTime } from "luxon";
+import { formatDate } from "@/lib/i18n/format";
 import { Button, Choice, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { FormError, useFormCheck } from "@/components/ui/form";
@@ -26,6 +27,7 @@ import { SAVED_WILL_SEND } from "@/lib/form-messages";
 
 /** Runs a server action with a busy flag and an error message. */
 function useAction() {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   async function run<T>(action: () => Promise<ActionResult<T>>, onOk: (data: T) => void) {
@@ -36,7 +38,7 @@ function useAction() {
       if (r.ok) onOk(r.data);
       else setError(r.error);
     } catch {
-      setError("Couldn't reach the server. Please try again.");
+      setError(t.common.serverUnreachable);
     } finally {
       setBusy(false);
     }
@@ -64,6 +66,7 @@ export function CourseNameDialog({
   onClose: () => void;
   onSaved: (id: string) => void;
 }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const [name, setName] = useState(initialName);
   const { busy, error, run } = useAction();
@@ -77,17 +80,17 @@ export function CourseNameDialog({
     <Dialog title={title} onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <TextField
-          label="Course name"
+          label={t.courses.courseName}
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={maxLength}
           required
           autoFocus
           autoComplete="off"
-          placeholder="e.g. Operative Dentistry 4"
+          placeholder={t.courses.courseNamePlaceholder}
         />
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="filled" {...guard(courseId ? "Save" : "Add Course", busy)}>{busy ? "…" : courseId ? "Save" : "Add Course"}</Button>
+        <Button type="submit" variant="filled" {...guard(courseId ? t.common.save : t.courses.addCourseTitle, busy)}>{busy ? "…" : courseId ? t.common.save : t.courses.addCourseTitle}</Button>
       </form>
     </Dialog>
   );
@@ -117,6 +120,7 @@ export function RequirementDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const [procedure, setProcedure] = useState(requirement?.procedure ?? "");
   const [count, setCount] = useState(requirement ? String(requirement.requiredCount) : "");
@@ -128,36 +132,33 @@ export function RequirementDialog({
   function submit(e: FormEvent) {
     e.preventDefault();
     const input = { procedure, requiredCount: Number(count), countsAs };
-    if (requirement) run(() => updateRequirement(requirement.id, input), () => onSaved("Requirement saved."));
-    else run(() => addRequirement(courseId, input), () => onSaved("Requirement added."));
+    if (requirement) run(() => updateRequirement(requirement.id, input), () => onSaved(t.courses.requirementSaved));
+    else run(() => addRequirement(courseId, input), () => onSaved(t.courses.requirementAdded));
   }
 
   if (confirmDelete && requirement) {
     return (
       <ConfirmDialog
-        title="Delete Requirement?"
-        confirmLabel="Delete requirement"
+        title={t.courses.deleteRequirementTitle}
+        confirmLabel={t.courses.deleteRequirement}
         onClose={() => setConfirmDelete(false)}
         action={() => deleteRequirement(requirement.id)}
-        onDone={() => onSaved("Requirement deleted.")}
+        onDone={() => onSaved(t.courses.requirementDeleted)}
       >
         <p>
           <strong>{requirement.procedure}</strong>
-          {loggedCount > 0
-            ? ` and the ${loggedCount} ${loggedCount === 1 ? "procedure" : "procedures"} you logged for it will be deleted.`
-            : " will be deleted."}{" "}
-          This can&apos;t be undone.
+          {t.courses.deleteRequirementBody(loggedCount)} {t.courses.cantUndo}
         </p>
       </ConfirmDialog>
     );
   }
 
   return (
-    <Dialog title={requirement ? "Edit Requirement" : "Add Requirement"} onClose={onClose}>
+    <Dialog title={requirement ? t.courses.editRequirement : t.courses.addRequirement} onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <ProcedureField value={procedure} onChange={setProcedure} known={knownProcedures} maxLength={settings.procedureMaxLength} />
         <TextField
-          label="How many"
+          label={t.courses.howMany}
           type="number"
           inputMode="numeric"
           min={1}
@@ -168,19 +169,19 @@ export function RequirementDialog({
           required
         />
         <Choice
-          label="Counts when I'm"
+          label={t.courses.countsWhen}
           value={countsAs}
           onChange={setCountsAs}
           options={[
-            { value: "main", label: "Main" },
-            { value: "assistant", label: "Assistant" },
-            { value: "either", label: "Either" },
+            { value: "main", label: t.courses.roleMain },
+            { value: "assistant", label: t.courses.roleAssistant },
+            { value: "either", label: t.courses.either },
           ]}
         />
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="filled" {...guard(requirement ? "Save" : "Add Requirement", busy)}>{busy ? "…" : requirement ? "Save" : "Add Requirement"}</Button>
+        <Button type="submit" variant="filled" {...guard(requirement ? t.common.save : t.courses.addRequirement, busy)}>{busy ? "…" : requirement ? t.common.save : t.courses.addRequirement}</Button>
         {requirement && (
-          <Button variant="destructive" onClick={() => setConfirmDelete(true)} {...guard("Delete requirement", busy)}>Delete requirement</Button>
+          <Button variant="destructive" onClick={() => setConfirmDelete(true)} {...guard(t.courses.deleteRequirement, busy)}>{t.courses.deleteRequirement}</Button>
         )}
       </form>
     </Dialog>
@@ -199,6 +200,7 @@ function ProcedureField({
   known: string[];
   maxLength: number;
 }) {
+  const t = useT();
   const listId = useId();
   const [booked, setBooked] = useState<string[]>([]);
   useEffect(() => {
@@ -208,14 +210,14 @@ function ProcedureField({
   return (
     <>
       <TextField
-        label="Procedure"
+        label={t.courses.procedure}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         list={listId}
         maxLength={maxLength}
         required
         autoComplete="off"
-        placeholder="e.g. Composite filling"
+        placeholder={t.courses.procedurePlaceholder}
       />
       <datalist id={listId}>
         {suggestions.map((s) => (
@@ -242,6 +244,7 @@ export function LogDialog({
   /** `queued`: saved on this device only, sent when back online (no reload now). */
   onSaved: (message: string, queued?: boolean) => void;
 }) {
+  const t = useT();
   const { send } = useOutbox();
   const [date, setDate] = useState(settings.today);
   const [role, setRole] = useState<Role>(requirement.countsAs === "assistant" ? "assistant" : "main");
@@ -253,30 +256,30 @@ export function LogDialog({
     setBusy(true);
     setError(undefined);
     // The entry's id is made here, so sending it again (after a lost answer) never logs it twice.
-    const day = DateTime.fromISO(date).setLocale(settings.formatLocale).toFormat("d LLL");
+    const day = formatDate("dayMonth", date, settings.formatLocale);
     let r: Awaited<ReturnType<typeof send<"logProcedure">>>;
     try {
       r = await send(
         { kind: "logProcedure", entryId: crypto.randomUUID(), requirementId: requirement.id, performedOn: date, asRole: role },
-        `Log: ${requirement.procedure}, ${day}`,
+        t.courses.logLabel(requirement.procedure, day),
       );
     } catch {
-      r = { status: "failed", error: "Couldn't reach the server. Please try again." };
+      r = { status: "failed", error: t.common.serverUnreachable };
     }
     setBusy(false);
-    if (r.status === "sent") onSaved(`Logged: ${requirement.procedure}.`);
+    if (r.status === "sent") onSaved(t.courses.logged(requirement.procedure));
     else if (r.status === "queued") onSaved(SAVED_WILL_SEND, true);
     else setError(r.error);
   }
   return (
-    <Dialog title="Log Procedure" onClose={onClose}>
+    <Dialog title={t.courses.logTitle} onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
         <p className="text-subhead text-ink-2">
           <span className="font-semibold text-ink">{requirement.procedure}</span>
-          <span> · {countsAsLabel(requirement.countsAs)}</span>
+          <span> · {countsAsLabel(requirement.countsAs, t.courses.countsAs)}</span>
         </p>
         <TextField
-          label="Date"
+          label={t.courses.date}
           type="date"
           value={date}
           max={settings.today}
@@ -286,17 +289,17 @@ export function LogDialog({
         />
         {requirement.countsAs === "either" && (
           <Choice
-            label="I was"
+            label={t.courses.iWas}
             value={role}
             onChange={setRole}
             options={[
-              { value: "main", label: "Main" },
-              { value: "assistant", label: "Assistant" },
+              { value: "main", label: t.courses.roleMain },
+              { value: "assistant", label: t.courses.roleAssistant },
             ]}
           />
         )}
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="filled" disabled={busy}>{busy ? "…" : "Log"}</Button>
+        <Button type="submit" variant="filled" disabled={busy}>{busy ? "…" : t.courses.log}</Button>
       </form>
     </Dialog>
   );
@@ -321,6 +324,7 @@ export function ConfirmDialog({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const { busy, error, run } = useAction();
   return (
@@ -330,7 +334,7 @@ export function ConfirmDialog({
         <FormError message={error} />
         <div className="flex flex-col gap-2">
           <Button variant="destructive" onClick={() => run(action, onDone)} {...guard(confirmLabel, busy)}>{busy ? "…" : confirmLabel}</Button>
-          <Button variant="tinted" onClick={onClose} disabled={busy}>Keep it</Button>
+          <Button variant="tinted" onClick={onClose} disabled={busy}>{t.courses.keepIt}</Button>
         </div>
       </div>
     </Dialog>

@@ -2,7 +2,9 @@
  * Date/time helpers for the calendar forms. All local times are in the
  * configured time zone (Asia/Jerusalem), whatever the device is set to.
  */
+import { en as calendarEn } from "@/lib/i18n/messages/calendar";
 import { DateTime } from "luxon";
+import * as fmt from "@/lib/i18n/format";
 
 /** "2026-12-10T09:00:00+02:00" -> { date: "2026-12-10", time: "09:00" } in the given zone. */
 export function toLocalParts(isoTime: string, timeZone: string): { date: string; time: string } {
@@ -32,30 +34,25 @@ export function nextGridTime(now: Date, timeZone: string, gridMin: number): stri
   return dt.startOf("day").plus({ minutes: rounded }).toISO()!;
 }
 
-/** "Thu 10 Dec, 09:00–11:00" in the given language. */
+/** "Thu 10 Dec, 09:00–11:00" in the given language (`locale` = a format locale, e.g. "en-gb"). */
 export function formatRange(startIso: string, endIso: string, timeZone: string, locale: string): string {
-  const s = DateTime.fromISO(startIso, { zone: timeZone }).setLocale(locale);
-  const e = DateTime.fromISO(endIso, { zone: timeZone }).setLocale(locale);
-  return `${s.toFormat("ccc d LLL")}, ${s.toFormat("HH:mm")}–${e.toFormat("HH:mm")}`;
+  return fmt.formatRange(startIso, endIso, { formatLocale: locale, timeZone });
 }
 
 /** "Thu 10 Dec, 09:00–11:00", with the year added when it isn't the year of `now`. */
 export function formatVisit(startIso: string, endIso: string, now: string, timeZone: string, locale: string): string {
-  const range = formatRange(startIso, endIso, timeZone, locale);
-  const year = DateTime.fromISO(startIso, { zone: timeZone }).year;
-  return year === DateTime.fromISO(now, { zone: timeZone }).year ? range : range.replace(",", ` ${year},`);
+  return fmt.formatVisit(startIso, endIso, now, { formatLocale: locale, timeZone });
 }
 
 /** A length in minutes, written short: "45 min", "1 h", "1 h 30 min". */
-export function formatDuration(minutes: number): string {
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+const durationEn = calendarEn.duration;
+
+/** "45 min", "1 h 30 min"; pass `t.calendar.duration` for the user's language. */
+export function formatDuration(minutes: number, words: (h: number, m: number) => string = durationEn): string {
+  return words(Math.floor(minutes / 60), minutes % 60);
 }
 
 /** "Sat 12 Dec", with the year added when it isn't the year of `now`. */
 export function formatDay(isoTime: string, now: string, timeZone: string, locale: string): string {
-  const d = DateTime.fromISO(isoTime, { zone: timeZone }).setLocale(locale);
-  return d.year === DateTime.fromISO(now, { zone: timeZone }).year ? d.toFormat("ccc d LLL") : d.toFormat("ccc d LLL yyyy");
+  return fmt.formatDay(isoTime, now, { formatLocale: locale, timeZone });
 }

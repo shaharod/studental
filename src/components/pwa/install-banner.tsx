@@ -9,6 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { bannerSnoozed, isMobile } from "@/lib/pwa/platform";
 import { InstallGuide } from "./install-guide";
 import { useIsStandalone } from "./install-state";
+import { useT } from "@/lib/i18n/client";
 
 const SNOOZE_KEY = "sd_install_banner_snoozed_at";
 
@@ -23,6 +24,7 @@ const noSubscribe = () => () => {};
 /** appName and snoozeDays come from the central config (pwa.shortName, pwa.installBannerSnoozeDays). */
 export function InstallBanner({ appName, snoozeDays, backupFileOn }: { appName: string; snoozeDays: number; backupFileOn: boolean }) {
   const standalone = useIsStandalone();
+  const t = useT();
   const offer = useSyncExternalStore(noSubscribe, () => shouldOffer(snoozeDays), () => false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
@@ -37,12 +39,12 @@ export function InstallBanner({ appName, snoozeDays, backupFileOn }: { appName: 
     <>
       <div className="flex items-center gap-3 sd-banner rounded-card px-4 py-2.5 text-subhead">
         <button type="button" onClick={() => setOpen(true)} className="flex-1 text-start font-medium">
-          Install {appName} on this device ›
+          {t.pwa.banner(appName)}
         </button>
-        <button type="button" onClick={snooze} className="text-accent">Not now</button>
+        <button type="button" onClick={snooze} className="text-accent">{t.pwa.notNow}</button>
       </div>
       {open && (
-        <Dialog title={`Install ${appName}`} onClose={() => setOpen(false)}>
+        <Dialog title={t.pwa.installTitle(appName)} onClose={() => setOpen(false)}>
           <InstallGuide appName={appName} backupFileOn={backupFileOn} onInstalled={() => { setOpen(false); setHidden(true); }} />
         </Dialog>
       )}

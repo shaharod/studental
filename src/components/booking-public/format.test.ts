@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { addMinutes, fromLocalParts } from "@/lib/calendar/time";
-import { aboutLength, firstName, formatHours, groupByDay, looksLikeToken } from "./format";
+import { firstName, formatHours, groupByDay, looksLikeToken } from "./format";
 
 const tz = appConfig.calendar.timeZone;
 const locale = appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale];
@@ -10,18 +10,6 @@ describe("firstName", () => {
   it("takes the first word", () => {
     expect(firstName("Meredith Grey")).toBe("Meredith");
     expect(firstName("  Meredith  ")).toBe("Meredith");
-  });
-});
-
-describe("aboutLength", () => {
-  it("writes lengths in words", () => {
-    expect(aboutLength(45)).toBe("About 45 minutes");
-    expect(aboutLength(60)).toBe("About 1 hour");
-    expect(aboutLength(180)).toBe("About 3 hours");
-    expect(aboutLength(90)).toBe("About 1½ hours");
-    expect(aboutLength(150)).toBe("About 2½ hours");
-    expect(aboutLength(75)).toBe("About 1 hour 15 minutes");
-    expect(aboutLength(135)).toBe("About 2 hours 15 minutes");
   });
 });
 

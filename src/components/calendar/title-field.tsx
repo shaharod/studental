@@ -4,6 +4,7 @@
  * so never a patient's name. Suggests procedures I've used before (a list that grows by itself),
  * after `first` (the chosen course's requirements, so the names match for review).
  */
+import { useT } from "@/lib/i18n/client";
 import { useEffect, useId, useState } from "react";
 import { RequiredMark, RequiredMarkInside } from "@/components/ui/form";
 import { listPastTitles } from "@/server/calendar/actions";
@@ -27,6 +28,7 @@ export function TitleField({
   note?: boolean;
 }) {
   const listId = useId();
+  const T = useT().calendar;
   const [suggestions, setSuggestions] = useState<string[]>([]);
   useEffect(() => {
     listPastTitles().then((r) => r.ok && setSuggestions(r.data), () => {}); // offline: no suggestions
@@ -36,20 +38,20 @@ export function TitleField({
     <label className="flex flex-col gap-1 text-sm">
       {!labelInside && (
         <span className="text-footnote font-medium text-ink-2">
-          Procedure
+          {T.procedure}
           <RequiredMark />
         </span>
       )}
       <span className="relative flex flex-col">
         <input
-          aria-label={labelInside ? "Procedure" : undefined}
+          aria-label={labelInside ? T.procedure : undefined}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           list={listId}
           maxLength={maxLength}
           required
           autoComplete="off"
-          placeholder={labelInside ? "Procedure" : "e.g. Composite filling"}
+          placeholder={labelInside ? T.procedure : T.procedurePlaceholder}
           className={`sd-input text-base ${labelInside ? "!pe-7" : ""}`}
         />
         {labelInside && <RequiredMarkInside />}
@@ -61,7 +63,7 @@ export function TitleField({
       </datalist>
       {note && (
         <span className="text-footnote text-ink-2">
-          Your partner sees this. The procedure only, never the patient&apos;s name.
+          {T.partnerSees}
         </span>
       )}
     </label>

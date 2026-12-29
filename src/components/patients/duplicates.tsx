@@ -25,18 +25,13 @@ import {
   findSimilar,
   pairKey,
   type LookAlikePair,
-  type LookAlikeReason,
 } from "@/lib/patients/look-alike";
 import { listNotSamePairs, mergeMyPatients, setPatientsNotSame } from "@/server/patients/duplicate-actions";
 import { listMyPatientsWithVisits, type PatientVisit } from "@/server/patients/patient-actions";
 import type { LocalPatients } from "./use-local-patients";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { useT } from "@/lib/i18n/client";
 
-const REASON_TEXT: Record<LookAlikeReason, string> = {
-  phone: "Same phone",
-  name: "Same name",
-  similarName: "Similar name",
-};
 
 /** What both dialogs load from the server: appointments per patient id, and the not-same pairs. */
 function useDuplicateData() {
@@ -73,6 +68,8 @@ export function FindDuplicatesDialog({
   onClose: () => void;
 }) {
   const { visits, notSame, setNotSame, error, now, reload } = useDuplicateData();
+  const t = useT();
+  const D = t.patients.duplicates;
   /** Pairs skipped for now (shown again next time). */
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const [done, setDone] = useState<string>();
@@ -87,21 +84,21 @@ export function FindDuplicatesDialog({
   const pair = left[0];
 
   return (
-    <Dialog title="Find Duplicates" onClose={onClose}>
+    <Dialog title={D.title} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         <FormError message={error} />
         {done && <p role="status" className="text-ink-2">{done}</p>}
-        {!error && (!visits || !notSame) && <p className="text-ink-2">Looking…</p>}
+        {!error && (!visits || !notSame) && <p className="text-ink-2">{D.looking}</p>}
         {visits && notSame && !pair && (
           <>
-            <p>{checkedSome ? "That's all for now." : "No look-alike patients found."}</p>
-            <Button variant="tinted" className="self-start" onClick={onClose}>Close</Button>
+            <p>{checkedSome ? D.allDone : D.noneFound}</p>
+            <Button variant="tinted" className="self-start" onClick={onClose}>{t.common.close}</Button>
           </>
         )}
         {visits && notSame && pair && (
           <>
             <p className="text-ink-2">
-              {left.length === 1 ? "1 pair" : `${left.length} pairs`} to check. Are these the same person?
+              {D.pairsToCheck(left.length)}
             </p>
             <PairReview
               key={pairKey(pair.a.patientId, pair.b.patientId)}
@@ -122,7 +119,7 @@ export function FindDuplicatesDialog({
               }}
               onMerged={(kept) => {
                 setCheckedSome(true);
-                setDone(`Merged into ${kept.code}.`);
+                setDone(t.patients.mergedInto(kept.code));
                 reload();
               }}
             />
@@ -151,6 +148,8 @@ export function FindSimilarDialog({
   onMerged: (kept: LocalPatient) => void;
 }) {
   const { visits, notSame, setNotSame, error, now } = useDuplicateData();
+  const t = useT();
+  const D = t.patients.duplicates;
   const [open, setOpen] = useState<string | null>(null);
   const similar = useMemo(
     () => findSimilar(self, local.patients.filter((p) => myIds.has(p.patientId)), settings.lookAlike),
@@ -159,15 +158,15 @@ export function FindSimilarDialog({
   const chosen = similar.find((s) => s.patient.patientId === open);
 
   return (
-    <Dialog title="Find Similar" onClose={onClose}>
+    <Dialog title={D.similarTitle} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
         <FormError message={error} />
-        {!error && (!visits || !notSame) && <p className="text-ink-2">Looking…</p>}
+        {!error && (!visits || !notSame) && <p className="text-ink-2">{D.looking}</p>}
         {visits && notSame && !chosen && (
           similar.length === 0 ? (
             <>
-              <EmptyState icon={<TwinsIcon />} title="No Similar Patients" text="No patients look like this one." />
-              <Button variant="tinted" onClick={onClose}>Close</Button>
+              <EmptyState icon={<TwinsIcon />} title={D.noSimilarTitle} text={D.noSimilarText} />
+              <Button variant="tinted" onClick={onClose}>{t.common.close}</Button>
             </>
           ) : (
             <ul className="flex flex-col">
@@ -175,10 +174,10 @@ export function FindSimilarDialog({
                 <li key={patient.patientId} className="relative after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
                   <button type="button" onClick={() => setOpen(patient.patientId)} className="flex w-full items-center gap-3 py-3 text-start">
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate font-medium">{patient.name || "No name yet"}</span>
+                      <span className="truncate font-medium">{patient.name || t.patients.noNameYet}</span>
                       <span className="text-footnote text-ink-2">
-                        {[patient.phone, patient.code, REASON_TEXT[reason]].filter(Boolean).join(" · ")}
-                        {notSame.has(pairKey(self.patientId, patient.patientId)) && " · You said: not the same"}
+                        {[patient.phone, patient.code, D.reason[reason]].filter(Boolean).join(" · ")}
+                        {notSame.has(pairKey(self.patientId, patient.patientId)) && D.youSaidNotSame}
                       </span>
                     </span>
                     <span aria-hidden className="sd-flip-rtl text-ink-3"><ChevronRightIcon size={16} /></span>
@@ -191,7 +190,7 @@ export function FindSimilarDialog({
         {visits && notSame && chosen && (
           <>
             <button type="button" onClick={() => setOpen(null)} className="sd-press flex min-h-11 items-center gap-1 self-start text-accent">
-              <span aria-hidden className="sd-flip-rtl"><ChevronLeftIcon size={16} /></span> All similar
+              <span aria-hidden className="sd-flip-rtl"><ChevronLeftIcon size={16} /></span> {D.allSimilar}
             </button>
             <PairReview
               key={chosen.patient.patientId}
@@ -247,6 +246,8 @@ function PairReview({
   onMerged: (kept: LocalPatient) => void;
 }) {
   const { guard } = useNeedsInternet();
+  const t = useT();
+  const D = t.patients.duplicates;
   const [merging, setMerging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -275,22 +276,22 @@ function PairReview({
   }
 
   return (
-    <div role="group" aria-label="Look-alike patients" className="flex flex-col gap-3">
-      <p className="text-footnote font-medium text-ink-2">{REASON_TEXT[pair.reason]}</p>
+    <div role="group" aria-label={D.lookAlikeGroup} className="flex flex-col gap-3">
+      <p className="text-footnote font-medium text-ink-2">{D.reason[pair.reason]}</p>
       <div className="grid grid-cols-2 gap-2">
         <PatientCard patient={a} visits={visits.get(a.patientId) ?? []} now={now} settings={settings} />
         <PatientCard patient={b} visits={visits.get(b.patientId) ?? []} now={now} settings={settings} />
       </div>
-      {markedNotSame && <p className="text-ink-2">You said these are not the same person.</p>}
+      {markedNotSame && <p className="text-ink-2">{D.markedNotSame}</p>}
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="filled" onClick={() => setMerging(true)} {...guard("Merge…", busy)}>Merge…</Button>
+        <Button variant="filled" onClick={() => setMerging(true)} {...guard(D.merge, busy)}>{D.merge}</Button>
         {markedNotSame ? (
-          <Button variant="tinted" onClick={() => mark(false)} {...guard("Undo “not the same”", busy)}>Undo &ldquo;not the same&rdquo;</Button>
+          <Button variant="tinted" onClick={() => mark(false)} {...guard(D.undoNotSame, busy)}>{D.undoNotSame}</Button>
         ) : (
-          <Button variant="tinted" onClick={() => mark(true)} {...guard("Not the same person", busy)}>Not the same person</Button>
+          <Button variant="tinted" onClick={() => mark(true)} {...guard(D.notSame, busy)}>{D.notSame}</Button>
         )}
-        {onSkip && <Button variant="plain" className="w-full" disabled={busy} onClick={onSkip}>Skip for now</Button>}
+        {onSkip && <Button variant="plain" className="w-full" disabled={busy} onClick={onSkip}>{D.skip}</Button>}
       </div>
     </div>
   );
@@ -315,15 +316,17 @@ function PatientCard({
   const last = past.at(-1);
   const procedures = [...new Set(visits.map((v) => v.title).filter((t): t is string => Boolean(t)))];
   const when = (v: PatientVisit) => formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale);
+  const t = useT();
+  const D = t.patients.duplicates;
 
   return (
-    <div aria-label={`Patient ${patient.code}`} className="flex min-w-0 flex-col gap-1 rounded-field bg-surface-2 p-3 text-footnote">
-      <p className="truncate text-subhead font-semibold">{patient.name || "No name yet"}</p>
-      <p className="truncate"><bdi dir="ltr">{patient.phone || "No phone"}</bdi></p>
+    <div aria-label={t.patients.patientCode(patient.code)} className="flex min-w-0 flex-col gap-1 rounded-field bg-surface-2 p-3 text-footnote">
+      <p className="truncate text-subhead font-semibold">{patient.name || t.patients.noNameYet}</p>
+      <p className="truncate"><bdi dir="ltr">{patient.phone || t.patients.noPhone}</bdi></p>
       <p className="font-mono text-ink-2"><bdi dir="ltr">{patient.code}</bdi></p>
-      <p className="mt-1">{upcoming.length} upcoming · {past.length} past</p>
-      {next && <p className="text-ink-2">Next: {when(next)}</p>}
-      {last && <p className="text-ink-2">Last: {when(last)}</p>}
+      <p className="mt-1">{D.counts(upcoming.length, past.length)}</p>
+      {next && <p className="text-ink-2">{D.next(when(next))}</p>}
+      {last && <p className="text-ink-2">{D.last(when(last))}</p>}
       {procedures.length > 0 && <p className="text-ink-2">{procedures.join(", ")}</p>}
     </div>
   );
@@ -349,6 +352,8 @@ function MergeStep({
   onMerged: (kept: LocalPatient) => void;
 }) {
   const { guard } = useNeedsInternet();
+  const t = useT();
+  const D = t.patients.duplicates;
   const count = (p: LocalPatient) => visits.get(p.patientId)?.length ?? 0;
   const [keep, drop] = count(b) > count(a) ? [b, a] : [a, b];
   const names = unique([keep.name, drop.name]);
@@ -376,21 +381,19 @@ function MergeStep({
   }
 
   return (
-    <div role="group" aria-label="Merge patients" className="flex flex-col gap-4">
-      {names.length > 1 && <Pick label="Name to keep" options={names} value={name} onChange={setName} />}
-      {phones.length > 1 && <Pick label="Phone to keep" options={phones} value={phone} onChange={setPhone} />}
+    <div role="group" aria-label={D.mergeGroup} className="flex flex-col gap-4">
+      {names.length > 1 && <Pick label={D.nameToKeep} options={names} value={name} onChange={setName} />}
+      {phones.length > 1 && <Pick label={D.phoneToKeep} options={phones} value={phone} onChange={setPhone} />}
       <p>
-        One patient remains, <span className="font-mono" dir="ltr">{keep.code}</span>.{" "}
-        {moving === 0
-          ? `${drop.code} has no appointments; it will be deleted.`
-          : `${moving === 1 ? "1 appointment moves" : `${moving} appointments move`} to it from ${drop.code}, which will be deleted.`}
-        {partnerToo && " Your partner will see the new code on shared appointments."}
+        {D.remains} <span className="font-mono" dir="ltr">{keep.code}</span>.{" "}
+        {moving === 0 ? D.dropNone(drop.code) : D.dropMoves(moving, drop.code)}
+        {partnerToo && D.partnerSeesCode}
       </p>
-      <p className="font-medium">This can&apos;t be undone.</p>
+      <p className="font-medium">{D.cantUndo}</p>
       <FormError message={error} />
       <div className="flex flex-wrap gap-2">
-        <Button variant="destructive" onClick={merge} {...guard("Merge patients", busy)}>Merge patients</Button>
-        <Button variant="tinted" disabled={busy} onClick={onBack}>Back</Button>
+        <Button variant="destructive" onClick={merge} {...guard(D.mergeConfirm, busy)}>{D.mergeConfirm}</Button>
+        <Button variant="tinted" disabled={busy} onClick={onBack}>{t.common.back}</Button>
       </div>
     </div>
   );

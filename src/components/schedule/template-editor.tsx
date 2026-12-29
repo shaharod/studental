@@ -9,6 +9,7 @@
  *    overlapping on the same weekday.
  * Visible To per row is the same field as on a single slot (hidden when I have no partners).
  */
+import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError, RequiredMark } from "@/components/ui/form";
@@ -41,6 +42,7 @@ export function TemplateEditor({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const t = useT();
   const { guard } = useNeedsInternet();
   const limits = settings.schedule;
   const [name, setName] = useState(template?.name ?? "");
@@ -76,7 +78,7 @@ export function TemplateEditor({
   }
 
   async function save() {
-    const problem = checkTemplate(name, rows, limits, settings.formatLocale);
+    const problem = checkTemplate(name, rows, limits, settings.formatLocale, t);
     if (problem) return setError(problem);
     setBusy(true);
     setError(undefined);
@@ -87,15 +89,15 @@ export function TemplateEditor({
     });
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    onSaved(template ? "Template saved." : `${name.trim()} saved.`);
+    onSaved(template ? t.schedule.saved : t.schedule.savedNamed(name.trim()));
   }
 
   const full = rows.length >= limits.maxTemplateRows;
   return (
-    <Dialog title={template ? "Edit Template" : "New Template"} onClose={onClose}>
+    <Dialog title={template ? t.schedule.editTitle : t.schedule.newTemplate} onClose={onClose}>
       <div className="flex flex-col gap-6">
         <label className="flex flex-col gap-1.5">
-          <span className="text-footnote font-medium text-ink-2">Name<RequiredMark /></span>
+          <span className="text-footnote font-medium text-ink-2">{t.schedule.name}<RequiredMark /></span>
           <input
             value={name}
             onChange={(e) => {
@@ -104,22 +106,22 @@ export function TemplateEditor({
             }}
             required
             maxLength={limits.templateNameMaxLength}
-            placeholder="Semester A"
+            placeholder={t.schedule.namePlaceholder}
             className={`${box} px-3`}
           />
         </label>
 
         <div className="flex flex-col gap-3">
-          <h3 className="text-subhead font-semibold">Open Slots Each Week</h3>
-          {rows.length === 0 && <p className="text-subhead text-ink-2">No rows yet. Add one for each open slot of the week.</p>}
+          <h3 className="text-subhead font-semibold">{t.schedule.slotsEachWeek}</h3>
+          {rows.length === 0 && <p className="text-subhead text-ink-2">{t.schedule.noRows}</p>}
           <ul className="flex flex-col gap-3">
             {rows.map((r, i) => {
-              const label = `Row ${i + 1}`;
+              const label = t.schedule.row(i + 1);
               return (
                 <li key={r.key} aria-label={label} className="flex flex-col gap-3 rounded-card bg-surface-2 p-3">
                   <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2 text-sm" dir="ltr">
                     <label className="flex min-w-0 flex-col gap-1.5">
-                      <span className="text-footnote font-medium text-ink-2">Day</span>
+                      <span className="text-footnote font-medium text-ink-2">{t.schedule.day}</span>
                       <select
                         value={r.weekday}
                         onChange={(e) => change(r.key, { weekday: Number(e.target.value) }, true)}
@@ -130,12 +132,12 @@ export function TemplateEditor({
                         ))}
                       </select>
                     </label>
-                    <TimeBox label="From" value={r.from} onChange={(v) => change(r.key, { from: v })} onLeave={resort} />
-                    <TimeBox label="To" value={r.to} onChange={(v) => change(r.key, { to: v })} onLeave={resort} />
+                    <TimeBox label={t.schedule.from} value={r.from} onChange={(v) => change(r.key, { from: v })} onLeave={resort} />
+                    <TimeBox label={t.schedule.to} value={r.to} onChange={(v) => change(r.key, { to: v })} onLeave={resort} />
                     <button
                       type="button"
-                      aria-label={`Delete ${label}`}
-                      title="Delete row"
+                      aria-label={t.schedule.deleteNamed(label)}
+                      title={t.schedule.deleteRow}
                       onClick={() => {
                         setError(undefined);
                         setRows((list) => list.filter((x) => x.key !== r.key));
@@ -150,14 +152,14 @@ export function TemplateEditor({
               );
             })}
           </ul>
-          <Button variant="tinted" size="small" onClick={addRow} disabled={full}>Add Row</Button>
-          {full && <p className="text-footnote text-ink-2">A template can have at most {limits.maxTemplateRows} rows.</p>}
+          <Button variant="tinted" size="small" onClick={addRow} disabled={full}>{t.schedule.addRow}</Button>
+          {full && <p className="text-footnote text-ink-2">{t.schedule.maxRows(limits.maxTemplateRows)}</p>}
         </div>
 
         <div className="flex flex-col gap-2">
           <FormError message={error} />
-          <Button variant="filled" onClick={save} {...guard("Save", busy)}>Save</Button>
-          <Button variant="plain" onClick={onClose}>Cancel</Button>
+          <Button variant="filled" onClick={save} {...guard(t.common.save, busy)}>{t.common.save}</Button>
+          <Button variant="plain" onClick={onClose}>{t.common.cancel}</Button>
           <NeedsInternetNote />
         </div>
       </div>
@@ -182,9 +184,9 @@ function TimeBox({ label, value, onChange, onLeave }: {
           required
           onChange={(e) => onChange(e.target.value)}
           onBlur={onLeave}
-          className={`sd-datetime sd-own-icon ${box} pl-2 pr-6`}
+          className={`sd-datetime sd-own-icon ${box} ps-2 pe-6`}
         />
-        <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-2">
+        <span className="pointer-events-none absolute inset-y-0 end-2 flex items-center text-ink-2">
           <ClockIcon size={14} />
         </span>
       </span>

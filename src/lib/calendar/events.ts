@@ -17,9 +17,13 @@
  * A block never shows the patient (name or code): only the procedure and who's with me.
  */
 import { waitingTitle } from "@/lib/booking/messages";
+import { getMessages, type Messages } from "@/lib/i18n/messages";
 import { freeSegments, subtractBusy, type FreeSegment, type Span } from "./free-time";
 import type { Appointment, CalendarData, Person, Role, ShowChoice } from "./types";
 import { visibilityLabel, visibleToPartner, type VisibleTo } from "./visibility";
+
+/** Texts when no language is passed. */
+const ENGLISH = getMessages("en", null);
 
 export type Screen = "schedule" | "free";
 
@@ -126,8 +130,8 @@ export function bookableKind(data: CalendarData): FreeSegment["kind"] {
 }
 
 /** First names, joined: "Lexie", "Lexie and Owen", "Lexie, Owen and Arizona". */
-export function joinNames(names: string[]): string {
-  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+export function joinNames(names: string[], t: Messages = ENGLISH): string {
+  return t.common.joinNames(names);
 }
 
 const nameIn = (data: CalendarData, id: string) => data.partners.find((p) => p.id === id)?.name ?? "";
@@ -193,8 +197,8 @@ export function matchableOf(data: CalendarData): Segment[] {
 }
 
 /** "Lexie is open", "Lexie and Owen are open". */
-export function openLabel(data: CalendarData, ids: string[]): string {
-  return `${joinNames(ids.map((id) => nameIn(data, id)))} ${ids.length > 1 ? "are" : "is"} open`;
+export function openLabel(data: CalendarData, ids: string[], t: Messages = ENGLISH): string {
+  return t.calendar.isOpen(joinNames(ids.map((id) => nameIn(data, id)), t), ids.length > 1);
 }
 
 /** Does the Show choice keep this appointment of mine on the everyday screen? */
@@ -209,19 +213,26 @@ export function myRole(a: Appointment, meId: string): Role | null {
   return a.participants.find((p) => p.userId === meId)?.role ?? null;
 }
 
-/** Shown for appointments booked before titles existed. */
-export const NO_TITLE = "Appointment";
+/** Shown for appointments booked before titles existed (English; screens use `t.calendar.noTitle`). */
+export const NO_TITLE = ENGLISH.calendar.noTitle;
 
 /**
  * What to write on an appointment block (my point of view): the procedure (title), and below it
  * who is with me: "with Lexie" (I'm the main), "Assisting Lexie" (Lexie is the main), "No partner"
  * when I'm alone (user, 2026-12-14). Never the patient.
  */
-export function appointmentLabel(a: Appointment, people: Person[], meId?: string) {
-  const title = a.title ?? (a.kind === "personal" ? "Personal" : NO_TITLE);
+export function appointmentLabel(a: Appointment, people: Person[], meId?: string, t: Messages = ENGLISH) {
+  const T = t.calendar;
+  const title = a.title ?? (a.kind === "personal" ? T.personal : T.noTitle);
   const nameOf = (id: string) => people.find((x) => x.id === id)?.name ?? "?";
   const other = meId ? a.participants.find((p) => p.userId !== meId) : undefined;
-  const subtitle = !meId ? undefined : !other ? "No partner" : other.role === "main" ? `Assisting ${nameOf(other.userId)}` : `with ${nameOf(other.userId)}`;
+  const subtitle = !meId
+    ? undefined
+    : !other
+      ? T.noPartner
+      : other.role === "main"
+        ? T.assistingName(nameOf(other.userId))
+        : T.withName(nameOf(other.userId));
   return { title, subtitle };
 }
 
@@ -242,11 +253,11 @@ export function partsInside(start: number, end: number, spans: Span[]): Part[] {
 }
 
 /** My appointments that fall inside a free-time block, placed relative to it (cut at its edges). */
-function bookedInside(block: { start: string; end: string }, appointments: Appointment[], people: Person[]): Booked[] {
+function bookedInside(block: { start: string; end: string }, appointments: Appointment[], people: Person[], t: Messages): Booked[] {
   const parts = (a: Appointment) => partsInside(ms(block.start), ms(block.end), [{ start: ms(a.start), end: ms(a.end) }]);
   return appointments
     .filter((a) => parts(a).length > 0)
-    .map((a) => ({ title: appointmentLabel(a, people).title, ...parts(a)[0] }));
+    .map((a) => ({ title: appointmentLabel(a, people, undefined, t).title, ...parts(a)[0] }));
 }
 
 export function buildEvents(
@@ -254,6 +265,8 @@ export function buildEvents(
   screen: Screen = "schedule",
   /** Everyday screen: the Show panel's choice (the free-time screen always shows everything). */
   show: ShowChoice = DEFAULT_SHOW,
+  /** The user's texts (`useT()`); English when left out. */
+  t: Messages = ENGLISH,
 ): CalendarEvent[] {
   const meId = data.me.id;
   const people = [data.me, ...data.partners, ...(data.others ?? [])];
@@ -269,20 +282,20 @@ export function buildEvents(
         id: `free:${b.start}`,
         start: b.start,
         end: b.end,
-        title: "Open",
+        title: t.calendar.open,
         classNames: ["sd-free-block"],
         editable: true,
         extendedProps: {
           freeBlock: { start: b.start, end: b.end, visibleTo: b.visibleTo ?? null },
-          visibility: visibilityLabel(b.visibleTo, data.partners) ?? undefined,
-          booked: bookedInside(b, mine, people),
+          visibility: visibilityLabel(b.visibleTo, data.partners, t.calendar) ?? undefined,
+          booked: bookedInside(b, mine, people, t),
         },
       }));
     const toMatch: CalendarEvent[] = matchableOf(data).map((s) => ({
       start: iso(s.start),
       end: iso(s.end),
       display: "background",
-      title: openLabel(data, s.partners),
+      title: openLabel(data, s.partners, t),
       classNames: ["sd-free-match"],
       extendedProps: { match: true },
     }));
@@ -290,7 +303,7 @@ export function buildEvents(
       start: a.start,
       end: a.end,
       display: "background",
-      title: appointmentLabel(a, people).title,
+      title: appointmentLabel(a, people, undefined, t).title,
       classNames: ["sd-appt-faded"],
     }));
     return [...faded, ...freeColors(data, SHOW_ALL, false), ...toMatch, ...myBlocks];
@@ -299,7 +312,7 @@ export function buildEvents(
   const partnerIds = data.partners.map((p) => p.id);
   const shown = mine.filter((a) => appointmentShown(a, meId, partnerIds, show));
   const appointments: CalendarEvent[] = shown.map((a) => {
-    const { title, subtitle } = appointmentLabel(a, people, meId);
+    const { title, subtitle } = appointmentLabel(a, people, meId, t);
     const style = a.kind === "personal" ? "personal" : myRole(a, meId)!;
     if (a.status === "requested") {
       // Dashed, not movable until approved: "Waiting · Filling · Lexie".
@@ -307,7 +320,7 @@ export function buildEvents(
         id: a.id,
         start: a.start,
         end: a.end,
-        title: waitingTitle(a.title, a.patientCode),
+        title: waitingTitle(a.title, a.patientCode, t.booking),
         classNames: ["sd-appt", `sd-appt-${style}`, "sd-appt-waiting"],
         editable: false,
         extendedProps: {
