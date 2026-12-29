@@ -27,6 +27,7 @@ import { RequestActions } from "@/components/booking/request-actions";
 import type { BookingRequest } from "@/lib/booking/types";
 import { TitleField } from "./title-field";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { CalendarPlusIcon } from "@/components/ui/icons";
 import { addToCalendar } from "@/lib/calendar/add-to-calendar";
 import { ADD_TO_CALENDAR_TEXT } from "@/lib/calendar/add-to-calendar-text";
 
@@ -181,6 +182,7 @@ export function AppointmentDialog({
                 )
               }
             >
+              <CalendarPlusIcon />
               {ADD_TO_CALENDAR_TEXT.button}
             </Button>
           )}
