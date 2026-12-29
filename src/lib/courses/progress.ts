@@ -2,6 +2,7 @@
  * Progress per requirement and per course, from logged procedures.
  * Pure code (no database), so it can be tested on its own.
  */
+import { en as coursesEn } from "@/lib/i18n/messages/courses";
 import type { Course, LogEntry, Requirement } from "./types";
 
 export type RequirementProgress = {
@@ -91,7 +92,7 @@ export function progressSegments(progress: CourseProgress, colors: number): Prog
     .filter((s) => s.value > 0);
 }
 
-/** "as main", "as assistant", "main or assistant". */
-export function countsAsLabel(countsAs: Requirement["countsAs"]): string {
-  return { main: "As main", assistant: "As assistant", either: "Main or assistant" }[countsAs];
+/** "As main", "As assistant", "Main or assistant"; pass `t.courses.countsAs` for the user's language. */
+export function countsAsLabel(countsAs: Requirement["countsAs"], words: Record<Requirement["countsAs"], string> = coursesEn.countsAs): string {
+  return words[countsAs];
 }

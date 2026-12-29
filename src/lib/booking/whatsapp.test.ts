@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { bookingRoute } from "@/lib/app-routes";
+import { getMessages } from "@/lib/i18n/messages";
 import { confirmMessage, declineMessage, firstName, inviteMessage, waitingTitle } from "./messages";
 import { bookingUrl, whatsappLink, whatsappNumber } from "./whatsapp";
 
@@ -63,5 +64,11 @@ describe("messages", () => {
   it("names the waiting block, leaving out what is missing", () => {
     expect(waitingTitle("Filling", "Lexie")).toBe("Waiting · Filling · Lexie");
     expect(waitingTitle(null, "P-AB12")).toBe("Waiting · P-AB12");
+  });
+  it("writes the messages in the owner's language (Hebrew)", () => {
+    const T = getMessages("he", null).booking;
+    expect(inviteMessage("Lexie Hunt", link, T)).toBe(`היי Lexie, אפשר לבחור מועד לתור כאן: ${link}`);
+    expect(inviteMessage("", link, T)).toBe(`היי, אפשר לבחור מועד לתור כאן: ${link}`);
+    expect(waitingTitle("Filling", null, T)).toBe("ממתין · Filling");
   });
 });

@@ -3,15 +3,14 @@
  * The patient types nothing; only the time they pick is kept.
  */
 import Link from "next/link";
+import { getT } from "@/lib/i18n/server";
 
-export const BOOKING_PRIVACY_TEXT =
-  "Studental runs this page for the dental student who sent you the link, so you can pick a time for your visit. We keep only the time you pick.";
-
-export function BookingPrivacyLine({ privacyHref }: { privacyHref: string }) {
+export async function BookingPrivacyLine({ privacyHref }: { privacyHref: string }) {
+  const T = (await getT()).bookingPublic;
   return (
     <footer className="mt-auto px-4 pt-4 text-footnote text-ink-2">
-      {BOOKING_PRIVACY_TEXT}{" "}
-      <Link href={privacyHref} className="text-accent">Privacy Policy</Link>
+      {T.privacy}{" "}
+      <Link href={privacyHref} className="text-accent">{T.privacyPolicy}</Link>
     </footer>
   );
 }

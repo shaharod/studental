@@ -16,6 +16,10 @@ import "server-only";
 import { after } from "next/server";
 import webpush from "web-push";
 import { appConfig } from "@/config/app.config";
+import { formatLocaleOf, messagesFor } from "@/lib/i18n/server";
+import type { Messages } from "@/lib/i18n/messages";
+import { pickLocale } from "@/lib/i18n/negotiate";
+import type { Locale } from "@/lib/i18n/types";
 import { pushPayload, type PushItem } from "@/lib/push/text";
 import type { Span } from "@/lib/schedule/types";
 import { createAdminClient } from "@/server/admin/supabase-admin";
@@ -48,7 +52,7 @@ export function pushConfigured(): boolean {
   return keys() !== null;
 }
 
-function toItem(r: TakenRow): PushItem | null {
+function toItem(r: TakenRow, yourPartner: string): PushItem | null {
   if (r.kind === "booking_request") {
     return r.starts_at ? { kind: "booking_request", sourceKey: String(r.queue_id), startsAt: r.starts_at, badge: r.badge } : null;
   }
@@ -57,7 +61,7 @@ function toItem(r: TakenRow): PushItem | null {
     sourceKey: String(r.queue_id),
     noticeKind: r.notice_kind ?? "change",
     // A partner with no first name yet: a neutral word, never an email.
-    actorName: r.actor_name?.trim() || "Your partner",
+    actorName: r.actor_name?.trim() || yourPartner,
     opened: r.opened ?? [],
     removed: r.removed ?? [],
     names: r.old_name !== null && r.new_name !== null ? { old: r.old_name, new: r.new_name } : null,
@@ -69,6 +73,21 @@ function toItem(r: TakenRow): PushItem | null {
 /** HTTP status from a web-push error (404 / 410 = the device is gone for good). */
 function statusOf(e: unknown): number | null {
   return typeof e === "object" && e !== null && "statusCode" in e ? Number((e as { statusCode: unknown }).statusCode) : null;
+}
+
+/** Each recipient's language choice (null = not chosen: messagesFor falls back to the default). */
+async function recipientLanguages(
+  db: ReturnType<typeof createAdminClient>,
+  userIds: string[],
+): Promise<Map<string, { locale: string | null; addressAs: string | null }>> {
+  const out = new Map<string, { locale: string | null; addressAs: string | null }>();
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return out;
+  const { data } = await db.from("profiles").select("user_id, locale, address_as").in("user_id", ids);
+  for (const p of (data ?? []) as { user_id: string; locale: string | null; address_as: string | null }[]) {
+    out.set(p.user_id, { locale: p.locale, addressAs: p.address_as });
+  }
+  return out;
 }
 
 let running: Promise<void> | null = null;
@@ -87,28 +106,33 @@ export async function sendWaitingPush(): Promise<void> {
       timeout: sendTimeoutMs,
       urgency: "high" as const,
     };
-    const textOptions = {
+    // Each notification is written in its RECIPIENT's language (profiles.locale / address_as).
+    const textOptions = (t: Messages, locale: Locale) => ({
       timeZone: appConfig.calendar.timeZone,
-      locale: appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale],
+      locale: formatLocaleOf(locale),
       now: new Date().toISOString(),
       maxGroups: appConfig.schedule.noticeTextMaxGroups,
-    };
+      texts: t.notices,
+    });
     // A few rounds at most per run; anything left goes next time.
     for (let round = 0; round < 5; round++) {
       const { data, error } = await db.rpc("push_take", { p_limit: maxPerSend });
       if (error || !data || (data as TakenRow[]).length === 0) return;
       const rows = data as TakenRow[];
+      const langs = await recipientLanguages(db, rows.map((r) => r.user_id));
       const sent: number[] = [];
       const failed: number[] = [];
       const dead = new Set<string>();
       await Promise.all(
         rows.map(async (r) => {
-          const item = r.skip ? null : toItem(r);
+          const lang = langs.get(r.user_id) ?? { locale: null, addressAs: null };
+          const t = messagesFor(lang.locale, lang.addressAs);
+          const item = r.skip ? null : toItem(r, t.errors.yourPartner);
           if (!item || r.devices.length === 0) {
             sent.push(r.queue_id);
             return;
           }
-          const body = JSON.stringify(pushPayload(item, textOptions));
+          const body = JSON.stringify(pushPayload(item, textOptions(t, pickLocale(lang.locale, null, appConfig.i18n.locales, appConfig.i18n.defaultLocale))));
           const results = await Promise.all(
             r.devices.map((d) =>
               webpush

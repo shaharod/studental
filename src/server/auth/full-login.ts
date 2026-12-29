@@ -10,6 +10,7 @@ import "server-only";
 import { createHash, getRandomValues } from "node:crypto";
 import { headers } from "next/headers";
 import { appConfig } from "@/config/app.config";
+import { getT } from "@/lib/i18n/server";
 import { makeLoginCode } from "@/lib/auth/login-code";
 import { ROUTES } from "@/lib/auth/routes";
 import { loginCodeEmail } from "@/lib/email/login-code";
@@ -99,13 +100,18 @@ export async function sendLoginCode(s: LoginSession): Promise<"sent" | "wait" | 
   });
   if (error) throw new Error(`login_code_save failed: ${error.message}`);
   if (data === "wait") return "wait";
-  const message = loginCodeEmail({
-    firstName: s.firstName,
-    code,
-    validMin,
-    device: describeDevice((await headers()).get("user-agent")),
-    forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
-  });
+  // Before the login is complete: the language of this browser (cookie / Accept-Language).
+  const t = await getT();
+  const message = loginCodeEmail(
+    {
+      firstName: s.firstName,
+      code,
+      validMin,
+      device: describeDevice((await headers()).get("user-agent"), t.email),
+      forgotUrl: `${await siteOrigin()}${ROUTES.forgotPassword}`,
+    },
+    t.email,
+  );
   // Awaited (not after()): the person is waiting for this email on the next screen.
   return (await sendEmail({ to: s.email, ...message })) ? "sent" : "failed";
 }

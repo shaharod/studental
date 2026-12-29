@@ -3,12 +3,14 @@
  * before. Pure functions (easy to test). PRIVACY: only the time, a rough device description
  * ("Safari on iPhone") and links; never an IP address, a patient or a code.
  */
-import { NEVER_ASKS } from "./wording";
+import { boldIn, englishEmail, escapeHtml, fullWhen, wrapDir, type EmailTexts } from "./html";
 
 export type NewLoginEmail = { subject: string; text: string; html: string };
 
 /** "Safari on iPhone", "Chrome on Mac", or "an unknown browser" (from the browser's User-Agent). */
-export function describeDevice(userAgent: string | null | undefined): string {
+/** "Safari on iPhone", "Chrome on Mac", or "an unknown browser" (from the browser's User-Agent). */
+/** `w`: words in the reader's language (`t.email`); English when left out. */
+export function describeDevice(userAgent: string | null | undefined, w: EmailTexts = englishEmail()): string {
   const ua = userAgent ?? "";
   const os = /iPhone/.test(ua)
     ? "iPhone"
@@ -33,51 +35,46 @@ export function describeDevice(userAgent: string | null | undefined): string {
         : /Safari\//.test(ua)
           ? "Safari"
           : null;
-  if (browser && os) return `${browser} on ${os}`;
+  if (browser && os) return w.deviceOn(browser, os);
   if (browser) return browser;
-  if (os) return `a browser on ${os}`;
-  return "an unknown browser";
+  if (os) return w.deviceBrowserOn(os);
+  return w.deviceUnknown;
 }
 
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
-}
-
-export function newLoginEmail(o: {
-  firstName: string;
-  when: Date;
-  device: string;
-  timeZone: string;
-  formatLocale: string;
-  /** Full address of the Forgot Password page. */
-  forgotUrl: string;
-  /** Full address of Account Settings (Log out of all devices). */
-  accountUrl: string;
-}): NewLoginEmail {
-  const when = new Intl.DateTimeFormat(o.formatLocale, {
-    timeZone: o.timeZone,
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(o.when);
-  const hi = o.firstName ? `Hi ${o.firstName},` : "Hi,";
+export function newLoginEmail(
+  o: {
+    firstName: string;
+    when: Date;
+    device: string;
+    timeZone: string;
+    formatLocale: string;
+    /** Full address of the Forgot Password page. */
+    forgotUrl: string;
+    /** Full address of Account Settings (Log out of all devices). */
+    accountUrl: string;
+  },
+  w: EmailTexts = englishEmail(),
+): NewLoginEmail {
+  const when = fullWhen(o.when, o.formatLocale, o.timeZone);
+  const hi = w.hi(o.firstName);
   const lines = [
     hi,
     "",
-    `Someone just logged in to your Studental account from a device we haven't seen before: ${o.device}, on ${when}.`,
+    w.newLoginSaid(o.device, when),
     "",
-    "If this was you, you don't need to do anything.",
+    w.ifYou,
     "",
-    "If it wasn't you, change your password now and log out of all devices:",
-    `Change your password: ${o.forgotUrl}`,
-    `Log out of all devices (Account Settings): ${o.accountUrl}`,
+    w.newLoginNotYou,
+    `${w.changePassword}: ${o.forgotUrl}`,
+    `${w.logOutAll}: ${o.accountUrl}`,
     "",
-    NEVER_ASKS,
+    w.neverAsk,
   ];
   const html = `<p>${escapeHtml(hi)}</p>
-<p>Someone just logged in to your Studental account from a device we haven't seen before: <strong>${escapeHtml(o.device)}</strong>, on ${escapeHtml(when)}.</p>
-<p>If this was you, you don't need to do anything.</p>
-<p>If it wasn't you, change your password now and log out of all devices:</p>
-<p><a href="${escapeHtml(o.forgotUrl)}">Change your password</a><br><a href="${escapeHtml(o.accountUrl)}">Log out of all devices (Account Settings)</a></p>
-<p style="color:#71717a;font-size:13px">${escapeHtml(NEVER_ASKS)}</p>`;
-  return { subject: "New login to your Studental account", text: lines.join("\n"), html };
+<p>${boldIn((d) => w.newLoginSaid(d, when), [o.device])}</p>
+<p>${escapeHtml(w.ifYou)}</p>
+<p>${escapeHtml(w.newLoginNotYou)}</p>
+<p><a href="${escapeHtml(o.forgotUrl)}">${escapeHtml(w.changePassword)}</a><br><a href="${escapeHtml(o.accountUrl)}">${escapeHtml(w.logOutAll)}</a></p>
+<p style="color:#71717a;font-size:13px">${escapeHtml(w.neverAsk)}</p>`;
+  return { subject: w.newLoginSubject, text: lines.join("\n"), html: wrapDir(html, w) };
 }

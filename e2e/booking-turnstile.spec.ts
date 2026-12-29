@@ -11,7 +11,7 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { bookingRoute } from "../src/lib/app-routes";
-import { REQUEST_FAILED } from "../src/components/booking-public/messages";
+import { en as BOOKING_PUBLIC } from "../src/lib/i18n/messages/bookingPublic";
 import { makeOpenLink, visitorIp } from "./booking-link-setup";
 
 const expectResult = process.env.E2E_TURNSTILE_EXPECT as "pass" | "fail" | undefined;
@@ -43,7 +43,7 @@ test("Request waits for the human check, then the server checks it with Cloudfla
   if (expectResult === "pass") {
     await expect(page.getByText("Request sent.", { exact: false })).toBeVisible();
   } else {
-    await expect(page.getByText(REQUEST_FAILED.not_human)).toBeVisible();
+    await expect(page.getByText(BOOKING_PUBLIC.failed.not_human)).toBeVisible();
   }
   // Only Cloudflare's own frame may complain inside itself; our page reports nothing.
   expect(violations).toEqual([]);

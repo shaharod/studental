@@ -96,7 +96,7 @@ export function IconButton({
 export function BackButton({ href, label = "Back" }: { href: string; label?: string }) {
   return (
     <Link href={href} aria-label={label} title={label} className={iconButtonClass("neutral")}>
-      <span className="sd-flip-rtl flex -translate-x-px">
+      <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
         <ChevronLeftIcon size={20} />
       </span>
     </Link>

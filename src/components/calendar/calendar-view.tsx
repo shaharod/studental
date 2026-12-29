@@ -26,6 +26,7 @@
  * open, and the box has "‹ Back to patient".
  * On a phone: hold, then drag an appointment. The data is reloaded every refreshSec to show the partner's changes.
  */
+import { useT } from "@/lib/i18n/client";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import FullCalendar from "@fullcalendar/react";
 import { useRouter } from "next/navigation";
@@ -74,6 +75,8 @@ import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { TemplatesDialog } from "@/components/schedule/template-list";
 import { StripOverlay } from "./strip-overlay";
+import { useLocale } from "@/lib/i18n/client";
+import { dirOf } from "@/lib/i18n/negotiate";
 import { useStripPaging } from "./use-strip-paging";
 import { changeFreeTime } from "./free-time-change";
 import { FreeTimeDialog } from "./free-time-dialog";
@@ -150,6 +153,8 @@ export function CalendarView({
   /** Booking requests waiting for me, loaded with the page (O2: an offline Approve / Decline builds the reply from them). */
   requests?: BookingRequest[];
 }) {
+  const t = useT();
+  const T = t.calendar;
   const local = useLocalPatients(settings, userId);
   const router = useRouter();
   // Offline (O1): weeks come from the device copy; nothing that needs the server can be tapped.
@@ -182,6 +187,8 @@ export function CalendarView({
   }
 
   // Week or day view, for our own Day | Week switch. (The month and year are the title of the top row.)
+  /** Right-to-left in Hebrew: FullCalendar's direction, and later dates to the left when sliding. */
+  const dir = dirOf(useLocale());
   const [viewType, setViewType] = useState<ViewType>("stripWeek");
   /** The first day shown (the middle of the three), for the month and year in the title. */
   const [shownStart, setShownStart] = useState<string | null>(null);
@@ -274,14 +281,14 @@ export function CalendarView({
       focusDone.current = true;
       router.replace(APP_ROUTES.calendar, { scroll: false });
       if (loaded.appointments.some((a) => a.id === focus.appointmentId)) {
-        if (focus.courseId) setBackTo({ href: courseRoute(focus.courseId), label: "Back to course" });
-        else if (focus.patientCode) setBackTo({ href: patientRoute(focus.patientCode), label: "Back to patient" });
+        if (focus.courseId) setBackTo({ href: courseRoute(focus.courseId), label: T.backToCourse });
+        else if (focus.patientCode) setBackTo({ href: patientRoute(focus.patientCode), label: T.backToPatient });
         setOpen({ type: "appointment", id: focus.appointmentId });
       } else {
-        setToast({ kind: "error", text: "That appointment isn't on the calendar anymore." });
+        setToast({ kind: "error", text: T.appointmentGone });
       }
     },
-    [focus, router],
+    [focus, router, T],
   );
 
   /**
@@ -393,9 +400,9 @@ export function CalendarView({
   }
   // Offline: nothing can be dragged or resized (it couldn't be saved; better than snapping back).
   const events = useMemo(() => {
-    const all = data ? buildEvents(data, screen, show) : [];
+    const all = data ? buildEvents(data, screen, show, t) : [];
     return online ? all : all.map((e) => ({ ...e, editable: false }));
-  }, [data, screen, show, online]);
+  }, [data, screen, show, online, t]);
   const segments = useMemo(() => (data ? segmentsOf(data) : []), [data]);
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
 
@@ -421,7 +428,7 @@ export function CalendarView({
     onStep: (step) => (step === 1 ? api()?.next() : api()?.prev()),
     pageWidth: () => (scrollerRef.current ? scrollerRef.current.clientWidth - settings.axisPx : 0),
     quietMs: settings.wheelQuietMs,
-    rtl: settings.locale === "he",
+    rtl: dir === "rtl",
   });
 
   /** "sd-period-start" / "sd-period-end" on the first / last day of a week (both on every day in Day view);
@@ -535,10 +542,10 @@ export function CalendarView({
 
   /** Free-time screen: a tap on a partner's (dashed) open time matches it; anywhere else adds an open slot. */
   function tapFree(start: string, end: string, isTap: boolean) {
-    const t = Date.parse(start);
-    const theirs = isTap ? matchable.find((s) => s.start <= t && t < s.end) : undefined;
+    const at = Date.parse(start);
+    const theirs = isTap ? matchable.find((s) => s.start <= at && at < s.end) : undefined;
     if (theirs) {
-      const whose = joinNames(theirs.partners.map((id) => nameOf(id)));
+      const whose = joinNames(theirs.partners.map((id) => nameOf(id)), t);
       return setOpen({ type: "free", mode: "match", start: iso(theirs.start), end: iso(theirs.end), whose });
     }
     setOpen({ type: "free", mode: "add", start, end });
@@ -553,7 +560,7 @@ export function CalendarView({
       return setToast({ kind: "error", text: r.error });
     }
     await reload();
-    setToast({ kind: "ok", text: "Open slot changed." });
+    setToast({ kind: "ok", text: T.slotChanged });
   }
 
   async function onMoved(info: EventDropArg | EventResizeDoneArg) {
@@ -566,7 +573,7 @@ export function CalendarView({
       info.revert();
       setToast({ kind: "error", text: r.error });
     } else {
-      setToast({ kind: "ok", text: "Time changed." });
+      setToast({ kind: "ok", text: T.timeChanged });
     }
     reload();
   }
@@ -592,13 +599,13 @@ export function CalendarView({
       {screen === "free" && (
         <div className="flex items-center gap-3 rounded-card bg-surface-2 p-4">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <p className="text-headline text-ink">Editing your open slots</p>
+            <p className="text-headline text-ink">{T.editingSlots}</p>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-footnote text-ink-2">
               <FreeKey withPartner={partners.length > 0} />
               {partners.length > 0 && (
                 <span className="flex items-center gap-1">
                   <span style={{ ...SWATCH, border: "1.5px dashed var(--sd-match-line)" }} />{" "}
-                  {partners.length === 1 ? `${partners[0].name}'s slot` : "Partner's slot"} (tap to match)
+                  {partners.length === 1 ? T.partnerSlotNamed(partners[0].name) : T.partnersSlot} {T.tapToMatch}
                 </span>
               )}
             </p>
@@ -606,14 +613,14 @@ export function CalendarView({
               <button
                 type="button"
                 onClick={() => setOpen({ type: "templates" })}
-                {...guard("Templates", !data)}
+                {...guard(t.schedule.templates, !data)}
                 className={buttonClass("tinted", "small")}
               >
-                Templates
+                {t.schedule.templates}
               </button>
             </div>
           </div>
-          <Button variant="filled" onClick={() => setScreen("schedule")}>Done</Button>
+          <Button variant="filled" onClick={() => setScreen("schedule")}>{t.common.done}</Button>
         </div>
       )}
 
@@ -625,11 +632,11 @@ export function CalendarView({
           {monthTitle.month} <span className="font-normal text-ink-2">{monthTitle.year}</span>
         </h1>
         <div className="flex items-center gap-0.5 lg:order-last">
-          <button type="button" className={roundBtn} aria-label="Previous" onClick={() => go(-1)}>
+          <button type="button" className={roundBtn} aria-label={T.previous} onClick={() => go(-1)}>
             <span className="sd-flip-rtl flex"><ChevronLeftIcon size={18} /></span>
           </button>
-          <button type="button" className={capsuleBtn} onClick={() => showDatesAround(new Date().toISOString())}>Today</button>
-          <button type="button" className={roundBtn} aria-label="Next" onClick={() => go(1)}>
+          <button type="button" className={capsuleBtn} onClick={() => showDatesAround(new Date().toISOString())}>{T.today}</button>
+          <button type="button" className={roundBtn} aria-label={T.next} onClick={() => go(1)}>
             <span className="sd-flip-rtl flex"><ChevronRightIcon size={18} /></span>
           </button>
         </div>
@@ -637,15 +644,15 @@ export function CalendarView({
           {screen === "schedule" && (
             <>
               {/* What to show: each partner's green, Just Mine, and appointments by partner. */}
-              <ShowPanel partners={partners} show={show} onChange={changeShow} className={capsuleBtn} guard={guard("Show")} />
-              <button type="button" className={buttonClass("tinted", "small")} onClick={() => setScreen("free")} {...guard("Open Slots")}>
-                Open Slots
+              <ShowPanel partners={partners} show={show} onChange={changeShow} className={capsuleBtn} guard={guard(T.show)} />
+              <button type="button" className={buttonClass("tinted", "small")} onClick={() => setScreen("free")} {...guard(T.openSlots)}>
+                {T.openSlots}
               </button>
             </>
           )}
           <Segmented
             capsule
-            label="View"
+            label={T.view}
             className="ms-auto w-36 lg:ms-0"
             value={viewType}
             onChange={(type) => {
@@ -657,8 +664,8 @@ export function CalendarView({
               showDatesAround(type === "stripDay" && inWeek ? new Date(now).toISOString() : r.start, type);
             }}
             options={[
-              { value: "stripDay", label: "Day" },
-              { value: "stripWeek", label: "Week" },
+              { value: "stripDay", label: T.day },
+              { value: "stripWeek", label: T.week },
             ]}
           />
         </div>
@@ -666,8 +673,8 @@ export function CalendarView({
         <span className="hidden lg:order-last lg:block">
         <button
           type="button"
-          aria-label={screen === "free" ? "New open slot" : "New appointment"}
-          {...guard(screen === "free" ? "New open slot" : "New appointment", !data)}
+          aria-label={screen === "free" ? T.newSlot : T.newAppointmentLabel}
+          {...guard(screen === "free" ? T.newSlot : T.newAppointmentLabel, !data)}
           onClick={screen === "free" ? addFreeTime : addAppointment}
           className={`${iconButtonClass("filled")} text-2xl leading-none`}
         >
@@ -742,7 +749,7 @@ export function CalendarView({
               timeZone={settings.timeZone}
               locales={[heLocale, enGbLocale]}
               locale={settings.formatLocale}
-              direction={settings.locale === "he" ? "rtl" : "ltr"}
+              direction={dir}
               firstDay={settings.weekStart}
               slotMinTime={settings.dayStart}
               slotMaxTime={settings.dayEnd}
@@ -871,7 +878,7 @@ export function CalendarView({
                   | { procedure: string | null; patientId: string | null; patientCode: string | null }
                   | undefined;
                 const title = waiting
-                  ? waitingTitle(waiting.procedure, (waiting.patientId && local.byId.get(waiting.patientId)?.name) || waiting.patientCode)
+                  ? waitingTitle(waiting.procedure, (waiting.patientId && local.byId.get(waiting.patientId)?.name) || waiting.patientCode, t.booking)
                   : arg.event.title;
                 return (
                   <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
@@ -901,8 +908,8 @@ export function CalendarView({
       {/* The + button: adds whatever the screen is about. */}
       <button
         type="button"
-        aria-label={screen === "free" ? "New open slot" : "New appointment"}
-        {...guard(screen === "free" ? "New open slot" : "New appointment", !data)}
+        aria-label={screen === "free" ? T.newSlot : T.newAppointmentLabel}
+        {...guard(screen === "free" ? T.newSlot : T.newAppointmentLabel, !data)}
         onClick={screen === "free" ? addFreeTime : addAppointment}
         className="sd-fab-bottom sd-press fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl leading-none text-on-accent shadow-lg disabled:opacity-50 lg:hidden"
       >
@@ -957,7 +964,7 @@ export function CalendarView({
           myBlocks={data?.availability.filter((b) => b.userId === data.me.id) ?? []}
           partners={data?.partners ?? []}
           visibleTo={open.visibleTo}
-          onAlreadyFree={() => setOpen({ type: "info", title: "Already Open", message: "You already have an open slot at this time." })}
+          onAlreadyFree={() => setOpen({ type: "info", title: T.alreadyOpenTitle, message: T.alreadyOpen })}
           onClose={() => setOpen(null)}
           onDone={done}
         />
@@ -1022,6 +1029,7 @@ const SWATCH: CSSProperties = {
 
 /** The colors of open slots, as a small key on the free-time screen: green = shared with a partner (or just "Open" with no partner), pale grey = only me. */
 function FreeKey({ withPartner }: { withPartner: boolean }) {
+  const T = useT().calendar;
   const item = (swatch: string, label: string) => (
     <span className="flex items-center gap-1">
       <span style={{ ...SWATCH, background: swatch }} /> {label}
@@ -1029,8 +1037,8 @@ function FreeKey({ withPartner }: { withPartner: boolean }) {
   );
   return (
     <>
-      {item("var(--sd-bookable)", withPartner ? "Shared" : "Open")}
-      {withPartner && item("var(--sd-only-me)", "Only you")}
+      {item("var(--sd-bookable)", withPartner ? T.shared : T.open)}
+      {withPartner && item("var(--sd-only-me)", T.onlyYou)}
     </>
   );
 }

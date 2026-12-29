@@ -6,7 +6,7 @@ import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getPartnerState } from "@/server/partners/actions";
 import { getMyPatient } from "@/server/patients/patient-actions";
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 // One of my patients: details from this device, appointments from the server.
 // The back button (to My Patients, or Home when opened from Home) is in the frame's top row.
@@ -25,6 +25,6 @@ export default async function PatientPage({ params }: PageProps<"/patients/[code
     );
   }
   return (
-    <PatientDetails patient={result.data} now={new Date().toISOString()} settings={calendarSettings()} userId={user.id} partners={partners} />
+    <PatientDetails patient={result.data} now={new Date().toISOString()} settings={calendarSettings(await getLocale())} userId={user.id} partners={partners} />
   );
 }

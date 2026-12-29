@@ -6,7 +6,7 @@ import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, accountSettingsRoute, se
 import { formatDay } from "@/lib/calendar/time";
 import { requireUser } from "@/server/auth/session";
 import { getPartnerState } from "@/server/partners/actions";
-import { getT } from "@/lib/i18n/server";
+import { formatLocaleOf, getLocale, getT } from "@/lib/i18n/server";
 
 // Account Settings → Partners: my partners (none, one or several), each with Remove,
 // then Add a Partner / Join a Partner (while I have fewer than the most allowed).
@@ -18,7 +18,7 @@ export default async function AccountPartnersPage({ searchParams }: PageProps<"/
   const partners = state.ok ? state.data.partners : [];
   const full = partners.length >= appConfig.partners.max;
   const { timeZone } = appConfig.calendar;
-  const locale = appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale];
+  const locale = formatLocaleOf(await getLocale());
   const now = new Date().toISOString();
 
   return (
