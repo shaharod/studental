@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getMessages } from "@/lib/i18n/messages";
 import { sameVisibility, visibilityChoice, visibilityLabel, visibleToPartner } from "./visibility";
 
 const lexie = { id: "d", name: "Lexie" };
@@ -33,5 +34,14 @@ describe("visibility", () => {
     expect(visibilityChoice(true, ["d"])).toBeNull();
     expect(visibilityChoice(false, ["n", "d", "n"])).toEqual(["d", "n"]);
     expect(visibilityChoice(false, [])).toEqual([]);
+  });
+});
+
+describe("visibilityLabel in Hebrew", () => {
+  const he = getMessages("he", null).calendar;
+  const lexie = { id: "l", name: "Lexie" };
+  it("uses the Hebrew words", () => {
+    expect(visibilityLabel(null, [lexie], he)).toBe("גלוי ל: כולם");
+    expect(visibilityLabel([], [lexie], he)).toBe("גלוי ל: רק לי");
   });
 });
