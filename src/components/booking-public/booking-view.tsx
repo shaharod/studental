@@ -14,7 +14,7 @@ import { Card, SectionHeader } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
 import type { BookingWindow, PublicBooking } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
-import { buildIcs, icsFileName } from "@/lib/booking/ics";
+import { buildIcs, downloadIcs, icsFileName } from "@/lib/booking/ics";
 import type { TurnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { aboutLength, firstName, formatHours, groupByDay } from "./format";
 import { BOOKING_TEXT as T, REQUEST_FAILED } from "./messages";
@@ -240,14 +240,7 @@ function Status({
       description: booking.note,
       now: new Date(),
     });
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = icsFileName(appointment.start, timeZone);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadIcs(ics, icsFileName(appointment.start, timeZone));
   };
 
   return (

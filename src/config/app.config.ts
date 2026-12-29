@@ -355,6 +355,13 @@ export const defaults = {
     rowMin: 60,
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
     greetingHours: { morning: 5, afternoon: 12, evening: 17, night: 21 },
+    /** "Add to Calendar" on an appointment: Android opens Google Calendar's "new event" page
+     *  (this address); every other device gets a calendar file (.ics) made in the browser. */
+    addToCalendar: {
+      googleUrl: "https://calendar.google.com/calendar/render",
+      /** The event id in the file ends with "@" + this, so adding it again updates it. */
+      uidDomain: "studental",
+    },
   },
   home: {
     /** With no patients today, the Home screen shows the next appointment within this many days. */
@@ -673,6 +680,10 @@ export const configSchema = z
       greetingHours: z
         .object({ morning: hour, afternoon: hour, evening: hour, night: hour })
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
+      addToCalendar: z.object({
+        googleUrl: z.string().url().startsWith("https://"),
+        uidDomain: z.string().regex(/^[a-z0-9.-]+$/),
+      }),
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
     nav: z.object({

@@ -71,6 +71,8 @@ export type LookAlikeSettings = {
 
 /** Values the calendar screen needs from the central config (passed down from the server). */
 export type CalendarSettings = {
+  /** "Add to Calendar" (config calendar.addToCalendar). */
+  addToCalendar: { googleUrl: string; uidDomain: string };
   /** Week templates + shared-slot notices (M2-D): config schedule.*, sent to the browser. */
   schedule: {
     templateNameMaxLength: number;
