@@ -26,6 +26,7 @@ import { useLocalPatients } from "./use-local-patients";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { withOfflineCopy } from "@/lib/offline/copy";
 import { PATIENT_COPIES } from "./offline-keys";
+import { FitLine } from "@/components/ui/fit-line";
 
 export function PatientDetails({
   patient,
@@ -79,7 +80,7 @@ export function PatientDetails({
           {loading ? (
             <h1 className="text-title">&nbsp;</h1>
           ) : saved?.name ? (
-            <h1 className="max-w-full text-title break-words text-ink">{saved.name}</h1>
+            <FitLine className="max-w-full text-title text-ink">{saved.name}</FitLine>
           ) : (
             <h1 className="text-title text-ink-3">No name yet</h1>
           )}

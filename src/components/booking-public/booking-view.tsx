@@ -19,6 +19,7 @@ import type { TurnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { aboutLength, firstName, formatHours, groupByDay } from "./format";
 import { BOOKING_TEXT as T, REQUEST_FAILED } from "./messages";
 import { TurnstileSlot } from "./turnstile-slot";
+import { FitLine } from "@/components/ui/fit-line";
 
 export type PublicBookingSettings = { timeZone: string; formatLocale: string };
 
@@ -40,7 +41,7 @@ export function BookingView({ token, booking, now, settings, widget }: Props) {
   const first = firstName(booking.ownerName);
   return (
     <>
-      <h1 className="text-title text-balance text-ink">{T.title(booking.ownerName)}</h1>
+      <FitLine className="text-title text-ink">{T.title(booking.ownerName)}</FitLine>
       <Card>
         <dl>
           <Detail name="Length">{aboutLength(booking.durationMin)}</Detail>

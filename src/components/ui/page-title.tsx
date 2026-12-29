@@ -4,6 +4,7 @@
  */
 import type { ReactNode } from "react";
 import { BackButton } from "./button";
+import { FitLine } from "./fit-line";
 
 export function PageTitle({
   title,
@@ -23,7 +24,7 @@ export function PageTitle({
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           {kicker && <p className="text-footnote font-semibold tracking-wide text-ink-2 uppercase">{kicker}</p>}
-          <h1 className="text-large-title text-ink">{title}</h1>
+          <FitLine className="text-large-title text-ink">{title}</FitLine>
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>

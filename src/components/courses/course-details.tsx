@@ -23,6 +23,7 @@ import { DoneDialog } from "./done-dialog";
 import { ReviewDialog, type ReviewTarget } from "./review-dialog";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useWaitingCourses } from "./use-waiting-courses";
+import { FitLine } from "@/components/ui/fit-line";
 
 type Open =
   | { kind: "rename" }
@@ -85,7 +86,7 @@ export function CourseDetails({
         <div className="flex items-start justify-between gap-3">
           {/* text-title, not the large title: long course names share the line with three buttons. */}
           <div className="flex min-w-0 flex-col items-start gap-1.5">
-            <h1 className="max-w-full text-title break-words text-ink">{course.name}</h1>
+            <FitLine className="max-w-full text-title text-ink">{course.name}</FitLine>
             {/* Not Pill: its grey is the page's own grey, so it wouldn't show here. */}
             {course.archived && <span className="rounded-full bg-fill px-2 py-0.5 text-caption font-medium text-ink-2">Archived</span>}
           </div>
