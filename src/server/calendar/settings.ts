@@ -14,6 +14,7 @@ export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale):
     inbox: { ...inbox },
     offline: offlineSettings(),
     timeZone: calendar.timeZone,
+    addToCalendar: { ...calendar.addToCalendar },
     locale,
     formatLocale: i18n.formatLocale[locale],
     weekStart: calendar.weekStart,
