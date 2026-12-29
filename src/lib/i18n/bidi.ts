@@ -14,3 +14,8 @@ export function ltr(text: string): string {
 export function hePrefix(prefix: string, word: string): string {
   return /^[\p{Script=Hebrew}]/u.test(word.trim()) ? `${prefix}${word}` : `${prefix}-${word}`;
 }
+
+/** A patient code inside a Hebrew sentence: kept in order (ltr) and never split at its hyphen ("P-" / "5WGK"). */
+export function ltrCode(code: string): string {
+  return ltr(code.replace(/-/g, "‑"));
+}

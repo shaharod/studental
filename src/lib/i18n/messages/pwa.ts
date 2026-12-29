@@ -49,7 +49,7 @@ export const en = {
 };
 
 export const he: HebrewOf<typeof en> = {
-  installed: (app: string) => `${app} מותקנת`,
+  installed: (app: string) => `${app} מותקן`,
   whyInstall: (app: string) =>
     `אפשר להתקין את ${app} כדי שייפתח במסך מלא מהסמל שלו, והמכשיר ישמור את שמות המטופלים שמוקלדים בו.`,
   keeps: "המכשיר הזה שומר את רשימת המטופלים",
@@ -70,7 +70,7 @@ export const he: HebrewOf<typeof en> = {
     s2c: ".",
     s3a: "להקיש על ",
     s3b: "הוספה",
-    s3c: (app: string) => `. ${app} נמצאת עכשיו במסך הבית.`,
+    s3c: (app: string) => `. ${app} נמצא עכשיו במסך הבית.`,
   },
   android: {
     s1a: "יש לפתוח את הדף הזה ב-",

@@ -2,7 +2,7 @@
  * Texts: patients (My Patients, a patient's page, Add / Edit Patient, Find Duplicates / Similar,
  * Export). English is the source; Hebrew has exactly the same keys (see ../types.ts).
  */
-import { ltr } from "../bidi";
+import { ltrCode } from "../bidi";
 import type { HebrewOf } from "../types";
 
 export const en = {
@@ -186,10 +186,10 @@ export const he: HebrewOf<typeof en> = {
   noNameYet: "ללא שם",
   noPhone: "אין טלפון",
   noProcedure: "ללא טיפול",
-  patientCode: (code: string) => `מטופל ${ltr(code)}`,
+  patientCode: (code: string) => `מטופל ${ltrCode(code)}`,
   name: "שם המטופל",
   phone: "טלפון",
-  mergedInto: (code: string) => `אוחד לתוך ${ltr(code)}.`,
+  mergedInto: (code: string) => `אוחד לתוך ${ltrCode(code)}.`,
   savedSynced: "נשמר במכשיר הזה ונשלח נעול למכשירים האחרים שלך. אף אחד אחר לא יכול לקרוא אותו.",
   savedNotSynced: "נשמר במכשיר הזה. יישלח נעול למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.",
   list: {
@@ -266,9 +266,9 @@ export const he: HebrewOf<typeof en> = {
     samePhone: "למטופל אחר יש את הטלפון הזה",
     samePerson: "אותו אדם? אז עדיף להשתמש במטופל ההוא.",
     saveAnyway: "לשמור בכל זאת",
-    savedLocked: (code: string) => `${ltr(code)} נשמר במכשיר הזה. הוא יעבור למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.`,
-    savedAll: (code: string) => `${ltr(code)} נשמר בכל המכשירים שלך.`,
-    savedHere: (code: string) => `${ltr(code)} נשמר במכשיר הזה.`,
+    savedLocked: (code: string) => `${ltrCode(code)} נשמר במכשיר הזה. הוא יעבור למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.`,
+    savedAll: (code: string) => `${ltrCode(code)} נשמר בכל המכשירים שלך.`,
+    savedHere: (code: string) => `${ltrCode(code)} נשמר במכשיר הזה.`,
   },
   page: {
     call: "שיחה",
@@ -346,9 +346,9 @@ export const he: HebrewOf<typeof en> = {
     nameToKeep: "השם שיישאר",
     phoneToKeep: "הטלפון שיישאר",
     remains: "יישאר מטופל אחד,",
-    dropNone: (code: string) => `ל-${ltr(code)} אין תורים; הוא יימחק.`,
+    dropNone: (code: string) => `ל-${ltrCode(code)} אין תורים; הוא יימחק.`,
     dropMoves: (n: number, code: string) =>
-      `${n === 1 ? "תור אחד יעבור" : `${n} תורים יעברו`} אליו מ-${ltr(code)}, שיימחק.`,
+      `${n === 1 ? "תור אחד יעבור" : `${n} תורים יעברו`} אליו מ-${ltrCode(code)}, שיימחק.`,
     partnerSeesCode: " השותף שלך יראה את הקוד החדש בתורים המשותפים.",
     cantUndo: "אי אפשר לבטל את הפעולה.",
     mergeConfirm: "איחוד המטופלים",

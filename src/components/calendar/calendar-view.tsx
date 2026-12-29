@@ -885,7 +885,8 @@ export function CalendarView({
                     {arg.event.extendedProps.subtitle && (
                       <div className="sd-ev-names text-[10px] break-normal opacity-80">{arg.event.extendedProps.subtitle as string}</div>
                     )}
-                    {isDay && <div className="opacity-90">{arg.timeText}</div>}
+                    {/* Times read left to right in Hebrew too ("10:00 - 12:00", not "12:00 - 10:00"). */}
+                    {isDay && <div className="opacity-90"><bdi dir="ltr">{arg.timeText}</bdi></div>}
                   </div>
                 );
               }}
