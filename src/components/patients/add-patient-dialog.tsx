@@ -9,7 +9,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { LookAlikeBox } from "@/components/calendar/patient-picker";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { Field, FormError, REQUIRED_MISSING, useFormCheck } from "@/components/ui/form";
+import { TextField } from "@/components/ui/field";
+import { FormError, REQUIRED_MISSING, useFormCheck } from "@/components/ui/form";
 import { patientRoute } from "@/lib/app-routes";
 import type { LookAlikeSettings } from "@/lib/calendar/types";
 import { findLookAlikes } from "@/lib/patients/look-alike";
@@ -60,16 +61,16 @@ export function AddPatientDialog({
   return (
     <Dialog title="Add Patient" onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
-        <Field label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
-        <Field label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" required />
+        <TextField label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
+        <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" required />
         {lookAlikes.length > 0 && <LookAlikeBox lookAlikes={lookAlikes} onUse={open} useLabel="Open" />}
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
+        <p className="text-footnote text-ink-2">
           {local.syncOnHere
             ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
             : "Saved on this device. Sent locked to your other devices once this device is added."}
         </p>
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="primary" disabled={busy}>Add Patient</Button>
+        <Button type="submit" variant="filled" disabled={busy}>Add Patient</Button>
       </form>
     </Dialog>
   );
