@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { describeDevice, newLoginEmail } from "./new-login";
 import { NEVER_ASKS } from "./wording";
+import { getMessages } from "@/lib/i18n/messages";
 
 describe("describeDevice", () => {
   it.each([
@@ -42,5 +43,28 @@ describe("newLoginEmail", () => {
     const m = newLoginEmail({ ...base, firstName: "<b>x</b>", device: "<script>" });
     expect(m.html).not.toContain("<script>");
     expect(m.html).not.toContain("<b>x</b>");
+  });
+});
+
+describe("emails in Hebrew", () => {
+  const he = getMessages("he", null).email;
+  it("is right-to-left, Hebrew words, the device in bold", () => {
+    const m = newLoginEmail(
+      {
+        firstName: "Meredith",
+        when: new Date("2026-12-22T10:00:00Z"),
+        device: describeDevice("", he),
+        timeZone: appConfig.calendar.timeZone,
+        formatLocale: appConfig.i18n.formatLocale.he,
+        forgotUrl: "https://example.test/forgot-password",
+        accountUrl: "https://example.test/account",
+      },
+      he,
+    );
+    expect(m.subject).toBe(he.newLoginSubject);
+    expect(m.html.startsWith('<div dir="rtl"')).toBe(true);
+    expect(m.html).toContain(`<strong>${he.deviceUnknown}</strong>`);
+    expect(m.text).toContain(he.neverAsk);
+    expect(m.text).toContain("שלום Meredith,");
   });
 });

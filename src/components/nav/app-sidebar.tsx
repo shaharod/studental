@@ -11,6 +11,9 @@ import { SidebarNav, sidebarRowClass } from "@/components/app-nav";
 import { InboxSidebarRow } from "@/components/home/requests-inbox";
 import { BookIcon } from "@/components/ui/icons";
 import { APP_ROUTES, guideRoute } from "@/lib/app-routes";
+import { useT } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/types";
+import { SidebarLanguage } from "@/components/settings/quick-language";
 
 export function AppSidebar({
   appName,
@@ -18,14 +21,18 @@ export function AppSidebar({
   initials,
   iconSize,
   badgeMax,
+  locales,
 }: {
   appName: string;
   name: string;
   initials: string;
   iconSize: number;
   badgeMax: number;
+  /** The app's languages (config i18n.locales), for the language row. */
+  locales: Locale[];
 }) {
   const here = usePathname();
+  const t = useT();
   return (
     <aside className="sd-sidebar fixed inset-y-0 start-0 z-30 hidden flex-col gap-5 border-e-[0.5px] border-separator bg-sidebar px-3 pt-6 pb-4 lg:flex">
       <Link href={APP_ROUTES.home} className="px-3 text-section text-ink">
@@ -41,10 +48,11 @@ export function AppSidebar({
           className={sidebarRowClass(here === APP_ROUTES.guide)}
         >
           <BookIcon size={iconSize} />
-          User Guide
+          {t.nav.userGuide}
         </Link>
       </div>
-      <div className="mt-auto">
+      <div className="mt-auto flex flex-col gap-1">
+        <SidebarLanguage locales={locales} className={sidebarRowClass(false)} />
         <AccountMenu variant="sidebar" name={name} initials={initials} />
       </div>
     </aside>

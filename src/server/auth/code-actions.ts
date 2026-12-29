@@ -8,6 +8,7 @@
  * database shows them nothing (no sd_ok claim; migration 32).
  */
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import { appConfig } from "@/config/app.config";
 import { maskEmail, parseLoginCode } from "@/lib/auth/login-code";
 import type { LoginCodeStatus } from "@/lib/auth/passkey-types";
@@ -21,8 +22,6 @@ import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { loginFinished } from "@/server/auth/login-finished";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const LOCKED_MESSAGE = "Too many failed attempts. Please wait a while and try again.";
-const SERVER_ERROR = "Something went wrong on our side. Please try again.";
 
 /** The half login this page belongs to; anyone else goes to the login page. */
 async function halfLogin() {
@@ -49,19 +48,19 @@ export async function verifyLoginCode(_prev: FormState, form: FormData): Promise
   const { supabase, session } = await halfLogin();
   const { length, maxTries } = appConfig.auth.loginCode;
   const code = parseLoginCode(form.get("code"), length);
-  if (!code) return { error: `Enter the ${length}-digit code from the email.` };
+  if (!code) return { error: (await getT()).errors.enterCode(length) };
 
   const ip = await clientIp();
   if (await isLockedOut(session.email, ip)) {
     await auditEvent("login_failed", { userId: session.userId, extra: { step: "code", reason: "locked" } });
-    return { error: LOCKED_MESSAGE };
+    return { error: (await getT()).errors.locked };
   }
   const { data, error } = await createAdminClient().rpc("login_code_check", {
     p_session: session.sessionId,
     p_code_hash: hashLoginCode(session.sessionId, code),
     p_max_tries: maxTries,
   });
-  if (error) return { error: SERVER_ERROR };
+  if (error) return { error: (await getT()).errors.serverSide };
   const result = data as "ok" | "wrong" | "used_up" | "expired" | "none";
   // Only a wrong guess counts towards the lockout (an old code isn't a guess).
   if (result === "ok" || result === "wrong" || result === "used_up") {
@@ -69,9 +68,9 @@ export async function verifyLoginCode(_prev: FormState, form: FormData): Promise
   }
   if (result !== "ok") {
     await auditEvent("login_failed", { userId: session.userId, extra: { step: "code", reason: result } });
-    if (result === "wrong") return { error: "That code didn't work. Check the newest email and try again." };
-    if (result === "used_up") return { error: "Too many wrong codes. Send a new code and try again." };
-    return { error: "This code has expired. Send a new code." };
+    if (result === "wrong") return { error: (await getT()).errors.codeWrong };
+    if (result === "used_up") return { error: (await getT()).errors.codeUsedUp };
+    return { error: (await getT()).errors.codeExpired };
   }
 
   await markFullyLoggedIn(supabase, session, "code");
@@ -85,8 +84,8 @@ export async function resendLoginCode(): Promise<{ ok: true } | { ok: false; err
   const { session } = await halfLogin();
   const sent = await sendLoginCode(session);
   if (sent === "sent") return { ok: true };
-  if (sent === "wait") return { ok: false, error: "A code was just sent. Please wait a moment before asking for another." };
-  return { ok: false, error: "We couldn't send the email. Please try again in a minute." };
+  if (sent === "wait") return { ok: false, error: (await getT()).errors.codeJustSent };
+  return { ok: false, error: (await getT()).errors.emailNotSent };
 }
 
 /** "Use a different account": ends the half-finished login, back to the login page. */

@@ -10,6 +10,7 @@
  * All of these need internet. No patient names here: codes only.
  */
 import { appConfig } from "@/config/app.config";
+import { getT } from "@/lib/i18n/server";
 import { toZonedIso } from "@/lib/booking/windows";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import type { ActionResult } from "@/lib/calendar/types";
@@ -19,11 +20,10 @@ import { z } from "@/lib/zod";
 import { requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-const BAD_INPUT = "Please check the details and try again.";
 
-function fail(error: DbError | null | undefined): { ok: false; error: string } {
+async function fail(error: DbError | null | undefined): Promise<{ ok: false; error: string }> {
   const { minDurationMin, maxDurationMin, titleMaxLength } = appConfig.appointment;
-  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }) };
+  return { ok: false, error: friendlyError(error ?? {}, { minDurationMin, maxDurationMin, titleMaxLength }, undefined, await getT()) };
 }
 
 /** ISO with the calendar's offset, like every other calendar action. */
@@ -171,20 +171,20 @@ export async function inboxCounts(): Promise<ActionResult<InboxCounts>> {
  *  Returns the fresh counts. */
 export async function markMessageRead(ref: MessageRef, read: boolean): Promise<ActionResult<InboxCounts>> {
   const parsed = refSchema.safeParse(ref);
-  if (!parsed.success || typeof read !== "boolean") return { ok: false, error: BAD_INPUT };
+  if (!parsed.success || typeof read !== "boolean") return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { error } = await supabase.rpc("mark_message_read", { p_box: parsed.data.box, p_id: parsed.data.id, p_read: read });
-  return error ? fail(error) : counts(supabase);
+  return error ? await fail(error) : counts(supabase);
 }
 
 /** Archive (box icon): the message moves to the archive. A waiting booking request is refused
  *  ("Approve or decline this request first."). Returns the fresh counts. */
 export async function archiveMessage(ref: MessageRef): Promise<ActionResult<InboxCounts>> {
   const parsed = refSchema.safeParse(ref);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { error } = await supabase.rpc("archive_message", { p_box: parsed.data.box, p_id: parsed.data.id });
-  return error ? fail(error) : counts(supabase);
+  return error ? await fail(error) : counts(supabase);
 }
 
 /** Delete (red trash can), for me only: gone from inbox or archive. A waiting booking request is
@@ -192,8 +192,8 @@ export async function archiveMessage(ref: MessageRef): Promise<ActionResult<Inbo
  *  normal Decline, then deletes. Returns the fresh counts. */
 export async function deleteMessage(ref: MessageRef): Promise<ActionResult<InboxCounts>> {
   const parsed = refSchema.safeParse(ref);
-  if (!parsed.success) return { ok: false, error: BAD_INPUT };
+  if (!parsed.success) return { ok: false, error: (await getT()).errors.badDetails };
   const supabase = await db();
   const { error } = await supabase.rpc("delete_message", { p_box: parsed.data.box, p_id: parsed.data.id });
-  return error ? fail(error) : counts(supabase);
+  return error ? await fail(error) : counts(supabase);
 }

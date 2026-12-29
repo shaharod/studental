@@ -14,14 +14,14 @@ import { Card, SectionHeader } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
 import type { BookingWindow, PublicBooking } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
-import { buildIcs, icsFileName } from "@/lib/booking/ics";
+import { buildIcs, downloadIcs, icsFileName } from "@/lib/booking/ics";
 import type { TurnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { firstName, formatHours, groupByDay } from "./format";
 import { useT } from "@/lib/i18n/client";
 import { TurnstileSlot } from "./turnstile-slot";
 import { FitLine } from "@/components/ui/fit-line";
 
-export type PublicBookingSettings = { timeZone: string; formatLocale: string };
+export type PublicBookingSettings = { timeZone: string; formatLocale: string; fileUrlKeepMs: number };
 
 /** `widget`: the human check (Turnstile), or null when it is off. */
 type Props = { token: string; booking: PublicBooking; now: string; settings: PublicBookingSettings; widget: TurnstileWidgetProps | null };
@@ -243,14 +243,7 @@ function Status({
       description: booking.note,
       now: new Date(),
     });
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = icsFileName(appointment.start, timeZone);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadIcs(ics, icsFileName(appointment.start, timeZone), settings.fileUrlKeepMs);
   };
 
   return (

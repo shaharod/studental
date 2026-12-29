@@ -8,26 +8,32 @@
 import { DateTime } from "luxon";
 import type { BookingMessageStatus, InboxBox, InboxMessage } from "@/lib/inbox/types";
 import type { ScheduleNotice } from "@/lib/schedule/types";
+import { getMessages } from "@/lib/i18n/messages";
+import type { NoticeTexts } from "@/lib/schedule/notice-text";
+
+/** English, for callers that don't pass texts (`t.notices`) yet. */
+const english = (): NoticeTexts => getMessages("en", null).notices;
 
 /** The one line of a schedule notice: "Cristina opened shared slots", "… removed …", "… changed …",
  *  "Cristina approved your open slots", "Cristina Yang changed their name". */
 export function noticeLine(
   n: Pick<ScheduleNotice, "kind" | "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "names" | "deviceName">>,
+  w: NoticeTexts = english(),
 ): string {
   const who = n.actorName;
-  if (n.kind === "device_added") return "New device added";
-  if (n.kind === "start_over") return "Your account started over";
-  if (n.kind === "name_change") return `${n.names?.old || who} changed their name`;
-  if (n.kind === "approved") return `${who} approved your open slots`;
-  if (n.opened.length > 0 && n.removed.length === 0) return `${who} opened shared slots`;
-  if (n.removed.length > 0 && n.opened.length === 0) return `${who} removed shared slots`;
-  return `${who} changed shared slots`;
+  if (n.kind === "device_added") return w.lineDeviceAdded;
+  if (n.kind === "start_over") return w.lineStartOver;
+  if (n.kind === "name_change") return w.lineNameChange(n.names?.old || who);
+  if (n.kind === "approved") return w.lineApproved(who);
+  if (n.opened.length > 0 && n.removed.length === 0) return w.lineOpened(who);
+  if (n.removed.length > 0 && n.opened.length === 0) return w.lineRemoved(who);
+  return w.lineChanged(who);
 }
 
 /** The one line of any message. A booking message says the same whatever its status (the status
  *  mark next to it says the rest). */
-export function messageLine(m: InboxMessage): string {
-  return m.box === "schedule" ? noticeLine(m.notice) : "New booking request";
+export function messageLine(m: InboxMessage, w: NoticeTexts = english()): string {
+  return m.box === "schedule" ? noticeLine(m.notice, w) : w.lineBookingRequest;
 }
 
 /** The small grey time of a row: today "16:05"; another day "Mon 21 Dec" (with the year when it
@@ -53,6 +59,11 @@ export const BOOKING_STATUS_WORD: Record<BookingMessageStatus, string> = {
   declined: "Declined",
   expired: "Expired",
 };
+
+/** The status word in the reader's language. Replaces BOOKING_STATUS_WORD. */
+export function bookingStatusWord(status: BookingMessageStatus, w: NoticeTexts = english()): string {
+  return w.bookingStatus[status];
+}
 
 /** The same message after a local change (read / unread), so the list updates before the reload. */
 export function withRead(messages: InboxMessage[], box: InboxBox, id: string, read: boolean): InboxMessage[] {

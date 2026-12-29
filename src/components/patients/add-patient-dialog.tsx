@@ -10,7 +10,8 @@ import { useState, type FormEvent } from "react";
 import { LookAlikeBox } from "@/components/calendar/patient-picker";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
-import { FormError, REQUIRED_MISSING, useFormCheck } from "@/components/ui/form";
+import { FormError, useFormCheck } from "@/components/ui/form";
+import { useT } from "@/lib/i18n/client";
 import { patientRoute } from "@/lib/app-routes";
 import type { LookAlikeSettings } from "@/lib/calendar/types";
 import { findLookAlikes } from "@/lib/patients/look-alike";
@@ -31,6 +32,7 @@ export function AddPatientDialog({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const t = useT();
   const check = useFormCheck();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -40,7 +42,7 @@ export function AddPatientDialog({
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return setError(REQUIRED_MISSING); // spaces only
+    if (!name.trim() || !phone.trim()) return setError(t.common.requiredMissing); // spaces only
     setBusy(true);
     setError(undefined);
     const result = await createMyPatient();
@@ -59,18 +61,16 @@ export function AddPatientDialog({
   }
 
   return (
-    <Dialog title="Add Patient" onClose={onClose}>
+    <Dialog title={t.patients.add.title} onClose={onClose}>
       <form {...check.props} onSubmit={submit} className="flex flex-col gap-4">
-        <TextField label="Patient name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
-        <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" required />
-        {lookAlikes.length > 0 && <LookAlikeBox lookAlikes={lookAlikes} onUse={open} useLabel="Open" />}
+        <TextField label={t.patients.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required />
+        <TextField label={t.patients.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" required />
+        {lookAlikes.length > 0 && <LookAlikeBox lookAlikes={lookAlikes} onUse={open} useLabel={t.patients.add.open} />}
         <p className="text-footnote text-ink-2">
-          {local.syncOnHere
-            ? "Saved on this device, and sent locked to your other devices. Nobody else can read it."
-            : "Saved on this device. Sent locked to your other devices once this device is added."}
+          {local.syncOnHere ? t.patients.savedSynced : t.patients.savedNotSynced}
         </p>
         <FormError message={check.message ?? error} />
-        <Button type="submit" variant="filled" disabled={busy}>Add Patient</Button>
+        <Button type="submit" variant="filled" disabled={busy}>{t.patients.add.title}</Button>
       </form>
     </Dialog>
   );

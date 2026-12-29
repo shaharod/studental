@@ -16,10 +16,12 @@
  */
 import { DateTime } from "luxon";
 import { inboxRoute } from "@/lib/app-routes";
+import { getMessages } from "@/lib/i18n/messages";
 import { describeSpans, nameChangeSentence, startOverSentence, type NoticeTextOptions } from "@/lib/schedule/notice-text";
 import type { Span } from "@/lib/schedule/types";
 import type { PushKind, PushPayload } from "./types";
 
+/** English titles (kept for old callers; pushPayload takes the reader's words from `o.texts`). */
 export const PUSH_TITLES = {
   bookingRequest: "New booking request",
   opened: (who: string) => `${who} opened shared slots`,
@@ -55,10 +57,12 @@ export function whenText(iso: string, o: Pick<NoticeTextOptions, "timeZone" | "l
   return t.toFormat(t.year === thisYear ? "ccc d LLL, HH:mm" : "ccc d LLL yyyy, HH:mm");
 }
 
+/** `o.texts`: the RECIPIENT's words (messagesFor(their locale, address_as).notices); English when left out. */
 export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
+  const w = o.texts ?? getMessages("en", null).notices;
   const url = inboxRoute(item.kind === "booking_request" ? "bookings" : "schedule");
   if (item.kind === "booking_request") {
-    return { title: PUSH_TITLES.bookingRequest, body: whenText(item.startsAt, o), url, badge: item.badge, tag: `request-${item.sourceKey}` };
+    return { title: w.lineBookingRequest, body: whenText(item.startsAt, o), url, badge: item.badge, tag: `request-${item.sourceKey}` };
   }
   const who = item.actorName;
   const opened = describeSpans(item.opened, o);
@@ -67,17 +71,17 @@ export function pushPayload(item: PushItem, o: NoticeTextOptions): PushPayload {
   let body: string;
   if (item.noticeKind === "name_change") {
     const old = item.names?.old || who;
-    return { title: PUSH_TITLES.nameChange(old), body: nameChangeSentence(item.names ?? null, who), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+    return { title: w.lineNameChange(old), body: nameChangeSentence(item.names ?? null, who, w), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
   }
   if (item.noticeKind === "start_over") {
-    return { title: PUSH_TITLES.startOver, body: startOverSentence(item.deviceName), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+    return { title: w.lineStartOver, body: startOverSentence(item.deviceName, w), url, badge: item.badge, tag: `notice-${item.sourceKey}` };
   }
   if (item.noticeKind === "device_added") {
-    return { title: PUSH_TITLES.deviceAdded, body: item.deviceName || "", url, badge: item.badge, tag: `notice-${item.sourceKey}` };
+    return { title: w.lineDeviceAdded, body: item.deviceName || "", url, badge: item.badge, tag: `notice-${item.sourceKey}` };
   }
-  if (item.noticeKind === "approved") [title, body] = [PUSH_TITLES.approved(who), opened];
-  else if (opened && removed) [title, body] = [PUSH_TITLES.changed(who), `Opened ${opened}. Removed ${removed}`];
-  else if (removed) [title, body] = [PUSH_TITLES.removed(who), removed];
-  else [title, body] = [PUSH_TITLES.opened(who), opened];
+  if (item.noticeKind === "approved") [title, body] = [w.lineApproved(who), opened];
+  else if (opened && removed) [title, body] = [w.lineChanged(who), w.pushChangedBody(opened, removed)];
+  else if (removed) [title, body] = [w.lineRemoved(who), removed];
+  else [title, body] = [w.lineOpened(who), opened];
   return { title, body, url, badge: item.badge, tag: `notice-${item.sourceKey}` };
 }

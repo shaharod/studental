@@ -11,27 +11,30 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { joinRoute, tokenFromText } from "@/lib/partners/invite";
+import { useT } from "@/lib/i18n/client";
 
 export function PasteInvite() {
   const router = useRouter();
+  const t = useT();
+  const P = t.settings.partners;
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function go(e: React.FormEvent) {
     e.preventDefault();
     const token = tokenFromText(text);
-    if (!token) return setError("That doesn't look like an invite link. Copy the whole link and paste it again.");
+    if (!token) return setError(P.notALink);
     router.push(joinRoute(token));
   }
 
   return (
     <form onSubmit={go} className="flex flex-col gap-5">
       <SettingsText>
-        Paste the invite link your partner sent you. It works once, for a few minutes.
+        {P.pasteHint}
       </SettingsText>
       <Card className="flex flex-col gap-4 p-4">
         <TextField
-          label="Invite link"
+          label={P.linkLabel}
           value={text}
           required
           onChange={(e) => {
@@ -45,7 +48,7 @@ export function PasteInvite() {
           className="font-mono"
         />
         {error && <SettingsError>{error}</SettingsError>}
-        <Button type="submit" variant="filled" size="small" disabled={text.trim() === ""}>Join</Button>
+        <Button type="submit" variant="filled" size="small" disabled={text.trim() === ""}>{P.joinButton}</Button>
       </Card>
     </form>
   );
