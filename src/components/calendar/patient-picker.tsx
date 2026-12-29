@@ -13,7 +13,7 @@ import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { FormError, REQUIRED_MISSING, RequiredMarkInside } from "@/components/ui/form";
+import { FormError, RequiredMarkInside } from "@/components/ui/form";
 import type { findLookAlikes } from "@/lib/patients/look-alike";
 import type { PatientCode } from "@/lib/calendar/types";
 
@@ -49,13 +49,14 @@ export function PatientPicker({
   onChoose: (patientId: string) => void;
   onClose: () => void;
 }) {
-  const T = useT().calendar;
+  const tt = useT();
+  const T = tt.calendar;
   /** Which field the magnifying glass is searching my patients by, if any. */
   const [searchBy, setSearchBy] = useState<"name" | "phone" | null>(null);
   const [error, setError] = useState<string>();
 
   function addNew() {
-    if (!name.trim() || !phone.trim()) return setError(REQUIRED_MISSING);
+    if (!name.trim() || !phone.trim()) return setError(tt.common.requiredMissing);
     onChoose(NEW_PATIENT);
   }
 
@@ -205,7 +206,8 @@ export function LookAlikeBox({
   onUse: (patientId: string) => void;
   useLabel?: string;
 }) {
-  const T = useT().calendar;
+  const tt = useT();
+  const T = tt.calendar;
   return (
     <div role="group" aria-label={T.alreadyIn} className="flex flex-col gap-2 rounded-field bg-surface-2 p-3 text-ink">
       <p className="text-subhead font-semibold">{T.alreadyIn}</p>

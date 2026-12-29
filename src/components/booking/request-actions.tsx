@@ -19,7 +19,6 @@ import type { CalendarSettings } from "@/lib/calendar/types";
 import type { Messages } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/client";
 import { useOutbox } from "@/components/offline/outbox";
-import { SAVED_WILL_SEND } from "@/lib/form-messages";
 
 /** The reply after a decision, for the patient's WhatsApp. */
 export function replyFor(
@@ -106,7 +105,7 @@ export function RequestActions({
     const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
     return (
       <div className="flex flex-col gap-3 text-subhead text-ink">
-        {reply.queued && <p role="status">{SAVED_WILL_SEND}</p>}
+        {reply.queued && <p role="status">{t.offline.savedWillSend}</p>}
         {reply.text !== undefined && (
           <>
             <p role={reply.queued ? undefined : "status"} className="text-headline">
