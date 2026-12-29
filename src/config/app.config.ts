@@ -449,6 +449,9 @@ export const defaults = {
     maxRequiredCount: 500,
     /** A requirement's bar turns green at this share done (100 = only when complete). */
     doneAtPercent: 100,
+    /** How many requirement colors there are (--sd-req-1 … --sd-req-N in globals.css). A course's
+     *  requirements take them in order (the bars on Home, Courses and the course page); after N they repeat. */
+    requirementColors: 6,
   },
   offline: {
     /** A page or data request that takes longer than this counts as "server down": the saved copy shows. */
@@ -720,6 +723,7 @@ export const configSchema = z
       nameMaxLength: positiveInt,
       maxRequiredCount: positiveInt,
       doneAtPercent: z.coerce.number().int().min(1).max(100),
+      requirementColors: positiveInt,
     }),
     offline: z.object({
       serverTimeoutMs: positiveInt,

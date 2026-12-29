@@ -69,6 +69,28 @@ export function courseProgress(
   };
 }
 
+/** The color of a course's requirement number `index` (0 = its first): a theme variable, repeating after `colors`. */
+export function requirementColor(index: number, colors: number): string {
+  return `var(--sd-req-${(index % colors) + 1})`;
+}
+
+/** One colored part of a course's split bar: how many of the course's total it fills. */
+export type ProgressSegment = { key: string; value: number; color: string };
+
+/**
+ * The course's split bar: one part per requirement, in the course's order, each as long as what's done
+ * towards it (extras beyond its count don't count, like `done`). Requirements with nothing done are left out.
+ */
+export function progressSegments(progress: CourseProgress, colors: number): ProgressSegment[] {
+  return progress.requirements
+    .map((r, i) => ({
+      key: r.requirement.id,
+      value: Math.min(r.done, r.requirement.requiredCount),
+      color: requirementColor(i, colors),
+    }))
+    .filter((s) => s.value > 0);
+}
+
 /** "as main", "as assistant", "main or assistant". */
 export function countsAsLabel(countsAs: Requirement["countsAs"]): string {
   return { main: "As main", assistant: "As assistant", either: "Main or assistant" }[countsAs];

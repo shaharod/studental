@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { appConfig } from "@/config/app.config";
-import { courseProgress, requirementProgress } from "./progress";
+import { courseProgress, progressSegments, requirementColor, requirementProgress } from "./progress";
 import type { Course, LogEntry, Requirement } from "./types";
 
 const FULL = appConfig.courses.doneAtPercent;
@@ -48,5 +49,34 @@ describe("courseProgress", () => {
 
   it("a course with no requirements is 0% and not complete", () => {
     expect(courseProgress(other, [], [], FULL)).toMatchObject({ required: 0, percent: 0, complete: false });
+  });
+});
+
+describe("progressSegments", () => {
+  const COLORS = appConfig.courses.requirementColors;
+
+  it("one part per requirement with something done, in order, extras not counted", () => {
+    const reqs = [req("r1", 4), req("r2", 2), req("r3", 3)];
+    const p = courseProgress(course, reqs, [...logs("r1", 1), ...logs("r3", 9)], FULL);
+    expect(progressSegments(p, COLORS)).toEqual([
+      { key: "r1", value: 1, color: requirementColor(0, COLORS) },
+      { key: "r3", value: 3, color: requirementColor(2, COLORS) },
+    ]);
+    // The parts add up to the course's "done".
+    expect(progressSegments(p, COLORS).reduce((s, x) => s + x.value, 0)).toBe(p.done);
+  });
+
+  it("colors repeat after the last one", () => {
+    expect(requirementColor(COLORS, COLORS)).toBe(requirementColor(0, COLORS));
+    expect(requirementColor(1, COLORS)).not.toBe(requirementColor(0, COLORS));
+  });
+});
+
+describe("requirement colors in the theme", () => {
+  it("globals.css sets exactly courses.requirementColors colors, for light and for dark", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const n = appConfig.courses.requirementColors;
+    for (let i = 1; i <= n; i++) expect(css.match(new RegExp(`--sd-req-${i}:`, "g"))).toHaveLength(2);
+    expect(css).not.toMatch(new RegExp(`--sd-req-${n + 1}:`));
   });
 });

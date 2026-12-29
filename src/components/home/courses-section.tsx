@@ -10,10 +10,10 @@ import { buttonClass } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ChevronRightIcon, TabCoursesIcon } from "@/components/ui/icons";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { SplitProgressBar } from "@/components/ui/progress-bar";
 import { APP_ROUTES, BACK_FROM, courseRoute } from "@/lib/app-routes";
 import type { ActionResult } from "@/lib/calendar/types";
-import { courseProgress, type CourseProgress } from "@/lib/courses/progress";
+import { courseProgress, progressSegments, type CourseProgress } from "@/lib/courses/progress";
 import { reviewCounts } from "@/lib/courses/review";
 import type { CoursesData } from "@/lib/courses/types";
 import { useWaitingCourses } from "@/components/courses/use-waiting-courses";
@@ -23,7 +23,15 @@ type HomeCourse = { progress: CourseProgress; toReview: number };
 
 const NO_COURSES: CoursesData = { courses: [], requirements: [], logs: [], toReview: [], planned: [] };
 
-export function CoursesSection({ courses, doneAtPercent }: { courses: ActionResult<CoursesData>; doneAtPercent: number }) {
+export function CoursesSection({
+  courses,
+  doneAtPercent,
+  requirementColors,
+}: {
+  courses: ActionResult<CoursesData>;
+  doneAtPercent: number;
+  requirementColors: number;
+}) {
   const data = useWaitingCourses(courses.ok ? courses.data : NO_COURSES);
   const toReview = reviewCounts(data);
   // Active courses only, with their progress and appointments to review.
@@ -58,7 +66,7 @@ export function CoursesSection({ courses, doneAtPercent }: { courses: ActionResu
         ) : (
           <ul className="flex flex-col">
             {result.data.map((c) => (
-              <CourseRow key={c.progress.course.id} p={c.progress} toReview={c.toReview} />
+              <CourseRow key={c.progress.course.id} p={c.progress} toReview={c.toReview} colors={requirementColors} />
             ))}
           </ul>
         )}
@@ -67,7 +75,7 @@ export function CoursesSection({ courses, doneAtPercent }: { courses: ActionResu
   );
 }
 
-function CourseRow({ p, toReview }: { p: CourseProgress; toReview: number }) {
+function CourseRow({ p, toReview, colors }: { p: CourseProgress; toReview: number; colors: number }) {
   const needed = p.requirements.filter((r) => r.left > 0).map((r) => `${r.left} ${r.requirement.procedure}`);
   return (
     <li className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
@@ -79,7 +87,9 @@ function CourseRow({ p, toReview }: { p: CourseProgress; toReview: number }) {
               {p.required === 0 ? "No requirements yet" : p.complete ? "✓ Done" : `${p.done} of ${p.required}`}
             </span>
           </span>
-          {p.required > 0 && <ProgressBar percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />}
+          {p.required > 0 && (
+            <SplitProgressBar segments={progressSegments(p, colors)} total={p.required} percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />
+          )}
           {needed.length > 0 && <span className="text-subhead text-ink-2">Still needed: {needed.join(", ")}</span>}
           {toReview > 0 && <span className="text-subhead font-semibold text-accent">{toReview} to review</span>}
         </span>

@@ -67,6 +67,8 @@ export type CoursesSettings = {
   procedureMaxLength: number;
   maxRequiredCount: number;
   doneAtPercent: number;
+  /** How many requirement colors there are (they repeat after that). */
+  requirementColors: number;
   /** "YYYY-MM-DD" today in the calendar's time zone (the latest date a procedure can be logged on). */
   today: string;
   formatLocale: string;

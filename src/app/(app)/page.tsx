@@ -50,7 +50,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         userId={user.id}
         clockTickSec={appConfig.home.clockTickSec}
       />
-      <CoursesSection courses={courses} doneAtPercent={appConfig.courses.doneAtPercent} />
+      <CoursesSection courses={courses} doneAtPercent={appConfig.courses.doneAtPercent} requirementColors={appConfig.courses.requirementColors} />
       {welcome && (
         <WelcomeDialog
           // After a password login, offer a passkey for next time (never right after a passkey login).

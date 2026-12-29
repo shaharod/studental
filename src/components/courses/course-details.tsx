@@ -9,11 +9,11 @@ import { useState } from "react";
 import { DateTime } from "luxon";
 import { Button, buttonClass, IconButton } from "@/components/ui/button";
 import { Card, CardRow, SectionHeader } from "@/components/ui/card";
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { ProgressBar, SplitProgressBar } from "@/components/ui/progress-bar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ArchiveIcon, PencilIcon, TabCoursesIcon, TrashIcon } from "@/components/ui/icons";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { countsAsLabel, courseProgress, type RequirementProgress } from "@/lib/courses/progress";
+import { countsAsLabel, courseProgress, progressSegments, requirementColor, type RequirementProgress } from "@/lib/courses/progress";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { courseReview, plannedThisWeek } from "@/lib/courses/review";
 import type { Course, CoursesData, CoursesSettings, LogEntry, Requirement } from "@/lib/courses/types";
@@ -111,7 +111,13 @@ export function CourseDetails({
             <span className="text-headline text-ink tabular-nums">
               {progress.complete ? "✓ All done" : `${progress.done} of ${progress.required} done · ${progress.left} left`}
             </span>
-            <ProgressBar percent={progress.percent} label={`${course.name}: ${progress.percent}%`} />
+            <SplitProgressBar
+              segments={progressSegments(progress, settings.requirementColors)}
+              total={progress.required}
+              percent={progress.percent}
+              label={`${course.name}: ${progress.percent}%`}
+              size="large"
+            />
           </Card>
         )}
         {message && <p role="status" className="px-1 text-subhead text-ink-2">{message}</p>}
@@ -135,10 +141,11 @@ export function CourseDetails({
             />
           ) : (
             <ul className="flex flex-col">
-              {progress.requirements.map((r) => (
+              {progress.requirements.map((r, i) => (
                 <RequirementRow
                   key={r.requirement.id}
                   row={r}
+                  color={requirementColor(i, settings.requirementColors)}
                   onEdit={() => setOpen({ kind: "requirement", requirement: r.requirement })}
                   onLog={() => setOpen({ kind: "log", requirement: r.requirement })}
                   toReview={review.byRequirement.get(r.requirement.id)?.length ?? 0}
@@ -288,6 +295,7 @@ export function CourseDetails({
 
 function RequirementRow({
   row,
+  color,
   onEdit,
   onLog,
   toReview,
@@ -295,6 +303,8 @@ function RequirementRow({
   onShowDone,
 }: {
   row: RequirementProgress;
+  /** This requirement's color (its part of the course's bar). */
+  color: string;
   onEdit: () => void;
   onLog: () => void;
   toReview: number;
@@ -309,15 +319,18 @@ function RequirementRow({
         <button type="button" onClick={onEdit} aria-label={`Edit ${r.procedure}`} {...guard(`Edit ${r.procedure}`)} className="sd-press flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-2 text-start">
           <span className="flex w-full items-baseline justify-between gap-3">
             <span className="flex min-w-0 flex-col">
-              <span className="text-headline text-ink">{r.procedure}</span>
-              <span className="text-subhead text-ink-2">{countsAsLabel(r.countsAs)}</span>
+              <span className="flex items-center gap-2 text-headline text-ink">
+                <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
+                {r.procedure}
+              </span>
+              <span className="ps-[1.125rem] text-subhead text-ink-2">{countsAsLabel(r.countsAs)}</span>
             </span>
             <span className="shrink-0 text-subhead text-ink-2 tabular-nums">
               {row.complete && "✓ "}
               {row.done} of {r.requiredCount}
             </span>
           </span>
-          <ProgressBar percent={row.percent} label={`${r.procedure}: ${row.done} of ${r.requiredCount}`} />
+          <ProgressBar percent={row.percent} label={`${r.procedure}: ${row.done} of ${r.requiredCount}`} color={color} />
         </button>
         <button type="button" onClick={onLog} aria-label={`Log ${r.procedure}`} className={`${buttonClass("tinted", "small")} shrink-0 self-center`}>
           + Log
