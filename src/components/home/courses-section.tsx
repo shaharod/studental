@@ -100,7 +100,7 @@ function ChecklistRow({ p, colors }: { p: CourseProgress; colors: number }) {
   return (
     <span className="sd-press-text sd-press-start flex flex-col gap-2 py-3">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="truncate text-body font-semibold text-ink">{p.course.name}</span>
+        <span dir="auto" className="truncate text-body font-semibold text-ink">{p.course.name}</span>
         <span className="shrink-0 text-footnote text-ink-2 tabular-nums">
           {p.required === 0 ? t.courses.noRequirements : p.complete ? t.courses.doneMark : t.courses.doneOf(p.done, p.required)}
         </span>
@@ -111,7 +111,7 @@ function ChecklistRow({ p, colors }: { p: CourseProgress; colors: number }) {
             r.left === 0 ? null : (
               <span key={r.requirement.id} className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-chip py-1 ps-2 pe-2.5 text-footnote text-ink">
                 <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: requirementColor(i, colors) }} />
-                <span className="min-w-0 truncate">{t.courses.leftOf(r.left, r.requirement.procedure)}</span>
+                <span dir="auto" className="min-w-0 truncate">{t.courses.leftOf(r.left, r.requirement.procedure)}</span>
               </span>
             ),
           )}
@@ -127,7 +127,7 @@ function RingRow({ p, colors }: { p: CourseProgress; colors: number }) {
     <span className="sd-press-text sd-press-start flex min-h-14.5 items-center gap-3 py-2 lg:min-h-15">
       <ProgressRing size={36} stroke={5} segments={progressSegments(p, colors)} total={p.required} percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />
       <span className="flex min-w-0 flex-1 flex-col lg:gap-0.5">
-        <span className="truncate text-body text-ink lg:font-semibold">{p.course.name}</span>
+        <span dir="auto" className="max-w-full self-start truncate text-body text-ink lg:font-semibold">{p.course.name}</span>
         <span className="text-footnote text-ink-2">
           {p.required === 0 ? t.courses.noRequirements : p.complete ? t.courses.doneMark : t.courses.toGo(p.left)}
         </span>

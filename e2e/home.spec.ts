@@ -11,7 +11,7 @@ function rand() {
 }
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.${rand()}.${rand()}.${rand()}` } });
 
-test("Home: my courses with progress and what's still needed", async ({ page }) => {
+test("Home: my courses as a checklist or rings, with what's still to do", async ({ page }) => {
   await page.goto("/signup");
   await page.getByLabel("First name").fill("Homer");
   await page.getByLabel("Last name").fill("Tester");
@@ -20,11 +20,11 @@ test("Home: my courses with progress and what's still needed", async ({ page }) 
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 
-  const courses = page.getByRole("region", { name: "My Courses" });
+  const courses = page.getByRole("region", { name: "Ongoing Courses" });
   await expect(courses).toContainText("No Courses Yet");
   await courses.getByRole("link", { name: "Add a course" }).click();
 
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Periodontics");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Periodontics" })).toBeVisible();
@@ -33,7 +33,7 @@ test("Home: my courses with progress and what's still needed", async ({ page }) 
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Procedure").fill(procedure);
     await dialog.getByLabel("How many").fill(String(count));
-    await dialog.getByText("Main", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Main", exact: true }).click();
     await dialog.getByRole("button", { name: "Add Requirement" }).click();
     await expect(page.locator("p[role=status]")).toHaveText("Requirement added.");
   }
@@ -44,10 +44,30 @@ test("Home: my courses with progress and what's still needed", async ({ page }) 
   await page.getByRole("link", { name: "Home", exact: true }).click();
   const row = courses.getByRole("link", { name: /Periodontics/ });
   await expect(row).toContainText("1 of 5");
-  await expect(row).toContainText("Still needed: 2 Scaling, 2 Root planing");
+  await expect(row).toContainText("2 Scalings");
+  await expect(row).toContainText("2 Root planings");
+  // The other view: rings, with what's left. The choice is the account's, so it stays.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  await courses.getByRole("button", { name: "Progress" }).click();
+  await expect(row).toContainText("4 to go");
+  await saved;
+  await page.reload();
+  await expect(row).toContainText("4 to go");
   await expect(row.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
   await row.click();
   await expect(page.getByRole("heading", { name: "Periodontics" })).toBeVisible();
   await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
   await expect(courses).toBeVisible();
+
+  // Finish Setting Up: "Add Your Courses" is done, so it doesn't show; × hides a tip for good.
+  const setup = page.getByRole("region", { name: "Finish Setting Up" });
+  await expect(setup).not.toContainText("Add Your Courses");
+  await expect(setup).toContainText("Invite Your Partner");
+  const hidden = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  await setup.getByRole("button", { name: "Hide this tip: Invite Your Partner" }).click();
+  await expect(setup).not.toContainText("Invite Your Partner");
+  await hidden;
+  await page.reload();
+  await expect(setup).toContainText("Install the App");
+  await expect(setup).not.toContainText("Invite Your Partner");
 });

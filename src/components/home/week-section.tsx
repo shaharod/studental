@@ -71,7 +71,7 @@ export function WeekSection({
                 onClick={() => setPicked(isToday ? null : d)}
                 className={`${ROW_PRESS} flex flex-col items-center gap-1 rounded-xl py-0.5 text-ink lg:gap-1.5 lg:py-1`}
               >
-                <span className="text-badge leading-tight text-ink-2 lg:text-caption lg:font-semibold">{letter.format(noon(d).toJSDate())}</span>
+                <span className="text-[0.6875rem] leading-tight text-ink-2 lg:text-caption lg:font-semibold">{letter.format(noon(d).toJSDate())}</span>
                 <span
                   className={`flex h-8.5 w-8.5 items-center justify-center rounded-full text-subhead tabular-nums lg:h-9.5 lg:w-9.5 lg:text-body ${
                     isToday ? "bg-today font-semibold text-today-text" : chosen ? "bg-accent-tint font-semibold text-link" : ""
@@ -174,7 +174,7 @@ function Row({ item, local, timeZone, done }: { item: HomeItem; local: Local; ti
         </span>
         <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col lg:order-3 lg:gap-0.5">
           <span className={`truncate text-subhead lg:text-body lg:font-semibold ${strong}`}>
-            {item.title ?? t.home.noProcedure}
+            <bdi>{item.title ?? t.home.noProcedure}</bdi>
             {item.kind === "patient" && (
               <>
                 {" · "}

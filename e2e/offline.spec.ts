@@ -76,19 +76,19 @@ test("offline: the app opens with the last copy, actions need internet, logout w
 
   // Something to recognise offline: a course.
   await page.getByRole("link", { name: "Courses", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Endodontics");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Endodontics" })).toBeVisible();
   // A second course whose page is never opened: it must still open offline (the warm-up saves it).
   await page.getByRole("link", { name: "Courses", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Prosthodontics");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Prosthodontics" })).toBeVisible();
   const prosthoPath = new URL(page.url()).pathname;
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("region", { name: "My Courses" })).toContainText("Endodontics");
+  await expect(page.getByRole("region", { name: "Ongoing Courses" })).toContainText("Endodontics");
 
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
 
@@ -113,7 +113,7 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   await page.reload();
   const bar = page.locator("[role=status]", { hasText: /^Offline, last updated/ });
   await expect(bar).toBeVisible();
-  await expect(page.getByRole("region", { name: "My Courses" })).toContainText("Endodontics");
+  await expect(page.getByRole("region", { name: "Ongoing Courses" })).toContainText("Endodontics");
 
   // The tabs work offline.
   await page.getByRole("link", { name: "Courses", exact: true }).click();
