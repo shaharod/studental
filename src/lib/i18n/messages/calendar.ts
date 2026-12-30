@@ -286,7 +286,7 @@ export const he: HebrewOf<typeof en> = {
   shared: "משותף",
   onlyYou: "רק לך",
 
-  addToCalendar: "הוספה ליומן",
+  addToCalendar: "הוספה ליומן האישי",
   // The code stays left-to-right inside Hebrew.
   eventTitle: (procedure: string, code: string | null) => {
     const c = code ? ltr(code) : "";
