@@ -1,5 +1,7 @@
 /**
  * Add to Calendar in the appointment box: a one-time copy into the user's own calendar app.
+ * Only in the INSTALLED app (user, 2026-12-30). A phone browser shows "Install the app…" instead
+ * (opens the install steps); a computer browser shows neither.
  * Computer/iPhone: an .ics file (procedure · code, never the patient's name or phone).
  * Android: Google Calendar's "new event" page opens in a new tab, filled in.
  * A booking request that still waits (and one just approved in its box) has no button.
@@ -11,6 +13,8 @@ import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
 import { ADD_TO_CALENDAR_TEXT } from "../src/lib/calendar/add-to-calendar-text";
+import { en as calendarText } from "../src/lib/i18n/messages/calendar";
+import { en as pwaText } from "../src/lib/i18n/messages/pwa";
 import { addNewPatient, randomPhone } from "./booking";
 
 process.loadEnvFile(".env.local");
@@ -22,6 +26,7 @@ const HOUR = Math.max(1, Math.round(60 / gridMin));
 /** Far enough ahead that a booking link's windows are past the shortest notice. */
 const DAYS_AHEAD = Math.ceil(minNoticeHours / 24) + 1;
 const BUTTON = ADD_TO_CALENDAR_TEXT.button;
+const HINT = calendarText.installToAddToCalendar;
 const PROCEDURE = "Checkup";
 
 const MAC_CHROME =
@@ -95,8 +100,16 @@ async function openAppointment(page: Page) {
   return box;
 }
 
-test.describe("on a computer", () => {
+/** Runs the page as the installed app (what iPhone's home-screen app reports). */
+function asInstalledApp() {
+  test.beforeEach(async ({ context }) => {
+    await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
+  });
+}
+
+test.describe("in the installed app on a computer", () => {
   test.use({ userAgent: MAC_CHROME });
+  asInstalledApp();
 
   test("Add to Calendar saves an .ics with procedure · code and no name or phone", async ({ page }) => {
     const name = `Izzie Stevens ${rand()}`;
@@ -182,7 +195,8 @@ test.describe("on a computer", () => {
   });
 });
 
-test.describe("on Android", () => {
+test.describe("in the installed app on Android", () => {
+  asInstalledApp();
   // The project's device (Pixel 7) already sends an Android user agent.
   test("Add to Calendar opens Google Calendar's new-event page, filled in", async ({ page, context }) => {
     expect(await page.evaluate(() => navigator.userAgent)).toMatch(/\bAndroid\b/);
@@ -212,3 +226,24 @@ test.describe("on Android", () => {
     await expect(box).toBeVisible();
   });
 });
+
+test.describe("in a browser (not installed)", () => {
+  test("a phone gets the install line instead of the button; it opens the install steps", async ({ page }) => {
+    await setUp(page, `Lexie Grey ${rand()}`, randomPhone());
+    const box = await openAppointment(page);
+    await expect(box.getByRole("button", { name: BUTTON })).toHaveCount(0);
+    await box.getByRole("button", { name: HINT }).click();
+    await expect(page.getByRole("dialog", { name: pwaText.installTitle(appConfig.pwa.shortName) })).toBeVisible();
+  });
+
+  test.describe("on a computer", () => {
+    test.use({ userAgent: MAC_CHROME });
+    test("neither the button nor the install line", async ({ page }) => {
+      await setUp(page, `Mark Sloan ${rand()}`, randomPhone());
+      const box = await openAppointment(page);
+      await expect(box.getByRole("button", { name: BUTTON })).toHaveCount(0);
+      await expect(box.getByRole("button", { name: HINT })).toHaveCount(0);
+    });
+  });
+});
+

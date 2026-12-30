@@ -125,6 +125,8 @@ export type CalendarSettings = {
   exportFilePrefix: string;
   /** Show the backup file (config patients.backupFileOn). */
   backupFileOn: boolean;
+  /** The app's short name (config pwa.shortName), for the install steps. */
+  appName: string;
   /** Device keys (Revision 4, config devices.*): the short code's format, Add This Device timing, device name length. */
   devices: DeviceClientSettings;
   /** Booking links (M2-F). */

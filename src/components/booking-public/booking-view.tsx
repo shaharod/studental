@@ -2,7 +2,7 @@
 /**
  * The patient's booking page (/b/<code>). The patient never logs in and never types anything:
  * they pick a day, then a time, confirm, and tap Request. After that the page shows only the
- * state: Waiting → Confirmed (with Add to My Calendar), or "no longer active".
+ * state: Waiting → Confirmed, or "no longer active".
  *
  * PRIVACY: `booking` holds the owner's name, the length, address, note and times only.
  */
@@ -14,14 +14,13 @@ import { Card, SectionHeader } from "@/components/ui/card";
 import { FormError } from "@/components/ui/form";
 import type { BookingWindow, PublicBooking } from "@/lib/booking/types";
 import { formatVisit } from "@/lib/calendar/time";
-import { buildIcs, downloadIcs, icsFileName } from "@/lib/booking/ics";
 import type { TurnstileWidgetProps } from "@/lib/security/turnstile-widget";
 import { firstName, formatHours, groupByDay } from "./format";
 import { useT } from "@/lib/i18n/client";
 import { TurnstileSlot } from "./turnstile-slot";
 import { FitLine } from "@/components/ui/fit-line";
 
-export type PublicBookingSettings = { timeZone: string; formatLocale: string; fileUrlKeepMs: number };
+export type PublicBookingSettings = { timeZone: string; formatLocale: string };
 
 /** `widget`: the human check (Turnstile), or null when it is off. */
 type Props = { token: string; booking: PublicBooking; now: string; settings: PublicBookingSettings; widget: TurnstileWidgetProps | null };
@@ -234,18 +233,6 @@ function Status({
   const { appointment } = booking;
   const confirmed = booking.state === "confirmed";
 
-  const addToCalendar = () => {
-    const ics = buildIcs({
-      start: appointment.start,
-      end: appointment.end,
-      title: T.calendarTitle(booking.ownerName),
-      location: booking.address,
-      description: booking.note,
-      now: new Date(),
-    });
-    downloadIcs(ics, icsFileName(appointment.start, timeZone), settings.fileUrlKeepMs);
-  };
-
   return (
     <section className="flex flex-col gap-4" aria-label={confirmed ? T.confirmedLabel : T.waitingLabel}>
       <Card className="flex flex-col items-start gap-2 p-4">
@@ -253,7 +240,6 @@ function Status({
         <p className="text-headline text-ink">{formatVisit(appointment.start, appointment.end, now, timeZone, formatLocale)}</p>
         <p role="status" className="text-body text-ink-2">{confirmed ? T.confirmed : T.waiting(first)}</p>
       </Card>
-      {confirmed && <Button variant="filled" onClick={addToCalendar}>{T.addToCalendar}</Button>}
       <p className="px-4 text-subhead text-ink-2">{T.contact(first)}</p>
     </section>
   );

@@ -4,14 +4,14 @@
  * windows are made with her own login straight through the database functions (the Send Booking
  * Link screens are tested in booking-owner.spec.ts). Then a stranger (no login) requests a time,
  * sees Waiting, the other link no longer offers that time, and after Approve the page shows
- * Confirmed with Add to My Calendar.
+ * Confirmed (no calendar button on the booking page).
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
 import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
 import { bookingRoute } from "../src/lib/app-routes";
+import { formatDay } from "../src/lib/calendar/time";
 import { db as adminDb } from "./booking-link-setup";
 
 process.loadEnvFile(".env.local");
@@ -117,7 +117,8 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   const first = await makeLink(address, note);
   const second = await makeLink(null, null);
 
-  const dayLabel = start.setLocale(appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale]).toFormat("ccc d LLL");
+  // The app's own day label: it adds the year when the day is in another year (late December runs).
+  const dayLabel = formatDay(start.toISO()!, new Date().toISOString(), appConfig.calendar.timeZone, appConfig.i18n.formatLocale[appConfig.i18n.defaultLocale]);
   const hours = (s: DateTime) => `${s.toFormat("HH:mm")}–${s.plus({ minutes: DURATION }).toFormat("HH:mm")}`;
 
   // The second link is open in another tab before the first is used.
@@ -176,14 +177,8 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   await patient.reload();
   await expect(patient.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(patient.locator("p[role=status]")).toHaveText("Your appointment is confirmed.");
-  const download = patient.waitForEvent("download");
-  await patient.getByRole("button", { name: "Add to My Calendar" }).click();
-  const file = await download;
-  expect(file.suggestedFilename()).toBe(`appointment-${date}.ics`);
-  const ics = await readFile((await file.path())!, "utf8");
-  expect(ics).toContain(`DTSTART:${starts[0].toUTC().toFormat("yyyyMMdd'T'HHmmss'Z'")}`);
-  expect(ics).toContain(`SUMMARY:Appointment with ${me.fullName}`);
-  expect(ics).not.toContain("Root canal");
+  // The user removed "Add to My Calendar" from the booking page (2026-12-30).
+  await expect(patient.getByRole("button", { name: /calendar/i })).toHaveCount(0);
 
   await other.context().close();
   await patient.context().close();

@@ -39,8 +39,6 @@ export function appointmentIcs(c: CalendarCopy, s: AddToCalendarSettings, now: D
     start: c.start,
     end: c.end,
     title: eventTitle(c, T),
-    location: null,
-    description: null,
     now,
     uid: `${c.appointmentId}@${s.uidDomain}`,
     // Seconds since 1970: each copy counts as newer than the last, so a moved appointment updates.

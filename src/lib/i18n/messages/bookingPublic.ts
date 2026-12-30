@@ -30,7 +30,6 @@ function aboutLengthHe(minutes: number): string {
 export const en = {
   title: (ownerName: string) => `Your Appointment with ${ownerName}`,
   titleNoName: "Your Appointment",
-  calendarTitle: (ownerName: string) => `Appointment with ${ownerName}`,
   length: "Length",
   address: "Address",
   note: "Note",
@@ -46,7 +45,6 @@ export const en = {
   waiting: (first: string) => `Request sent. ${first} will confirm on WhatsApp.`,
   confirmedLabel: "Confirmed",
   confirmed: "Your appointment is confirmed.",
-  addToCalendar: "Add to My Calendar",
   contact: (first: string) => `To cancel or change, contact ${first}.`,
   inactive: (first: string | null) =>
     first ? `This link is no longer active. Please contact ${first}.` : "This link is no longer active. Please contact the person who sent it.",
@@ -68,7 +66,6 @@ export const en = {
 export const he: HebrewOf<typeof en> = {
   title: (ownerName: string) => `התור שלך אצל ${ownerName}`,
   titleNoName: "התור שלך",
-  calendarTitle: (ownerName: string) => `תור אצל ${ownerName}`,
   length: "משך",
   address: "כתובת",
   note: "הערה",
@@ -84,7 +81,6 @@ export const he: HebrewOf<typeof en> = {
   waiting: (first: string) => `הבקשה נשלחה. האישור יגיע מ${first} בוואטסאפ.`,
   confirmedLabel: "מאושר",
   confirmed: "התור שלך אושר.",
-  addToCalendar: "הוספה ליומן שלי",
   contact: (first: string) => `לביטול או לשינוי, יש לפנות אל ${first}.`,
   inactive: (first: string | null) =>
     first ? `הקישור הזה כבר לא פעיל. יש לפנות אל ${first}.` : "הקישור הזה כבר לא פעיל. יש לפנות למי ששלח אותו.",

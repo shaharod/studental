@@ -142,6 +142,8 @@ export const en = {
   // Add to Calendar (lib/calendar/add-to-calendar.ts)
   /** The button's label (aria-label + tooltip when it shows as an icon). */
   addToCalendar: "Add to Calendar",
+  /** Phone browser: Add to Calendar works only in the installed app. Opens the install steps. */
+  installToAddToCalendar: "Install the app to add this to your calendar ›",
   /** The event's title in the user's calendar: procedure + patient code, never a name. */
   eventTitle: (procedure: string, code: string | null) => (procedure && code ? `${procedure} · ${code}` : procedure || (code ?? "")),
 
@@ -287,6 +289,7 @@ export const he: HebrewOf<typeof en> = {
   onlyYou: "רק לך",
 
   addToCalendar: "הוספה ליומן האישי",
+  installToAddToCalendar: "להוספה ליומן האישי, יש להתקין את האפליקציה ›",
   // The code stays left-to-right inside Hebrew.
   eventTitle: (procedure: string, code: string | null) => {
     const c = code ? ltr(code) : "";

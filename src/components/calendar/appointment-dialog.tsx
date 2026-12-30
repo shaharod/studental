@@ -9,8 +9,9 @@
  *  - A waiting booking request (M2-F) shows "Waiting for your approval" with Approve | Decline
  *    for the owner (the partner only sees that it waits); no Edit until it is approved.
  *    Offline (O2) the answer waits on this device and is sent later (the reply uses `request`).
- *  - "Add to Calendar" (main and assistant, scheduled appointments only) puts a one-time copy in
- *    the user's own calendar app: procedure + patient code, never a name. Works offline.
+ *  - "Add to Calendar" (main and assistant, scheduled appointments, installed app only) puts a one-time copy in
+ *    the user's own calendar app: procedure + patient code, never a name. Works offline. A phone
+ *    browser shows "Install the app…" instead (opens the install steps); a computer browser nothing.
  */
 import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
@@ -30,6 +31,8 @@ import { TitleField } from "./title-field";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { CalendarPlusIcon } from "@/components/ui/icons";
 import { addToCalendar } from "@/lib/calendar/add-to-calendar";
+import { InstallGuide } from "@/components/pwa/install-guide";
+import { useIsMobile, useIsStandalone } from "@/components/pwa/install-state";
 
 export function AppointmentDialog({
   settings,
@@ -71,6 +74,10 @@ export function AppointmentDialog({
   const waiting = a.status === "requested";
   /** Approved or declined here: the reply for the patient is showing. */
   const [decided, setDecided] = useState(false);
+  /** Add to Calendar only in the installed app (user, 2026-12-30); a phone browser gets an install line. */
+  const installed = useIsStandalone();
+  const phone = useIsMobile();
+  const [installOpen, setInstallOpen] = useState(false);
 
   const personName = (id: string) =>
     id === me.id ? T.me(me.name) : id === partner?.id ? partner.name : (others?.find((o) => o.id === id)?.name ?? "—");
@@ -163,7 +170,7 @@ export function AppointmentDialog({
           {!isOwner && (
             <p className="text-ink-2">{T.partnerOwns(ownerName)}</p>
           )}
-          {!waiting && !decided && (
+          {!waiting && !decided && installed && (
             <Button
               variant="tinted"
               className="inline-flex items-center justify-center gap-2"
@@ -186,6 +193,16 @@ export function AppointmentDialog({
               <CalendarPlusIcon />
               {T.addToCalendar}
             </Button>
+          )}
+          {!waiting && !decided && !installed && phone && (
+            <button type="button" onClick={() => setInstallOpen(true)} className="text-start text-subhead text-accent">
+              {T.installToAddToCalendar}
+            </button>
+          )}
+          {installOpen && (
+            <Dialog title={t.pwa.installTitle(settings.appName)} onClose={() => setInstallOpen(false)}>
+              <InstallGuide appName={settings.appName} backupFileOn={settings.backupFileOn} onInstalled={() => setInstallOpen(false)} />
+            </Dialog>
           )}
           {isOwner && !waiting && !decided && (
             <Button variant="filled" onClick={() => setEditing(true)} {...guard(t.common.edit)}>{t.common.edit}</Button>
