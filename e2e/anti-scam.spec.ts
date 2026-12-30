@@ -10,7 +10,7 @@ import { appConfig } from "../src/config/app.config";
 import { NAME_LETTERS_ONLY } from "../src/lib/auth/validation";
 import { NEVER_ASK } from "../src/lib/security/never-ask";
 import { NO_LINKS_MESSAGE } from "../src/lib/text/no-links";
-import { addNewPatient } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
 import { expectCurrentView, openInbox, rowButton } from "./inbox";
 
 process.loadEnvFile(".env.local");
@@ -115,14 +115,14 @@ test("a procedure with a web address is refused, with the reason", async ({ brow
   };
 
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(0, 2 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await page.getByRole("button", { name: "Done", exact: true }).click();
 
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(0, HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup, pay at bit.ly/pay");
   await addNewPatient(page);

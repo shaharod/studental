@@ -16,7 +16,8 @@ import { createPortal } from "react-dom";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
 import { ROW_PRESS } from "@/components/ui/button";
-import { MenuItem } from "@/components/ui/menu";
+import { MenuItem, MenuLayer } from "@/components/ui/menu";
+import { useEscapeToClose } from "@/components/ui/open-list";
 import { useOutbox } from "@/components/offline/outbox";
 import { accountSettingsRoute, guideRoute } from "@/lib/app-routes";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -53,20 +54,16 @@ export function AccountMenu({
   const [here, setHere] = useState(""); // this page (path + query), read when the menu opens
   const [choosing, setChoosing] = useState(false); // computer: the two languages are shown
 
-  // Close the menu on a tap outside it, or on Escape.
+  // Close the menu on a tap outside it (MenuLayer catches it; this is for parts above that layer), or on Escape.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
 
   const close = () => setOpen(false);
+  useEscapeToClose(open, close);
   const askLogOut = () => {
     close();
     setLoggingOut(true);
@@ -108,6 +105,7 @@ export function AccountMenu({
           <Icon name="upDown" size={16} className="text-ink-3" />
         </button>
       )}
+      {open && <MenuLayer onClose={close} />}
       {open && variant === "circle" && (
         <div
           role="menu"

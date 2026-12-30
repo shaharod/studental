@@ -1,14 +1,26 @@
 "use client";
 /**
  * A drop-down menu or panel under an icon button (filter, ⋯, +). The button stays pressed while it is open.
- * - MenuButton: the button and its panel. Closes on a tap outside, on Escape, and when an item is chosen
- *   (call the `close` given to `children`). kind "menu" = a list of actions; "panel" = anything else (choices).
+ * - MenuButton: the button and its panel. Closes on a tap outside (which does nothing else: a clear layer over
+ *   the page catches it), on Escape, and when an item is chosen (call the `close` given to `children`). kind "menu" = a list of actions; "panel" = anything else (choices).
  * - MenuItem: one action: icon, word, optional second line.
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { IconButton, ROW_PRESS } from "./button";
 import { Icon, type IconName } from "./icons";
+import { useEscapeToClose } from "./open-list";
+
+/**
+ * The clear layer behind an open menu: a tap outside only closes the menu.
+ * - It closes on the click, not on the press: gone any earlier, the click would land on the page behind.
+ * - Screen-wide by its width, not by both edges: inside the computer's glass sidebar "fixed" is measured
+ *   from the sidebar.
+ * - A bar with its own z-index has to rise while its menu is open (find it by `data-menu-layer`).
+ */
+export function MenuLayer({ onClose }: { onClose: () => void }) {
+  return <div aria-hidden data-menu-layer className="fixed inset-y-0 start-0 z-40 w-screen" onClick={onClose} />;
+}
 
 export function MenuButton({
   label,
@@ -37,22 +49,14 @@ export function MenuButton({
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
+  // For the parts of the page that lie above the clear layer (below).
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
-    // First in line ("capture") and nobody after it: Escape closes only the menu, not the window it is in.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setOpen(false);
-    };
     document.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey, true);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey, true);
-    };
+    return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
+  useEscapeToClose(open, close);
 
   return (
     <div ref={box} className="relative flex shrink-0">
@@ -82,6 +86,7 @@ export function MenuButton({
         <Icon name={icon} weight={iconWeight} />
       </IconButton>
       )}
+      {open && <MenuLayer onClose={close} />}
       {open && (
         <div
           role={kind === "menu" ? "menu" : "dialog"}

@@ -118,6 +118,10 @@ export type CalendarSettings = {
   rowMin: number;
   /** Width of the hours column (px). */
   axisPx: number;
+  /** The same on a computer (px). */
+  axisWidePx: number;
+  /** The hours column turns to glass while the weeks slide. */
+  glassHours: boolean;
   /** Move the "now" line this often (seconds). */
   clockTickSec: number;
   localDbName: string;

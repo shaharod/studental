@@ -7,6 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
+import { openSlotsScreen } from "./booking";
 
 process.loadEnvFile(".env.local");
 
@@ -63,7 +64,7 @@ const dateOf = (week: number, day: number) => from.plus({ days: week * 7 + ((day
 
 test("week templates: make, edit, apply, remove one date, delete", async ({ page }) => {
   const email = await signUp(page);
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "Templates", exact: true }).click();
   const list = page.getByRole("dialog", { name: "Templates" });
   await expect(list.getByText("A template is a week of open slots", { exact: false })).toBeVisible();

@@ -9,6 +9,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ROW_PRESS } from "./button";
 import { Icon, type IconName } from "./icons";
+import { scrollToOpened, useEscapeToClose } from "./open-list";
 
 export function FieldGroup({ title, note, children }: { title?: string; note?: ReactNode; children: ReactNode }) {
   return (
@@ -44,6 +45,8 @@ export function PickRow<T extends string>({
   options,
   onPick,
   placeholder,
+  missing = false,
+  disabled = false,
   children,
 }: {
   icon?: IconName;
@@ -54,11 +57,15 @@ export function PickRow<T extends string>({
   onPick: (value: T) => void;
   /** Shown while nothing is chosen. */
   placeholder?: string;
+  /** r2:calendar: a required choice not made yet: a red frame once ✓ was tapped (like an empty required box). */
+  missing?: boolean;
+  disabled?: boolean;
   /** Under the options (e.g. "+ New Patient"). Gets a function that closes the list. */
   children?: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
+  useEscapeToClose(open, () => setOpen(false));
   const chosen = options.find((o) => o.value === value);
   return (
     <>
@@ -69,18 +76,20 @@ export function PickRow<T extends string>({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
+          data-required-missing={missing || undefined}
+          disabled={disabled}
           onClick={() => setOpen((o) => !o)}
           className={`${ROW_PRESS} group -mx-2 my-1 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 text-start text-body text-ink`}
         >
           <span className="sd-press-text sd-press-start flex min-w-0 flex-col">
-            <span className={`truncate ${chosen ? "" : "text-ink-3 group-aria-expanded:text-on-accent"}`}>{chosen?.label ?? placeholder ?? label}</span>
+            <span className={`truncate ${chosen ? "" : "text-ink-2 group-aria-expanded:text-on-accent"}`}>{chosen?.label ?? placeholder ?? label}</span>
             {chosen?.detail && <span className="truncate text-caption text-ink-2 group-aria-expanded:text-on-accent">{chosen.detail}</span>}
           </span>
           <Icon name="upDown" size={16} className="text-ink-3 group-aria-expanded:text-on-accent" />
         </button>
       </FieldRow>
       {open && (
-        <div className="border-t-[0.5px] border-separator ps-11.5 pe-3">
+        <div ref={scrollToOpened} className="scroll-mb-4 border-t-[0.5px] border-separator ps-11.5 pe-3">
           <div role="listbox" id={listId} aria-label={label}>
             {options.map((o) => (
               <button

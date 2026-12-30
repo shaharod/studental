@@ -7,7 +7,8 @@
  * No private bookings for now (2026-12-12, user's decision): every booking is in an open slot.
  */
 import { useT } from "@/lib/i18n/client";
-import { Button, Dialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Window } from "@/components/ui/window";
 
 export type NotFreeSituation = "onlyMe" | "noSlot";
 
@@ -31,9 +32,9 @@ export function NotFreeDialog({
   const one = partnerNames.length === 1 ? partnerNames[0] : null;
   if (situation === "onlyMe" && partnerNames.length > 0) {
     return (
-      <Dialog title={one ? T.noOpenNamedTitle(one) : T.noPartnerOpenTitle} onClose={onClose}>
-        <div className="flex flex-col gap-4">
-          <p role="alert" className="text-sm">
+      <Window title={one ? T.noOpenNamedTitle(one) : T.noPartnerOpenTitle} onClose={onClose}>
+        <div className="flex flex-col gap-4 pb-1">
+          <p role="alert" className="px-1 text-body">
             {one ? T.noOpenNamed(one) : T.noPartnerOpen}
           </p>
           <div className="flex flex-col gap-2">
@@ -43,22 +44,22 @@ export function NotFreeDialog({
             <Button variant="plain" onClick={onClose}>{t.common.cancel}</Button>
           </div>
         </div>
-      </Dialog>
+      </Window>
     );
   }
   return (
-    <Dialog title={T.noOpenTitle} onClose={onClose}>
-      <div className="flex flex-col gap-4">
-        <p role="alert" className="text-sm">{T.noOpenMine}</p>
-        <p className="text-subhead text-ink-2">
+    <Window title={T.noOpenTitle} onClose={onClose}>
+      <div className="flex flex-col gap-4 pb-1">
+        <p role="alert" className="px-1 text-body">{T.noOpenMine}</p>
+        <p className="px-1 text-subhead text-ink-2">
           {T.addSlotFirstBefore}
-          <button type="button" onClick={onAddSlot} className="underline underline-offset-2">
+          <button type="button" onClick={onAddSlot} className="text-link underline underline-offset-2">
             {T.addSlotFirstLink}
           </button>
           {T.addSlotFirstAfter}
         </p>
         <Button variant="tinted" onClick={onClose}>{t.common.ok}</Button>
       </div>
-    </Dialog>
+    </Window>
   );
 }

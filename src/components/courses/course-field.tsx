@@ -2,7 +2,8 @@
 /**
  * The calendar's optional "Course" drop-down: one of MY active courses (personal: my partner
  * never sees it). A past appointment with a course waits for review only under that course.
- *   * CourseField: a plain field (the booking dialog saves it with the booking).
+ *   * CourseField: a plain field (Send a Booking Link).
+ *   * CourseRow: a row of a window (New Appointment saves it with the booking).
  *   * AppointmentCourse: for an existing appointment, saved as soon as it changes.
  * Shows nothing when I have no active courses.
  */
@@ -10,6 +11,7 @@ import { useT } from "@/lib/i18n/client";
 import { useEffect, useState } from "react";
 import { getAppointmentCourse, listCourseChoices, setAppointmentCourse, type CourseChoice } from "@/server/courses/actions";
 import { SelectField } from "@/components/ui/field";
+import { PickRow } from "@/components/ui/field-row";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** My active courses, loaded once. */
@@ -48,7 +50,33 @@ export function CourseField({
   );
 }
 
-/** My course for an existing appointment; saved on change. */
+export function CourseRow({
+  choices,
+  value,
+  onChange,
+  disabled = false,
+}: {
+  choices: CourseChoice[];
+  /** A course id, or "" for no course. */
+  value: string;
+  onChange: (courseId: string) => void;
+  disabled?: boolean;
+}) {
+  const t = useT();
+  if (choices.length === 0) return null;
+  return (
+    <PickRow
+      icon="cap"
+      label={t.courses.courseOptional}
+      value={value}
+      disabled={disabled}
+      options={[{ value: "", label: t.courses.noCourse }, ...choices.map((c) => ({ value: c.id, label: c.name }))]}
+      onPick={onChange}
+    />
+  );
+}
+
+/** My course for an existing appointment, a row of its box; saved on change. */
 export function AppointmentCourse({ appointmentId }: { appointmentId: string }) {
   const t = useT();
   const { offline } = useNeedsInternet();
@@ -76,13 +104,13 @@ export function AppointmentCourse({ appointmentId }: { appointmentId: string }) 
     }
   }
   return (
-    <div className="flex flex-col gap-1">
-      <CourseField choices={choices} value={choices.some((c) => c.id === value) ? value : ""} onChange={change} disabled={busy || offline} />
+    <>
+      <CourseRow choices={choices} value={choices.some((c) => c.id === value) ? value : ""} onChange={change} disabled={busy || offline} />
       {note && (
-        <p role={note.ok ? "status" : "alert"} className={`text-subhead ${note.ok ? "text-ink-2" : "text-danger"}`}>
+        <p role={note.ok ? "status" : "alert"} className={`ps-11.5 pe-3 pb-2.5 text-footnote ${note.ok ? "text-ink-2" : "text-danger"}`}>
           {note.text}
         </p>
       )}
-    </div>
+    </>
   );
 }

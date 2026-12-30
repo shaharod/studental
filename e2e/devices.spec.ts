@@ -9,7 +9,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
 import { welcomeDialog } from "./welcome";
 import { logInWithPassword } from "./login-code";
 
@@ -85,13 +85,13 @@ test("add a device with its code, see names there, remove it", async ({ browser 
 
   // An open slot, then an appointment with a new patient (name + phone).
   await p1.getByRole("link", { name: "Calendar", exact: true }).click();
-  await p1.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(p1);
   await p1.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(p1, 0, 3 * HOUR);
   await p1.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(p1.locator("p[role=status]")).toHaveText("Open slot added.");
   await p1.getByRole("button", { name: "Done", exact: true }).click();
-  await p1.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(p1);
   await fillTimes(p1, HOUR, 2 * HOUR);
   await p1.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(p1, name, phoneNo);

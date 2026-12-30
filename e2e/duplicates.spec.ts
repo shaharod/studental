@@ -6,6 +6,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -38,16 +39,11 @@ async function bookNew(page: Page, from: number, name: string, phone: string) {
   await page.getByRole("button", { name: "Day", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible();
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, from, from + HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
-  // "+ Add Patient": name and phone (both required); not using a look-alike = someone else.
-  await page.getByRole("button", { name: "+ Add Patient" }).click();
-  const picker = page.getByRole("dialog", { name: "Add Patient" });
-  await picker.getByLabel("Patient name", { exact: true }).fill(name);
-  await picker.getByLabel("Phone", { exact: true }).fill(phone);
-  await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
-  await expect(picker).toBeHidden();
+  // Name and phone (both required); not using a look-alike = someone else.
+  await addNewPatient(page, name, phone);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   const status = page.locator("p[role=status]");
   await expect(status).toContainText(`Booked ${appConfig.patients.codePrefix}`);
@@ -63,7 +59,7 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 4 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();

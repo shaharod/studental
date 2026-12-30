@@ -21,9 +21,12 @@ export function Window({
   done,
   remove,
   icons,
+  titleHidden = false,
   children,
 }: {
   title: string;
+  /** r2:calendar: the title is only the window's name for screen readers (the content shows it in big letters). */
+  titleHidden?: boolean;
   onClose: () => void;
   /** The ✓ button. `label`: what it does ("Save", "Book"). */
   done?: { label: string; onClick?: () => void; form?: string; disabled?: boolean };
@@ -60,7 +63,11 @@ export function Window({
               <Icon name="close" size={18} weight={2.2} />
             </IconButton>
           </div>
-          <FitLine as="h2" id={titleId} className="text-center text-headline text-ink">{title}</FitLine>
+          {titleHidden ? (
+            <h2 id={titleId} className="sr-only">{title}</h2>
+          ) : (
+            <FitLine as="h2" id={titleId} className="text-center text-headline text-ink">{title}</FitLine>
+          )}
           <div className="flex flex-1 justify-end gap-2">
             {icons}
             {remove && (

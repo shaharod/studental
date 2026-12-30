@@ -358,6 +358,11 @@ export const defaults = {
     freshSec: 30,
     /** Width of the hours column at the left (px). It stays put while the days slide. */
     axisPx: 48,
+    /** The same on a computer. */
+    axisWidePx: 60,
+    /** The hours column is see-through glass while the weeks slide under it (at rest it has the same color, but
+     *  hides the last week next to it). false: always solid, if sliding ever stutters on a phone. */
+    glassHours: true,
     /** Height of one row in the grid (minutes). Dragging still snaps to appointment.gridMin. */
     rowMin: 60,
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
@@ -733,6 +738,8 @@ export const configSchema = z
       freshSec: positiveInt,
       rowMin: positiveInt,
       axisPx: positiveInt,
+      axisWidePx: positiveInt,
+      glassHours: z.boolean(),
       greetingHours: z
         .object({ morning: hour, afternoon: hour, evening: hour, night: hour })
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
