@@ -395,9 +395,9 @@ export async function getDeviceNudge(): Promise<ActionResult<{ show: boolean; do
   return { ok: true, data: { show: nudge.data === true, done: (devices.count ?? 0) > 1 } };
 }
 
-/** Second-device banner: "later" = hide until the next calendar day, "never" = hide for good (saved on the account). */
-export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionResult> {
-  if (choice !== "later" && choice !== "never") return { ok: false, error: (await getT()).errors.badRequest };
+/** That tip: "later" = hide until the next calendar day, "never" = hide for good, "show" = back on Home (saved on the account). */
+export async function setDeviceNudge(choice: "later" | "never" | "show"): Promise<ActionResult> {
+  if (choice !== "later" && choice !== "never" && choice !== "show") return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("set_device_nudge", { p_choice: choice });

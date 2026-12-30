@@ -37,8 +37,14 @@ function slot(steps: number) {
 const HOUR = Math.max(1, Math.round(60 / gridMin));
 const SHORT = minDurationMin / gridMin;
 
+/**
+ * The browser's clock starts at the time the calendar opens at, whatever the hour is now: "+" suggests times
+ * from now on, so late in the evening the open slots here would be over. (The server keeps the real time.)
+ */
 async function signUp(browser: Browser, name: string, options?: BrowserContextOptions) {
   const context = await browser.newContext(options);
+  const { date, time } = slot(0);
+  await context.clock.install({ time: DateTime.fromISO(`${date}T${time}`, { zone: timeZone }).toJSDate() });
   const page = await context.newPage();
   const email = `${name.toLowerCase()}-${Date.now()}-${rand()}@test.local`;
   await page.goto("/signup");

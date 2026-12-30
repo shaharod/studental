@@ -2,7 +2,7 @@
 insert into private.app_settings (key, value) values
   ('appearance.palettes', '"classic,espresso,teal,navy,bw,burgundy,dusk,leopard,darkleo,eli1,eli2,eli3,eli4"'::jsonb),
   ('uiPrefs.homeCoursesView', '"checklist,rings"'::jsonb),
-  ('uiPrefs.hiddenTips', '"secondDevice,invitePartner,addCourses"'::jsonb),
+  ('uiPrefs.hiddenTips', '"secondDevice,invitePartner,addCourses,section"'::jsonb),
   ('partners.max', '10'::jsonb),
   ('appointment.gridMin', '15'::jsonb),
   ('appointment.minDurationMin', '15'::jsonb),
