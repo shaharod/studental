@@ -1,82 +1,53 @@
 "use client";
 /**
  * My patients: each code the server knows (mine only), with the name and phone
- * kept on THIS device. Export: a readable Excel copy of the list and the appointments (stage B4).
+ * kept on THIS device: search, filter, ⋯ (Export, Find Duplicates), +, and a card per patient (redesign 2).
+ * Export: a readable Excel copy of the list and the appointments (stage B4).
  * Plus the backup file (hidden for now): save it somewhere safe, load it on a new phone.
  * Names sync, locked, between my added devices (Revision 4); a device not added yet shows codes only.
  */
-import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { AddPersonIcon, ChevronRightIcon, SpreadsheetIcon, TabPatientsIcon, TwinsIcon } from "@/components/ui/icons";
-import { PageTitle } from "@/components/ui/page-title";
-import { patientRoute } from "@/lib/app-routes";
+import { FitLine } from "@/components/ui/fit-line";
+import { Icon, TabPatientsIcon, type IconName } from "@/components/ui/icons";
+import { MenuButton, MenuItem } from "@/components/ui/menu";
 import { exportFileName, exportRows, exportWorkbook } from "@/lib/patients/export";
-import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME } from "@/lib/patients/backup";
-import type { CalendarSettings, PatientCode } from "@/lib/calendar/types";
-import { listPatientCodes } from "@/server/calendar/actions";
+import { backupFileName, backupWorkbook, makeBackup, parseBackupFile, XLSX_MIME, type LocalPatient } from "@/lib/patients/backup";
+import { inFilter, matchesSearch, PATIENT_FILTERS, sortPatients, type ListPatient, type PatientFilter } from "@/lib/patients/list";
+import type { CalendarSettings } from "@/lib/calendar/types";
 import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
 import { saveFile } from "./save-file";
 import { AddPatientDialog } from "./add-patient-dialog";
 import { FindDuplicatesDialog } from "./duplicates";
-import { useLocalPatients } from "./use-local-patients";
+import { useMyPatients } from "./my-patients";
 import { PATIENT_COPIES } from "./offline-keys";
-import { useConnection } from "@/components/offline/connection";
+import { PatientCard } from "./patient-card";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { withOfflineCopy } from "@/lib/offline/copy";
-import type { CopyResult } from "@/lib/offline/types";
 import { useT } from "@/lib/i18n/client";
-import type { LocalPatient } from "@/lib/patients/backup";
 
-type Row = { patientId: string; code: string };
+const FILTER_ICON: Record<PatientFilter, IconName> = { all: "list", coming: "calendarClock", noName: "personUnknown", noPhone: "phoneOff" };
 
 export function PatientsManager({
-  settings,
-  userId,
   banner,
 }: {
-  settings: CalendarSettings;
-  userId: string;
   /** Shown between the title and the list (this device needs approval). */
   banner?: ReactNode;
 }) {
   const t = useT();
   const P = t.patients;
-  const local = useLocalPatients(settings, userId);
-  const [codes, setCodes] = useState<PatientCode[] | null>(null);
-  const [message, setMessage] = useState<string>();
-  const [error, setError] = useState<string>();
-  const fileInput = useRef<HTMLInputElement>(null);
-
-  // Through the device copy (O1): offline, the list saved earlier shows.
-  const { reportCopy } = useConnection();
-  const { guard } = useNeedsInternet();
-  const applyCodes = useCallback(
-    (r: CopyResult<PatientCode[]>) => {
-      if (r.ok) {
-        setCodes(r.data);
-        if (r.savedAt !== null) reportCopy(r.savedAt);
-      } else setError(r.offline ? t.offline.notSavedOffline : r.error);
-    },
-    [reportCopy, t],
-  );
-  const loadCodes = useCallback(async () => {
-    applyCodes(await withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes));
-  }, [userId, applyCodes]);
-  useEffect(() => {
-    withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes).then(applyCodes);
-  }, [userId, applyCodes]);
-
   // My patients, as the server knows them: the same list on every device. (Names this device
   // has for patients the server no longer shows me, e.g. from before joining my partner, aren't
   // listed: they can't sync. They stay in the backup file.)
-  const rows: Row[] = (codes ?? [])
-    .filter((c) => c.ownerUserId === userId)
-    .map((c) => ({ patientId: c.id, code: c.code }));
+  const { settings, userId, local, codes, myIds, visits, visitsAt, error: loadError, reload } = useMyPatients();
+  const { guard } = useNeedsInternet();
+  const [message, setMessage] = useState<string>();
+  const [error, setError] = useState<string>();
+  const fileInput = useRef<HTMLInputElement>(null);
 
   async function exportBackup() {
     setError(undefined);
@@ -102,55 +73,102 @@ export function PatientsManager({
   const [exporting, setExporting] = useState(false);
   const [findingDuplicates, setFindingDuplicates] = useState(false);
   const [adding, setAdding] = useState(false);
-  const myIds = useMemo(
-    () => new Set((codes ?? []).filter((c) => c.ownerUserId === userId).map((c) => c.id)),
-    [codes, userId],
-  );
   const [exportMessage, setExportMessage] = useState<string>();
   const [query, setQuery] = useState("");
-  const q = query.trim().toLocaleLowerCase();
-  const shown = q
-    ? rows.filter((r) => {
-        const p = local.byId.get(r.patientId);
-        return [r.code, p?.name ?? "", p?.phone ?? ""].some((v) => v.toLocaleLowerCase().includes(q));
-      })
-    : rows;
+  const [filter, setFilter] = useState<PatientFilter>("all");
+  const patients: ListPatient[] = sortPatients(
+    (codes ?? []).map((c) => {
+      const saved = local.byId.get(c.id);
+      return { patientId: c.id, code: c.code, name: saved?.name ?? "", phone: saved?.phone ?? "", visits: visits?.get(c.id) ?? null };
+    }),
+  );
+  const shown = patients.filter((p) => inFilter(p, filter) && matchesSearch(p, query));
+  const loading = codes === null || !(local.ready || local.unavailable);
+  const some = patients.length > 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3">
-        <div className="-mb-3">
-          <PageTitle
-            titleInHeader
-            title={P.title}
-            actions={
-              codes !== null && (
-                // Add is always there (also with no patients yet); Export needs patients.
-                <>
-                  {rows.length > 0 && (
-                    <IconButton label={P.list.exportExcel} onClick={() => setExporting(true)} disabled={!local.ready}>
-                      <SpreadsheetIcon />
-                    </IconButton>
-                  )}
-                  <IconButton label={P.list.add} tone="filled" onClick={() => setAdding(true)} {...guard(P.list.add, !local.ready)}>
-                    <AddPersonIcon />
-                  </IconButton>
-                </>
-              )
-            }
-          />
+    // data-names-synced: for the tests (names sync silently; the screen doesn't say so).
+    <div data-names-synced={local.syncOnHere || undefined} className="sd-column mx-auto flex w-full max-w-2xl flex-col gap-4 lg:max-w-none">
+      <section className="flex flex-col gap-3 lg:gap-3.5">
+        <FitLine className="hidden text-large-title text-ink lg:block">{P.title}</FitLine>
+        {/* Search, filter and ⋯ need patients; + is always there. */}
+        <div className="flex items-center justify-end gap-2">
+          {(some || loading) && (
+            <>
+              <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-fill px-3 text-ink-2 outline-accent focus-within:outline-2 lg:rounded-xl">
+                <Icon name="search" size={17} />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={P.list.search}
+                  aria-label={P.list.searchLabel}
+                  className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-ink-2 lg:text-subhead"
+                />
+              </label>
+              <MenuButton label={P.list.filter} icon="filter" iconWeight={2.2} width="w-62.5" disabled={!some}>
+                {(close) =>
+                  PATIENT_FILTERS.map((f) => (
+                    <MenuItem
+                      key={f}
+                      icon={FILTER_ICON[f]}
+                      label={P.list.filters[f]}
+                      checked={f === filter}
+                      onClick={() => {
+                        setFilter(f);
+                        close();
+                      }}
+                    />
+                  ))
+                }
+              </MenuButton>
+              <MenuButton label={P.list.more} icon="more" disabled={!some}>
+                {(close) => (
+                  <>
+                    <MenuItem
+                      round
+                      icon="download"
+                      label={P.list.exportExcel}
+                      detail={P.list.exportHint}
+                      disabled={!local.ready}
+                      onClick={() => {
+                        close();
+                        setExporting(true);
+                      }}
+                    />
+                    {patients.length > 1 && (
+                      <MenuItem
+                        round
+                        icon="twoPeople"
+                        label={P.list.findDuplicates}
+                        detail={P.list.duplicatesHint}
+                        {...guard(P.list.findDuplicates, !local.ready)}
+                        onClick={() => {
+                          close();
+                          setFindingDuplicates(true);
+                        }}
+                      />
+                    )}
+                  </>
+                )}
+              </MenuButton>
+            </>
+          )}
+          <IconButton label={P.list.add} tone="soft" aria-expanded={adding} onClick={() => setAdding(true)} {...guard(P.list.add, codes === null || !local.ready)}>
+            <Icon name="plus" weight={2.2} />
+          </IconButton>
         </div>
         {banner}
         {exportMessage && <p role="status" className="px-1 text-subhead text-ink-2">{exportMessage}</p>}
         {local.unavailable && (
           <p role="alert" className="px-1 text-subhead text-danger">{P.list.noStorage}</p>
         )}
-        {codes === null && error ? (
+        {codes === null && loadError ? (
           // Offline and never saved on this device (quiet), or the server's error.
-          <p className="px-1 text-subhead text-ink-2">{error}</p>
-        ) : codes === null || !(local.ready || local.unavailable) ? (
+          <p className="px-1 text-subhead text-ink-2">{loadError}</p>
+        ) : loading ? (
           <p className="px-1 text-subhead text-ink-2">{t.common.loading}</p>
-        ) : rows.length === 0 ? (
+        ) : !some ? (
           <Card>
             <EmptyState
               icon={<TabPatientsIcon />}
@@ -158,46 +176,16 @@ export function PatientsManager({
               text={P.list.emptyText}
             />
           </Card>
+        ) : shown.length === 0 ? (
+          <Card>
+            <EmptyState icon={<TabPatientsIcon />} title={P.list.noMatches} />
+          </Card>
         ) : (
-          <>
-            {/* White, not .sd-input's grey: it sits on the grey page, not in a card. */}
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={P.list.search}
-              aria-label={P.list.searchLabel}
-              className="w-full rounded-field border border-transparent bg-surface px-3 py-2.5 text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent"
-            />
-            <div className="flex min-h-11 items-center justify-between gap-3 px-1">
-              <span className="text-subhead text-ink-2">{P.list.count(rows.length)}</span>
-              {rows.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => setFindingDuplicates(true)}
-                  className="sd-press inline-flex min-h-11 items-center gap-1.5 text-subhead text-link disabled:opacity-50"
-                  {...guard(P.list.findDuplicates, !local.ready)}
-                >
-                  <TwinsIcon size={18} />
-                  {P.list.findDuplicates}
-                </button>
-              )}
-            </div>
-            <Card className="-mt-2">
-              {shown.length === 0 ? (
-                <EmptyState icon={<TabPatientsIcon />} title={P.list.noMatches} />
-              ) : (
-                <ul className="flex flex-col">
-                  {shown.map((r) => (
-                    <PatientRow key={r.patientId} row={r} saved={local.byId.get(r.patientId)} />
-                  ))}
-                </ul>
-              )}
-            </Card>
-          </>
-        )}
-        {local.syncOnHere && (
-          <p className="px-4 text-footnote text-ink-2">{P.list.synced}</p>
+          <ul className="flex flex-col gap-2">
+            {shown.map((p) => (
+              <PatientCard key={p.patientId} patient={p} now={visitsAt} timeZone={settings.timeZone} />
+            ))}
+          </ul>
         )}
       </section>
 
@@ -208,12 +196,12 @@ export function PatientsManager({
           myIds={myIds}
           onClose={() => {
             setFindingDuplicates(false);
-            loadCodes(); // merged patients are gone
+            reload(); // merged patients are gone
           }}
         />
       )}
       {adding && (
-        <AddPatientDialog local={local} myIds={myIds} lookAlike={settings.lookAlike} onClose={() => setAdding(false)} />
+        <AddPatientDialog local={local} myIds={myIds} lookAlike={settings.lookAlike} onAdded={reload} onClose={() => setAdding(false)} />
       )}
       {exporting && (
         <ExportDialog
@@ -329,30 +317,5 @@ function ExportDialog({
         </div>
       </div>
     </Dialog>
-  );
-}
-
-/** One patient: the name (or "No name yet"), the code and the phone. Tap to open the patient. */
-function PatientRow({ row, saved }: { row: Row; saved?: LocalPatient }) {
-  const t = useT();
-  return (
-    <li aria-label={t.patients.patientCode(row.code)} className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
-      <Link href={patientRoute(row.code)} className="flex items-center gap-3 px-4 py-3 active:bg-fill">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {saved?.name ? (
-            <span className="truncate text-headline text-ink">{saved.name}</span>
-          ) : (
-            <span className="text-headline font-normal text-ink-3">{t.patients.noNameYet}</span>
-          )}
-          <span className="flex flex-wrap items-baseline gap-x-3 text-subhead text-ink-2">
-            <span className="font-mono" dir="ltr">{row.code}</span>
-            {saved?.phone && <span className="tabular-nums" dir="ltr">{saved.phone}</span>}
-          </span>
-        </span>
-        <span aria-hidden className="sd-flip-rtl text-ink-3">
-          <ChevronRightIcon size={16} />
-        </span>
-      </Link>
-    </li>
   );
 }

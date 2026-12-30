@@ -119,14 +119,16 @@ test("deleting a patient with an upcoming appointment cancels it in the same ste
   const { data: patient } = await db().from("patients").select("id").eq("code", code).single();
 
   // The dialog lists the upcoming appointment; "Keep patient" changes nothing.
-  await page.getByRole("button", { name: "Delete patient" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete Patient" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete patient?" });
   await expect(dialog).toContainText("They have 1 upcoming appointment:");
   await expect(dialog.getByRole("listitem")).toContainText("Checkup");
   await dialog.getByRole("button", { name: "Keep patient" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 
-  await page.getByRole("button", { name: "Delete patient" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete Patient" }).click();
   await dialog.getByRole("button", { name: "Cancel appointments and delete" }).click();
   await expect(page).toHaveURL(/\/patients$/);
   await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toHaveCount(0);
@@ -142,7 +144,8 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   const code = await patientWithAppointment(page, name, phone);
 
   await page.getByRole("link", { name: "Patients", exact: true }).click();
-  await page.getByRole("button", { name: "Export to Excel" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Export to Excel/ }).click();
   const dialog = page.getByRole("dialog", { name: "Export My Patients" });
   await expect(dialog.getByRole("note")).toContainText("Keep it private");
   const download = page.waitForEvent("download");

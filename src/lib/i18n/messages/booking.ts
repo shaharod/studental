@@ -17,6 +17,8 @@ export const en = {
     decline: (hi: string, link: string) => `${hi}, that time doesn't work, please pick another: ${link}`,
   },
   /** A link's status in the list on the patient's page. */
+  /** The dates of a link nobody answered yet: "Any time 6 – 13 Jan". */
+  anyTime: (dates: string) => `Any time ${dates}`,
   linkStatus: {
     open: "Waiting for the patient",
     requested: "Waiting for you",
@@ -76,6 +78,7 @@ export const he: HebrewOf<typeof en> = {
       `${hi}, התור שלך נקבע: ${when}${address ? `, ${address}` : ""}.`,
     decline: (hi: string, link: string) => `${hi}, המועד הזה לא מתאים. אפשר לבחור מועד אחר: ${link}`,
   },
+  anyTime: (dates: string) => `בכל זמן, ${dates}`,
   linkStatus: {
     open: "ממתין למטופל",
     requested: "ממתין לתשובה שלך",

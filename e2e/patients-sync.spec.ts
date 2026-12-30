@@ -8,7 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
-import { SYNCED_LINE } from "./account";
+import { SYNCED } from "./account";
 import { closeWelcome } from "./welcome";
 import { logInWithPassword } from "./login-code";
 
@@ -58,9 +58,9 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 
-  // The first device sets itself up silently: My Patients says names sync, with no step to take.
+  // The first device sets itself up silently: My Patients syncs names, with no step to take.
   await page.getByRole("link", { name: "Patients", exact: true }).click();
-  await expect(page.getByText(SYNCED_LINE)).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(SYNCED)).toBeAttached({ timeout: 20_000 });
   const admin = db();
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const me = users.users.find((u) => u.email === email)!;
@@ -116,7 +116,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await closeWelcome(page2);
   await page2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
-  await expect(page2.getByText(SYNCED_LINE)).toHaveCount(0);
+  await expect(page2.locator(SYNCED)).toHaveCount(0);
   const before = (await row())!.locked;
   await page2.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await page2.getByRole("button", { name: "Edit name and phone" }).click();

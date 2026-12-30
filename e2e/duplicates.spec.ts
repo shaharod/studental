@@ -74,7 +74,8 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
 
   // Find Duplicates: two pairs, the same phone first.
   await page.getByRole("link", { name: "Patients", exact: true }).click();
-  await page.getByRole("button", { name: "Find Duplicates" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Find Duplicates/ }).click();
   const dialog = page.getByRole("dialog", { name: "Find Duplicates" });
   await expect(dialog).toContainText("2 pairs to check.");
   const pair = dialog.getByRole("group", { name: "Look-alike patients" });
@@ -104,7 +105,8 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
   await expect(page.getByRole("heading", { name: /^Upcoming\s*2$/ })).toBeVisible();
 
   // Find Similar on April's page shows Teddy, marked "not the same"; undo the mark.
-  await page.getByRole("button", { name: "Find Similar" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Find Similar" }).click();
   const similar = page.getByRole("dialog", { name: "Find Similar" });
   await expect(similar).toContainText("Same phone · You said: not the same");
   await similar.getByRole("button", { name: /Teddy Altman/ }).click();
@@ -115,7 +117,8 @@ test("Find Duplicates and Find Similar: not the same, undo, merge", async ({ pag
 
   // So Find Duplicates shows that pair again.
   await page.getByRole("link", { name: "Back to My Patients" }).click();
-  await page.getByRole("button", { name: "Find Duplicates" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Find Duplicates/ }).click();
   await expect(dialog).toContainText("1 pair to check.");
   await expect(pair).toContainText("Teddy Altman");
 });

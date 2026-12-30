@@ -7,33 +7,33 @@
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { buttonClass } from "@/components/ui/button";
+import { buttonClass, ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
-import { ChevronRightIcon, PencilIcon, PhoneIcon, ShareIcon, TrashIcon, TwinsIcon } from "@/components/ui/icons";
+import { ChevronRightIcon, Icon, type IconName } from "@/components/ui/icons";
+import { MenuButton, MenuItem } from "@/components/ui/menu";
+import { OpenCard } from "@/components/transitions";
 import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
-import { formatDay, formatDuration, formatVisit, minutesBetween } from "@/lib/calendar/time";
+import { formatDay, formatDuration, formatVisit, minutesBetween, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
-import { cancelAppointment, listPatientCodes } from "@/server/calendar/actions";
+import { formatAs, formatTime, formatTimeRange } from "@/lib/i18n/format";
+import { cancelAppointment } from "@/server/calendar/actions";
 import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/patients/patient-actions";
 import { LinkList } from "@/components/booking/link-list";
 import { SendLinkDialog } from "@/components/booking/send-link-dialog";
 import { FindSimilarDialog } from "./duplicates";
 import { EditPatientDialog } from "./edit-patient-dialog";
-import { useLocalPatients } from "./use-local-patients";
+import { useMyPatients } from "./my-patients";
+import { InitialsCircle, patientCardId } from "./patient-card";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
-import { withOfflineCopy } from "@/lib/offline/copy";
-import { PATIENT_COPIES } from "./offline-keys";
 import { FitLine } from "@/components/ui/fit-line";
 import { useT } from "@/lib/i18n/client";
 
 export function PatientDetails({
   patient,
   now,
-  settings,
-  userId,
   partners,
 }: {
   /** My partners ("With" on Send Booking Link). */
@@ -41,14 +41,12 @@ export function PatientDetails({
   patient: PatientPage;
   /** The time the page was made (server time), to split upcoming from past. */
   now: string;
-  settings: CalendarSettings;
-  userId: string;
 }) {
+  const { settings, userId, local, codes, myIds, reload } = useMyPatients();
   const { guard } = useNeedsInternet();
   const t = useT();
   const P = t.patients;
   const router = useRouter();
-  const local = useLocalPatients(settings, userId);
   const saved = local.byId.get(patient.id);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -56,15 +54,6 @@ export function PatientDetails({
   const [sendingLink, setSendingLink] = useState(false);
   /** Bumped to load the booking links again. */
   const [linksVersion, setLinksVersion] = useState(0);
-  /** Ids of all my patients (for Find Similar), loaded once. */
-  const [myIdList, setMyIdList] = useState<string[] | null>(null);
-  useEffect(() => {
-    // Through the device copy (O1), the same one My Patients keeps.
-    withOfflineCopy(userId, PATIENT_COPIES.codes, listPatientCodes).then(
-      (r) => r.ok && setMyIdList(r.data.filter((c) => c.ownerUserId === userId).map((c) => c.id)),
-    );
-  }, [userId]);
-  const myIds = useMemo(() => new Set(myIdList ?? []), [myIdList]);
   const [message, setMessage] = useState<string>();
   /** The appointment whose details are open, and whether it's still upcoming. */
   const [visit, setVisit] = useState<{ v: PatientVisit; upcoming: boolean } | null>(null);
@@ -75,87 +64,108 @@ export function PatientDetails({
   const loading = !(local.ready || local.unavailable);
 
   return (
-    <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
-      {/* Like a contact on the iPhone: name and code, then a row of round buttons.
-          The round back button is in the frame's top row (components/nav/top-row.tsx). */}
-      <section className="flex flex-col items-center gap-5">
-        <div className="flex max-w-full flex-col items-center gap-1 text-center">
-          {loading ? (
-            <h1 className="text-title">&nbsp;</h1>
-          ) : saved?.name ? (
-            <FitLine className="max-w-full text-title text-ink">{saved.name}</FitLine>
-          ) : (
-            <h1 className="text-title text-ink-3">{P.noNameYet}</h1>
+    <div className="sd-column mx-auto flex w-full max-w-2xl flex-col gap-3 lg:mx-0 lg:gap-4">
+      {/* The initials, the name and the code: a card of the list grows into this. */}
+      <OpenCard id={patientCardId(patient.code)}>
+        <section className="flex max-w-full flex-col items-center gap-1 text-center lg:flex-row lg:gap-4 lg:text-start">
+          <InitialsCircle name={saved?.name} size="page" />
+          <div className="flex max-w-full min-w-0 flex-col items-center gap-1 lg:items-start">
+            {loading ? (
+              <h1 className="mt-1.5 text-title lg:mt-0">&nbsp;</h1>
+            ) : saved?.name ? (
+              <FitLine className="mt-1.5 max-w-full text-title text-ink lg:mt-0">{saved.name}</FitLine>
+            ) : (
+              <h1 className="mt-1.5 text-title text-ink-2 lg:mt-0">{P.noNameYet}</h1>
+            )}
+            {/* The code is for the app (matching across devices), not for the user: small and faded. */}
+            <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>
+          </div>
+        </section>
+      </OpenCard>
+      <div className="flex gap-2 lg:gap-2.5">
+        {saved?.phone ? (
+          <a href={`tel:${saved.phone}`} aria-label={P.page.callWho(saved.name || patient.code)} title={P.page.call} className={tileClass}>
+            <TileFace icon="phone" word={P.page.call} />
+          </a>
+        ) : (
+          <button type="button" disabled className={tileClass}>
+            <TileFace icon="phone" word={P.page.call} />
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={P.page.sendLink}
+          title={P.page.sendLink}
+          aria-expanded={sendingLink}
+          onClick={() => setSendingLink(true)}
+          className={tileClass}
+          {...guard(P.page.sendLink, loading)}
+        >
+          <TileFace icon="link" word={P.page.linkWord} />
+        </button>
+        <button
+          type="button"
+          aria-label={P.page.editNamePhone}
+          title={P.page.editNamePhone}
+          aria-expanded={editing}
+          onClick={() => setEditing(true)}
+          className={tileClass}
+          // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
+          disabled={!local.ready}
+        >
+          <TileFace icon="pencil" word={P.page.edit} />
+        </button>
+        <MenuButton label={P.page.more} icon="more" tile width="w-60">
+          {(close) => (
+            <>
+              <MenuItem
+                icon="findSimilar"
+                iconAtEnd
+                label={P.page.findSimilar}
+                {...guard(P.page.findSimilar, !local.ready || codes === null)}
+                onClick={() => {
+                  close();
+                  setFindingSimilar(true);
+                }}
+              />
+              <MenuItem
+                icon="trash"
+                iconAtEnd
+                danger
+                label={P.page.deletePatient}
+                {...guard(P.page.deletePatient)}
+                onClick={() => {
+                  close();
+                  setDeleting(true);
+                }}
+              />
+            </>
           )}
-          {/* The code is for the app (matching across devices), not for the user: small and faded. */}
-          <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>
-        </div>
-        <div className="flex w-full max-w-sm items-start justify-between">
-          {saved?.phone ? (
-            <a href={`tel:${saved.phone}`} aria-label={P.page.callWho(saved.name || patient.code)} className={actionClass}>
-              <ActionFace word={P.page.call}><PhoneIcon size={20} /></ActionFace>
-            </a>
-          ) : (
-            <button type="button" disabled className={actionClass}>
-              <ActionFace word={P.page.call}><PhoneIcon size={20} /></ActionFace>
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label={P.page.sendLink}
-            title={P.page.sendLink}
-            onClick={() => setSendingLink(true)}
-            className={actionClass}
-            {...guard(P.page.sendLink, loading)}
-          >
-            <ActionFace word={P.page.linkWord}><ShareIcon /></ActionFace>
-          </button>
-          <button
-            type="button"
-            aria-label={P.page.editNamePhone}
-            title={P.page.editNamePhone}
-            onClick={() => setEditing(true)}
-            className={actionClass}
-            // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
-            disabled={!local.ready}
-          >
-            <ActionFace word={P.page.edit}><PencilIcon /></ActionFace>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFindingSimilar(true)}
-            className={actionClass}
-            {...guard(P.page.findSimilar, !local.ready || !myIdList)}
-          >
-            <ActionFace word={P.page.findSimilar}><TwinsIcon /></ActionFace>
-          </button>
-          <button
-            type="button"
-            aria-label={P.page.deletePatient}
-            title={P.page.deletePatient}
-            onClick={() => setDeleting(true)}
-            className={actionClass}
-            {...guard(P.page.deletePatient)}
-          >
-            <ActionFace word={P.page.delete} danger><TrashIcon /></ActionFace>
-          </button>
-        </div>
-      </section>
-      {message && <p role="status" className="-my-2 text-center text-subhead text-ink-2">{message}</p>}
+        </MenuButton>
+      </div>
+      {message && <p role="status" className="text-center text-subhead text-ink-2">{message}</p>}
 
       <Card>
-        <dl className="flex flex-col gap-0.5 px-4 py-3">
+        <dl className="flex flex-col gap-px px-3.5 py-2.5">
           <dt className="text-footnote text-ink-2">{P.phone}</dt>
-          <dd className="text-body">
+          <dd className="text-headline font-normal">
             {saved?.phone ? (
-              <a href={`tel:${saved.phone}`} className="text-link tabular-nums" dir="ltr">{saved.phone}</a>
+              <a href={`tel:${saved.phone}`} className="text-link tabular-nums"><bdi dir="ltr">{saved.phone}</bdi></a>
             ) : (
-              <span className="text-ink-3">–</span>
+              <span className="text-ink-2">–</span>
             )}
           </dd>
         </dl>
       </Card>
 
+      <VisitList
+        title={P.page.upcoming}
+        visits={upcoming}
+        settings={settings}
+        now={now}
+        empty={P.page.noUpcoming}
+        onOpen={(v) => setVisit({ v, upcoming: true })}
+      />
       <LinkList
         userId={userId}
         patientId={patient.id}
@@ -165,22 +175,15 @@ export function PatientDetails({
         onCancelled={() => {
           setMessage(P.page.linkCancelled);
           router.refresh(); // a waiting request on it is gone
+          reload();
         }}
-      />
-
-      <VisitList
-        title={P.page.upcoming}
-        visits={upcoming}
-        now={now}
-        settings={settings}
-        empty={P.page.noUpcoming}
-        onOpen={(v) => setVisit({ v, upcoming: true })}
       />
       <VisitList
         title={P.page.past}
         visits={past}
-        now={now}
+        past
         settings={settings}
+        now={now}
         empty={P.page.noPast}
         onOpen={(v) => setVisit({ v, upcoming: false })}
       />
@@ -221,6 +224,7 @@ export function PatientDetails({
           onMerged={(kept) => {
             setFindingSimilar(false);
             setMessage(P.mergedInto(kept.code));
+            reload();
             // This patient may be the one that was merged away: go to the one that remains.
             if (kept.patientId === patient.id) router.refresh();
             else router.replace(patientRoute(kept.code));
@@ -240,6 +244,7 @@ export function PatientDetails({
             setVisit(null);
             setMessage(P.page.appointmentCancelled);
             router.refresh(); // load the patient's appointments again
+            reload();
           }}
         />
       )}
@@ -250,7 +255,10 @@ export function PatientDetails({
           upcoming={upcoming}
           now={now}
           settings={settings}
-          onDeleted={() => local.remove(patient.id)}
+          onDeleted={async () => {
+            await local.remove(patient.id);
+            reload();
+          }}
           onClose={() => setDeleting(false)}
         />
       )}
@@ -258,24 +266,49 @@ export function PatientDetails({
   );
 }
 
+/** The day in a small square: month above, number below. */
+export function DateTile({ iso, past = false, settings }: { iso: string; past?: boolean; settings: CalendarSettings }) {
+  const o = { formatLocale: settings.formatLocale, timeZone: settings.timeZone };
+  return (
+    <span className={`flex h-11.5 w-11 shrink-0 flex-col items-center justify-center rounded-field leading-none ${past ? "bg-fill text-ink-2" : "bg-accent-tint text-link"}`}>
+      <span className="text-[0.6875rem] font-semibold uppercase">{formatAs("month", iso, o)}</span>
+      <span className="mt-0.5 text-[1.1875rem] font-bold">{Number(toLocalParts(iso, settings.timeZone).date.slice(-2))}</span>
+    </span>
+  );
+}
+
 function VisitList({
   title,
   visits,
-  now,
+  past = false,
   settings,
+  now,
   empty,
   onOpen,
 }: {
   title: string;
   visits: PatientVisit[];
-  now: string;
+  past?: boolean;
   settings: CalendarSettings;
+  now: string;
   empty: string;
   onOpen: (v: PatientVisit) => void;
 }) {
   const t = useT();
+  const o = { formatLocale: settings.formatLocale, timeZone: settings.timeZone };
+  const yearOf = (iso: string) => toLocalParts(iso, settings.timeZone).date.slice(0, 4);
+  const line = (v: PatientVisit) =>
+    [
+      formatAs("weekday", v.start, o),
+      // The square has no year: a past visit of another year says it here.
+      past && yearOf(v.start) !== yearOf(now) && yearOf(v.start),
+      formatTimeRange(formatTime(v.start, o), formatTime(v.end, o), o.formatLocale),
+      v.partner && (v.partner.role === "assistant" ? t.patients.page.partnerAssisting(v.partner.name) : t.patients.page.partnerMain(v.partner.name)),
+    ]
+      .filter(Boolean)
+      .join(" · ");
   return (
-    <section>
+    <section className="mt-1.5">
       <SectionHeader
         title={
           <>
@@ -286,18 +319,16 @@ function VisitList({
       />
       <Card>
         {visits.length === 0 ? (
-          <p className="px-4 py-3.5 text-body text-ink-2">{empty}</p>
+          <p className="px-3.5 py-3.5 text-body text-ink-2">{empty}</p>
         ) : (
-          <ul className="flex flex-col">
+          <ul className="flex flex-col divide-y-[0.5px] divide-separator">
             {visits.map((v) => (
-              <li key={v.id} className="relative after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden">
-                <button type="button" onClick={() => onOpen(v)} className="flex w-full items-center gap-3 px-4 py-3 text-start active:bg-fill">
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-headline text-ink">{v.title ?? t.patients.noProcedure}</span>
-                    <span className="text-subhead text-ink-2">
-                      {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)}
-                      {v.partner && ` · ${v.partner.role === "assistant" ? t.patients.page.partnerAssisting(v.partner.name) : t.patients.page.partnerMain(v.partner.name)}`}
-                    </span>
+              <li key={v.id}>
+                <button type="button" onClick={() => onOpen(v)} className={`${ROW_PRESS} flex w-full items-center gap-3 px-3.5 py-3 text-start`}>
+                  <DateTile iso={v.start} past={past} settings={settings} />
+                  <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className={`text-body font-semibold ${past ? "text-ink-2" : "text-ink"}`}>{v.title ?? t.patients.noProcedure}</span>
+                    <span className="text-footnote text-ink-2">{line(v)}</span>
                   </span>
                   <span aria-hidden className="sd-flip-rtl text-ink-3">
                     <ChevronRightIcon size={16} />
@@ -312,16 +343,14 @@ function VisitList({
   );
 }
 
-/** One of the round buttons under the name: a circle with an icon and a small word under it. */
-const actionClass = "sd-press flex w-16 flex-col items-center gap-1.5 disabled:opacity-40";
+/** One of the four white tiles under the name: an icon with its word under it. */
+const tileClass = `${TILE_BUTTON} flex-1`;
 
-function ActionFace({ word, danger = false, children }: { word: string; danger?: boolean; children: ReactNode }) {
+function TileFace({ icon, word }: { icon: IconName; word: string }) {
   return (
     <>
-      <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-surface ${danger ? "text-danger" : "text-link"}`}>
-        {children}
-      </span>
-      <span className={`text-caption whitespace-nowrap ${danger ? "text-danger" : "text-link"}`}>{word}</span>
+      <Icon name={icon} size={20} />
+      <span className="sd-press-text max-w-full truncate px-1">{word}</span>
     </>
   );
 }
