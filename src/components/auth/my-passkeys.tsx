@@ -4,6 +4,7 @@
  * PIN. Each row: name, added, last used. Rename = pencil, remove = red trash. "Add a Passkey"
  * makes one on this device.
  */
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { DetailParts, ItemRow, RowIconButton, SettingsError, SettingsText } from "@/components/settings/settings-parts";
 import { Card, CardRow } from "@/components/ui/card";
@@ -22,6 +23,7 @@ type State = { kind: "loading" } | { kind: "ok"; passkeys: MyPasskey[] } | { kin
 export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLength: number; maxPerUser: number }) {
   const supported = usePasskeysSupported();
   const t = useT();
+  const router = useRouter();
   const K = t.auth.passkeys;
   const LOAD_ERROR = K.loadError;
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -57,6 +59,7 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
     if (r === "cancelled") return;
     if (!r.ok) return setAddError(r.error);
     void load();
+    router.refresh(); // the count in Account Settings' list
   }
 
   if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
@@ -125,6 +128,7 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
           onDone={() => {
             setRemoving(null);
             void load();
+            router.refresh(); // the count in Account Settings' list
           }}
         />
       )}

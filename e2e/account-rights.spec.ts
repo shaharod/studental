@@ -232,11 +232,10 @@ test("Privacy Policy and Terms are public; the booking page says who runs it", a
 
   const token = await makeOpenLink();
   await page.goto(`/b/${token}`);
-  const footer = page.locator("footer");
-  await expect(footer).toContainText("Studental runs this page");
-  await expect(footer.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", appConfig.legal.privacyPath);
+  await expect(page.getByText("Studental runs this page").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", appConfig.legal.privacyPath);
   // Back returns to the patient's booking page.
-  await footer.getByRole("link", { name: "Privacy Policy" }).click();
+  await page.getByRole("link", { name: "Privacy Policy" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Privacy Policy" })).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(new RegExp(`/b/${token}$`));

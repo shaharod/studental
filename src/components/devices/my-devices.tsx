@@ -5,6 +5,7 @@
  * Rename = pencil (any device). Remove = red trash (not this device): the data key is changed and
  * every name is locked again for the remaining devices, so the removed one can't read new names.
  */
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
 import { DetailParts, ItemRow, RowIconButton } from "@/components/settings/settings-parts";
@@ -29,6 +30,7 @@ type State = { kind: "loading" } | { kind: "ok"; devices: MyDevice[] } | { kind:
 export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: string; locale: string; nameMaxLength: number }) {
   const { status, notice } = useDeviceKey();
   const t = useT();
+  const router = useRouter();
   const L = t.devices.list;
   const thisId = status.kind === "ready" ? status.deviceId : null;
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -42,13 +44,14 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
 
   useEffect(() => {
     let live = true;
+    if (notice) router.refresh(); // the count in Account Settings' list
     listMyDevices().then((r) => {
       if (live) setState(r.ok ? { kind: "ok", devices: r.data } : { kind: "error", message: r.error });
     });
     return () => {
       live = false;
     };
-  }, [notice]); // an unknown device was just removed: show the list without it
+  }, [notice, router]); // an unknown device was just removed: show the list without it
 
   if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
   if (state.kind === "error") return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{state.message}</p></Card>;
@@ -105,6 +108,7 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
           onDone={() => {
             setRemoving(null);
             void load();
+            router.refresh(); // the count in Account Settings' list
           }}
         />
       )}

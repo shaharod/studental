@@ -133,7 +133,7 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   const patient = await stranger(browser);
   await patient.goto(bookingRoute(first));
   await expect(patient.locator(`[data-palette="${palette}"] h1`)).toBeVisible();
-  await expect(patient.getByRole("heading", { level: 1 })).toHaveText(`Your Appointment with ${me.fullName}`);
+  await expect(patient.getByRole("heading", { level: 1, name: `Your Appointment with ${me.fullName}` })).toBeVisible();
   await expect(patient.getByText(address)).toBeVisible();
   await expect(patient.getByText(note)).toBeVisible();
   await expect(patient.getByText("Root canal")).toHaveCount(0);

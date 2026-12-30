@@ -300,6 +300,7 @@ body::before,
 .sd-swatch:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-print { display: none; }
 .sd-swatch:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-print + span { margin-inline-start: 0; }
 .sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) { --sd-swatch-last: var(--sd-surface); }
+.sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-3rd { display: none; }
 .sd-field-row + .sd-field-row .sd-field-line,
 div + .sd-field-row .sd-field-line { border-top: 0.5px solid var(--sd-separator); }
 /* A text box inside a row: no box of its own (16 px: smaller makes the iPhone zoom in). */

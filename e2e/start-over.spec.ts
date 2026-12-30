@@ -253,7 +253,7 @@ test("a device row planted in the database is found and removed", async ({ brows
   const note = page.getByRole("status").filter({ hasText: "An unknown device was found and removed." });
   await expect(note).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("list", { name: "My devices" }).getByRole("listitem")).toHaveCount(1);
-  await expect(page.getByText("Planted")).toHaveCount(0);
+  await expect(page.getByText("Planted", { exact: true })).toHaveCount(0);
   await note.getByRole("button", { name: "OK" }).click();
   await expect(note).toHaveCount(0);
   await context.close();

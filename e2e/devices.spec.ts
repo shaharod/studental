@@ -119,7 +119,7 @@ test("add a device with its code, see names there, remove it", async ({ browser 
   await p1.getByRole("link", { name: "My Devices" }).click();
   await expect(p1.getByRole("heading", { name: "My Devices" })).toBeVisible();
   await expect(p1.getByRole("list", { name: "My devices" }).getByRole("listitem")).toHaveCount(1);
-  await expect(p1.getByText("This Device")).toBeVisible();
+  await expect(p1.getByRole("listitem").getByText("This Device")).toBeVisible();
   await p1.getByRole("link", { name: "Approve a Device" }).click();
   await p1.getByRole("button", { name: "Type the Code" }).click();
   // A wrong code is refused.
