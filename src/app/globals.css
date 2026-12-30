@@ -271,14 +271,16 @@ body::before,
 /* The patient's booking page (app/b): the whole screen in the student's palette, whatever this device's own is. */
 .sd-palette-page { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; background: var(--sd-page); color: var(--sd-ink); }
 
-/* Pages without an account (public-page.tsx): the teeth pattern instead of the palette's own print. */
-.sd-plain-page::before { background: var(--sd-page); }
+/* Pages without an account (public-page.tsx): the teeth pattern instead of the palette's own print, on the same
+   softened color as inside the app (the palette's white veil; the filter comes from .sd-palette-page). */
+.sd-plain-page::before { background: linear-gradient(var(--sd-page-veil), var(--sd-page-veil)), var(--sd-page); }
 /* Computers: such a page is one white card in the middle, so its text takes the card colors. */
 @utility sd-lone-card {
   --sd-ink: var(--sd-card-ink);
   --sd-ink-2: var(--sd-card-ink-2);
   --sd-ink-3: var(--sd-card-ink-3);
   --sd-link: var(--sd-card-link);
+  --sd-danger: var(--sd-card-danger);
   border-radius: 22px;
   background: var(--sd-surface);
   color: var(--sd-ink);

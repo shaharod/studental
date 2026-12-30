@@ -6,7 +6,7 @@
  *
  * PRIVACY: `booking` holds the owner's name, the length, address, note and times only.
  */
-import { useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { requestBookingAction } from "@/app/b/[token]/actions";
 import { Pill } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -131,6 +131,7 @@ function ChooseTime({
   // A human-check token works once: after each Request that doesn't end the flow, a fresh widget.
   const [tries, setTries] = useState(0);
   const [pending, startTransition] = useTransition();
+  const strip = useSidewaysWheel();
 
   // The first day until another is tapped (or if, after "taken", the chosen one has no times left).
   const day = days.find((d) => d.date === dayChoice) ?? days[0];
@@ -162,7 +163,7 @@ function ChooseTime({
       <section aria-labelledby="booking-days" className="flex flex-col gap-2">
         <h2 id="booking-days" className={SMALL_TITLE}>{T.chooseDay}</h2>
         {/* One line that slides sideways when there are many days (phone: to the screen's edges). */}
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-px [scrollbar-width:none] lg:mx-0 lg:px-0">
+        <div ref={strip} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-px [scrollbar-width:none] lg:mx-0 lg:px-0">
           {days.map((d) => {
             const on = d.date === day.date;
             return (
@@ -228,6 +229,30 @@ function ChooseTime({
       </button>
     </>
   );
+}
+
+/**
+ * With a mouse, turning the wheel over the row slides it sideways (a mouse has no other way to do that).
+ * At the row's end the wheel moves the page again. Phones, and wheels that go sideways, work by themselves.
+ */
+function useSidewaysWheel() {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || !window.matchMedia("(pointer: fine)").matches) return;
+      const before = el.scrollLeft;
+      const unit = e.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? 1 : parseFloat(getComputedStyle(el).lineHeight) || 1;
+      // Hebrew: the row runs to the left.
+      el.scrollLeft += e.deltaY * unit * (getComputedStyle(el).direction === "rtl" ? -1 : 1);
+      if (el.scrollLeft !== before) e.preventDefault();
+    };
+    // Not React's onWheel: that one may not hold the page still.
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+  return box;
 }
 
 function Status({

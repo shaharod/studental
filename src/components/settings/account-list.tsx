@@ -71,10 +71,11 @@ export async function AccountList({ user }: { user: { id: string; email: string 
           screen={APP_ROUTES.accountColorTheme}
           icon={<Icon name="palette" size={18} />}
           label={t.settings.colorTheme.title}
+          valueShrinks
           value={
             <span className="flex items-center gap-1.5">
               <Swatch palette={palette} small />
-              {t.settings.colorTheme.names[palette]}
+              <span className="truncate">{t.settings.colorTheme.names[palette]}</span>
             </span>
           }
         />

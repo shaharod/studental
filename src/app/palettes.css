@@ -8,6 +8,7 @@
    card-ink…  text on a card            on-page…  text straight on the page (light in Dark Leopard; in the pattern
                                         palettes dark enough for the darkest color of the softened pattern)
    glass      see-through bars          page-img  a pattern behind everything (none = plain color)
+   page-veil  the white over a loud page: on its pattern, and on the plain pages (sign-in, booking)
    cal…, appt…, bookable…, only-me      the calendar
    --------------------------------------------------------------------------- */
 /* Classic */
@@ -48,6 +49,7 @@
   --sd-bookable-edge: #0071e3;
   --sd-bookable-text: #0a3d7a;
   --sd-only-me: #ececf0;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -90,6 +92,7 @@
   --sd-bookable-edge: #a4703e;
   --sd-bookable-text: #4a2e1c;
   --sd-only-me: #ece4dc;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -132,6 +135,7 @@
   --sd-bookable-edge: #2a9d8f;
   --sd-bookable-text: #0b4b45;
   --sd-only-me: #e4ecea;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -174,6 +178,7 @@
   --sd-bookable-edge: #4a6fae;
   --sd-bookable-text: #1c3258;
   --sd-only-me: #e8ebf1;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -216,6 +221,7 @@
   --sd-bookable-edge: #6e6e73;
   --sd-bookable-text: #1d1d1f;
   --sd-only-me: #efeff1;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -258,6 +264,7 @@
   --sd-bookable-edge: #a8485d;
   --sd-bookable-text: #5a1a29;
   --sd-only-me: #f2e8ea;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -300,6 +307,7 @@
   --sd-bookable-edge: #6f66b5;
   --sd-bookable-text: #2f2866;
   --sd-only-me: #ebe9f3;
+  --sd-page-veil: transparent;
   --sd-page-img: none;
   --sd-page-filter: none;
   --sd-swatch-img: none;
@@ -342,6 +350,7 @@
   --sd-bookable-edge: #b8834a;
   --sd-bookable-text: #3d250f;
   --sd-only-me: #f3e4d3;
+  --sd-page-veil: transparent;
   --sd-page-img: url("/patterns/leopard-faded.svg") 0 0 / 240px 240px;
   --sd-page-filter: none;
   --sd-swatch-img: url("/patterns/leopard.svg") 4px 6px / 70px 70px;
@@ -384,6 +393,7 @@
   --sd-bookable-edge: #5f5f5f;
   --sd-bookable-text: #1f1f1f;
   --sd-only-me: #e8e3db;
+  --sd-page-veil: transparent;
   --sd-page-img: #141414 url("/patterns/dark-leopard.jpg") 0 0 / 440px auto repeat;
   --sd-page-filter: none;
   --sd-swatch-img: #141414 url("/patterns/dark-leopard.jpg") center / 120px auto;
@@ -426,7 +436,8 @@
   --sd-bookable-edge: #7f8f12;
   --sd-bookable-text: #2f3606;
   --sd-only-me: #f2f1fa;
-  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.42)), url("/patterns/eli1.svg") 0 0 / 260px auto repeat;
+  --sd-page-veil: rgb(255 255 255 / 0.42);
+  --sd-page-img: linear-gradient(var(--sd-page-veil), var(--sd-page-veil)), url("/patterns/eli1.svg") 0 0 / 260px auto repeat;
   --sd-page-filter: saturate(0.8);
   --sd-swatch-img: url("/patterns/eli1.svg") 0 0 / 90px auto;
 }
@@ -468,7 +479,8 @@
   --sd-bookable-edge: #4552c9;
   --sd-bookable-text: #1f2766;
   --sd-only-me: #eef0f4;
-  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45)), url("/patterns/eli2.svg") 0 0 / 240px auto repeat;
+  --sd-page-veil: rgb(255 255 255 / 0.45);
+  --sd-page-img: linear-gradient(var(--sd-page-veil), var(--sd-page-veil)), url("/patterns/eli2.svg") 0 0 / 240px auto repeat;
   --sd-page-filter: saturate(0.8);
   --sd-swatch-img: url("/patterns/eli2.svg") 0 0 / 90px auto;
 }
@@ -510,7 +522,8 @@
   --sd-bookable-edge: #d95f12;
   --sd-bookable-text: #5a2306;
   --sd-only-me: #fbeff9;
-  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.52)), url("/patterns/eli3.svg") 0 0 / 220px auto repeat;
+  --sd-page-veil: rgb(255 255 255 / 0.52);
+  --sd-page-img: linear-gradient(var(--sd-page-veil), var(--sd-page-veil)), url("/patterns/eli3.svg") 0 0 / 220px auto repeat;
   --sd-page-filter: saturate(0.8);
   --sd-swatch-img: url("/patterns/eli3.svg") 0 0 / 90px auto;
 }
@@ -552,7 +565,8 @@
   --sd-bookable-edge: #d29b00;
   --sd-bookable-text: #523600;
   --sd-only-me: #fff6ee;
-  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.5)), url("/patterns/eli4.svg") 0 0 / 300px auto repeat;
+  --sd-page-veil: rgb(255 255 255 / 0.5);
+  --sd-page-img: linear-gradient(var(--sd-page-veil), var(--sd-page-veil)), url("/patterns/eli4.svg") 0 0 / 300px auto repeat;
   --sd-page-filter: saturate(0.8);
   --sd-swatch-img: url("/patterns/eli4.svg") 0 0 / 90px auto;
 }

@@ -24,11 +24,11 @@ function contrast(a: string, b: string): number {
 }
 
 /** The darkest thing text on the page can sit on: the page's color, or with a pattern its darkest color
- *  under the white veil and the saturate filter (both from page-img / page-filter). */
+ *  under the white veil and the saturate filter (page-veil, page-filter). */
 function pageGround(v: Record<string, string>): string {
   const svg = v["page-img"].match(/url\("([^"]+\.svg)"\)/)?.[1];
   if (!svg) return v.page;
-  const veil = Number(v["page-img"].match(/rgb\(255 255 255 \/ ([\d.]+)\)/)?.[1] ?? 0);
+  const veil = Number(v["page-veil"].match(/rgb\(255 255 255 \/ ([\d.]+)\)/)?.[1] ?? 0);
   const sat = Number(v["page-filter"].match(/saturate\(([\d.]+)\)/)?.[1] ?? 1);
   const shown = [...readFileSync(`public${svg}`, "utf8").matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})/g)].map(([, hex]) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) * (1 - veil) + 255 * veil);

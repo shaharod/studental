@@ -36,6 +36,8 @@ type RowProps = {
   detail?: ReactNode;
   /** Shown at the end, grey (e.g. "2 devices"), or any element (a switch, a Pill). */
   value?: ReactNode;
+  /** The value gives way ("…") when the row is too narrow; the label always stays whole. Texts do by themselves. */
+  valueShrinks?: boolean;
   icon?: ReactNode;
   tile?: TileColor;
   /** Red label (Delete My Account, Log Out of All Devices). */
@@ -53,17 +55,18 @@ type RowProps = {
  * The divider sits on each row's top edge except the first one's, inset past the icon
  * (`sd-card-row` in globals.css), so a card needs no extra markup between rows.
  */
-export function CardRow({ label, detail, value, icon, tile, danger = false, href, onClick, chevron, current = false, disabled }: RowProps) {
+export function CardRow({ label, detail, value, valueShrinks = typeof value === "string", icon, tile, danger = false, href, onClick, chevron, current = false, disabled }: RowProps) {
   const showChevron = chevron ?? !!href;
+  const labelWhole = valueShrinks && !detail;
   const body = (
     <>
       {icon && <IconTile color={tile ?? (danger ? "red" : "tint")}>{icon}</IconTile>}
       <span className="sd-card-row-text flex min-w-0 self-stretch flex-1 items-center gap-2 py-2 pe-3">
-        <span className="min-w-0 flex-1">
+        <span className={labelWhole ? "max-w-full flex-none" : "min-w-0 flex-1"}>
           <span className={`block truncate text-body ${danger ? "text-danger" : "text-ink"}`}>{label}</span>
           {detail && <span className="block truncate text-footnote text-ink-2">{detail}</span>}
         </span>
-        {value !== undefined && <span className="shrink-0 text-headline font-normal text-ink-2">{value}</span>}
+        {value !== undefined && <span className={`text-headline font-normal text-ink-2 ${labelWhole ? "ms-auto min-w-0 truncate" : "shrink-0"}`}>{value}</span>}
         {showChevron && (
           <span aria-hidden className="sd-flip-rtl shrink-0 text-ink-3">
             <ChevronRightIcon size={16} />
