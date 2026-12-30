@@ -3,13 +3,14 @@
  * One of MY patients: name and phone (from this device), the code, their appointments
  * (upcoming first, then past; tap one for its details, cancel an upcoming one), and deleting
  * the patient (with their upcoming appointments, after asking).
+ * A pencil next to the name and one at the end of the Phone box open the same Edit window, with the cursor in that field.
  * Send Booking Link (M2-F): a link the patient opens to pick a time; their links listed below it.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
+import { IconButton, ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { ChevronRightIcon, Icon, type IconName } from "@/components/ui/icons";
 import { MenuButton, MenuItem } from "@/components/ui/menu";
@@ -23,7 +24,7 @@ import { AppointmentDialog } from "@/components/calendar/appointment-dialog";
 import { LinkList } from "@/components/booking/link-list";
 import { SendLinkDialog } from "@/components/booking/send-link-dialog";
 import { FindSimilarDialog } from "./duplicates";
-import { EditPatientDialog } from "./edit-patient-dialog";
+import { EditPatientDialog, type EditField } from "./edit-patient-dialog";
 import { useMyPatients } from "./my-patients";
 import { InitialsCircle, patientCardId } from "./patient-card";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
@@ -47,7 +48,8 @@ export function PatientDetails({
   const P = t.patients;
   const router = useRouter();
   const saved = local.byId.get(patient.id);
-  const [editing, setEditing] = useState(false);
+  /** The Edit window is open, with the cursor in this field. */
+  const [editing, setEditing] = useState<EditField | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [findingSimilar, setFindingSimilar] = useState(false);
   const [sendingLink, setSendingLink] = useState(false);
@@ -62,6 +64,21 @@ export function PatientDetails({
   const past = patient.visits.filter((v) => Date.parse(v.end) <= nowMs).reverse(); // newest first
   const loading = !(local.ready || local.unavailable);
 
+  const pencil = (field: EditField, label: string, className = "") => (
+    <IconButton
+      label={label}
+      tone="tinted"
+      size="small"
+      className={className}
+      aria-expanded={editing === field}
+      onClick={() => setEditing(field)}
+      // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
+      disabled={!local.ready}
+    >
+      <Icon name="pencil" size={16} />
+    </IconButton>
+  );
+
   return (
     <div className="sd-column mx-auto flex w-full max-w-2xl flex-col gap-3 lg:mx-0 lg:gap-4">
       {/* The initials, the name and the code: a card of the list grows into this. */}
@@ -69,13 +86,18 @@ export function PatientDetails({
         <section className="flex max-w-full flex-col items-center gap-1 text-center lg:flex-row lg:gap-4 lg:text-start">
           <InitialsCircle name={saved?.name} size="page" />
           <div className="flex max-w-full min-w-0 flex-col items-center gap-1 lg:items-start">
-            {loading ? (
-              <h1 className="mt-1.5 text-title lg:mt-0">&nbsp;</h1>
-            ) : saved?.name ? (
-              <FitLine className="mt-1.5 max-w-full text-title text-ink lg:mt-0">{saved.name}</FitLine>
-            ) : (
-              <h1 className="mt-1.5 text-title text-ink-2 lg:mt-0">{P.noNameYet}</h1>
-            )}
+            <div className="mt-1.5 flex max-w-full items-center gap-2 lg:mt-0">
+              {/* As wide as the pencil, so the name stays under the initials; a long name takes this space first. */}
+              <span aria-hidden className="w-8 shrink-[999] lg:hidden" />
+              {loading ? (
+                <h1 className="text-title">&nbsp;</h1>
+              ) : saved?.name ? (
+                <FitLine className="text-title text-ink">{saved.name}</FitLine>
+              ) : (
+                <h1 className="text-title text-ink-2">{P.noNameYet}</h1>
+              )}
+              {pencil("name", P.page.editName, loading ? "invisible" : "")}
+            </div>
             {/* The code is for the app (matching across devices), not for the user: small and faded. */}
             <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>
           </div>
@@ -101,18 +123,6 @@ export function PatientDetails({
           {...guard(P.page.sendLink, loading)}
         >
           <TileFace icon="link" word={P.page.linkWord} />
-        </button>
-        <button
-          type="button"
-          aria-label={P.page.editNamePhone}
-          title={P.page.editNamePhone}
-          aria-expanded={editing}
-          onClick={() => setEditing(true)}
-          className={tileClass}
-          // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
-          disabled={!local.ready}
-        >
-          <TileFace icon="pencil" word={P.page.edit} />
         </button>
         <MenuButton label={P.page.more} icon="more" tile width="w-60">
           {(close) => (
@@ -145,16 +155,19 @@ export function PatientDetails({
       {message && <p role="status" className="text-center text-subhead text-ink-2">{message}</p>}
 
       <Card>
-        <dl className="flex flex-col gap-px px-3.5 py-2.5">
-          <dt className="text-footnote text-ink-2">{P.phone}</dt>
-          <dd className="text-headline font-normal">
-            {saved?.phone ? (
-              <a href={`tel:${saved.phone}`} className="text-link tabular-nums"><bdi dir="ltr">{saved.phone}</bdi></a>
-            ) : (
-              <span className="text-ink-2">–</span>
-            )}
-          </dd>
-        </dl>
+        <div className="flex items-center gap-3 px-3.5 py-2.5">
+          <dl className="flex min-w-0 flex-1 flex-col gap-px">
+            <dt className="text-footnote text-ink-2">{P.phone}</dt>
+            <dd className="text-headline font-normal">
+              {saved?.phone ? (
+                <a href={`tel:${saved.phone}`} className="text-link tabular-nums"><bdi dir="ltr">{saved.phone}</bdi></a>
+              ) : (
+                <span className="text-ink-2">–</span>
+              )}
+            </dd>
+          </dl>
+          {pencil("phone", P.page.editPhone)}
+        </div>
       </Card>
 
       <VisitList
@@ -206,9 +219,10 @@ export function PatientDetails({
           code={patient.code}
           local={local}
           lookAlike={settings.lookAlike}
-          onClose={() => setEditing(false)}
+          startAt={editing}
+          onClose={() => setEditing(null)}
           onSaved={(text) => {
-            setEditing(false);
+            setEditing(null);
             setMessage(text);
           }}
         />
@@ -352,7 +366,7 @@ function VisitList({
   );
 }
 
-/** One of the four white tiles under the name: an icon with its word under it. */
+/** One of the three white tiles under the name: an icon with its word under it. */
 const tileClass = `${TILE_BUTTON} flex-1`;
 
 function TileFace({ icon, word }: { icon: IconName; word: string }) {

@@ -64,7 +64,7 @@ export function bigButtonClass(tone: "filled" | "danger" | "grey") {
   return `sd-press flex min-h-13 items-center justify-center gap-2 rounded-[0.875rem] px-4 py-2 text-center text-headline disabled:opacity-50 ${color}`;
 }
 
-/** r2:screens-b. A white 64 px tile, icon above its word (the patient page's Call | Booking Link | Edit | More). */
+/** r2:screens-b. A white 64 px tile, icon above its word (the patient page's Call | Booking Link | More). */
 export const TILE_BUTTON =
   "sd-press flex h-16 min-w-0 flex-col items-center justify-center gap-1.25 rounded-[0.875rem] bg-surface text-caption font-medium text-link shadow-card disabled:opacity-50";
 
@@ -81,9 +81,18 @@ const ICON_TONE: Record<IconTone, string> = {
   dangerSoft: "bg-danger-tint text-danger [--sd-press-bg:var(--sd-danger)]",
 };
 
-/** Round icon button: 40 px on a phone, 36 px on a computer; "large" (top row of a page) = 44 px on a phone. */
-export function iconButtonClass(tone: IconTone = "neutral", size: "normal" | "large" = "normal") {
-  return `sd-press relative inline-flex ${size === "large" ? "h-11 w-11" : "h-10 w-10"} shrink-0 items-center justify-center rounded-full lg:h-9 lg:w-9 disabled:opacity-50 ${ICON_TONE[tone]}`;
+type IconSize = "small" | "normal" | "large";
+const ICON_SIZE: Record<IconSize, string> = {
+  // The tap area reaches 6 px past the circle (44 px in all).
+  small: "h-8 w-8 before:absolute before:-inset-1.5 before:rounded-full before:content-['']",
+  normal: "h-10 w-10 lg:h-9 lg:w-9",
+  large: "h-11 w-11 lg:h-9 lg:w-9",
+};
+
+/** Round icon button: 40 px on a phone, 36 px on a computer; "large" (top row of a page) = 44 px on a phone;
+ *  "small" = 32 px everywhere (next to a piece of text, like the pencils on the patient page). */
+export function iconButtonClass(tone: IconTone = "neutral", size: IconSize = "normal") {
+  return `sd-press relative inline-flex ${ICON_SIZE[size]} shrink-0 items-center justify-center rounded-full disabled:opacity-50 ${ICON_TONE[tone]}`;
 }
 
 export function IconButton({
@@ -97,7 +106,7 @@ export function IconButton({
   /** The action's word: read out by screen readers and shown as a tooltip. */
   label: string;
   tone?: IconTone;
-  size?: "normal" | "large";
+  size?: IconSize;
   children: ReactNode;
 }) {
   return (

@@ -95,7 +95,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   // Editing a name sends the new one, locked (a new locked text).
   await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("button", { name: "Edit name" }).click();
   await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
   await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
@@ -119,7 +119,7 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await expect(page2.locator(SYNCED)).toHaveCount(0);
   const before = (await row())!.locked;
   await page2.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
-  await page2.getByRole("button", { name: "Edit name and phone" }).click();
+  await page2.getByRole("button", { name: "Edit name" }).click();
   await expect(page2.getByRole("dialog").getByText("once this device is added")).toBeVisible();
   await page2.getByRole("dialog").getByLabel("Patient name").fill("Meredith Grey");
   await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();

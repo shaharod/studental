@@ -6,7 +6,7 @@
  * can share a phone).
  * Works offline (O2): it's saved on this device at once; with sync on it's sent when back online.
  */
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
@@ -16,11 +16,15 @@ import { findSamePhone, phoneDigits } from "@/lib/patients/look-alike";
 import type { LocalPatients } from "./use-local-patients";
 import { useT } from "@/lib/i18n/client";
 
+/** The two fields of the window. */
+export type EditField = "name" | "phone";
+
 export function EditPatientDialog({
   patientId,
   code,
   local,
   lookAlike,
+  startAt,
   onClose,
   onSaved,
 }: {
@@ -29,6 +33,8 @@ export function EditPatientDialog({
   local: LocalPatients;
   /** Config patients.lookAlike (phone length). */
   lookAlike: LookAlikeSettings;
+  /** The field the cursor starts in. */
+  startAt: EditField;
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
@@ -42,11 +48,17 @@ export function EditPatientDialog({
   const phoneChanged = phoneDigits(phone) !== phoneDigits(saved?.phone ?? "");
   const samePhone = phoneChanged ? findSamePhone(phone, local.patients, patientId, lookAlike) : [];
 
+  // The field is focused by autoFocus; the cursor goes to its end (Chrome puts it at the start).
+  useLayoutEffect(() => {
+    const field = document.activeElement;
+    if (field instanceof HTMLInputElement) field.setSelectionRange(field.value.length, field.value.length);
+  }, []);
+
   return (
     <Dialog title={P.patientCode(code)} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <TextField label={P.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-        <TextField label={P.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
+        <TextField label={P.name} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus={startAt === "name"} />
+        <TextField label={P.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" autoFocus={startAt === "phone"} dir="ltr" />
         {samePhone.length > 0 && (
           <div role="note" aria-label={P.edit.samePhoneLabel} className="flex flex-col gap-1 rounded-field bg-surface-2 p-3 text-subhead text-ink">
             <p className="font-semibold">{P.edit.samePhone}</p>

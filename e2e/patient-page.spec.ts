@@ -245,13 +245,14 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // Editing: a phone IDENTICAL to another patient's is pointed out (written differently is still identical).
   const phone = "050-7654321";
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("button", { name: "Edit phone" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Phone")).toBeFocused(); // the pencil of the Phone box: the cursor is in Phone
   await page.getByRole("dialog").getByLabel("Phone").fill(phone);
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
   await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: /^Patient / }).filter({ hasNotText: code }).getByRole("link").click();
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("button", { name: "Edit phone" }).click();
   const dialog = page.getByRole("dialog");
   const note = dialog.getByRole("note", { name: "Same phone" });
   await dialog.getByLabel("Phone").fill("050-7654322"); // similar only: nothing to say
@@ -261,7 +262,8 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await dialog.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
   await expect(page.locator("p[role=status]")).toContainText("saved on all your devices.", { timeout: 20_000 });
   // Editing only the name afterwards doesn't ask again.
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await expect(dialog.getByLabel("Patient name")).toBeFocused();
   await dialog.getByLabel("Patient name").fill(`${name} Jr`);
   await expect(note).toBeHidden();
   await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeVisible();
