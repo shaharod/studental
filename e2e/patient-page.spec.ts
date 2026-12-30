@@ -90,9 +90,8 @@ test("patient page: appointment details, Show in Calendar, back, and cancel", as
   await page.getByRole("button", { name: /Checkup/ }).click();
   const facts = page.getByRole("dialog", { name: "Checkup" });
   await expect(facts).toContainText(name);
-  await expect(facts).toContainText("1 h");
+  await expect(facts).toContainText("Main");
   await expect(facts).toContainText("No partner");
-  await expect(facts).toContainText("by you");
 
   // Show in Calendar: the calendar opens that appointment, with a way back.
   await facts.getByRole("link", { name: "Show in Calendar" }).click();

@@ -5,22 +5,21 @@
  * the patient (with their upcoming appointments, after asking).
  * Send Booking Link (M2-F): a link the patient opens to pick a time; their links listed below it.
  */
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { buttonClass, ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
+import { ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { ChevronRightIcon, Icon, type IconName } from "@/components/ui/icons";
 import { MenuButton, MenuItem } from "@/components/ui/menu";
 import { OpenCard } from "@/components/transitions";
 import { APP_ROUTES, calendarFocusRoute, patientRoute } from "@/lib/app-routes";
-import { formatDay, formatDuration, formatVisit, minutesBetween, toLocalParts } from "@/lib/calendar/time";
+import { formatVisit, toLocalParts } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
 import { formatAs, formatTime, formatTimeRange } from "@/lib/i18n/format";
-import { cancelAppointment } from "@/server/calendar/actions";
 import { deleteMyPatient, type PatientPage, type PatientVisit } from "@/server/patients/patient-actions";
+import { AppointmentDialog } from "@/components/calendar/appointment-dialog";
 import { LinkList } from "@/components/booking/link-list";
 import { SendLinkDialog } from "@/components/booking/send-link-dialog";
 import { FindSimilarDialog } from "./duplicates";
@@ -232,17 +231,27 @@ export function PatientDetails({
         />
       )}
       {visit && (
-        <VisitDialog
-          visit={visit.v}
-          upcoming={visit.upcoming}
-          patientCode={patient.code}
-          patientName={saved?.name}
-          now={now}
+        <AppointmentDialog
           settings={settings}
+          appointment={{
+            id: visit.v.id,
+            kind: "patient",
+            ownerUserId: visit.v.ownerUserId,
+            patientId: patient.id,
+            patientCode: patient.code,
+            title: visit.v.title,
+            start: visit.v.start,
+            end: visit.v.end,
+            participants: visit.v.participants,
+          }}
+          me={{ id: userId, name: "" }}
+          partner={visit.v.partner}
+          local={local}
+          onPatientPage={{ calendarHref: visit.upcoming ? calendarFocusRoute(visit.v.id, visit.v.start, patient.code) : undefined }}
           onClose={() => setVisit(null)}
-          onCancelled={() => {
+          onDone={(text) => {
             setVisit(null);
-            setMessage(P.page.appointmentCancelled);
+            setMessage(text);
             router.refresh(); // load the patient's appointments again
             reload();
           }}
@@ -352,97 +361,6 @@ function TileFace({ icon, word }: { icon: IconName; word: string }) {
       <Icon name={icon} size={20} />
       <span className="sd-press-text max-w-full truncate px-1">{word}</span>
     </>
-  );
-}
-
-/**
- * One appointment's plain facts: when, the patient, who was in it, who booked it.
- * Nothing medical. Upcoming ones link to the calendar, where they can be changed.
- */
-function VisitDialog({
-  visit: v,
-  upcoming,
-  patientCode,
-  patientName,
-  now,
-  settings,
-  onClose,
-  onCancelled,
-}: {
-  visit: PatientVisit;
-  upcoming: boolean;
-  patientCode: string;
-  patientName?: string;
-  now: string;
-  settings: CalendarSettings;
-  onClose: () => void;
-  onCancelled: () => void;
-}) {
-  const { guard } = useNeedsInternet();
-  const t = useT();
-  const V = t.patients.visit;
-  const role = (r: "main" | "assistant") => (r === "main" ? V.main : V.assisting);
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function cancel() {
-    setBusy(true);
-    setError(undefined);
-    const r = await cancelAppointment(v.id);
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    onCancelled();
-  }
-
-  return (
-    <Dialog title={v.title ?? t.patients.noProcedure} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-subhead text-ink">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-          <dt className="text-ink-2">{V.when}</dt>
-          <dd>
-            {formatVisit(v.start, v.end, now, settings.timeZone, settings.formatLocale)} (
-            {formatDuration(minutesBetween(v.start, v.end), t.calendar.duration)})
-          </dd>
-          <dt className="text-ink-2">{V.patient}</dt>
-          <dd>
-            {patientName && <>{patientName} · </>}
-            <span className="font-mono" dir="ltr">{patientCode}</span>
-          </dd>
-          <dt className="text-ink-2">{V.you}</dt>
-          <dd>{role(v.myRole)}</dd>
-          <dt className="text-ink-2">{V.partner}</dt>
-          <dd>{v.partner ? V.partnerRole(v.partner.name, role(v.partner.role)) : V.noPartner}</dd>
-          <dt className="text-ink-2">{V.booked}</dt>
-          <dd>
-            {v.bookedBy === "me"
-              ? V.bookedByMe(formatDay(v.bookedAt, now, settings.timeZone, settings.formatLocale))
-              : V.bookedBy(formatDay(v.bookedAt, now, settings.timeZone, settings.formatLocale), v.bookedBy)}
-          </dd>
-        </dl>
-        {upcoming && (
-          <Link
-            href={calendarFocusRoute(v.id, v.start, patientCode)}
-            className={buttonClass("filled")}
-          >
-            {V.showInCalendar}
-          </Link>
-        )}
-        {upcoming && v.mine && (
-          <>
-            <FormError message={error} />
-            {confirmCancel ? (
-              <div className="flex gap-2">
-                <Button variant="destructive" className="flex-1" onClick={cancel} {...guard(V.confirmCancel, busy)}>{V.confirmCancel}</Button>
-                <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>{V.keep}</Button>
-              </div>
-            ) : (
-              <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard(V.cancel)}>{V.cancel}</Button>
-            )}
-          </>
-        )}
-      </div>
-    </Dialog>
   );
 }
 

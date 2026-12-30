@@ -2,7 +2,7 @@
  * My Patients (redesign 2): the filter and the search narrow the list; on computers the list stays next to
  * the chosen patient's page, on phones only one of them shows.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 
 process.loadEnvFile(".env.local");
@@ -57,4 +57,17 @@ test("My Patients: filter, search, and list + page side by side on computers", a
   await items.filter({ hasText: "Jo Wilson" }).getByRole("link").click();
   await expect(page.getByRole("heading", { name: "Jo Wilson" })).toBeVisible();
   await expect(items).toHaveCount(2);
+
+  // A window or menu opened from the list lies over the page next to it.
+  const onTop = (l: Locator) =>
+    l.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return [0.02, 0.5, 0.98].every((x) => el.contains(document.elementFromPoint(b.x + b.width * x, b.y + b.height / 2)));
+    });
+  await page.getByRole("button", { name: "Add Patient", exact: true }).click();
+  await expect.poll(() => onTop(page.getByRole("dialog", { name: "Add Patient" }))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Filter" }).click();
+  await expect.poll(() => onTop(page.getByText("No Phone Yet", { exact: true }))).toBe(true);
 });

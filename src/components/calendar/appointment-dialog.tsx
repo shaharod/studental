@@ -53,6 +53,7 @@ export function AppointmentDialog({
   onDone,
   onDecided,
   requests,
+  onPatientPage,
 }: {
   settings: CalendarSettings;
   appointment: Appointment;
@@ -69,6 +70,9 @@ export function AppointmentDialog({
   onDecided?: (choice: "approve" | "decline", queued: boolean) => void;
   /** The requests waiting for me, as loaded with the page: an answer given offline builds the reply from them. */
   requests?: BookingRequest[];
+  /** r2:screens-b. Opened on the patient's own page: no link to that page; `calendarHref` (a coming visit) =
+   *  Show in Calendar; a past visit (no `calendarHref`) is only to look at: no Edit, no Cancel. */
+  onPatientPage?: { calendarHref?: string };
 }) {
   const t = useT();
   const T = t.calendar;
@@ -76,6 +80,7 @@ export function AppointmentDialog({
   const tz = settings.timeZone;
   const { title } = appointmentLabel(a, partner ? [me, partner] : [me], undefined, t);
   const isOwner = a.ownerUserId === me.id;
+  const mayChange = isOwner && (!onPatientPage || !!onPatientPage.calendarHref);
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const [editing, setEditing] = useState(false);
   const waiting = a.status === "requested";
@@ -128,7 +133,7 @@ export function AppointmentDialog({
       titleHidden
       onClose={onClose}
       icons={
-        isOwner &&
+        mayChange &&
         settled && (
           <IconButton label={t.common.edit} tone="soft" onClick={() => setEditing(true)} {...guard(t.common.edit)}>
             <Icon name="pencil" size={18} />
@@ -178,7 +183,7 @@ export function AppointmentDialog({
       {a.kind === "patient" && (
         <FieldGroup note={!isOwner ? T.partnerOwns(ownerName) : settled && !saved?.name ? T.noNameHere : undefined}>
           <div role="group" aria-label={T.patient} className="flex min-h-16 items-center gap-3 px-3.5">
-            {isOwner && a.patientCode ? (
+            {isOwner && a.patientCode && !onPatientPage ? (
               // To the patient's page.
               <Link href={patientRoute(a.patientCode)} className={`${ROW_PRESS} order-1 -mx-2 flex min-h-13 min-w-0 flex-1 items-center gap-3 px-2`}>
                 {patient}
@@ -191,7 +196,7 @@ export function AppointmentDialog({
                 <Icon name="phone" size={18} />
               </a>
             )}
-            {isOwner && a.patientCode && (
+            {isOwner && a.patientCode && !onPatientPage && (
               <span aria-hidden className="sd-flip-rtl order-3 flex text-ink-3"><Icon name="forward" size={16} weight={2.2} /></span>
             )}
           </div>
@@ -212,8 +217,14 @@ export function AppointmentDialog({
         {a.kind === "patient" && !decided && <AppointmentCourse appointmentId={a.id} />}
       </FieldGroup>
 
-      {settled && (installed || isOwner) && !confirmCancel && (
+      {settled && (installed || mayChange) && !confirmCancel && (
         <div className="flex gap-2">
+          {onPatientPage?.calendarHref && (
+            <Link href={onPatientPage.calendarHref} className={`${tile} px-1 text-center text-link`}>
+              <Icon name="calendar" size={20} />
+              <span className="sd-press-text">{t.patients.visit.showInCalendar}</span>
+            </Link>
+          )}
           {installed && (
             <button
               type="button"
@@ -236,7 +247,7 @@ export function AppointmentDialog({
               <span className="sd-press-text">{T.addToCalendar}</span>
             </button>
           )}
-          {isOwner && (
+          {mayChange && (
             <button type="button" className={`${tile} text-danger [--sd-press-bg:var(--sd-danger)]`} onClick={() => setConfirmCancel(true)} {...guard(T.cancelAppointment)} aria-label={offline ? t.offline.needsInternetFor(T.cancelAppointment) : T.cancelAppointment}>
               <Icon name="calendarX" size={20} />
               <span className="sd-press-text">{t.common.cancel}</span>
