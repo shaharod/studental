@@ -65,6 +65,28 @@ async function step(page: Page, tap: () => Promise<unknown>, path: string): Prom
   return (await read())[0];
 }
 
+/** From now on every part that fades in by itself (browser Back) is noted. */
+async function countArrivals(page: Page) {
+  await page.evaluate(() => {
+    const arrived: string[] = [];
+    Object.assign(window, { arrived });
+    document.addEventListener("animationstart", (e) => {
+      if (e.animationName === "sd-arrive") arrived.push((e.target as Element).classList.contains("sd-list-pane") ? "list" : "page");
+    });
+  });
+}
+
+/** Browser Back to `path`: exactly one part fades in, and it is over after that. */
+async function backFades(page: Page, path: string, part: "list" | "page") {
+  const read = () => page.evaluate(() => (window as unknown as { arrived: string[] }).arrived);
+  await page.evaluate(() => void ((window as unknown as { arrived: string[] }).arrived.length = 0));
+  await page.goBack();
+  await page.waitForURL((u) => u.pathname === path);
+  await expect.poll(async () => (await read()).length).toBe(1);
+  await expect(page.locator(".sd-arrive")).toHaveCount(0);
+  expect(await read()).toEqual([part]);
+}
+
 for (const lang of ["en", "he"] as const) {
   test(`${lang}: every change of screen fades; the page never loads anew`, async ({ browser }) => {
     const T = getMessages(lang, null);
@@ -85,12 +107,47 @@ for (const lang of ["en", "he"] as const) {
     expectFade(await step(page, () => page.locator(`[role=menu] a[href^="${APP_ROUTES.account}"]`).click(), APP_ROUTES.account));
     expectFade(await step(page, () => page.locator(`main a[href^="${APP_ROUTES.accountDevices}"]:visible`).click(), APP_ROUTES.accountDevices));
     expectFade(await step(page, () => page.locator(`main a[href^="${APP_ROUTES.account}"]:visible`).first().click(), APP_ROUTES.account));
-    // The browser's own Back: what arrives fades in by itself.
-    await page.evaluate(() => document.addEventListener("animationstart", (e) => e.animationName === "sd-arrive" && document.body.setAttribute("data-arrived", "")));
-    await page.goBack();
-    await expect(page.locator("body[data-arrived]")).toBeAttached();
-    await expect(page.locator(".sd-arrive")).toHaveCount(0);
+    // The browser's own Back: what arrives fades in by itself. On a phone also the list, only hidden meanwhile.
+    await countArrivals(page);
+    await backFades(page, APP_ROUTES.accountDevices, "page");
+    await backFades(page, APP_ROUTES.account, "list");
     expect(loads).toBe(0);
+    await page.context().close();
+  });
+}
+
+for (const [name, size, part] of [
+  ["phone: the list fades in", { width: 390, height: 844 }, "list"],
+  ["computer: the list stays, what is next to it fades in", { width: 1280, height: 800 }, "page"],
+] as const) {
+  test(`browser Back from a patient, a course and an account screen, ${name}`, async ({ browser }) => {
+    const page = await start(browser, "en");
+    const dialog = page.getByRole("dialog");
+    await page.getByRole("button", { name: "Add Patient", exact: true }).click();
+    await dialog.getByLabel("Patient name").fill("Denny Duquette");
+    await dialog.getByLabel("Phone").fill("050-5559876");
+    await dialog.getByRole("button", { name: "Add Patient", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Denny Duquette" })).toBeVisible();
+    await page.goto(APP_ROUTES.courses);
+    await page.getByRole("button", { name: "Add Course" }).click();
+    await dialog.getByLabel("Course name").fill("Operative 4");
+    await dialog.getByRole("button", { name: "Add Course" }).click();
+    await expect(dialog).toBeHidden();
+
+    await page.setViewportSize(size);
+    for (const [list, item] of [
+      [APP_ROUTES.patients, `main a[href^="${APP_ROUTES.patients}/"]:visible`],
+      [APP_ROUTES.courses, `main a[href^="${APP_ROUTES.courses}/"]:visible`],
+      [APP_ROUTES.account, `main a[href^="${APP_ROUTES.accountDevices}"]:visible`],
+    ]) {
+      await page.goto(list);
+      await page.waitForLoadState("networkidle");
+      await page.locator(item).first().click();
+      await page.waitForURL((u) => u.pathname.startsWith(`${list}/`));
+      await page.waitForLoadState("networkidle");
+      await countArrivals(page);
+      await backFades(page, list, part);
+    }
     await page.context().close();
   });
 }
