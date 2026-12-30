@@ -9,7 +9,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
-import { formatDay } from "../src/lib/calendar/time";
+import { formatAs } from "../src/lib/i18n/format";
 import { expectCurrentView, expectUnread, openInbox, unreadRows } from "./inbox";
 import { openSlotsScreen } from "./booking";
 
@@ -114,7 +114,8 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   const [from, to] = [1 * HOUR, 3 * HOUR];
   await addSlot(alice.page, from, to, ["Bob"]);
   await addSlot(alice.page, 5 * HOUR, 6 * HOUR, []);
-  const day = formatDay(at(from).iso, new Date().toISOString(), timeZone, locale);
+  // As the opened notice writes it (slotRows): never with the year, also when tomorrow is in the next one.
+  const day = formatAs("day", at(from).iso, { formatLocale: locale, timeZone });
   const hours = `${at(from).time}–${at(to).time}`;
 
   // Carol can't see either slot: nothing new for her.
