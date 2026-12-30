@@ -5,7 +5,6 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readLoginCode } from "../../../e2e/login-code";
-import { appConfig } from "../../../src/config/app.config";
 import { WIDE, PHONE } from "./inbox";
 import { CRISTINA, LOCAL_DB_CONTAINER, MEREDITH, PASSWORD, T, closeWelcome, greeting, openAccountMenu, phone, rx, savePhone, shot } from "./helpers";
 
