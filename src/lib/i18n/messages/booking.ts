@@ -38,9 +38,13 @@ export const en = {
   decline: "Decline",
   /** The waiting change's label offline: "Approve: Filling, Mon 15 Dec 10:00" (never a name). */
   decisionLabel: (approve: boolean, title: string, when: string) => `${approve ? "Approve" : "Decline"}: ${title}, ${when}`,
+  // The next two: only the guide's capture script still uses them (goes when the Guide session updates it).
   approvedTell: "Approved. Let the patient know:",
   declinedTell: "Declined. Let the patient know:",
-  declinedFreeTell: "Declined. The time is free again. Let the patient know:",
+  /** Next to "Approved" / "Declined", above the reply (`name`: the first name, or none). */
+  letKnow: (name?: string) => `Let ${name || "the patient"} know:`,
+  freeAgain: "The time is free again.",
+  whatsApp: "WhatsApp",
   sendWhatsApp: "Send on WhatsApp",
   declining: "Declining…",
   sendTitle: "Send Booking Link",
@@ -98,7 +102,9 @@ export const he: HebrewOf<typeof en> = {
   decisionLabel: (approve: boolean, title: string, when: string) => `${approve ? "אישור" : "דחייה"}: ${title}, ${when}`,
   approvedTell: "אושר. יש לעדכן את המטופל:",
   declinedTell: "נדחה. יש לעדכן את המטופל:",
-  declinedFreeTell: "נדחה, והמועד פנוי שוב. יש לעדכן את המטופל:",
+  letKnow: (name?: string) => `יש לעדכן את ${name || "המטופל"}:`,
+  freeAgain: "המועד פנוי שוב.",
+  whatsApp: "וואטסאפ",
   sendWhatsApp: "שליחה בוואטסאפ",
   declining: "דוחה…",
   sendTitle: "שליחת קישור לקביעת תור",

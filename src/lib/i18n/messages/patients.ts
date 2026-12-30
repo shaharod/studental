@@ -284,7 +284,7 @@ export const he: HebrewOf<typeof en> = {
     call: "שיחה",
     callWho: (who: string) => `שיחה אל ${who}`,
     sendLink: "שליחת קישור לקביעת תור",
-    linkWord: "קישור לקביעת תור",
+    linkWord: "קישור לתור",
     editNamePhone: "עריכת שם וטלפון",
     edit: "עריכה",
     more: "עוד",

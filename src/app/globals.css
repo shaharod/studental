@@ -814,3 +814,22 @@ form[data-tried] .sd-auth-field:has(:invalid) { box-shadow: inset 0 0 0 1px var(
 .sd-no-spin::-webkit-inner-spin-button, .sd-no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
 /* Dark Leopard: an open menu's round button is filled with grey, not with the main color (as dark as the page: it disappeared). */
 [data-palette="darkleo"] .sd-press.rounded-full[aria-expanded="true"] { background-color: var(--sd-card-ink-2); color: var(--sd-surface); }
+
+/* r2:screens-b. The Inbox's rows. Touch: the row scrolls sideways to its Archive / Delete buttons and stays open
+   or closed (scroll snap; no script, so scrolling the list stays the browser's own). Mouse: no scrolling, and
+   the row's ⋯ shows while pointing at it, focused inside, or open. */
+.sd-swipe { overflow: hidden; }
+.sd-swipe-actions { display: none; }
+@media (pointer: coarse) {
+  .sd-swipe { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .sd-swipe::-webkit-scrollbar { display: none; }
+  .sd-swipe-actions { display: flex; }
+  .sd-row-more { display: none !important; }
+}
+@media not (pointer: coarse) {
+  .sd-row-more { opacity: 0; }
+  li:hover > .sd-row-more,
+  .sd-row-more:focus-within,
+  .sd-row-more:has([aria-expanded="true"]) { opacity: 1; }
+  .sd-row-more:has([aria-expanded="true"]) { z-index: 30; } /* its menu lies over the rows below */
+}
