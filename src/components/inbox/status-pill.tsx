@@ -5,9 +5,9 @@ import type { BookingMessageStatus } from "@/lib/inbox/types";
 
 const COLOR: Record<BookingMessageStatus, string> = {
   waiting: "bg-fill text-ink",
-  approved: "bg-[color-mix(in_srgb,var(--color-tile-green)_18%,var(--sd-surface))] text-ink",
+  approved: "bg-[color-mix(in_srgb,var(--color-tile-green)_18%,var(--sd-surface))] text-[var(--sd-card-ink)]",
   declined: "bg-danger-tint text-danger",
-  expired: "bg-[color-mix(in_srgb,var(--color-tile-orange)_20%,var(--sd-surface))] text-ink",
+  expired: "bg-[color-mix(in_srgb,var(--color-tile-orange)_20%,var(--sd-surface))] text-[var(--sd-card-ink)]",
 };
 const PILL = "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-caption font-medium whitespace-nowrap";
 
