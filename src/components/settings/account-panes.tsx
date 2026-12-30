@@ -21,9 +21,9 @@ export function AccountPanes({ list, children }: { list: ReactNode; children: Re
   }, [path, router]);
 
   return (
-    <div className="flex flex-1 flex-col lg:-mx-page lg:-mt-8 lg:-mb-6 lg:flex-row">
+    <div className="flex flex-1 flex-col lg:-mx-(--sd-page-x) lg:-mt-8 lg:-mb-6 lg:flex-row">
       <div
-        className={`${atList ? "flex" : "hidden lg:flex"} flex-col lg:sticky lg:top-0 lg:h-dvh lg:w-95 lg:shrink-0 lg:overflow-y-auto lg:border-e-[0.5px] lg:border-separator lg:ps-7 lg:pe-5 lg:pt-7 lg:pb-6`}
+        className={`${atList ? "flex" : "hidden lg:flex"} flex-col lg:sticky lg:top-0 lg:h-dvh lg:w-95 lg:shrink-0 lg:overflow-y-auto lg:[--text-body:1rem] lg:[--text-headline:0.9375rem] lg:border-e-[0.5px] lg:border-separator lg:ps-7 lg:pe-5 lg:pt-7 lg:pb-6`}
       >
         {list}
       </div>

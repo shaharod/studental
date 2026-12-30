@@ -58,7 +58,7 @@ export function CardRow({ label, detail, value, icon, tile, danger = false, href
   const body = (
     <>
       {icon && <IconTile color={tile ?? (danger ? "red" : "tint")}>{icon}</IconTile>}
-      <span className="sd-card-row-text flex min-w-0 flex-1 items-center gap-3 py-2 pe-3">
+      <span className="sd-card-row-text flex min-w-0 self-stretch flex-1 items-center gap-3 py-2 pe-3">
         <span className="min-w-0 flex-1">
           <span className={`block truncate text-body ${danger ? "text-danger" : "text-ink"}`}>{label}</span>
           {detail && <span className="block truncate text-footnote text-ink-2">{detail}</span>}

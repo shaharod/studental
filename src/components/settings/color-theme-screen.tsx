@@ -49,7 +49,7 @@ export function ColorThemeScreen({ palettes, current }: { palettes: PaletteId[];
               className={`${ROW_PRESS} sd-card-row flex min-h-12 w-full items-center gap-3 ps-4 text-start`}
             >
               <Swatch palette={p} />
-              <span className="sd-press-text sd-press-start sd-card-row-text flex min-w-0 flex-1 items-center gap-3 py-3 pe-4">
+              <span className="sd-press-text sd-press-start sd-card-row-text flex min-w-0 self-stretch flex-1 items-center gap-3 py-3 pe-4">
                 <span className="min-w-0 flex-1 truncate text-headline font-normal text-ink">{T.names[p]}</span>
                 {p === chosen && <Icon name="check" className="text-link" weight={2.2} />}
               </span>

@@ -53,11 +53,11 @@ export function ItemRow({ avatar, name, mark, detail, children }: { avatar?: Rea
           {avatar}
         </span>
       )}
-      <div className="sd-card-row-text flex min-w-0 flex-1 items-center gap-2 py-2 pe-3">
+      <div className="sd-card-row-text flex min-w-0 self-stretch flex-1 items-center gap-2 py-2 pe-3">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-body text-ink">{name}</span>
-            {mark && <span className="shrink-0 rounded-md bg-accent-tint px-1.5 py-0.5 text-badge font-semibold text-link">{mark}</span>}
+            {mark && <span className="shrink-0 rounded-md bg-accent-tint px-1.5 py-0.5 text-[0.6875rem] leading-tight font-semibold text-link">{mark}</span>}
           </span>
           <span className="block text-footnote text-ink-2">{detail}</span>
         </div>

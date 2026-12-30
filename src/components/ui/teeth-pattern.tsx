@@ -1,7 +1,7 @@
-/** The faint teeth-and-mirrors pattern behind the pages without an account (sign-in, booking), in the palette's main color. */
+/** The faint teeth-and-mirrors pattern behind the pages without an account (sign-in, booking), in the palette's link color (it shows on dark pages too). */
 export function TeethPattern() {
   return (
-    <svg aria-hidden className="pointer-events-none fixed inset-0 -z-1 h-full w-full text-accent opacity-9">
+    <svg aria-hidden className="pointer-events-none fixed inset-0 -z-1 h-full w-full text-link opacity-9">
       <defs>
         <pattern id="sd-teeth" width="78" height="78" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
           <g fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">

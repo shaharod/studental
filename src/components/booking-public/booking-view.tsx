@@ -183,7 +183,7 @@ function ChooseTime({
               >
                 <span className="text-caption font-semibold">{d.weekday}</span>
                 <span className="text-xl leading-tight font-bold tabular-nums">{d.dayOfMonth}</span>
-                <span className="text-badge font-normal">{d.month}</span>
+                <span className="text-[0.6875rem]">{d.month}</span>
               </button>
             );
           })}
