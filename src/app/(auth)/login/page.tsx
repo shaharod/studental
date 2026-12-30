@@ -1,5 +1,4 @@
 import { AuthCard, AuthLink, AuthNotice } from "@/components/auth/auth-parts";
-import { LegalLinks } from "@/components/legal/legal-links";
 import { ROUTES } from "@/lib/auth/routes";
 import { JOIN_PARAM, isInviteToken, withJoinParam } from "@/lib/partners/invite";
 import { NeverAskNote } from "@/components/security/never-ask-note";
@@ -24,11 +23,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <AuthCard>
         <PasskeyLoginButton joinToken={joinToken} />
         <LoginForm joinToken={joinToken} />
-        <AuthLink href={ROUTES.forgotPassword}>{L.forgot}</AuthLink>
+        <AuthLink href={ROUTES.forgotPassword} className="lg:hidden">{L.forgot}</AuthLink>
       </AuthCard>
-      <AuthLink before={L.noAccount} href={withJoinParam(ROUTES.signup, joinToken ?? null)}>{L.signUp}</AuthLink>
+      {/* Computers: both links on one line. */}
+      <div className="flex flex-wrap items-center justify-center gap-x-4 lg:justify-between">
+        <AuthLink href={ROUTES.forgotPassword} className="max-lg:hidden">{L.forgot}</AuthLink>
+        <AuthLink before={L.noAccount} href={withJoinParam(ROUTES.signup, joinToken ?? null)}>{L.signUp}</AuthLink>
+      </div>
       <NeverAskNote className="text-center" />
-      <LegalLinks />
     </>
   );
 }

@@ -28,7 +28,8 @@ function aboutLengthHe(minutes: number): string {
 }
 
 export const en = {
-  title: (ownerName: string) => `Your Appointment with ${ownerName}`,
+  /** The title in two parts: small words, then the name. */
+  titleBefore: "Your Appointment with",
   titleNoName: "Your Appointment",
   length: "Length",
   address: "Address",
@@ -36,10 +37,8 @@ export const en = {
   aboutLength: aboutLengthEn,
   chooseDay: "Choose a day",
   chooseTime: "Choose a time",
-  confirmLabel: "Confirm",
-  confirm: (when: string) => `${when}. Request this time?`,
   request: "Request",
-  back: "Back",
+  requestAt: (when: string) => `Request ${when}`,
   noTimes: (first: string) => `No times are free on this link right now. Please contact ${first}.`,
   waitingLabel: "Waiting",
   waiting: (first: string) => `Request sent. ${first} will confirm on WhatsApp.`,
@@ -59,12 +58,12 @@ export const en = {
   /** The page failed to load (error.tsx). */
   loadFailed: "Something went wrong. Please try again in a moment.",
   privacy:
-    "Studental runs this page for the dental student who sent you the link, so you can pick a time for your visit. We keep only the time you pick.",
+    "Studental runs this page for the dental student who sent you the link. We keep only the time you pick.",
   privacyPolicy: "Privacy Policy",
 };
 
 export const he: HebrewOf<typeof en> = {
-  title: (ownerName: string) => `התור שלך אצל ${ownerName}`,
+  titleBefore: "התור שלך אצל",
   titleNoName: "התור שלך",
   length: "משך",
   address: "כתובת",
@@ -72,10 +71,8 @@ export const he: HebrewOf<typeof en> = {
   aboutLength: aboutLengthHe,
   chooseDay: "בחירת יום",
   chooseTime: "בחירת שעה",
-  confirmLabel: "אישור",
-  confirm: (when: string) => `${when}. לבקש את המועד הזה?`,
   request: "שליחת בקשה",
-  back: "חזרה",
+  requestAt: (when: string) => `שליחת בקשה: ${when}`,
   noTimes: (first: string) => `אין כרגע מועדים פנויים בקישור הזה. אפשר לפנות אל ${first}.`,
   waitingLabel: "ממתין לאישור",
   waiting: (first: string) => `הבקשה נשלחה. האישור יגיע מ${first} בוואטסאפ.`,
@@ -93,6 +90,6 @@ export const he: HebrewOf<typeof en> = {
   },
   loadFailed: "משהו השתבש. יש לנסות שוב בעוד רגע.",
   privacy:
-    "Studental מפעיל את הדף הזה עבור מי ששלח לך את הקישור (סטודנט או סטודנטית לרפואת שיניים), כדי שאפשר יהיה לבחור מועד לביקור. נשמר רק המועד שנבחר.",
+    "Studental מפעיל את הדף הזה עבור מי ששלח לך את הקישור (סטודנט או סטודנטית לרפואת שיניים). נשמר רק המועד שנבחר.",
   privacyPolicy: "מדיניות פרטיות",
 };

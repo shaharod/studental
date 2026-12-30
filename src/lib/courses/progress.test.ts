@@ -73,10 +73,10 @@ describe("progressSegments", () => {
 });
 
 describe("requirement colors in the theme", () => {
-  it("globals.css sets exactly courses.requirementColors colors, for light and for dark", () => {
+  it("globals.css sets exactly courses.requirementColors colors", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     const n = appConfig.courses.requirementColors;
-    for (let i = 1; i <= n; i++) expect(css.match(new RegExp(`--sd-req-${i}:`, "g"))).toHaveLength(2);
+    for (let i = 1; i <= n; i++) expect(css.match(new RegExp(`--sd-req-${i}:`, "g"))).toHaveLength(1);
     expect(css).not.toMatch(new RegExp(`--sd-req-${n + 1}:`));
   });
 });

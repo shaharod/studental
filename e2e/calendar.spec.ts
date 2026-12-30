@@ -48,7 +48,7 @@ async function signUp(browser: Browser, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   // Home opens first. A tap during the page's start-up is sometimes lost (about 1 in 8 runs): tap again until the calendar opens.
   await expect(async () => {
     await page.getByRole("link", { name: "Calendar", exact: true }).click();

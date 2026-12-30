@@ -237,7 +237,6 @@ export function BookingDialog({
                 { value: "main", label: T.roleMain },
                 { value: "assistant", label: T.roleAssistant },
               ]}
-              capsule
               className="w-48"
             />
             <div className="flex flex-col gap-1">

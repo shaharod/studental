@@ -66,7 +66,7 @@ export const en = {
   },
   list: {
     label: "My devices",
-    intro: "These devices can read your patient names and phone numbers. They're locked so that only your devices can open them: not Studental, not your partner.",
+    intro: "These devices can read your patient names. Not Studental, not your partner.",
     thisDevice: "This Device",
     added: (day: string) => `Added ${day}`,
     lastUsed: (day: string) => `Last used ${day}`,
@@ -75,6 +75,7 @@ export const en = {
     remove: "Remove",
     removeWho: (name: string) => `Remove ${name}`,
     approveRow: "Approve a Device",
+    approveDetail: "Scan the code on the new device",
     renameTitle: "Rename Device",
     name: "Name",
     removeTitle: (name: string) => `Remove ${name}?`,
@@ -188,7 +189,7 @@ export const he: HebrewOf<typeof en> = {
   },
   list: {
     label: "המכשירים שלי",
-    intro: "המכשירים האלה יכולים לקרוא את שמות המטופלים ומספרי הטלפון שלהם. הם נעולים כך שרק המכשירים שלך יכולים לפתוח אותם: לא Studental ולא השותפים.",
+    intro: "רק המכשירים האלה יכולים לקרוא את שמות המטופלים שלך. לא Studental ולא השותפים.",
     thisDevice: "המכשיר הזה",
     // "ביום ג׳, 29 בדצמ׳" (a Hebrew word: the prefix joins it); "ב-29.12" (digits/Latin: a hyphen).
     added: (day: string) => (/^[\d\p{Script=Latin}]/u.test(day) ? `נוסף ב-${day}` : `נוסף ב${day}`),
@@ -198,6 +199,7 @@ export const he: HebrewOf<typeof en> = {
     remove: "הסרה",
     removeWho: (name: string) => `הסרת ${name}`,
     approveRow: "אישור מכשיר",
+    approveDetail: "סריקת הקוד שבמכשיר החדש",
     renameTitle: "שינוי שם המכשיר",
     name: "שם",
     removeTitle: (name: string) => `להסיר את ${name}?`,

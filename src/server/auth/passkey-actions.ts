@@ -151,6 +151,13 @@ export async function listMyPasskeys(): Promise<MyPasskey[]> {
   return mine.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** How many passkeys I have (for Account Settings' list), or null if it can't be read now. */
+export async function countMyPasskeys(): Promise<number | null> {
+  const user = await requireUser();
+  const { data, error } = await createAdminClient().rpc("passkey_approved_ids", { p_user: user.id });
+  return error ? null : ((data ?? []) as string[]).length;
+}
+
 export async function renamePasskey(id: string, name: string): Promise<PasskeyResult> {
   await requireUser();
   const clean = cleanName(name);

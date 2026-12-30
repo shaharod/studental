@@ -5,6 +5,7 @@
 import type { HebrewOf } from "../types";
 
 export const en = {
+  tagline: "Clinic scheduling for dental students",
   email: "Email",
   password: "Password",
   tryAgain: "That didn't work. Please try again.",
@@ -87,7 +88,7 @@ export const en = {
   },
   passkeys: {
     title: "Passkeys",
-    intro: "Log in with Face ID, fingerprint or your phone's PIN instead of a password. A passkey stays on your phone or in your password manager; Studental never sees it.",
+    intro: "Log in with Face ID or a fingerprint instead of a password. Studental never sees your passkey.",
     loadError: "Couldn't load your passkeys. Please try again.",
     none: "No passkeys yet.",
     listLabel: "My passkeys",
@@ -109,6 +110,7 @@ export const en = {
 };
 
 export const he: HebrewOf<typeof en> = {
+  tagline: "ניהול תורים לסטודנטים לרפואת שיניים",
   email: "אימייל",
   password: "סיסמה",
   tryAgain: "זה לא הצליח. יש לנסות שוב.",
@@ -190,7 +192,7 @@ export const he: HebrewOf<typeof en> = {
   },
   passkeys: {
     title: "מפתחות גישה",
-    intro: "אפשר להתחבר עם Face ID, טביעת אצבע או קוד הנעילה של הטלפון במקום סיסמה. מפתח הגישה נשאר בטלפון או במנהל הסיסמאות; Studental אף פעם לא רואה אותו.",
+    intro: "התחברות עם Face ID או טביעת אצבע במקום סיסמה. Studental אף פעם לא רואה את מפתח הגישה שלך.",
     loadError: "לא ניתן היה לטעון את מפתחות הגישה. יש לנסות שוב.",
     none: "עדיין אין מפתחות גישה.",
     listLabel: "מפתחות הגישה שלי",

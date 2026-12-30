@@ -3,7 +3,8 @@ import { OfflineBar } from "@/components/offline/offline-bar";
 import { AppProviders } from "@/components/app-providers";
 import { ConsentGate } from "@/components/legal/consent-gate";
 import { AppFrame } from "@/components/nav/app-frame";
-import { TabSlide } from "@/components/tab-slide";
+import { PaletteSyncFor } from "@/components/appearance/palette-sync-server";
+import { TabPages } from "@/components/transitions";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
@@ -19,8 +20,8 @@ import { createSupabaseServerClient } from "@/server/supabase/server-client";
 import { getLocale } from "@/lib/i18n/server";
 
 // Frame around the tab pages (Home, Calendar, My Patients, Courses) and the pages under them
-// (components/nav/app-frame.tsx): phone = top row (initials | Inbox) + bottom tab bar; computer =
-// sidebar. Each page shows its own title (Home: the greeting).
+// (components/nav/app-frame.tsx): phone = header (title | Inbox, initials) + glass tab bar; computer =
+// sidebar.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   sendPushSoon(); // anything still waiting to be sent (a failed try is retried on the next page load)
@@ -32,7 +33,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     supabase.rpc("legal_accepted"),
   ]);
   const mustAccept = consent.data === false;
-  const { tabSlideMs } = appConfig.nav;
   const offline = offlineSettings();
 
   return (
@@ -40,12 +40,13 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // the Inbox's unread counts (M2-H).
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
+      <PaletteSyncFor userId={user.id} />
       {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} />}
       <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
       <AppFrame
-        name={names.full}
+        name={names.full} email={user.email}
         tabs
         top={
           <>
@@ -54,7 +55,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </>
         }
       >
-        <TabSlide slideMs={tabSlideMs}>{children}</TabSlide>
+        <TabPages>{children}</TabPages>
       </AppFrame>
     </AppProviders>
   );

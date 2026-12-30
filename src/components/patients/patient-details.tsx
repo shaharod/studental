@@ -148,7 +148,7 @@ export function PatientDetails({
           <dt className="text-footnote text-ink-2">{P.phone}</dt>
           <dd className="text-body">
             {saved?.phone ? (
-              <a href={`tel:${saved.phone}`} className="text-accent tabular-nums" dir="ltr">{saved.phone}</a>
+              <a href={`tel:${saved.phone}`} className="text-link tabular-nums" dir="ltr">{saved.phone}</a>
             ) : (
               <span className="text-ink-3">–</span>
             )}
@@ -318,10 +318,10 @@ const actionClass = "sd-press flex w-16 flex-col items-center gap-1.5 disabled:o
 function ActionFace({ word, danger = false, children }: { word: string; danger?: boolean; children: ReactNode }) {
   return (
     <>
-      <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-surface ${danger ? "text-danger" : "text-accent"}`}>
+      <span className={`flex h-12 w-12 items-center justify-center rounded-full bg-surface ${danger ? "text-danger" : "text-link"}`}>
         {children}
       </span>
-      <span className={`text-caption whitespace-nowrap ${danger ? "text-danger" : "text-accent"}`}>{word}</span>
+      <span className={`text-caption whitespace-nowrap ${danger ? "text-danger" : "text-link"}`}>{word}</span>
     </>
   );
 }

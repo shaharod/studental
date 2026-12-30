@@ -43,7 +43,7 @@ async function signUp(browser: Browser, name: string) {
   const page = await context.newPage();
   const email = `${name.toLowerCase()}-${Date.now()}-${rand()}@test.local`;
   await fillSignUp(page, name, email);
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   return { page, context, id: await userId(email) };
 }
 

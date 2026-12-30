@@ -41,7 +41,7 @@ export function InstallBanner({ appName, snoozeDays, backupFileOn }: { appName: 
         <button type="button" onClick={() => setOpen(true)} className="flex-1 text-start font-medium">
           {t.pwa.banner}
         </button>
-        <button type="button" onClick={snooze} className="text-accent">{t.pwa.notNow}</button>
+        <button type="button" onClick={snooze} className="text-link">{t.pwa.notNow}</button>
       </div>
       {open && (
         <Dialog title={t.pwa.installTitle(appName)} onClose={() => setOpen(false)}>

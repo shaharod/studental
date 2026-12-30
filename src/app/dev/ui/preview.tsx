@@ -1,6 +1,7 @@
 "use client";
 /** The building blocks of the design pass, shown together (see page.tsx). Sample names are fictional. */
 import { useState } from "react";
+import { Redesign } from "./redesign";
 import { Badge, Pill } from "@/components/ui/badge";
 import { BackButton, Button, IconButton } from "@/components/ui/button";
 import { Card, CardRow, SectionHeader } from "@/components/ui/card";
@@ -30,7 +31,7 @@ export function Preview() {
   const [view, setView] = useState<"day" | "week">("week");
   const [box, setBox] = useState<"general" | "bookings" | "archive">("general");
   return (
-    <div className="flex-1 bg-page text-ink">
+    <div className="flex-1 text-ink">
       <div className="mx-auto flex max-w-3xl flex-col gap-7 px-page pb-16">
         <PageTitle
           kicker="Tuesday 29 December"
@@ -41,6 +42,8 @@ export function Preview() {
             </IconButton>
           }
         />
+
+        <Redesign />
 
         <section id="tab-icons">
           <SectionHeader title="Tab Icons" />
@@ -55,7 +58,7 @@ export function Preview() {
                 ].map(([name, Icon], i) => {
                   const I = Icon as typeof TabHomeIcon;
                   return (
-                    <span key={name as string} className={`flex flex-col items-center gap-0.5 text-tab ${i === sel ? "font-semibold text-accent" : "text-ink-3"}`}>
+                    <span key={name as string} className={`flex flex-col items-center gap-0.5 text-tab ${i === sel ? "font-semibold text-link" : "text-ink-3"}`}>
                       <I selected={i === sel} />
                       {name as string}
                     </span>
@@ -121,7 +124,6 @@ export function Preview() {
           <SectionHeader title="Switches" />
           <Card className="flex flex-col gap-3 p-4">
             <Segmented
-              capsule
               label="View"
               value={view}
               onChange={setView}
@@ -129,7 +131,6 @@ export function Preview() {
               className="w-48"
             />
             <Segmented
-              capsule
               label="Inbox box"
               value={box}
               onChange={setBox}
@@ -160,9 +161,9 @@ export function Preview() {
           <SectionHeader title="Settings Rows" />
           <div className="flex flex-col gap-6">
             <Card>
-              <CardRow icon={<ClockIcon size={16} />} tile="blue" label="My Devices" value="2" href="/dev/ui" />
+              <CardRow icon={<ClockIcon size={16} />} tile="tint" label="My Devices" value="2" href="/dev/ui" />
               <CardRow icon={<InboxIcon size={16} />} tile="red" label="Notifications" value={<Pill tone="blue">On</Pill>} href="/dev/ui" />
-              <CardRow icon={<BookIcon size={16} />} tile="orange" label="User Guide" detail="Every screen, step by step" href="/dev/ui" />
+              <CardRow icon={<BookIcon size={16} />} tile="grey" label="User Guide" detail="Every screen, step by step" href="/dev/ui" />
               <CardRow label="This Mac" value={<Pill>This Device</Pill>} />
             </Card>
             <Card>

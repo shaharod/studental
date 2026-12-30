@@ -100,7 +100,10 @@ export type BookingDecision = {
 // ---------------------------------------------------------------------------
 
 /** What the patient's page shows. */
-export type PublicBooking =
+export type PublicBooking = {
+  /** The student's color palette: the page is drawn in it. null = the default. */
+  palette?: string | null;
+} & (
   | {
       state: "choose";
       ownerName: string;
@@ -112,7 +115,8 @@ export type PublicBooking =
     }
   | { state: "waiting" | "confirmed"; ownerName: string; durationMin: number; address: string | null; note: string | null; appointment: BookingWindow }
   /** Cancelled, replaced, expired, a wrong code, or a past appointment: all look the same. */
-  | { state: "inactive"; ownerName: string | null };
+  | { state: "inactive"; ownerName: string | null }
+);
 
 /** The patient's Request. "taken" = someone else got that window first (show the windows again). */
 export type PublicRequestResult =

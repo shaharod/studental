@@ -5,11 +5,14 @@
  */
 import { useState, useTransition } from "react";
 import { Card, CardRow } from "@/components/ui/card";
-import { CheckIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
+import { Segmented } from "@/components/ui/segmented";
 import { useAddressAs, useLocale, useT } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n/types";
 import { setMyLanguage } from "@/server/i18n/actions";
 import { SettingsError, SettingsText } from "./settings-parts";
+
+const NOT_CHOSEN = "none";
 
 export function LanguageScreen({ locales }: { locales: Locale[] }) {
   const t = useT();
@@ -25,7 +28,7 @@ export function LanguageScreen({ locales }: { locales: Locale[] }) {
       const res = await setMyLanguage(nextLocale, nextAddress);
       if (!res.ok) setError(res.error);
     });
-  const tick = (on: boolean) => (on ? <span className="text-accent"><CheckIcon /></span> : undefined);
+  const tick = (on: boolean) => (on ? <span className="text-link"><Icon name="check" weight={2.2} /></span> : undefined);
 
   return (
     <>
@@ -41,17 +44,16 @@ export function LanguageScreen({ locales }: { locales: Locale[] }) {
       </Card>
       {locale === "he" && (
         <>
-          <SettingsText>{L.addressAs}</SettingsText>
-          <Card>
-            {(["m", "f", ""] as const).map((a) => (
-              <CardRow
-                key={a || "n"}
-                label={a === "m" ? L.male : a === "f" ? L.female : L.notChosen}
-                value={tick((addressAs ?? "") === a)}
-                onClick={pending || (addressAs ?? "") === a ? undefined : () => save(null, a)}
-              />
-            ))}
-          </Card>
+          <Segmented
+            label={L.addressAs}
+            value={addressAs ?? NOT_CHOSEN}
+            options={[
+              { value: "m", label: L.male },
+              { value: "f", label: L.female },
+              { value: NOT_CHOSEN, label: L.notChosen },
+            ]}
+            onChange={(a) => !pending && a !== (addressAs ?? NOT_CHOSEN) && save(null, a === NOT_CHOSEN ? "" : a)}
+          />
           <SettingsText below>{L.addressAsHint}</SettingsText>
         </>
       )}

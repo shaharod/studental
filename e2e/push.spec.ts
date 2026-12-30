@@ -71,7 +71,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   return email;
 }
 

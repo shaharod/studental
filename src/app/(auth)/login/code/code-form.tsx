@@ -1,8 +1,7 @@
 "use client";
 import { useActionState, useEffect, useState, useTransition } from "react";
-import { AuthSubmit } from "@/components/auth/auth-parts";
+import { AuthButton, AuthField, AuthFields, AuthSubmit } from "@/components/auth/auth-parts";
 import { Button } from "@/components/ui/button";
-import { TextField } from "@/components/ui/field";
 import { FormError, useFormCheck } from "@/components/ui/form";
 import { JOIN_PARAM } from "@/lib/partners/invite";
 import { cancelLoginCode, resendLoginCode, verifyLoginCode } from "@/server/auth/code-actions";
@@ -40,11 +39,13 @@ export function CodeForm(props: { joinToken?: string; codeLength: number; codeWa
 
   const resendLabel = waitSec > 0 ? C.sendNewIn(waitSec) : C.sendNew;
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3.5">
       {waiting && (
-        <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
+        <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-3.5">
           {props.joinToken && <input type="hidden" name={JOIN_PARAM} value={props.joinToken} />}
-          <TextField
+          <AuthFields>
+          <AuthField
+            icon="number"
             label={C.label}
             name="code"
             required
@@ -54,14 +55,15 @@ export function CodeForm(props: { joinToken?: string; codeLength: number; codeWa
             maxLength={props.codeLength + 4}
             autoFocus
           />
+          </AuthFields>
           <FormError message={check.message ?? state?.error} />
           <AuthSubmit>{C.submit}</AuthSubmit>
         </form>
       )}
       {!waiting && <p className="text-subhead text-ink">{C.expired}</p>}
-      <Button variant="tinted" onClick={resend} disabled={resending || waitSec > 0}>
+      <AuthButton look="second" onClick={resend} disabled={resending || waitSec > 0}>
         {resending ? "…" : resendLabel}
-      </Button>
+      </AuthButton>
       {resendNote.info && <p role="status" className="text-center text-subhead text-ink-2">{resendNote.info}</p>}
       <FormError message={resendNote.error} />
       <form action={cancelLoginCode} className="text-center">

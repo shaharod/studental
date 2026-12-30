@@ -6,7 +6,7 @@ const { privacyPath, termsPath } = appConfig.legal;
 
 test("Back returns to the page it was opened from, also after switching to Terms", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("link", { name: "Privacy Policy" }).click();
+  await page.getByRole("link", { name: "Privacy", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${privacyPath}$`));
   await page.getByRole("link", { name: "Terms" }).click();
   await expect(page).toHaveURL(new RegExp(`${termsPath}$`));

@@ -48,11 +48,11 @@ export function WindowList({
         <span className="flex-1 text-ink-2">
           {t.booking.selected(ticked.size, windows.length)}
         </span>
-        <button type="button" className="text-accent" onClick={() => onChange(new Set(windows.map(windowKey)))}>
+        <button type="button" className="text-link" onClick={() => onChange(new Set(windows.map(windowKey)))}>
           {t.booking.selectAll}
         </button>
         <span aria-hidden className="text-ink-3">·</span>
-        <button type="button" className="text-accent" onClick={() => onChange(new Set())}>
+        <button type="button" className="text-link" onClick={() => onChange(new Set())}>
           {t.booking.clear}
         </button>
       </div>

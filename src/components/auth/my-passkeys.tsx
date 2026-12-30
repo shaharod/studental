@@ -4,12 +4,13 @@
  * PIN. Each row: name, added, last used. Rename = pencil, remove = red trash. "Add a Passkey"
  * makes one on this device.
  */
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { DetailParts, ItemRow, RowIconButton } from "@/components/settings/settings-parts";
-import { Card } from "@/components/ui/card";
+import { DetailParts, ItemRow, RowIconButton, SettingsError, SettingsText } from "@/components/settings/settings-parts";
+import { Card, CardRow } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
-import { PencilIcon, TrashIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { formatDay } from "@/lib/calendar/time";
 import type { MyPasskey } from "@/lib/auth/passkey-types";
 import { deletePasskey, listMyPasskeys, renamePasskey } from "@/server/auth/passkey-actions";
@@ -22,6 +23,7 @@ type State = { kind: "loading" } | { kind: "ok"; passkeys: MyPasskey[] } | { kin
 export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLength: number; maxPerUser: number }) {
   const supported = usePasskeysSupported();
   const t = useT();
+  const router = useRouter();
   const K = t.auth.passkeys;
   const LOAD_ERROR = K.loadError;
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -57,6 +59,7 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
     if (r === "cancelled") return;
     if (!r.ok) return setAddError(r.error);
     void load();
+    router.refresh(); // the count in Account Settings' list
   }
 
   if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
@@ -76,14 +79,15 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
             {state.passkeys.map((p) => (
               <ItemRow
                 key={p.id}
+                avatar={<Icon name="key" />}
                 name={p.name}
                 detail={<DetailParts parts={[K.added(day(p.createdAt)), p.lastUsedAt ? K.lastUsed(day(p.lastUsedAt)) : K.notUsed]} />}
               >
                 <RowIconButton label={K.renameWho(p.name)} tip={K.rename} onClick={() => setRenaming(p)}>
-                  <PencilIcon />
+                  <Icon name="pencil" size={16} />
                 </RowIconButton>
                 <RowIconButton label={K.removeWho(p.name)} tip={K.remove} danger onClick={() => setRemoving(p)}>
-                  <TrashIcon />
+                  <Icon name="trash" size={16} />
                 </RowIconButton>
               </ItemRow>
             ))}
@@ -91,17 +95,20 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
         )}
       </Card>
       {supported ? (
-        <div className="flex flex-col items-start gap-2">
-          <Button variant="filled" onClick={add} disabled={adding || full}>
-            {adding ? "…" : K.add}
-          </Button>
-          {full && (
-            <p className="text-footnote text-ink-2">{K.max(props.maxPerUser)}</p>
-          )}
-          {addError && <p role="alert" className="text-subhead text-danger">{addError}</p>}
-        </div>
+        <>
+          <Card>
+            <CardRow
+              icon={<Icon name="keyPlus" size={18} />}
+              label={<span className="text-link">{adding ? "…" : K.add}</span>}
+              onClick={add}
+              disabled={adding || full}
+            />
+          </Card>
+          {full && <SettingsText below>{K.max(props.maxPerUser)}</SettingsText>}
+          {addError && <SettingsError inset>{addError}</SettingsError>}
+        </>
       ) : (
-        <p className="text-subhead text-ink-2">{K.unsupported}</p>
+        <SettingsText>{K.unsupported}</SettingsText>
       )}
       {renaming && (
         <RenameDialog
@@ -121,6 +128,7 @@ export function MyPasskeys(props: { timeZone: string; locale: string; nameMaxLen
           onDone={() => {
             setRemoving(null);
             void load();
+            router.refresh(); // the count in Account Settings' list
           }}
         />
       )}

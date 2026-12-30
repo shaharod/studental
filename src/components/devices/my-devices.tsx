@@ -5,24 +5,32 @@
  * Rename = pencil (any device). Remove = red trash (not this device): the data key is changed and
  * every name is locked again for the remaining devices, so the removed one can't read new names.
  */
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
 import { DetailParts, ItemRow, RowIconButton } from "@/components/settings/settings-parts";
-import { Pill } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
-import { PencilIcon, TrashIcon } from "@/components/ui/icons";
+import { Icon, type IconName } from "@/components/ui/icons";
 import { formatDay } from "@/lib/calendar/time";
 import type { MyDevice } from "@/lib/devices/types";
 import { listMyDevices, renameDevice } from "@/server/devices/actions";
 import { useT } from "@/lib/i18n/client";
+
+/** A phone or a computer, by the device's name ("iPhone · Safari"); a name that says neither gets both. */
+function deviceIcon(name: string): IconName {
+  if (/iphone|ipad|android|phone|mobile|tablet|טלפון|אייפון/i.test(name)) return "mobile";
+  if (/mac|windows|linux|laptop|computer|chromebook|\bpc\b|מחשב/i.test(name)) return "laptop";
+  return "devices";
+}
 
 type State = { kind: "loading" } | { kind: "ok"; devices: MyDevice[] } | { kind: "error"; message: string };
 
 export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: string; locale: string; nameMaxLength: number }) {
   const { status, notice } = useDeviceKey();
   const t = useT();
+  const router = useRouter();
   const L = t.devices.list;
   const thisId = status.kind === "ready" ? status.deviceId : null;
   const [state, setState] = useState<State>({ kind: "loading" });
@@ -36,13 +44,14 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
 
   useEffect(() => {
     let live = true;
+    if (notice) router.refresh(); // the count in Account Settings' list
     listMyDevices().then((r) => {
       if (live) setState(r.ok ? { kind: "ok", devices: r.data } : { kind: "error", message: r.error });
     });
     return () => {
       live = false;
     };
-  }, [notice]); // an unknown device was just removed: show the list without it
+  }, [notice, router]); // an unknown device was just removed: show the list without it
 
   if (state.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
   if (state.kind === "error") return <Card className="p-4"><p role="alert" className="text-subhead text-danger">{state.message}</p></Card>;
@@ -63,16 +72,17 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
             return (
               <ItemRow
                 key={d.id}
+                avatar={<Icon name={deviceIcon(d.name)} />}
                 name={d.name}
-                mark={mine && <Pill>{L.thisDevice}</Pill>}
+                mark={mine && L.thisDevice}
                 detail={<DetailParts parts={[L.added(day(d.addedAt)), L.lastUsed(day(d.lastSeenAt))]} />}
               >
                 <RowIconButton label={L.renameWho(d.name)} tip={L.rename} onClick={() => setRenaming(d)}>
-                  <PencilIcon />
+                  <Icon name="pencil" size={16} />
                 </RowIconButton>
                 {!mine && (
                   <RowIconButton label={L.removeWho(d.name)} tip={L.remove} danger onClick={() => setRemoving(d)} disabled={status.kind !== "ready"}>
-                    <TrashIcon />
+                    <Icon name="trash" size={16} />
                   </RowIconButton>
                 )}
               </ItemRow>
@@ -98,6 +108,7 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
           onDone={() => {
             setRemoving(null);
             void load();
+            router.refresh(); // the count in Account Settings' list
           }}
         />
       )}

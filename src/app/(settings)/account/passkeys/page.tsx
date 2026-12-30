@@ -13,7 +13,7 @@ export default async function PasskeysPage({ searchParams }: PageProps<"/account
   const t = await getT();
   return (
     <SettingsPage back={{ href: accountSettingsRoute(from), label: t.nav.accountSettings }} title={t.auth.passkeys.title}>
-      <SettingsText>
+      <SettingsText icon="faceId">
         {t.auth.passkeys.intro}
       </SettingsText>
       <MyPasskeys

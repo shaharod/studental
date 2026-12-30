@@ -1,0 +1,47 @@
+-- Color palette, display choices, and the booking page's palette (migration 42).
+begin;
+select plan(18);
+
+select tests.create_user('meredith@test.local') as mer \gset
+select tests.create_user('cristina@test.local') as cri \gset
+-- Values from the settings, never literals.
+select split_part(private.setting_text('appearance.palettes'), ',', 2) as pal,
+       split_part(private.setting_text('uiPrefs.homeCoursesView'), ',', 2) as view,
+       split_part(private.setting_text('uiPrefs.hiddenTips'), ',', 1) as tip \gset
+
+select is((select palette from public.profiles where user_id = :'mer'), null, 'no palette until one is chosen');
+select is((select ui_prefs from public.profiles where user_id = :'mer'), '{}'::jsonb, 'no display choices at first');
+
+select tests.act_as(:'mer');
+select public.set_my_palette(:'pal');
+select is((select palette from public.profiles where user_id = :'mer'), :'pal', 'palette saved');
+select throws_ok($$select public.set_my_palette('no-such')$$, '22023', null, 'unknown palette refused');
+select throws_ok($$select public.set_my_palette(null)$$, '22023', null, 'an empty palette refused');
+select throws_ok(format('update public.profiles set palette = %L where user_id = %L', :'pal', :'mer'), '42501', null, 'no direct palette update');
+
+select public.set_my_ui_pref('homeCoursesView', to_jsonb(:'view'::text));
+select public.set_my_ui_pref('hiddenTips', jsonb_build_array(:'tip'));
+select is((select ui_prefs from public.profiles where user_id = :'mer'),
+          jsonb_build_object('homeCoursesView', :'view', 'hiddenTips', jsonb_build_array(:'tip')), 'one key at a time, the other stays');
+select public.set_my_ui_pref('hiddenTips', '[]');
+select is((select ui_prefs -> 'hiddenTips' from public.profiles where user_id = :'mer'), '[]'::jsonb, 'an empty list is fine');
+select throws_ok($$select public.set_my_ui_pref('other', '"x"')$$, '22023', null, 'unknown key refused');
+select throws_ok($$select public.set_my_ui_pref('homeCoursesView', '"x"')$$, '22023', null, 'unknown view refused');
+select throws_ok($$select public.set_my_ui_pref('hiddenTips', '["x"]')$$, '22023', null, 'unknown tip refused');
+select throws_ok(format('select public.set_my_ui_pref(%L, %L)', 'hiddenTips', jsonb_build_array(:'tip', :'tip')), '22023', null, 'the same tip twice refused');
+select throws_ok($$select public.set_my_ui_pref('hiddenTips', null)$$, '22023', null, 'null refused');
+select throws_ok(format('update public.profiles set ui_prefs = %L where user_id = %L', '{}', :'mer'), '42501', null, 'no direct ui_prefs update');
+reset role;
+
+select is((select palette from public.profiles where user_id = :'cri'), null, 'another user is untouched');
+
+select tests.act_as(:'mer', false);
+select throws_ok(format('select public.set_my_palette(%L)', :'pal'), '42501', null, 'a half login cannot change it');
+reset role;
+select tests.act_as_anon();
+select throws_ok(format('select public.set_my_palette(%L)', :'pal'), '42501', null, 'anon cannot set a palette');
+select throws_ok($$select public.set_my_ui_pref('hiddenTips', '[]')$$, '42501', null, 'anon cannot set a display choice');
+reset role;
+
+select * from finish();
+rollback;

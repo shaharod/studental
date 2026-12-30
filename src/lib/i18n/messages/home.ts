@@ -3,7 +3,7 @@ import type { HebrewOf } from "../types";
 
 export const en = {
   /** By the local hour (config calendar.greetingHours). */
-  greeting: { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", night: "Good night" },
+  greeting: { morning: "Good Morning", afternoon: "Good Afternoon", evening: "Good Evening", night: "Good Night" },
   today: "Today",
   appointments: (n: number) => (n === 1 ? "1 appointment" : `${n} appointments`),
   noAppointments: "No appointments today.",

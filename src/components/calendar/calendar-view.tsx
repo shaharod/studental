@@ -49,6 +49,7 @@ import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button } from "@/components/ui/dialog";
 import { buttonClass, iconButtonClass } from "@/components/ui/button";
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
+import { useHeaderTitle } from "@/components/nav/header-title";
 import { Segmented } from "@/components/ui/segmented";
 import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
 import {
@@ -197,6 +198,7 @@ export function CalendarView({
     const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(settings.formatLocale, { ...o, timeZone: settings.timeZone }).format(at);
     return { month: part({ month: "long" }), year: part({ year: "numeric" }) };
   }, [shownStart, focus?.at, settings.timeZone, settings.formatLocale]);
+  useHeaderTitle(monthTitle.month, monthTitle.year); // phones: the title is in the header
   /** The box that scrolls (up/down for the hours, sideways between weeks), and what it holds. */
   const scrollerRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -628,7 +630,7 @@ export function CalendarView({
           · ‹ Today › · + . Computers: one row. Phones: the title with ‹ Today ›, then Show · Open Slots · Day / Week
           (the + floats at the bottom there). The month and year are those of the first day shown. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-        <h1 className="me-auto text-title text-ink" aria-live="polite">
+        <h1 className="me-auto hidden text-title text-ink lg:block" aria-live="polite">
           {monthTitle.month} <span className="font-normal text-ink-2">{monthTitle.year}</span>
         </h1>
         <div className="flex items-center gap-0.5 lg:order-last">
@@ -651,7 +653,6 @@ export function CalendarView({
             </>
           )}
           <Segmented
-            capsule
             label={T.view}
             className="ms-auto w-36 lg:ms-0"
             value={viewType}

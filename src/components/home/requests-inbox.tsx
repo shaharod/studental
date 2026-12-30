@@ -2,7 +2,7 @@
 /**
  * The Inbox (M2-H), in two parts since the design pass (2026-12-29):
  * - InboxWatcher: the work behind it, mounted ONCE in the app frame (it draws nothing).
- * - InboxButton (phone: the round button at the right of the top row) and InboxSidebarRow
+ * - InboxButton (phone: the round button in the header) and InboxSidebarRow
  *   (computer: a row in the sidebar): links to the Inbox page with a red count = the unread messages
  *   (not archived), General and Bookings together (no count when there are none). Both may be in the
  *   page at once (one of them hidden by width), so neither does any work of its own.
@@ -22,7 +22,7 @@ import { PatientsWaitingReporter } from "@/components/patients/patients-waiting"
 import { useConnection } from "@/components/offline/connection";
 import { Badge } from "@/components/ui/badge";
 import { iconButtonClass } from "@/components/ui/button";
-import { InboxIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { APP_ROUTES, INBOX_PARAM, inboxRoute } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { setAppBadgeCount } from "@/lib/push/badge";
@@ -92,9 +92,9 @@ function useInboxLink() {
 export function InboxButton({ badgeMax, iconSize }: { badgeMax: number; iconSize: number }) {
   const { count, href, label, title } = useInboxLink();
   return (
-    <Link href={href} aria-label={label} title={title} className={`relative ${iconButtonClass("neutral")}`}>
-      <InboxIcon size={iconSize} />
-      <span aria-hidden className="absolute -end-1 -top-1">
+    <Link href={href} aria-label={label} title={title} className={`sd-topbar-btn ${iconButtonClass("neutral", "large")}`}>
+      <Icon name="inbox" size={iconSize} />
+      <span aria-hidden className="absolute -end-0.5 -top-0.5">
         <Badge count={count} max={badgeMax} />
       </span>
     </Link>
@@ -107,7 +107,7 @@ export function InboxSidebarRow({ badgeMax, iconSize, className }: { badgeMax: n
   const active = usePathname() === APP_ROUTES.inbox;
   return (
     <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className={className}>
-      <InboxIcon size={iconSize} />
+      <Icon name="inbox" size={iconSize} />
       <span className="flex-1">{title}</span>
       <span aria-hidden>
         <Badge count={count} max={badgeMax} />

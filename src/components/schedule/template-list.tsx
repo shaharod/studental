@@ -103,7 +103,7 @@ export function TemplatesDialog({
                   title={t.common.edit}
                   onClick={() => setStep({ kind: "edit", template: tpl })}
                   {...guard(t.schedule.editNamed(tpl.name))}
-                  className={`${iconBtn} text-accent hover:bg-fill/60`}
+                  className={`${iconBtn} text-link hover:bg-fill/60`}
                 >
                   <PencilIcon />
                 </button>

@@ -114,6 +114,9 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   };
   const address = "Hadassah Ein Kerem, floor 2";
   const note = "Please bring your X-rays.";
+  // The page is drawn in the student's palette.
+  const palette = appConfig.appearance.palettes.at(-1)!.id;
+  expect((await db.rpc("set_my_palette", { p_palette: palette })).error).toBeNull();
   const first = await makeLink(address, note);
   const second = await makeLink(null, null);
 
@@ -129,21 +132,24 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   // The patient opens the first link, logged out.
   const patient = await stranger(browser);
   await patient.goto(bookingRoute(first));
-  await expect(patient.getByRole("heading", { level: 1 })).toHaveText(`Your Appointment with ${me.fullName}`);
+  await expect(patient.locator(`[data-palette="${palette}"] h1`)).toBeVisible();
+  await expect(patient.getByRole("heading", { level: 1, name: `Your Appointment with ${me.fullName}` })).toBeVisible();
   await expect(patient.getByText(address)).toBeVisible();
   await expect(patient.getByText(note)).toBeVisible();
   await expect(patient.getByText("Root canal")).toHaveCount(0);
   // No app tabs or menus: the only link is the Privacy Policy in the page's bottom line (L3).
   await expect(patient.getByRole("link")).toHaveCount(1);
   await expect(patient.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", appConfig.legal.privacyPath);
-  // One day only: its times show at once.
-  await expect(patient.getByRole("heading", { name: new RegExp(`Choose a time.*${dayLabel}`) })).toBeVisible();
+  // The first day is chosen already: its times show at once.
+  await expect(patient.getByRole("button", { name: dayLabel, pressed: true })).toBeVisible();
   await expect(patient.getByRole("button", { name: /^\d\d:\d\d–\d\d:\d\d$/ })).toHaveCount(WINDOWS);
 
+  await expect(patient.getByRole("button", { name: "Request", exact: true })).toBeDisabled();
   await patient.getByRole("button", { name: hours(starts[0]) }).click();
-  await expect(patient.getByText(`${dayLabel}, ${hours(starts[0])}. Request this time?`)).toBeVisible();
+  // One tap marks the time; the one Request button then carries it.
+  await expect(patient.getByRole("button", { name: hours(starts[0]), pressed: true })).toBeVisible();
   const sent = patient.waitForResponse((r) => r.request().method() === "POST");
-  await patient.getByRole("button", { name: "Request" }).click();
+  await patient.getByRole("button", { name: `Request ${dayLabel}, ${starts[0].toFormat("HH:mm")}` }).click();
   await sent;
   await expect(patient.locator("p[role=status]")).toHaveText(`Request sent. ${me.first} will confirm on WhatsApp.`);
   await expect(patient.getByText("Waiting", { exact: true })).toBeVisible();
@@ -153,7 +159,7 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   // The other tab still shows the taken time: requesting it says so and shows the times again.
   await other.getByRole("button", { name: hours(starts[0]) }).click();
   const tried = other.waitForResponse((r) => r.request().method() === "POST");
-  await other.getByRole("button", { name: "Request" }).click();
+  await other.getByRole("button", { name: /^Request / }).click();
   await tried;
   await expect(other.locator("p[role=alert]").filter({ hasText: "someone just took that time" })).toBeVisible();
   await expect(other.getByRole("button", { name: hours(starts[0]) })).toHaveCount(0);

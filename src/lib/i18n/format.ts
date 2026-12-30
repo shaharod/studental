@@ -24,8 +24,8 @@ const FORMATS = {
   dayYear: ["ccc d LLL yyyy", { weekday: "short", day: "numeric", month: "short", year: "numeric" }],
   /** "Thursday 10 Dec" */
   dayLong: ["cccc d LLL", { weekday: "long", day: "numeric", month: "short" }],
-  /** "Thursday 10 December" */
-  fullDay: ["cccc d LLLL", { weekday: "long", day: "numeric", month: "long" }],
+  /** "Thursday, 10 December" (Home, above the greeting) */
+  fullDay: ["cccc, d LLLL", { weekday: "long", day: "numeric", month: "long" }],
   /** "10 Dec" */
   dayMonth: ["d LLL", { day: "numeric", month: "short" }],
   /** "10 Dec 2026" */

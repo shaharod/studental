@@ -7,6 +7,7 @@ import type { HebrewOf } from "../types";
 
 export const en = {
   privacy: "Privacy Policy",
+  privacyShort: "Privacy",
   terms: "Terms",
   back: "Back",
   lastUpdated: (day: string) => `Last updated ${day}`,
@@ -21,6 +22,7 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   privacy: "מדיניות פרטיות",
+  privacyShort: "פרטיות",
   terms: "תנאי שימוש",
   back: "חזרה",
   lastUpdated: (day: string) => `עודכן לאחרונה ${day}`,

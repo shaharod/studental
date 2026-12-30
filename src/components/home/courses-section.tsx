@@ -50,7 +50,7 @@ export function CoursesSection({
       <SectionHeader
         title={<span id="home-courses">{t.courses.myCourses}</span>}
         action={
-          <Link href={APP_ROUTES.courses} className="text-subhead text-accent">
+          <Link href={APP_ROUTES.courses} className="text-subhead text-link">
             {t.courses.seeAll}
           </Link>
         }
@@ -94,7 +94,7 @@ function CourseRow({ p, toReview, colors }: { p: CourseProgress; toReview: numbe
             <SplitProgressBar segments={progressSegments(p, colors)} total={p.required} percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />
           )}
           {needed.length > 0 && <span className="text-subhead text-ink-2">{t.courses.stillNeeded(needed.join(", "))}</span>}
-          {toReview > 0 && <span className="text-subhead font-semibold text-accent">{t.courses.toReview(toReview)}</span>}
+          {toReview > 0 && <span className="text-subhead font-semibold text-link">{t.courses.toReview(toReview)}</span>}
         </span>
         <span aria-hidden className="sd-flip-rtl text-ink-3">
           <ChevronRightIcon size={16} />
