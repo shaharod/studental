@@ -339,7 +339,7 @@ export const defaults = {
     scrollbarHideMs: 900,
     /** Phone week view: under an appointment's title only the partner's name ("Lexie", not "with Lexie"),
      *  so the narrow column shows more of the name. Day view and computers keep the whole line. */
-    phoneWeekNameOnly: false,
+    phoneWeekNameOnly: true,
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
     /** Sliding between weeks has come to rest when no scroll events came for this long (ms; for
