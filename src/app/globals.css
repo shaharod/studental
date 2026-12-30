@@ -320,13 +320,18 @@ body {
 .fc .fc-v-event.sd-appt-waiting.sd-appt-assistant { border-style: dashed; }
 /* Narrow week columns on a phone: a word longer than the block breaks (with a hyphen where the
    language allows: "Ex-trac-tion") instead of running out of it. Overrides break-normal in calendar-view.tsx.
-   Lines with names (who is open, "with Lexie") are cut short with "…" instead (user, 2026-12-29). */
+   Lines with names (who is open, "with Lexie") are never cut or shortened with "…" (user, 2026-12-30):
+   a name that doesn't fit goes on to the next line, from its start (Hebrew from the right, English from the left). */
 .sd-calendar .fc-event-main div { overflow-wrap: anywhere; hyphens: auto; }
 .sd-calendar .fc-event-main .sd-ev-names,
-.sd-calendar .sd-bg-label { overflow-wrap: normal; hyphens: manual; overflow: hidden; text-overflow: ellipsis; }
-/* Hebrew screens: a name in Latin letters ("Cristina Yang") is cut at ITS end ("Cristin…"), not its
-   start ("…ristina"): each line takes its direction from its own letters; still lined up on the right. */
-[dir="rtl"] .sd-calendar .fc-event-main .sd-ev-names { unicode-bidi: plaintext; text-align: right; }
+.sd-calendar .sd-bg-label { overflow-wrap: anywhere; hyphens: manual; }
+/* An open slot's names stay inside its block (more lines than fit are hidden below, never at the side). */
+.sd-calendar .fc-bg-event { overflow: hidden; }
+/* Phone: names (under an appointment's title, and who is open) are smaller, so they usually fit on one line. */
+@media (pointer: coarse) {
+  .sd-calendar .fc-event-main .sd-ev-names,
+  .sd-calendar .sd-bg-label { font-size: 9px; line-height: 1.2; }
+}
 
 /* While marking a time or dragging: the color it will end up with (calendar-view.tsx, eventClassNames). */
 .fc .fc-v-event.sd-mirror-schedule { background: var(--sd-appt); border: none; border-radius: 6px; }
