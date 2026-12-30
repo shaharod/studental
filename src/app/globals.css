@@ -510,7 +510,13 @@ body {
 /* Named only while a movement runs: a name on a bar makes the browser stop blurring the page behind its glass. */
 :root:active-view-transition .sd-topbar { view-transition-name: sd-topbar; }
 :root:active-view-transition .sd-tabbar { view-transition-name: sd-tabbar; }
-::view-transition { pointer-events: none; } /* a tap during the fade reaches the page */
+/* A list next to its chosen one: on phones it comes and goes, and fades like the rest. */
+:root:active-view-transition .sd-list-pane { view-transition-name: sd-list; view-transition-class: sd-fade; }
+/* A tap during the fade reaches the page. React makes this box 0 wide; from the right edge (Hebrew) all its
+   parts would then be drawn off the screen (an empty page), so it always starts at the left. */
+::view-transition { pointer-events: none; left: 0; right: auto; }
+@media (prefers-reduced-motion: no-preference) { .sd-arrive { animation: sd-arrive var(--sd-fade-ms); } }
+@keyframes sd-arrive { from { opacity: 0; } }
 ::view-transition-group(root) { animation-duration: var(--sd-fade-ms); }
 ::view-transition-group(.sd-fade),
 ::view-transition-old(.sd-fade),

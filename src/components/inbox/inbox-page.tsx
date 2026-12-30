@@ -29,7 +29,7 @@ import { FitLine } from "@/components/ui/fit-line";
 import { Icon } from "@/components/ui/icons";
 import { ListDetail } from "@/components/ui/list-detail";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { MessageRow } from "@/components/inbox/message-row";
 import { menuItems } from "@/components/inbox/more-menu";
 import { OpenedMessage } from "@/components/inbox/opened-message";
@@ -156,8 +156,11 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   // ----- The address -----
   /** Whether this page added the `open` history entry (then closing goes Back to the list). */
   const pushedOpen = useRef(false);
+  /** Closed here: go Back in the history once the list has faded in (React wouldn't fade it during a Back). */
+  const backWhenClosed = useRef(false);
   useEffect(() => {
     const onPop = () => {
+      if (backWhenClosed.current) return void (backWhenClosed.current = false); // our own: the list is already here
       pushedOpen.current = false;
       const q = new URLSearchParams(window.location.search);
       setAddr({ view: parseView(q.get(INBOX_QUERY.view)), open: q.get(INBOX_QUERY.open) });
@@ -171,7 +174,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setSnapshot(m);
     setDeleteOnOpen(startDelete ? keyOf(m) : null);
     const url = route(view, refOf(m));
-    setAddr({ view, open: keyOf(m) });
+    startTransition(() => setAddr({ view, open: keyOf(m) })); // a transition: it fades in
     if (openKey) window.history.replaceState(null, "", url);
     else {
       window.history.pushState(null, "", url);
@@ -179,15 +182,19 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     }
   };
 
+  useEffect(() => {
+    if (!addr.open && backWhenClosed.current) window.history.back();
+  }, [addr.open]);
+
   /** Back to the list (phone) / nothing open (wide). The list reloads. */
   const closeMessage = () => {
     setActionError(null);
     setDeleteOnOpen(null);
     if (openKey) {
-      setAddr({ view, open: null });
+      startTransition(() => setAddr({ view, open: null }));
       if (pushedOpen.current) {
         pushedOpen.current = false;
-        window.history.back();
+        backWhenClosed.current = true;
       } else window.history.replaceState(null, "", route(view));
     }
     void loadRef.current();
@@ -328,7 +335,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   );
 
   return (
-    <ListDetail open={openKey !== null} list={listPane} wide>
+    <ListDetail id={openKey ?? "none"} open={openKey !== null} list={listPane} wide>
       {/* The open message: on the phone instead of the list; on computers next to it. */}
       <section aria-label={I.message} className="mx-auto flex w-full max-w-2xl flex-col lg:mx-0">
         {opened ? (

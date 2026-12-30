@@ -143,7 +143,7 @@ export function AppointmentDialog({
     >
       {back && (
         <Link href={back.href} className="-my-2 flex items-center gap-1 px-1 text-subhead text-link">
-          <span className="sd-flip-rtl flex"><Icon name="back" size={16} weight={2.2} /></span> {back.label}
+          <span className="flex"><Icon name="back" size={16} weight={2.2} /></span> {back.label}
         </Link>
       )}
       <div className="flex flex-col gap-1 px-1">
@@ -197,7 +197,7 @@ export function AppointmentDialog({
               </a>
             )}
             {isOwner && a.patientCode && !onPatientPage && (
-              <span aria-hidden className="sd-flip-rtl order-3 flex text-ink-3"><Icon name="forward" size={16} weight={2.2} /></span>
+              <span aria-hidden className="order-3 flex text-ink-3"><Icon name="forward" size={16} weight={2.2} /></span>
             )}
           </div>
         </FieldGroup>
