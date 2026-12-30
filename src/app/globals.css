@@ -55,7 +55,7 @@
   padding-right: env(safe-area-inset-right);
 }
 /* The header (components/nav/top-row.tsx). Home, scrolled down: it becomes a slim glass bar at the top. */
-.sd-topbar { position: relative; }
+.sd-topbar { position: relative; z-index: 30; }
 .sd-topbar-glass { display: none; position: absolute; inset: 0; border-bottom: 0.5px solid rgb(0 0 0 / 0.12); }
 @media (width < 64rem) {
   .sd-topbar[data-scrolled] {
@@ -202,7 +202,8 @@
 
 /* The page's color, and the palette's pattern behind everything (it stays still while the page scrolls). */
 html { background: var(--sd-page); }
-body::before {
+body::before,
+.sd-palette-page::before {
   content: "";
   position: fixed;
   inset: 0;
@@ -217,7 +218,8 @@ body::before {
    any filled box (card, sheet, menu, input…) the card colors again. `sd-on-card`: for a box that is
    filled in another way. */
 @layer base {
-  body {
+  body,
+  .sd-palette-page {
     --sd-ink: var(--sd-on-page);
     --sd-ink-2: var(--sd-on-page-2);
     --sd-ink-3: var(--sd-on-page-2);
@@ -259,6 +261,9 @@ body::before {
 .sd-input:focus { border-color: var(--sd-accent); box-shadow: 0 0 0 3px var(--sd-accent-tint); }
 .sd-input:disabled { opacity: 0.5; }
 
+/* The patient's booking page (app/b): the whole screen in the student's palette, whatever this device's own is. */
+.sd-palette-page { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; background: var(--sd-page); color: var(--sd-ink); }
+
 /* Windows (ui/window.tsx) and their fields (ui/field-row.tsx): the page's color with white groups on it. In a
    palette whose page is a pattern or dark, the window takes a color between the light fill and the cards, so its text, groups and × all stay visible. */
 /* On computers a window is in the middle of the page, not of the whole screen with its sidebar. */
@@ -268,6 +273,12 @@ body::before {
 /* Dark Leopard: its main color is as dark as its page, so a main button gets a thin light edge. */
 [data-palette="darkleo"] :is(button, a).bg-accent:not(:focus-visible),
 [data-palette="darkleo"] .sd-press[aria-expanded="true"]:not(:focus-visible) { outline: 1px solid rgb(255 255 255 / 0.28); outline-offset: -1px; }
+/* Color Theme rows: palettes with a pattern show it first and end with their cards' color; the others have no print. */
+.sd-swatch { --sd-swatch-3: var(--sd-accent-tint); --sd-swatch-last: var(--sd-page); }
+.sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"]) { --sd-swatch-3: var(--sd-bookable); }
+.sd-swatch:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-print { display: none; }
+.sd-swatch:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-print + span { margin-inline-start: 0; }
+.sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) { --sd-swatch-last: var(--sd-surface); }
 .sd-field-row + .sd-field-row .sd-field-line,
 div + .sd-field-row .sd-field-line { border-top: 0.5px solid var(--sd-separator); }
 /* A text box inside a row: no box of its own (16 px: smaller makes the iPhone zoom in). */
@@ -427,9 +438,31 @@ body {
   position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer;
 }
 
-/* While the pages slide (TabSlide), floating buttons such as the calendar's + wait out of sight. */
-[data-tab-sliding] .fixed {
-  visibility: hidden;
+/* Movements between pages (components/transitions.tsx). The lengths come from the config (<html style>, app/layout.tsx). */
+.sd-topbar { view-transition-name: sd-topbar; }
+.sd-tabbar { view-transition-name: sd-tabbar; }
+::view-transition { pointer-events: none; } /* a tap during the fade reaches the page */
+::view-transition-group(root) { animation-duration: var(--sd-fade-ms); }
+::view-transition-group(.sd-fade),
+::view-transition-old(.sd-fade),
+::view-transition-new(.sd-fade) { animation-duration: var(--sd-fade-ms); }
+::view-transition-group(.sd-open),
+::view-transition-old(.sd-open),
+::view-transition-new(.sd-open) { animation-duration: var(--sd-open-ms); animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-group(.sd-open) { z-index: 1; overflow: clip; border-radius: var(--radius-card); }
+/* The card's old and new contents keep their own proportions while the box changes size. */
+::view-transition-old(.sd-open),
+::view-transition-new(.sd-open) { height: 100%; object-fit: cover; object-position: top; }
+/* The header and the tab bar stay put, above the pages. */
+::view-transition-group(sd-topbar),
+::view-transition-group(sd-tabbar) { z-index: 10; animation: none; }
+::view-transition-old(sd-topbar),
+::view-transition-old(sd-tabbar) { display: none; }
+::view-transition-new(sd-topbar),
+::view-transition-new(sd-tabbar) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none; }
 }
 
 /*

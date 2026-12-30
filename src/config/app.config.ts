@@ -380,9 +380,10 @@ export const defaults = {
     clockTickSec: 60,
   },
   nav: {
-    /** Switching tabs (Home, Calendar, Patients, Courses): the old page slides out and the new one
-     *  slides in next to it, taking this long (ms). */
-    tabSlideMs: 350,
+    /** Switching tabs (Home, Calendar, Patients, Courses): the pages fade into each other, taking this long (ms). */
+    tabFadeMs: 200,
+    /** Opening a card (a patient, a course, an appointment): it grows into its page, taking this long (ms). */
+    openMs: 350,
     /** The red circle on the booking-requests inbox counts up to this, then says "9+". */
     requestBadgeMax: 9,
     /** Size (px) of the icon inside the phone's round Inbox button (top row). */
@@ -442,6 +443,14 @@ export const defaults = {
     paletteCookie: "sd-palette",
     cookieMaxAgeDays: 400,
   },
+  /** Small display choices saved on the account (profiles.ui_prefs): the values allowed for each key.
+   *  Also enforced by the database. */
+  uiPrefs: {
+    /** Home's Ongoing Courses: checklist or rings. The first is the default. */
+    homeCoursesView: ["checklist", "rings"] as ("checklist" | "rings")[],
+    /** "Finish Setting Up" tips that can be hidden for good on every device. */
+    hiddenTips: ["secondDevice", "invitePartner", "addCourses"] as ("secondDevice" | "invitePartner" | "addCourses")[],
+  },
   consent: {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
     version: "1",
@@ -481,8 +490,8 @@ export const defaults = {
     name: "Studental",
     shortName: "Studental",
     description: "Scheduling and requirement tracking for dental students",
-    /** App icon: a white tooth on this color. */
-    iconBackground: "#0071e3", // the app's blue (--sd-accent), design pass 2026-12-29
+    /** App icon: a white tooth on this fade, top to bottom (slate grey; user, 2026-12-30). */
+    iconBackground: { from: "#3a4046", to: "#2a2f34" },
     iconForeground: "#ffffff",
     /** Icon sizes (pixels) listed in the install file. Android needs 192 and 512. */
     iconSizes: [192, 512],
@@ -735,7 +744,8 @@ export const configSchema = z
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
     nav: z.object({
-      tabSlideMs: positiveInt,
+      tabFadeMs: positiveInt,
+      openMs: positiveInt,
       requestBadgeMax: positiveInt,
       headerIconSize: positiveInt,
       tabIconSize: positiveInt,
@@ -761,6 +771,10 @@ export const configSchema = z
       paletteCookie: z.string().regex(/^[\w-]+$/),
       cookieMaxAgeDays: positiveInt,
     }),
+    uiPrefs: z.object({
+      homeCoursesView: z.array(z.enum(["checklist", "rings"])).min(1),
+      hiddenTips: z.array(z.enum(["secondDevice", "invitePartner", "addCourses"])),
+    }),
     consent: z.object({ version: z.string().min(1) }),
     legal: z.object({
       version: z.string().regex(/^[\w.-]{1,20}$/),
@@ -781,7 +795,7 @@ export const configSchema = z
       name: z.string().min(1),
       shortName: z.string().min(1).max(12), // longer names get cut off under the icon
       description: z.string().min(1),
-      iconBackground: hexColor,
+      iconBackground: z.object({ from: hexColor, to: hexColor }),
       iconForeground: hexColor,
       iconSizes: z.array(positiveInt).min(1),
       appleIconSize: positiveInt,

@@ -5,12 +5,14 @@ import { GlobeIcon, KeyIcon, PageIcon, PartnersIcon, MobileIcon, ScreenIcon, Shi
 import { SettingsPage } from "@/components/settings/settings-parts";
 import { MyName } from "@/components/settings/my-name";
 import { Card, CardRow } from "@/components/ui/card";
-import { BookIcon } from "@/components/ui/icons";
+import { BookIcon, Icon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, guideRoute, settingsBackPath, settingsFrom } from "@/lib/app-routes";
 import type { Messages } from "@/lib/i18n/messages";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { getPalette } from "@/lib/appearance/server";
+import { mySavedAppearance } from "@/server/appearance/saved";
 import { requireUser } from "@/server/auth/session";
 import { getPartnerState } from "@/server/partners/actions";
 import { getMyName } from "@/server/profile/actions";
@@ -22,7 +24,13 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
   const user = await requireUser();
   const fromParam = (await searchParams)[SETTINGS_FROM];
   const from = settingsFrom(fromParam);
-  const [partnerState, myName, t] = await Promise.all([getPartnerState(), getMyName(), getT()]);
+  const [partnerState, myName, t, look, shown] = await Promise.all([
+    getPartnerState(),
+    getMyName(),
+    getT(),
+    mySavedAppearance(user.id),
+    getPalette(),
+  ]);
   const locale = await getLocale();
   const partnerStatus = partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name), t) : undefined;
   return (
@@ -41,6 +49,12 @@ export default async function AccountSettingsPage({ searchParams }: PageProps<"/
         <CardRow href={accountScreenRoute(APP_ROUTES.accountPasskeys, from)} icon={<KeyIcon />} label={t.settings.rows.passkeys} />
       </Card>
       <Card>
+        <CardRow
+          href={accountScreenRoute(APP_ROUTES.accountColorTheme, from)}
+          icon={<Icon name="palette" size={18} />}
+          label={t.settings.colorTheme.title}
+          value={t.settings.colorTheme.names[look.palette ?? shown]}
+        />
         <CardRow
           href={accountScreenRoute(APP_ROUTES.accountLanguage, from)}
           icon={<GlobeIcon />}

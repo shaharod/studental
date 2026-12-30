@@ -6,8 +6,7 @@
  * Only one is visible at a width (the other is display:none, so screen readers and tests find one).
  * The bar is glass (the page shows through it); the current tab is in the main color.
  *
- * Tapping a tab slides the pages (TabSlide): to a tab further on, the new page comes in from the
- * right; further back, from the left (the other way round in Hebrew).
+ * Another tab: the pages fade into each other (components/transitions.tsx).
  *
  * Offline (O1): a tab opens with a full page load instead, which the service worker answers with
  * the saved copy right away (the app's own page fetch would wait for a server that isn't there).
@@ -16,7 +15,6 @@ import type { MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_ROUTES } from "@/lib/app-routes";
-import { prepareTabSlide } from "@/components/tab-slide";
 import { useConnection } from "@/components/offline/connection";
 import { useT } from "@/lib/i18n/client";
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -40,19 +38,15 @@ export function isInnerPage(path: string): boolean {
   return i >= 0 && path !== LINKS[i].href;
 }
 
-/** The current tab, and what a tap on tab i does (slide, or a full load while offline). */
+/** The current tab, and what a tap on tab i does (while offline: a full load). */
 function useTabs() {
   const current = tabIndex(usePathname());
   const { online } = useConnection();
   const tapped = (e: MouseEvent, i: number) => {
-    // A new-window click (Cmd/Ctrl/Shift) or the current tab: nothing slides.
-    if (current < 0 || i === current || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (!online) {
-      e.preventDefault();
-      window.location.assign(LINKS[i].href);
-      return;
-    }
-    prepareTabSlide(i, i > current ? 1 : -1);
+    // A new-window click (Cmd/Ctrl/Shift), the current tab, or online: the link does its own work.
+    if (online || current < 0 || i === current || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    window.location.assign(LINKS[i].href);
   };
   return { current, tapped };
 }

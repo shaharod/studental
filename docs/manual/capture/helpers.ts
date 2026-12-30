@@ -198,7 +198,7 @@ export async function tab(page: Page, to: keyof typeof T.nav.tabs) {
   const name = T.nav.tabs[to];
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
-  await page.waitForTimeout(appConfig.nav.tabSlideMs + 300);
+  await page.waitForTimeout(appConfig.nav.tabFadeMs + 300);
 }
 
 /** The n-th calendar block with this class that is on the screen now (the calendar also draws the weeks on

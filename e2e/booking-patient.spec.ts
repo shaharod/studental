@@ -114,6 +114,9 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   };
   const address = "Hadassah Ein Kerem, floor 2";
   const note = "Please bring your X-rays.";
+  // The page is drawn in the student's palette.
+  const palette = appConfig.appearance.palettes.at(-1)!.id;
+  expect((await db.rpc("set_my_palette", { p_palette: palette })).error).toBeNull();
   const first = await makeLink(address, note);
   const second = await makeLink(null, null);
 
@@ -129,6 +132,7 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   // The patient opens the first link, logged out.
   const patient = await stranger(browser);
   await patient.goto(bookingRoute(first));
+  await expect(patient.locator(`[data-palette="${palette}"] h1`)).toBeVisible();
   await expect(patient.getByRole("heading", { level: 1 })).toHaveText(`Your Appointment with ${me.fullName}`);
   await expect(patient.getByText(address)).toBeVisible();
   await expect(patient.getByText(note)).toBeVisible();

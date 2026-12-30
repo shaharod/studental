@@ -3,7 +3,8 @@ import { OfflineBar } from "@/components/offline/offline-bar";
 import { AppProviders } from "@/components/app-providers";
 import { ConsentGate } from "@/components/legal/consent-gate";
 import { AppFrame } from "@/components/nav/app-frame";
-import { TabSlide } from "@/components/tab-slide";
+import { PaletteSyncFor } from "@/components/appearance/palette-sync-server";
+import { TabPages } from "@/components/transitions";
 import { InstallBanner } from "@/components/pwa/install-banner";
 import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
@@ -32,7 +33,6 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     supabase.rpc("legal_accepted"),
   ]);
   const mustAccept = consent.data === false;
-  const { tabSlideMs } = appConfig.nav;
   const offline = offlineSettings();
 
   return (
@@ -40,6 +40,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     // the Inbox's unread counts (M2-H).
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
+      <PaletteSyncFor userId={user.id} />
       {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} />}
       <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}
@@ -54,7 +55,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </>
         }
       >
-        <TabSlide slideMs={tabSlideMs}>{children}</TabSlide>
+        <TabPages>{children}</TabPages>
       </AppFrame>
     </AppProviders>
   );
