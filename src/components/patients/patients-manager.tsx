@@ -121,6 +121,7 @@ export function PatientsManager({
       <section className="flex flex-col gap-3">
         <div className="-mb-3">
           <PageTitle
+            titleInHeader
             title={P.title}
             actions={
               codes !== null && (

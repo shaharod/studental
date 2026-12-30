@@ -51,7 +51,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
 }
 
 /** True once the offline helper controls the page (false on the dev server). */
@@ -227,7 +227,7 @@ test("offline changes: two tabs, one sends, both follow", async ({ page, context
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
   const second = await context.newPage();
   await second.goto("/");
-  await expect(second.getByRole("heading", { name: /, Yara$/ })).toBeVisible();
+  await expect(second.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
 
   // The server "down" for changes: the change waits in both tabs.
   await blockActions(context);

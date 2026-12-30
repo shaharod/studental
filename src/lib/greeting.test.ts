@@ -1,31 +1,35 @@
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { firstName, greetingFor, initials } from "./greeting";
+import { dayPart, hourIn, initials } from "./greeting";
 
 const h = appConfig.calendar.greetingHours;
 
-describe("greetingFor", () => {
+describe("dayPart", () => {
   it("follows the configured hours", () => {
-    expect(greetingFor(h.morning, h)).toBe("Good morning");
-    expect(greetingFor(h.afternoon, h)).toBe("Good afternoon");
-    expect(greetingFor(h.evening, h)).toBe("Good evening");
-    expect(greetingFor(h.night, h)).toBe("Good night");
+    expect(dayPart(h.morning, h)).toBe("morning");
+    expect(dayPart(h.afternoon, h)).toBe("afternoon");
+    expect(dayPart(h.evening, h)).toBe("evening");
+    expect(dayPart(h.night, h)).toBe("night");
   });
   it("is night just before morning", () => {
-    expect(greetingFor((h.morning + 23) % 24, h)).toBe("Good night");
+    expect(dayPart((h.morning + 23) % 24, h)).toBe("night");
   });
 });
 
 describe("names", () => {
-  it("takes the first name", () => {
-    expect(firstName("  Addison Forbes Montgomery ")).toBe("Addison");
-    expect(firstName(null)).toBe("");
-  });
   it("makes initials from the first and last word", () => {
     expect(initials("Meredith Grey")).toBe("MG");
     expect(initials("Addison Forbes Montgomery")).toBe("AM");
     expect(initials("cher")).toBe("C");
     expect(initials("   ")).toBe("");
     expect(initials(undefined)).toBe("");
+  });
+});
+
+describe("hourIn", () => {
+  it("is the hour on the clock of that time zone", () => {
+    const midnightUtc = new Date("2026-12-29T00:30:00Z");
+    expect(hourIn(midnightUtc, "UTC")).toBe(0);
+    expect(hourIn(midnightUtc, "Asia/Jerusalem")).toBe(2);
   });
 });

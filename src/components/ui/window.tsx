@@ -41,7 +41,7 @@ export function Window({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/32 sm:items-center" onClick={onClose}>
+    <div className="sd-window-back fixed inset-0 z-50 flex items-end justify-center bg-black/32 sm:items-center" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

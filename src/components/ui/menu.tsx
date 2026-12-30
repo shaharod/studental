@@ -78,6 +78,7 @@ export function MenuItem({
   danger = false,
   round = false,
   value,
+  expanded,
   href,
   onClick,
 }: {
@@ -89,6 +90,8 @@ export function MenuItem({
   round?: boolean;
   /** Shown at the end, grey ("English"). */
   value?: string;
+  /** For an item that opens more choices under itself. */
+  expanded?: boolean;
   href?: string;
   onClick?: () => void;
 }) {
@@ -111,5 +114,5 @@ export function MenuItem({
     </>
   );
   if (href) return <Link role="menuitem" href={href} onClick={onClick} className={cls}>{body}</Link>;
-  return <button type="button" role="menuitem" onClick={onClick} className={cls}>{body}</button>;
+  return <button type="button" role="menuitem" aria-expanded={expanded} onClick={onClick} className={cls}>{body}</button>;
 }

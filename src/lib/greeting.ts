@@ -1,21 +1,17 @@
-/** "Good morning" / "afternoon" / "evening" / "night", from the local hour and the configured boundaries. */
+/** Which part of the day it is, from the local hour and the configured boundaries (the greeting and its drawing). */
 export type GreetingHours = { morning: number; afternoon: number; evening: number; night: number };
+export type DayPart = keyof GreetingHours;
 
-export type GreetingWords = { morning: string; afternoon: string; evening: string; night: string };
-
-const ENGLISH: GreetingWords = { morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", night: "Good night" };
-
-/** Pass `t.home.greeting` for the user's language (English when left out). */
-export function greetingFor(hour: number, h: GreetingHours, words: GreetingWords = ENGLISH): string {
-  if (hour >= h.morning && hour < h.afternoon) return words.morning;
-  if (hour >= h.afternoon && hour < h.evening) return words.afternoon;
-  if (hour >= h.evening && hour < h.night) return words.evening;
-  return words.night;
+export function dayPart(hour: number, h: GreetingHours): DayPart {
+  if (hour >= h.morning && hour < h.afternoon) return "morning";
+  if (hour >= h.afternoon && hour < h.evening) return "afternoon";
+  if (hour >= h.evening && hour < h.night) return "evening";
+  return "night";
 }
 
-/** "Addison Forbes Montgomery" -> "Addison". */
-export function firstName(name: string | null | undefined): string {
-  return name?.trim().split(/\s+/)[0] ?? "";
+/** The hour (0 to 23) at a moment, in a time zone. */
+export function hourIn(at: Date, timeZone: string): number {
+  return Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }).format(at));
 }
 
 /** The letters in the account circle: "Meredith Grey" -> "MG", "Cher" -> "C", none -> "". */

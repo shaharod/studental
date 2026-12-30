@@ -17,7 +17,7 @@ export default async function SettingsLayout({ children }: LayoutProps<"/">) {
     <DeviceKeyProvider userId={user.id} settings={deviceKeySettings()}>
       <InboxCountProvider counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
-        <AppFrame name={names.full} tabs={false}>
+        <AppFrame name={names.full} email={user.email} tabs={false}>
           {children}
         </AppFrame>
       </InboxCountProvider>

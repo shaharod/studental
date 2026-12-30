@@ -22,7 +22,7 @@ export default async function InboxLayout({ children }: LayoutProps<"/">) {
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
-      <AppFrame name={names.full} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
+      <AppFrame name={names.full} email={user.email} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
         {children}
       </AppFrame>
     </AppProviders>

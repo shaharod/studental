@@ -386,7 +386,7 @@ export const defaults = {
     /** The red circle on the booking-requests inbox counts up to this, then says "9+". */
     requestBadgeMax: 9,
     /** Size (px) of the icon inside the phone's round Inbox button (top row). */
-    headerIconSize: 20,
+    headerIconSize: 22,
     /** Size (px) of the icons in the phone's bottom tab bar. */
     tabIconSize: 26,
     /** Size (px) of the icons in the computer's sidebar rows. */

@@ -32,7 +32,7 @@ async function signUp(page: Page, email: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: /^Good \w+, Test$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
 }
 
 /** Email + password; returns when the next page (code page or Home) is there. */
@@ -80,7 +80,7 @@ test("sign-up, then a password login asks for the emailed code once; the same br
   // The right code gets in; the welcome message shows once, at the end of the login.
   await page.getByLabel("Code").fill(right);
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { name: /^Good \w+, Test$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   const welcome = welcomeDialog(page);
   await expect(welcome).toContainText("This app holds sensitive information (patient names and procedures).");
   await closeWelcome(page);
@@ -90,7 +90,7 @@ test("sign-up, then a password login asks for the emailed code once; the same br
   // Same browser again: trusted for auth.loginCode.trustDays days, no code.
   await logOut(page, "this device");
   await passwordStep(page, email);
-  await expect(page.getByRole("heading", { name: /^Good \w+, Test$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   await closeWelcome(page);
 
   // Log out everywhere.
@@ -115,7 +115,7 @@ test("a new browser always gets the code; Use a Different Account ends the half 
   // And back in, with the code.
   const again = await passwordStep(page2, email);
   await enterLoginCode(page2, email, Math.max(sentAt, again));
-  await expect(page2.getByRole("heading", { name: /^Good \w+, Test$/ })).toBeVisible();
+  await expect(page2.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   await other.close();
 });
 

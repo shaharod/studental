@@ -19,8 +19,8 @@ import { createSupabaseServerClient } from "@/server/supabase/server-client";
 import { getLocale } from "@/lib/i18n/server";
 
 // Frame around the tab pages (Home, Calendar, My Patients, Courses) and the pages under them
-// (components/nav/app-frame.tsx): phone = top row (initials | Inbox) + bottom tab bar; computer =
-// sidebar. Each page shows its own title (Home: the greeting).
+// (components/nav/app-frame.tsx): phone = header (title | Inbox, initials) + glass tab bar; computer =
+// sidebar.
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser(); // redirects unless logged in
   sendPushSoon(); // anything still waiting to be sent (a failed try is retried on the next page load)
@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
       <AppFrame
-        name={names.full}
+        name={names.full} email={user.email}
         tabs
         top={
           <>

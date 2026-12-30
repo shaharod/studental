@@ -346,6 +346,7 @@ const DRAWINGS = {
   archive: <><rect x="2" y="3" width="20" height="5" rx="1" /><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4" /></>,
   envelope: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>,
   share: <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" />,
+  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
   // Calendar and appointments
   calendar: <>{page}<path d="M3 10h18M8 3v4M16 3v4" /></>,
   calendarPlus: <>{page}<path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></>,

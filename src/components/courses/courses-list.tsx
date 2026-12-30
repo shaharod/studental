@@ -37,6 +37,7 @@ export function CoursesList({ data: serverData, settings }: { data: CoursesData;
     <div className="sd-page-grey sd-column mx-auto flex w-full max-w-2xl flex-col gap-7">
       <div className="-mb-7">
         <PageTitle
+          titleInHeader
           title={t.courses.myCourses}
           actions={
             <Button variant="tinted" size="small" className="min-h-10" onClick={() => setAdding(true)} {...guard(t.courses.addCourseButton)}>
