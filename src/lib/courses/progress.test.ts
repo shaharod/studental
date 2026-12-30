@@ -37,7 +37,7 @@ describe("courseProgress", () => {
   it("adds up its own requirements; extras don't fill another requirement", () => {
     const requirements = [req("r1", 2), req("r2", 3), req("x", 9, "c2")];
     const p = courseProgress(course, requirements, [...logs("r1", 5), ...logs("r2", 1), ...logs("x", 9)], FULL);
-    expect(p.requirements).toHaveLength(1);
+    expect(p.requirements).toHaveLength(2);
     expect(p).toMatchObject({ required: 5, done: 3, left: 2, percent: 60, complete: false });
   });
 
