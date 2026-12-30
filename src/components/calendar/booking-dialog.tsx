@@ -13,25 +13,26 @@
  * "Already in My Patients?" suggestion: "Use this patient", or just go on (= someone else;
  * user, 2026-12-13: no "No, someone else" button, nothing waits for an answer).
  *
- * Order (M2-B4, user's design 2026-12-14): Main | Assistant, then "With: <partner>" (optional as
- * main, required as assistant; only partners open with me at that time are listed), procedure,
- * date and times, then "Add Patient" (a window: one of my patients, or a new one with name AND
- * phone, both required), then an optional "Add Course".
+ * Order (redesign 2): date and times; Main | Assistant and "With" (optional as main, required as
+ * assistant; only partners open with me at that time are listed); procedure; patient (one of mine,
+ * or a new one with name AND phone, both required); my course, optional. ✓ books.
  */
 import { useT } from "@/lib/i18n/client";
 import { useEffect, useRef, useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
-import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { FormError, RequiredMark } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
+import { FieldGroup, PickRow } from "@/components/ui/field-row";
 import { Segmented } from "@/components/ui/segmented";
+import { Window } from "@/components/ui/window";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
 import { findLookAlikes } from "@/lib/patients/look-alike";
 import type { CalendarSettings, PatientCode, Person, Role } from "@/lib/calendar/types";
 import { createAppointment, listPatientCodes, openPartnersAt, type NotFree } from "@/server/calendar/actions";
-import { CourseField, useCourseChoices } from "@/components/courses/course-field";
-import { NEW_PATIENT, PatientPicker } from "./patient-picker";
-import { TitleField } from "./title-field";
+import { CourseRow, useCourseChoices } from "@/components/courses/course-field";
+import { NEW_PATIENT, NewPatientWindow, PatientRow } from "./patient-picker";
+import { TitleRow } from "./title-field";
+import { TimeRows, WindowError } from "./window-parts";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 
 /** No patient chosen yet. */
@@ -67,13 +68,12 @@ export function BookingDialog({
 }) {
   const t = useT();
   const T = t.calendar;
-  const { guard } = useNeedsInternet();
+  const { offline, guard } = useNeedsInternet();
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [title, setTitle] = useState("");
   const courses = useCourseChoices();
   const [courseId, setCourseId] = useState("");
-  const [showCourse, setShowCourse] = useState(false);
   const [role, setRole] = useState<Role>("main");
   /** "With": a partner's id, or NO_PARTNER. */
   const [withId, setWithId] = useState(withPartnerAtStart ? (partnerAtStart ?? NO_PARTNER) : NO_PARTNER);
@@ -223,131 +223,95 @@ export function BookingDialog({
           ? { main: name.trim(), sub: T.newPatientSub(phone.trim()) }
           : { main: saved?.name || code, sub: saved?.name ? saved.phone : "" };
 
+  const partnerOptions = listed.map((p) => ({ value: p.id, label: p.fullName || p.name, detail: openIds?.includes(p.id) ? T.openThen : undefined }));
+
   return (
     // While "Add Patient" is open, Escape or a tap outside closes only that window.
-    <Dialog title={T.newAppointment} onClose={picking ? () => {} : onClose}>
-      <div className="flex flex-col gap-4">
-        {hasPartners && (
-          <>
+    <Window
+      title={T.newAppointment}
+      onClose={picking ? () => {} : onClose}
+      done={notFree ? undefined : { label: offline ? t.offline.needsInternetFor(T.book) : T.book, disabled: offline || busy, onClick: () => book() }}
+    >
+      {error && (
+        <div className="flex flex-col gap-3">
+          <WindowError message={error} />
+          {/* I have no open slot then: pick another time (or add an open slot first). */}
+          {notFree?.me && <Button variant="tinted" onClick={() => { setError(undefined); setNotFree(undefined); }}>{T.pickAnother}</Button>}
+          {/* Only my partner isn't free: I can still book alone, in my own free time. */}
+          {notFree?.partner && !notFree.me && role === "main" && (
+            <Button variant="tinted" onClick={() => book({ withoutPartner: true })} {...guard(T.bookWithoutNamed(notFree.partner), busy)}>
+              {T.bookWithoutNamed(notFree.partner)}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <TimeRows
+        date={times.date}
+        from={times.from}
+        to={times.to}
+        onChange={(t) => {
+          setTimes(t);
+          setDropped(undefined);
+          setNotFree(undefined);
+        }}
+      />
+
+      {hasPartners && (
+        <FieldGroup note={dropped ? T.noOpenNamed(dropped) : role === "assistant" && openIds && listed.length === 0 ? T.noPartnerOpenWithYou : undefined}>
+          <div className="px-2 py-1.5">
             <Segmented
               label={T.myRole}
               value={role}
               onChange={changeRole}
               options={[
-                { value: "main", label: T.roleMain },
-                { value: "assistant", label: T.roleAssistant },
+                { value: "main", label: T.roleMain, icon: "main" },
+                { value: "assistant", label: T.roleAssistant, icon: "assistant" },
               ]}
-              capsule
-              className="w-48"
             />
-            <div className="flex flex-col gap-1">
-              <label className="flex items-center gap-3 text-sm">
-                <span className="w-10 shrink-0 text-subhead font-medium text-ink-2">
-                  {T.with}
-                  {role === "assistant" && <RequiredMark />}
-                </span>
-                <select
-                  aria-label={T.with}
-                  value={withId}
-                  required={role === "assistant"}
-                  onChange={(e) => changeWith(e.target.value)}
-                  disabled={role === "assistant" && listed.length === 0}
-                  className="sd-input min-w-0 flex-1 text-base"
-                >
-                  {role === "main" ? (
-                    <option value={NO_PARTNER}>{T.noPartner}</option>
-                  ) : (
-                    listed.length === 0 && (
-                      <option value={NO_PARTNER}>{openIds ? T.noPartnerOpenOption : T.checking}</option>
-                    )
-                  )}
-                  {listed.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
-              </label>
-              {dropped && (
-                <p className="ps-13 text-footnote text-ink-2">{T.noOpenNamed(dropped)}</p>
-              )}
-              {role === "assistant" && openIds && listed.length === 0 && (
-                <p className="ps-13 text-footnote text-ink-2">{T.noPartnerOpenWithYou}</p>
-              )}
-            </div>
-          </>
-        )}
-
-        <TitleField
-          value={title}
-          maxLength={settings.titleMaxLength}
-          onChange={setTitle}
-          first={courses.find((c) => c.id === courseId)?.procedures}
-          labelInside
-          note={false}
-        />
-
-        <TimeFields
-          date={times.date}
-          from={times.from}
-          to={times.to}
-          onChange={(t) => {
-            setTimes(t);
-            setDropped(undefined);
-            setNotFree(undefined);
-          }}
-        />
-
-        {chosen ? (
-          <div role="group" aria-label={T.patient} className="flex items-center gap-3 rounded-field bg-surface-2 px-3 py-2">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{chosen.main}</p>
-              {chosen.sub && <p className="truncate text-footnote text-ink-2">{chosen.sub}</p>}
-            </div>
-            <Button variant="tinted" className="shrink-0 px-3 py-1 text-sm" onClick={() => setPicking(true)}>{T.change}</Button>
           </div>
-        ) : (
-          // Waits for my patient codes and this device's list: the look-alike check and the search need both.
-          <Button variant="tinted"
-            disabled={codes === null || !(local.ready || local.unavailable)}
-            onClick={() => setPicking(true)}
-            data-required-missing
-          >
-            {T.addPatientButton}
-            <RequiredMark />
-          </Button>
-        )}
+          <PickRow
+            icon="people"
+            label={T.with}
+            value={role === "assistant" && withId === NO_PARTNER ? null : withId}
+            options={role === "main" ? [...partnerOptions, { value: NO_PARTNER, label: T.noPartner }] : partnerOptions}
+            placeholder={openIds ? T.noPartnerOpenOption : T.checking}
+            missing={role === "assistant" && withId === NO_PARTNER}
+            disabled={role === "assistant" && listed.length === 0}
+            onPick={changeWith}
+          />
+        </FieldGroup>
+      )}
 
-        {courses.length > 0 &&
-          (showCourse || courseId ? (
-            <CourseField choices={courses} value={courseId} onChange={setCourseId} />
-          ) : (
-            <Button variant="tinted" onClick={() => setShowCourse(true)}>{t.courses.addCourseButton}</Button>
-          ))}
+      <TitleRow value={title} maxLength={settings.titleMaxLength} onChange={setTitle} first={courses.find((c) => c.id === courseId)?.procedures} />
 
-        <FormError message={error} />
-        {notFree?.me && (
-          // I have no open slot then: pick another time (or add an open slot first).
-          <div className="flex flex-col gap-2">
-            <Button variant="tinted" onClick={() => { setError(undefined); setNotFree(undefined); }}>{T.pickAnother}</Button>
-          </div>
-        )}
-        {notFree?.partner && !notFree.me && role === "main" && (
-          // Only my partner isn't free: I can still book alone, in my own free time.
-          <Button variant="tinted" onClick={() => book({ withoutPartner: true })} {...guard(T.bookWithoutNamed(notFree.partner), busy)}>
-            {T.bookWithoutNamed(notFree.partner)}
-          </Button>
-        )}
-        {!notFree && (
-          <Button variant="filled" onClick={() => book()} {...guard(T.book, busy)}>{T.book}</Button>
-        )}
-      </div>
-      <NeedsInternetNote />
-
-      {picking && (
-        <PatientPicker
+      <FieldGroup note={iOwnPatient ? undefined : T.partnerIsMain(partner?.name ?? "")}>
+        <PatientRow
+          chosen={chosen && { main: chosen.main ?? "", sub: chosen.sub }}
+          chosenId={patientId}
           iOwnPatient={iOwnPatient}
-          partnerName={partner?.name ?? ""}
           choosable={choosable}
           local={local}
+          // Waits for my patient codes and this device's list: the look-alike check and the search need both.
+          disabled={codes === null || !(local.ready || local.unavailable)}
+          onChoose={(id) => {
+            setPatientId(id);
+            setError(undefined);
+          }}
+          onNew={() => setPicking(true)}
+        />
+      </FieldGroup>
+
+      {courses.length > 0 && (
+        <FieldGroup note={t.courses.onlyYou}>
+          <CourseRow choices={courses} value={courseId} onChange={setCourseId} />
+        </FieldGroup>
+      )}
+      <NeedsInternetNote className="px-1" />
+
+      {picking && (
+        <NewPatientWindow
+          syncOnHere={local.syncOnHere}
           name={name}
           phone={phone}
           onName={setName}
@@ -361,6 +325,6 @@ export function BookingDialog({
           onClose={() => setPicking(false)}
         />
       )}
-    </Dialog>
+    </Window>
   );
 }

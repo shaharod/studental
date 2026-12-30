@@ -24,6 +24,9 @@ export const APP_ROUTES = {
   accountDevice: "/account/device",
   /** Account Settings → Language (HE stage). */
   accountLanguage: "/account/language",
+  accountColorTheme: "/account/color-theme",
+  /** Account Settings → Finish Setting Up (the setup steps still to do). */
+  accountSetup: "/account/setup",
   /** Account Settings → Partner (its own screen), and its two screens: Add a Partner, Join a Partner. */
   accountPartners: "/account/partners",
   accountPartnersAdd: "/account/partners/add",
@@ -98,6 +101,11 @@ export function calendarFocusRoute(appointmentId: string, start: string, patient
   return `${APP_ROUTES.calendar}?${q}`;
 }
 
+/** The calendar, on the day of this appointment, with its box open (from Home). */
+export function calendarFocusFromHome(appointmentId: string, start: string): string {
+  return `${APP_ROUTES.calendar}?${new URLSearchParams({ [CALENDAR_FOCUS.appointment]: appointmentId, [CALENDAR_FOCUS.at]: start })}`;
+}
+
 /** The calendar, on the week of this appointment, with its box open and a way back to the course. */
 export function calendarFocusFromCourse(appointmentId: string, start: string, courseId: string): string {
   const q = new URLSearchParams({
@@ -121,7 +129,7 @@ export function accountSettingsRoute(from?: string): string {
  * Account Settings was opened from, so its "‹ Back" still goes there after "‹ Account Settings".
  */
 export function accountScreenRoute(
-  screen: (typeof APP_ROUTES)["account" | "accountDevice" | "accountLanguage" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountDevicesStartOver" | "accountPasskeys" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
+  screen: (typeof APP_ROUTES)["account" | "accountDevice" | "accountLanguage" | "accountColorTheme" | "accountSetup" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountDevicesStartOver" | "accountPasskeys" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
   from?: string,
 ): string {
   return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;

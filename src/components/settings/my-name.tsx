@@ -1,6 +1,6 @@
 "use client";
 /**
- * The card at the top of Account Settings: my initials, full name and email. Tapping it opens
+ * The card at the top of Account Settings: my initials, full name and email. The pencil opens
  * "Edit Name" (first name, last name). My partner sees my first name around the app.
  */
 import { useRouter } from "next/navigation";
@@ -9,7 +9,8 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
-import { ChevronRightIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
+import { RowIconButton } from "./settings-parts";
 import { initials } from "@/lib/greeting";
 import { useT } from "@/lib/i18n/client";
 import { setMyName, type MyName as Name } from "@/server/profile/actions";
@@ -47,25 +48,20 @@ export function MyName({ name, email, maxLength }: { name: Name; email?: string;
   return (
     <>
       <Card>
-        <button
-          type="button"
-          onClick={start}
-          aria-label={t.settings.name.edit}
-          aria-describedby="my-name my-email"
-          title={t.settings.name.edit}
-          className="flex w-full items-center gap-3 px-4 py-3 text-start active:bg-fill"
-        >
-          <span aria-hidden className="flex h-13 w-13 shrink-0 items-center justify-center rounded-full bg-fill text-section font-semibold text-ink">
+        <div className="flex items-center gap-3.5 p-3.5 lg:gap-3 lg:py-3">
+          <span aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-tint text-title font-semibold text-link lg:h-12 lg:w-12 lg:text-lg">
             {initials(full)}
           </span>
-          <span className="min-w-0 flex-1">
-            <span id="my-name" className="block truncate text-section font-semibold text-ink">{full}</span>
-            <span id="my-email" className="block truncate text-subhead text-ink-2" dir="ltr">{email}</span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="truncate text-section font-semibold text-ink lg:text-body lg:font-semibold">{full}</span>
+            <span className="truncate text-sm text-ink-2 lg:text-footnote" dir="ltr">
+              <bdi>{email}</bdi>
+            </span>
           </span>
-          <span aria-hidden className="sd-flip-rtl shrink-0 text-ink-3">
-            <ChevronRightIcon size={16} />
-          </span>
-        </button>
+          <RowIconButton label={t.settings.name.edit} onClick={start}>
+            <Icon name="pencil" size={16} />
+          </RowIconButton>
+        </div>
       </Card>
       {open && (
         <Dialog title={t.settings.name.title} onClose={() => !busy && setOpen(false)} narrow>

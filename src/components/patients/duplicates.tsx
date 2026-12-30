@@ -189,7 +189,7 @@ export function FindSimilarDialog({
         )}
         {visits && notSame && chosen && (
           <>
-            <button type="button" onClick={() => setOpen(null)} className="sd-press flex min-h-11 items-center gap-1 self-start text-accent">
+            <button type="button" onClick={() => setOpen(null)} className="sd-press flex min-h-11 items-center gap-1 self-start text-link">
               <span aria-hidden className="sd-flip-rtl"><ChevronLeftIcon size={16} /></span> {D.allSimilar}
             </button>
             <PairReview

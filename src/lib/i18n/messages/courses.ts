@@ -1,16 +1,18 @@
 /** Texts: courses (Courses, a course's page and its dialogs, Home's My Courses). English is the source; Hebrew has exactly the same keys (see ../types.ts). */
+import { englishPlural } from "../plural";
 import type { HebrewOf } from "../types";
 
 export const en = {
   myCourses: "My Courses",
-  seeAll: "See All",
   noCourses: "No Courses Yet",
   noCoursesText: "Add your courses to follow what each one still needs.",
   addCourse: "Add a Course",
   noRequirements: "No requirements yet",
   doneMark: "✓ Done",
   doneOf: (done: number, required: number) => `${done} of ${required}`,
-  stillNeeded: (list: string) => `Still needed: ${list}`,
+  /** What's left of one requirement: "2 Composites", "3 Surgeries". */
+  leftOf: (n: number, procedure: string) => `${n} ${englishPlural(n, procedure)}`,
+  toGo: (n: number) => `${n} to go`,
   toReview: (n: number) => `${n} to review`,
 
   // My Courses
@@ -19,6 +21,11 @@ export const en = {
   coursesEmptyText: "Add a course, then the procedures it asks for, and log each one you do.",
   noActive: "No Active Courses",
   archived: "Archived",
+  active: "Active",
+  /** The Active | Archived switch. */
+  show: "Show",
+  noArchived: "No Archived Courses",
+  doneAndLeft: (done: number, required: number, left: number) => `${done} of ${required} · ${left} left`,
 
   // A course's page
   rename: "Rename",
@@ -26,13 +33,15 @@ export const en = {
   unarchive: "Unarchive",
   deleteCourse: "Delete course",
   allDone: "✓ All done",
-  summary: (done: number, required: number, left: number) => `${done} of ${required} done · ${left} left`,
+  /** In the big ring: "10" and under it "of 16"; next to it "6 left". */
+  ofTotal: (required: number) => `of ${required}`,
+  left: (n: number) => `${n} left`,
+  /** The ⋯ button. */
+  more: "More",
   requirements: "Requirements",
   addRequirementButton: "+ Add Requirement",
   noRequirementsTitle: "No Requirements Yet",
   noRequirementsText: "Add what this course asks for, e.g. 5 composite fillings as main.",
-  otherProcedures: "Other procedures",
-  thisWeek: "This Week",
   noProcedure: "No procedure",
   roleMain: "Main",
   roleAssistant: "Assistant",
@@ -59,8 +68,7 @@ export const en = {
   editProcedure: (procedure: string) => `Edit ${procedure}`,
   logProcedure: (procedure: string) => `Log ${procedure}`,
   logButton: "+ Log",
-  toReviewMore: (n: number) => `${n} to review ›`,
-  doneMore: (n: number) => `${n} done ›`,
+  doneMore: (n: number) => `${n} done`,
   showDone: (procedure: string) => `Show done ${procedure}`,
   /** How a requirement counts. */
   countsAs: { main: "As main", assistant: "As assistant", either: "Main or assistant" },
@@ -71,6 +79,8 @@ export const en = {
   editRequirement: "Edit Requirement",
   addRequirement: "Add Requirement",
   howMany: "How many",
+  oneLess: "One less",
+  oneMore: "One more",
   countsWhen: "Counts when I'm",
   deleteRequirementTitle: "Delete Requirement?",
   deleteRequirement: "Delete requirement",
@@ -95,10 +105,13 @@ export const en = {
   showInCalendar: (when: string) => `Show in calendar: ${when}`,
 
   // Review
+  /** The card on the course page. */
+  toReviewCard: "To review",
+  toReviewText: "Appointments that may count for this course",
+  matchesTitle: "Matches a Requirement",
   toReviewTitle: "To Review",
   otherTitle: "Other Procedures",
-  otherText:
-    "Past appointments that don't match a requirement by name. Choose which requirement of this course each one counts for, or skip it.",
+  otherText: "Choose what each one counts for, or skip it.",
   allReviewed: "All reviewed.",
   count: "Count",
   skip: "Skip",
@@ -107,7 +120,7 @@ export const en = {
   skipFor: (what: string, when: string) => `Skip ${what} on ${when}`,
   requirementFor: (what: string, when: string) => `Requirement for ${what} on ${when}`,
   noFitting: (asMain: boolean) => `No requirement of this course counts as ${asMain ? "main" : "assistant"}.`,
-  countTowards: "Count towards…",
+  choose: "Choose",
 
   // Course field (New Appointment, Send Booking Link, an appointment's box)
   courseOptional: "Course (optional)",
@@ -122,14 +135,14 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   myCourses: "הקורסים שלי",
-  seeAll: "הכול",
   noCourses: "עדיין אין קורסים",
   noCoursesText: "אפשר להוסיף קורסים ולעקוב אחרי מה שעוד נדרש בכל אחד מהם.",
   addCourse: "הוספת קורס",
   noRequirements: "עדיין אין דרישות",
   doneMark: "✓ הושלם",
   doneOf: (done: number, required: number) => `${done} מתוך ${required}`,
-  stillNeeded: (list: string) => `עוד נדרש: ${list}`,
+  leftOf: (n: number, procedure: string) => `${n} ${procedure}`,
+  toGo: (n: number) => (n === 1 ? "נשאר 1" : `נשארו ${n}`),
   toReview: (n: number) => `${n} לבדיקה`,
 
   addCourseButton: "+ הוספת קורס",
@@ -137,19 +150,23 @@ export const he: HebrewOf<typeof en> = {
   coursesEmptyText: "אפשר להוסיף קורס, אחר כך את הטיפולים שהוא דורש, ולתעד כל טיפול שמבצעים.",
   noActive: "אין קורסים פעילים",
   archived: "בארכיון",
+  active: "פעילים",
+  show: "הצגה",
+  noArchived: "אין קורסים בארכיון",
+  doneAndLeft: (done: number, required: number, left: number) => `${done} מתוך ${required} · ${left === 1 ? "נשאר 1" : `נשארו ${left}`}`,
 
   rename: "שינוי שם",
   archive: "העברה לארכיון",
   unarchive: "הוצאה מהארכיון",
   deleteCourse: "מחיקת הקורס",
   allDone: "✓ הכול הושלם",
-  summary: (done: number, required: number, left: number) => `${done} מתוך ${required} בוצעו · נשארו ${left}`,
+  ofTotal: (required: number) => `מתוך ${required}`,
+  left: (n: number) => (n === 1 ? "נשאר 1" : `נשארו ${n}`),
+  more: "עוד",
   requirements: "דרישות",
   addRequirementButton: "+ הוספת דרישה",
   noRequirementsTitle: "עדיין אין דרישות",
   noRequirementsText: "אפשר להוסיף את מה שהקורס דורש, למשל 5 סתימות קומפוזיט כמטפל ראשי.",
-  otherProcedures: "טיפולים אחרים",
-  thisWeek: "השבוע",
   noProcedure: "ללא טיפול",
   roleMain: "מטפל ראשי",
   roleAssistant: "סייע",
@@ -174,8 +191,7 @@ export const he: HebrewOf<typeof en> = {
   editProcedure: (procedure: string) => `עריכת ${procedure}`,
   logProcedure: (procedure: string) => `תיעוד ${procedure}`,
   logButton: "+ תיעוד",
-  toReviewMore: (n: number) => `${n} לבדיקה ‹`,
-  doneMore: (n: number) => `${n} בוצעו ‹`,
+  doneMore: (n: number) => `${n} ${n === 1 ? "בוצע" : "בוצעו"}`,
   showDone: (procedure: string) => `הצגת ${procedure} שבוצעו`,
   countsAs: { main: "כמטפל ראשי", assistant: "כסייע", either: "מטפל ראשי או סייע" },
 
@@ -184,6 +200,8 @@ export const he: HebrewOf<typeof en> = {
   editRequirement: "עריכת דרישה",
   addRequirement: "הוספת דרישה",
   howMany: "כמה",
+  oneLess: "אחד פחות",
+  oneMore: "אחד יותר",
   countsWhen: "נחשב כשאני",
   deleteRequirementTitle: "למחוק את הדרישה?",
   deleteRequirement: "מחיקת הדרישה",
@@ -199,14 +217,17 @@ export const he: HebrewOf<typeof en> = {
   log: "תיעוד",
   keepIt: "להשאיר",
 
-  doneCount: (n: number, required: number) => `${n} מתוך ${required} בוצעו`,
+  doneCount: (n: number, required: number) => `${n} מתוך ${required} ${n === 1 ? "בוצע" : "בוצעו"}`,
   deleteLogged: (procedure: string) => `מחיקת ${procedure} המתועד`,
   loggedByHand: "תועד ידנית",
   showInCalendar: (when: string) => `הצגה ביומן: ${when}`,
 
+  toReviewCard: "לבדיקה",
+  toReviewText: "תורים שאולי נחשבים בקורס הזה",
+  matchesTitle: "תואמים לדרישה",
   toReviewTitle: "לבדיקה",
   otherTitle: "טיפולים אחרים",
-  otherText: "תורים שעברו ושהשם שלהם לא תואם אף דרישה. יש לבחור לאיזו דרישה בקורס הזה כל אחד מהם נחשב, או לדלג עליו.",
+  otherText: "יש לבחור עבור מה כל אחד נחשב, או לדלג עליו.",
   allReviewed: "הכול נבדק.",
   count: "לספור",
   skip: "דילוג",
@@ -215,7 +236,7 @@ export const he: HebrewOf<typeof en> = {
   skipFor: (what: string, when: string) => `דילוג על ${what} מ-${when}`,
   requirementFor: (what: string, when: string) => `דרישה עבור ${what} מ-${when}`,
   noFitting: (asMain: boolean) => `אף דרישה בקורס הזה לא נחשבת ${asMain ? "כמטפל ראשי" : "כסייע"}.`,
-  countTowards: "לספור עבור…",
+  choose: "בחירה",
 
   courseOptional: "קורס (לא חובה)",
   noCourse: "ללא קורס",

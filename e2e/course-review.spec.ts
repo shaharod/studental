@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -42,20 +42,20 @@ const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
 async function book(page: Page, from: number, procedure: string, course?: string) {
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, from, from + HOUR);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Procedure").fill(procedure);
   await addNewPatient(page);
   if (course) {
-    await dialog.getByRole("button", { name: "+ Add Course" }).click();
-    await dialog.getByLabel("Course (optional)").selectOption({ label: course });
+    await dialog.getByRole("button", { name: /^Course/ }).click();
+    await dialog.getByRole("option", { name: course }).click();
   }
   await dialog.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText("Booked");
 }
 
-test("past appointments wait for review under a course: count, skip, other procedures, this week", async ({ page }) => {
+test("past appointments wait for review under a course: count, skip, other procedures", async ({ page }) => {
   const name = `Reviewer${letters()}`; // names are letters only (migration 27)
   await page.goto("/signup");
   await page.getByLabel("First name").fill(name);
@@ -68,7 +68,7 @@ test("past appointments wait for review under a course: count, skip, other proce
   // Two courses, each with a requirement.
   for (const [course, procedure] of [["Operative", "Composite filling"], ["Perio", "Scaling"]]) {
     await page.getByRole("link", { name: "Courses", exact: true }).click();
-    await page.getByRole("button", { name: "+ Add Course" }).click();
+    await page.getByRole("button", { name: "Add Course" }).click();
     await page.getByRole("dialog").getByLabel("Course name").fill(course);
     await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
     await expect(page.getByRole("heading", { name: course })).toBeVisible();
@@ -81,7 +81,7 @@ test("past appointments wait for review under a course: count, skip, other proce
 
   // Tomorrow: an open slot and four appointments.
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
@@ -94,7 +94,7 @@ test("past appointments wait for review under a course: count, skip, other proce
   await book(page, 0, "composite FILLING"); // matches Operative's requirement (any case)
   await book(page, HOUR, "Checkup"); // matches nothing: "Other procedures" under every course
   await book(page, 2 * HOUR, "Scaling", "Operative"); // linked to Operative: only there, as "other"
-  await book(page, 3 * HOUR, "Composite filling", "Operative"); // stays upcoming (for "This Week")
+  await book(page, 3 * HOUR, "Composite filling", "Operative"); // stays upcoming: nothing to review
 
   // Move the first three a week back (into the past).
   const admin = db();
@@ -112,25 +112,20 @@ test("past appointments wait for review under a course: count, skip, other proce
     expect(error).toBeNull();
   }
 
-  // Home shows the same numbers on its course rows.
-  await page.getByRole("link", { name: "Home", exact: true }).click();
-  const home = page.getByRole("region", { name: "My Courses" });
-  await expect(home.getByRole("link", { name: /Operative/ })).toContainText("3 to review");
-  await expect(home.getByRole("link", { name: /Perio/ })).toContainText("1 to review");
-
   // My Courses: Operative has 3 to review (filling, checkup, linked scaling); Perio 1 (checkup).
   await page.getByRole("link", { name: "Courses", exact: true }).click();
   await expect(page.getByRole("link", { name: /Operative/ })).toContainText("3 to review");
   await expect(page.getByRole("link", { name: /Perio/ })).toContainText("1 to review");
 
-  // Count the filling under its requirement.
+  // Count the filling (it matches its requirement); the other two stay.
   await page.getByRole("link", { name: /Operative/ }).click();
-  await page.getByRole("button", { name: "1 to review ›" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /^Count / }).click();
-  await expect(page.getByRole("dialog").getByText("All reviewed.")).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: /To review/ }).click();
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(3);
+  await page.getByRole("dialog").getByRole("button", { name: /^Count composite FILLING/ }).click();
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Review saved.");
-  await expect(page.getByText("1 of 3 done · 2 left")).toBeVisible();
+  await expect(page.getByText("2 left", { exact: true })).toBeVisible();
 
   // "1 done ›": the counted appointment, with its time; tapping it opens it on the calendar.
   await page.getByRole("button", { name: "Show done Composite filling" }).click();
@@ -144,23 +139,18 @@ test("past appointments wait for review under a course: count, skip, other proce
   await box.getByRole("link", { name: "Back to course" }).click();
   await expect(page.getByRole("heading", { name: "Operative" })).toBeVisible();
 
-  // "This Week": the upcoming filling linked here, when tomorrow is still this week.
-  const tomorrow = DateTime.now().setZone(timeZone).plus({ days: 1 });
-  if (tomorrow.weekday % 7 !== appConfig.calendar.weekStart) {
-    await expect(page.getByRole("heading", { name: /This Week/ })).toBeVisible();
-  }
-
   // Other procedures: the checkup and the linked scaling. Count the scaling towards the filling, skip the checkup.
-  await page.getByRole("button", { name: /Other procedures/ }).click();
+  await page.getByRole("button", { name: /To review/ }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("listitem")).toHaveCount(2);
-  await dialog.getByLabel(/^Requirement for Scaling/).selectOption({ label: "Composite filling" });
+  await dialog.getByRole("button", { name: /^Requirement for Scaling/ }).click();
+  await dialog.getByRole("option", { name: "Composite filling" }).click();
   await dialog.getByRole("button", { name: /^Count Scaling/ }).click();
   await dialog.getByRole("button", { name: /^Skip Checkup/ }).click();
   await expect(dialog.getByText("All reviewed.")).toBeVisible();
-  await dialog.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByText("2 of 3 done · 1 left")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Other procedures/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("1 left", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /To review/ })).toHaveCount(0);
 
   // Deleting a counted log (from the "done" list) sends its appointment back to review.
   await page.getByRole("button", { name: "Show done Composite filling" }).click();
@@ -170,8 +160,8 @@ test("past appointments wait for review under a course: count, skip, other proce
   await expect(page.locator("p[role=status]")).toHaveText("Logged procedure deleted.");
   // Back on the "done" list (one entry left there).
   await expect(page.getByRole("dialog", { name: "Composite filling" }).getByRole("listitem")).toHaveCount(1);
-  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
-  await expect(page.getByText(/1 to review ›|Other procedures/).first()).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByRole("button", { name: /To review/ })).toBeVisible();
 
   // The skipped checkup is gone from Perio too.
   await page.getByRole("link", { name: "Back to My Courses" }).click();

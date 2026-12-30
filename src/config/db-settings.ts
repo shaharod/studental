@@ -7,6 +7,9 @@ import type { AppConfig } from "./app.config";
 /** The settings the database reads, as "dotted.key" -> value. */
 export function dbSettings(c: AppConfig): Record<string, number | string | boolean> {
   return {
+    "appearance.palettes": c.appearance.palettes.map((p) => p.id).join(","),
+    "uiPrefs.homeCoursesView": c.uiPrefs.homeCoursesView.join(","),
+    "uiPrefs.hiddenTips": c.uiPrefs.hiddenTips.join(","),
     "partners.max": c.partners.max,
     "appointment.gridMin": c.appointment.gridMin,
     "appointment.minDurationMin": c.appointment.minDurationMin,

@@ -6,7 +6,7 @@ import type { HebrewOf } from "../types";
 
 export const en = {
   row: "Notifications",
-  hint: "Get a notification for new booking requests and partner changes, even when the app is closed.",
+  hint: "New booking requests and partner changes, even when the app is closed.",
   /** The line shown instead of the switch, per state. */
   notes: {
     iosBrowser: "On iPhone, notifications work only in the installed app. Install it first (see above).",
@@ -19,7 +19,7 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   row: "התראות",
-  hint: "התראה על בקשות תור חדשות ועל שינויים של שותפים, גם כשהאפליקציה סגורה.",
+  hint: "בקשות תור חדשות ושינויים של שותפים, גם כשהאפליקציה סגורה.",
   notes: {
     iosBrowser: "באייפון, התראות עובדות רק באפליקציה המותקנת. יש להתקין אותה קודם (ראו למעלה).",
     unsupported: "הדפדפן הזה לא יכול להציג התראות.",

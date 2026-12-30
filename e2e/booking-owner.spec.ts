@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
 import { en as BOOKING } from "../src/lib/i18n/messages/booking";
 import { whatsappNumber } from "../src/lib/booking/whatsapp";
-import { addNewPatient, randomPatientName, randomPhone } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen, randomPatientName, randomPhone } from "./booking";
 import { expectCurrentView, expectUnread, inboxBack, inboxLink, inboxPage, rowButton } from "./inbox";
 
 process.loadEnvFile(".env.local");
@@ -57,7 +57,12 @@ async function patientRequests(token: string) {
 /** Shows the test day on the calendar (Day view). */
 async function showTestDay(page: Page) {
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Day", exact: true }).click();
+  // Until it's on: a tap in the very moment the calendar appears does nothing yet.
+  const day = page.getByRole("button", { name: "Day", exact: true });
+  await expect(async () => {
+    await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass();
   for (let i = 0; i < DAYS_AHEAD; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
 }
 
@@ -72,13 +77,13 @@ async function setUp(page: Page, name: string, phone: string) {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
 
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, 0, HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phone);
@@ -147,7 +152,7 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await block.click();
   const box = page.getByRole("dialog", { name: "Booking Request · Filling" });
   await box.getByRole("button", { name: "Approve" }).click();
-  await expect(box.getByRole("status")).toContainText("Approved.");
+  await expect(box.getByRole("status")).toContainText("Approved");
   const confirm = new URL((await box.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
   expect(confirm.searchParams.get("text")).toContain("your appointment is confirmed:");
   await box.getByRole("button", { name: "Done" }).click();
@@ -166,14 +171,14 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await rowButton(inbox, /^New booking request, Waiting/).click();
   await expect(inbox).toContainText("Filling");
   await inbox.getByRole("button", { name: "Decline", exact: true }).click();
-  await expect(inbox.getByRole("status")).toContainText("Declined.");
+  await expect(inbox.getByRole("status")).toContainText("Declined");
   const decline = new URL((await inbox.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
   expect(decline.searchParams.get("text")).toContain(second.link);
   await inbox.getByRole("button", { name: "Done" }).click();
   // Done goes back to the list: both messages stay there, read, with their outcome (M2-H). Approving
   // on the calendar marked the first one read too, so nothing counts.
-  await expect(rowButton(inbox, /^New booking request, Declined, [^,]+$/)).toHaveCount(1);
-  await expect(rowButton(inbox, /^New booking request, Approved, [^,]+$/)).toHaveCount(1);
+  await expect(rowButton(inbox, /^New booking request, Declined, (?!.*unread$)/)).toHaveCount(1);
+  await expect(rowButton(inbox, /^New booking request, Approved, (?!.*unread$)/)).toHaveCount(1);
   await expectUnread(page, 0);
   // "‹ Back" to Home, where it was opened: the icon stays, no count.
   await inboxBack(page).click();

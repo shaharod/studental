@@ -1,8 +1,10 @@
 "use client";
 /**
- * The Account menu (design pass, 2026-12-29): a circle with my initials at the left of the phone's
- * top row, or my name at the bottom of the computer's sidebar. Tapping it opens a small menu with
- * "Account Settings", "User Guide" (phone only: the sidebar has its own row) and "Log Out" (red).
+ * The Account menu: a circle with my initials at the end of the phone's header, or my name at the bottom
+ * of the computer's sidebar. Tapping it opens a small menu:
+ *  - Phone: Account Settings, User Guide, the language switch, Log Out (red).
+ *  - Computer: my name and email, Account Settings, Language (opens the two options), Log Out. The User
+ *    Guide has a row of its own in the sidebar.
  *  - Log Out asks "Log out of this device?" (Log Out / Cancel). Logging out of all devices is rare
  *    and deliberate, so it lives at the bottom of Account Settings instead.
  *    With changes waiting to send (made offline), it says first that logging out deletes them.
@@ -10,10 +12,15 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Button, Dialog } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icons";
+import { ROW_PRESS } from "@/components/ui/button";
+import { MenuItem, MenuLayer } from "@/components/ui/menu";
+import { useEscapeToClose } from "@/components/ui/open-list";
 import { useOutbox } from "@/components/offline/outbox";
 import { accountSettingsRoute, guideRoute } from "@/lib/app-routes";
-import { useT } from "@/lib/i18n/client";
+import { useLocale, useT } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n/types";
 import { LanguageOptions } from "@/components/settings/quick-language";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
@@ -21,115 +28,137 @@ import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
 import { signOut } from "@/server/auth/actions";
 
-const ITEM = "block w-full px-4 py-2.5 text-start text-body text-ink hover:bg-fill/60";
+const ITEM = `${ROW_PRESS} block w-full px-4 py-2.5 text-start text-body text-ink hover:bg-fill/60`;
 
 export function AccountMenu({
   name,
+  email = "",
   initials,
   variant,
   locales = [],
 }: {
-  /** The app's languages (config i18n.locales): the phone's menu has the quick language switch. */
+  /** The app's languages (config i18n.locales), for the quick language switch. */
   locales?: Locale[];
   name: string;
+  /** Shown at the top of the computer's menu. */
+  email?: string;
   initials: string;
-  /** "circle": the phone's top row; "sidebar": the computer's sidebar (name + "Account Settings", menu opens upwards). */
+  /** "circle": the phone's header; "sidebar": the computer's sidebar (my name, the menu opens upwards). */
   variant: "circle" | "sidebar";
 }) {
   const t = useT();
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const [here, setHere] = useState(""); // this page (path + query), read when the menu opens
-  const [pressed, setPressed] = useState(false); // finger (or mouse button) is down on the icon
+  const [choosing, setChoosing] = useState(false); // computer: the two languages are shown
 
-  // Close the menu on a tap outside it, or on Escape.
+  // Close the menu on a tap outside it (MenuLayer catches it; this is for parts above that layer), or on Escape.
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("pointerdown", onDown);
   }, [open]);
+
+  const close = () => setOpen(false);
+  useEscapeToClose(open, close);
+  const askLogOut = () => {
+    close();
+    setLoggingOut(true);
+  };
+  const toggle = {
+    "aria-label": t.nav.account,
+    "aria-haspopup": "menu",
+    "aria-expanded": open,
+    onClick: () => {
+      setHere(window.location.pathname + window.location.search);
+      setChoosing(false);
+      setOpen((o) => !o);
+    },
+  } as const;
 
   return (
     <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-label={t.nav.account}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => {
-          setHere(window.location.pathname + window.location.search);
-          setOpen((o) => !o);
-        }}
-        onPointerDown={() => setPressed(true)}
-        onPointerUp={() => setPressed(false)}
-        onPointerLeave={() => setPressed(false)}
-        onPointerCancel={() => setPressed(false)}
-        className={
-          variant === "circle"
-            ? "block rounded-full"
-            : `flex w-full items-center gap-3 rounded-tile p-2 text-start ${open ? "bg-fill/60" : "hover:bg-fill/60"}`
-        }
-        // A small shrink while the finger is down. Set here, not with style classes, so a phone with
-        // an old cached stylesheet still shows it.
-        style={{
-          transform: pressed && variant === "circle" ? "scale(0.92)" : "none",
-          transition: "transform 80ms",
-          WebkitTapHighlightColor: "transparent",
-        }}
-      >
-        <Avatar initials={initials} active={open} />
-        {variant === "sidebar" && (
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-subhead font-semibold text-ink">{name}</span>
-            <span className="block truncate text-footnote text-ink-2">{t.nav.accountSettings}</span>
+      {variant === "circle" ? (
+        <button
+          type="button"
+          {...toggle}
+          className="sd-press sd-topbar-btn flex h-11 w-11 items-center justify-center rounded-full bg-fill text-subhead font-semibold text-ink"
+        >
+          <span aria-hidden className="flex">{initials || <Icon name="person" />}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          {...toggle}
+          className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start ${open ? "bg-fill" : "hover:bg-fill/60"}`}
+        >
+          <span aria-hidden className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full bg-fill text-footnote font-semibold text-ink">
+            {initials || <Icon name="person" />}
           </span>
-        )}
-      </button>
-      {open && (
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-semibold text-ink">{name}</span>
+            <span className="block truncate text-caption text-ink-2">{t.nav.account}</span>
+          </span>
+          <Icon name="upDown" size={16} className="text-ink-3" />
+        </button>
+      )}
+      {open && <MenuLayer onClose={close} />}
+      {open && variant === "circle" && (
         <div
           role="menu"
           aria-label={t.nav.account}
           style={{ whiteSpace: "nowrap" }} // one line per item (set here: phones may hold an old cached stylesheet)
-          className={`absolute start-0 z-40 overflow-hidden rounded-card border-[0.5px] border-separator bg-surface py-1 shadow-lg ${
-            variant === "circle" ? "top-full mt-2" : "bottom-full mb-2 min-w-full"
-          }`}
+          className="absolute end-0 top-full z-40 mt-2 overflow-hidden rounded-[14px] bg-surface py-1 shadow-menu"
         >
-          <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
+          <Link role="menuitem" href={accountSettingsRoute(here)} className={ITEM} onClick={close}>
             {t.nav.accountSettings}
           </Link>
-          {variant === "circle" && (
-            <Link role="menuitem" href={guideRoute(here)} className={ITEM} onClick={() => setOpen(false)}>
-              {t.nav.userGuide}
-            </Link>
-          )}
-          {variant === "circle" && locales.length > 1 && (
+          <Link role="menuitem" href={guideRoute(here)} className={ITEM} onClick={close}>
+            {t.nav.userGuide}
+          </Link>
+          {locales.length > 1 && (
             <>
               <div role="separator" className="mx-4 my-1 border-t-[0.5px] border-separator" />
-              <LanguageOptions locales={locales} itemClass={ITEM} onChosen={() => setOpen(false)} />
+              <LanguageOptions locales={locales} itemClass={ITEM} onChosen={close} />
               <div role="separator" className="mx-4 my-1 border-t-[0.5px] border-separator" />
             </>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            className={`${ITEM} !text-danger`}
-            onClick={() => {
-              setOpen(false);
-              setLoggingOut(true);
-            }}
-          >
+          <button type="button" role="menuitem" className={`${ITEM} !text-danger`} onClick={askLogOut}>
             {t.nav.logOut}
           </button>
         </div>
       )}
-      {loggingOut && <LogOutWindow onClose={() => setLoggingOut(false)} />}
+      {open && variant === "sidebar" && (
+        <div role="menu" aria-label={t.nav.account} className="absolute inset-x-0 bottom-full z-40 mb-2 overflow-hidden rounded-[14px] bg-surface shadow-menu">
+          <div className="border-b-[0.5px] border-separator px-3.5 py-3">
+            <p className="truncate text-subhead font-semibold text-ink">{name}</p>
+            <p className="flex text-footnote text-ink-2"><span dir="ltr" className="truncate">{email}</span></p>
+          </div>
+          <MenuItem icon="gear" label={t.nav.accountSettings} href={accountSettingsRoute(here)} onClick={close} />
+          {locales.length > 1 && (
+            <MenuItem
+              icon="globe"
+              label={t.settings.language.row}
+              value={locale === "he" ? t.settings.language.hebrew : t.settings.language.english}
+              expanded={choosing}
+              onClick={() => setChoosing((c) => !c)}
+            />
+          )}
+          {choosing && (
+            <div className="border-t-[0.5px] border-separator ps-8">
+              <LanguageOptions locales={locales} itemClass={ITEM} onChosen={close} />
+            </div>
+          )}
+          <div className="border-t-[0.5px] border-separator">
+            <MenuItem icon="logOut" label={t.nav.logOut} danger onClick={askLogOut} />
+          </div>
+        </div>
+      )}
+      {/* On the page's body: inside the header or sidebar the tab bar and the glass would get in its way. */}
+      {loggingOut && createPortal(<LogOutWindow onClose={() => setLoggingOut(false)} />, document.body)}
     </div>
   );
 }
@@ -152,24 +181,5 @@ function LogOutWindow({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </Dialog>
-  );
-}
-
-/** The round grey circle with my initials (a person sign when there is no name yet). */
-function Avatar({ initials, active }: { initials: string; active: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-subhead font-semibold text-ink lg:h-9 lg:w-9 ${
-        active ? "bg-separator" : "bg-fill"
-      }`}
-    >
-      {initials || (
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
-          <circle cx="12" cy="9" r="3.5" />
-          <path d="M5 20a7 7 0 0 1 14 0" />
-        </svg>
-      )}
-    </span>
   );
 }

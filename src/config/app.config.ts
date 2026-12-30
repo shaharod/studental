@@ -12,6 +12,10 @@ import { z } from "../lib/zod.ts"; // with ".ts": scripts/config-sync-db.ts load
 // ---------------------------------------------------------------------------
 // 1. Default values: the only place these numbers are written down.
 // ---------------------------------------------------------------------------
+/** Every color palette the app can show (src/app/palettes.css has one block per id). */
+const PALETTE_IDS = ["classic", "espresso", "teal", "navy", "bw", "burgundy", "dusk", "leopard", "darkleo", "eli1", "eli2", "eli3", "eli4"] as const;
+export type PaletteId = (typeof PALETTE_IDS)[number];
+
 /** Idle logout, in days (user, 2026-12-27, L6 M4). The guide shows this number. */
 const IDLE_LOGOUT_DAYS = 14;
 
@@ -354,6 +358,11 @@ export const defaults = {
     freshSec: 30,
     /** Width of the hours column at the left (px). It stays put while the days slide. */
     axisPx: 48,
+    /** The same on a computer. */
+    axisWidePx: 60,
+    /** The hours column is see-through glass while the weeks slide under it (at rest it has the same color, but
+     *  hides the last week next to it). false: always solid, if sliding ever stutters on a phone. */
+    glassHours: true,
     /** Height of one row in the grid (minutes). Dragging still snaps to appointment.gridMin. */
     rowMin: 60,
     /** Greeting by local hour: "Good morning" from `morning` until `afternoon`, and so on. */
@@ -376,13 +385,14 @@ export const defaults = {
     clockTickSec: 60,
   },
   nav: {
-    /** Switching tabs (Home, Calendar, Patients, Courses): the old page slides out and the new one
-     *  slides in next to it, taking this long (ms). */
-    tabSlideMs: 350,
+    /** Switching tabs (Home, Calendar, Patients, Courses): the pages fade into each other, taking this long (ms). */
+    tabFadeMs: 200,
+    /** Opening a card (a patient, a course, an appointment): it grows into its page, taking this long (ms). */
+    openMs: 350,
     /** The red circle on the booking-requests inbox counts up to this, then says "9+". */
     requestBadgeMax: 9,
     /** Size (px) of the icon inside the phone's round Inbox button (top row). */
-    headerIconSize: 20,
+    headerIconSize: 22,
     /** Size (px) of the icons in the phone's bottom tab bar. */
     tabIconSize: 26,
     /** Size (px) of the icons in the computer's sidebar rows. */
@@ -411,6 +421,40 @@ export const defaults = {
     cookieMaxAgeDays: 400,
     /** "Address me as" choices (Hebrew verbs/adjectives differ). Not chosen = neutral wording. */
     addressAs: ["m", "f"] as ("m" | "f")[],
+  },
+  /** Color palettes (redesign 2): each user picks one for the whole app (Account Settings → Color Theme). */
+  appearance: {
+    /** In the order of the Color Theme list. The colors themselves: src/app/palettes.css, one block per id.
+     *  page = its --sd-page, for the phone's status bar and the installed app's window (a test compares them).
+     *  The names shown are in the text catalog (settings.colorTheme.names). */
+    palettes: [
+      { id: "classic", page: "#f2f2f7" },
+      { id: "espresso", page: "#f5f1ed" },
+      { id: "teal", page: "#f1f5f4" },
+      { id: "navy", page: "#f2f3f7" },
+      { id: "bw", page: "#f4f4f5" },
+      { id: "burgundy", page: "#f7f2f3" },
+      { id: "dusk", page: "#f3f2f8" },
+      { id: "leopard", page: "#faf5f0" },
+      { id: "darkleo", page: "#141414" },
+      { id: "eli1", page: "#b8b1f1" },
+      { id: "eli2", page: "#c4f54f" },
+      { id: "eli3", page: "#e842d6" },
+      { id: "eli4", page: "#f07c28" },
+    ] as { id: PaletteId; page: string }[],
+    /** Until the user picks one, and before login on a new device. */
+    defaultPalette: "classic" as PaletteId,
+    /** Cookie with this device's last palette (login pages use it; after login the profile wins and is copied here). */
+    paletteCookie: "sd-palette",
+    cookieMaxAgeDays: 400,
+  },
+  /** Small display choices saved on the account (profiles.ui_prefs): the values allowed for each key.
+   *  Also enforced by the database. */
+  uiPrefs: {
+    /** Home's Ongoing Courses: checklist or rings. The first is the default. */
+    homeCoursesView: ["checklist", "rings"] as ("checklist" | "rings")[],
+    /** What of "Finish Setting Up" can be taken off Home on every device: single tips, or the whole section. */
+    hiddenTips: ["secondDevice", "invitePartner", "addCourses", "section"] as ("secondDevice" | "invitePartner" | "addCourses" | "section")[],
   },
   consent: {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
@@ -451,10 +495,8 @@ export const defaults = {
     name: "Studental",
     shortName: "Studental",
     description: "Scheduling and requirement tracking for dental students",
-    /** Phone status-bar / title-bar color, per light and dark mode. */
-    themeColor: { light: "#f2f2f7", dark: "#000000" }, // = --sd-page in globals.css (grey page)
-    /** App icon: a white tooth on this color. */
-    iconBackground: "#0071e3", // the app's blue (--sd-accent), design pass 2026-12-29
+    /** App icon: a white tooth on this fade, top to bottom (slate grey; user, 2026-12-30). */
+    iconBackground: { from: "#3a4046", to: "#2a2f34" },
     iconForeground: "#ffffff",
     /** Icon sizes (pixels) listed in the install file. Android needs 192 and 512. */
     iconSizes: [192, 512],
@@ -462,8 +504,6 @@ export const defaults = {
     appleIconSize: 180,
     /** Name start of the offline helper's storage. Only app files go there, never data. */
     cachePrefix: "studental-shell",
-    /** After "Not now" on the install banner, show it again after this many days. */
-    installBannerSnoozeDays: 14,
   },
   courses: {
     /** Longest course name ("Operative Dentistry 4"). Also enforced by the database.
@@ -499,6 +539,9 @@ export const defaults = {
     outboxDbName: "studental-outbox",
     /** Offline changes (O2): while changes wait and the app is online, try sending again this often (seconds). */
     outboxRetrySec: 30,
+    /** The Offline bar also shows the details (last updated, "N changes waiting to send"): only for us, while
+     *  developing. The live app shows just "Offline" (user, 2026-12-31). */
+    showDetails: process.env.NODE_ENV === "development",
   },
 };
 
@@ -522,6 +565,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_PHONE_WEEK_NAME_ONLY: ["calendar", "phoneWeekNameOnly"],
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
   STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
+  STUDENTAL_OFFLINE_SHOW_DETAILS: ["offline", "showDetails"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
@@ -696,6 +740,8 @@ export const configSchema = z
       freshSec: positiveInt,
       rowMin: positiveInt,
       axisPx: positiveInt,
+      axisWidePx: positiveInt,
+      glassHours: z.boolean(),
       greetingHours: z
         .object({ morning: hour, afternoon: hour, evening: hour, night: hour })
         .refine((h) => h.morning < h.afternoon && h.afternoon < h.evening && h.evening < h.night, "greeting hours must increase"),
@@ -707,7 +753,8 @@ export const configSchema = z
     }),
     home: z.object({ nextLookaheadDays: positiveInt, clockTickSec: positiveInt }),
     nav: z.object({
-      tabSlideMs: positiveInt,
+      tabFadeMs: positiveInt,
+      openMs: positiveInt,
       requestBadgeMax: positiveInt,
       headerIconSize: positiveInt,
       tabIconSize: positiveInt,
@@ -726,6 +773,16 @@ export const configSchema = z
       pickedCookie: z.string().regex(/^[\w-]+$/),
       cookieMaxAgeDays: positiveInt,
       addressAs: z.array(z.enum(["m", "f"])).length(2),
+    }),
+    appearance: z.object({
+      palettes: z.array(z.object({ id: z.enum(PALETTE_IDS), page: hexColor })).min(1),
+      defaultPalette: z.enum(PALETTE_IDS),
+      paletteCookie: z.string().regex(/^[\w-]+$/),
+      cookieMaxAgeDays: positiveInt,
+    }),
+    uiPrefs: z.object({
+      homeCoursesView: z.array(z.enum(["checklist", "rings"])).min(1),
+      hiddenTips: z.array(z.enum(["secondDevice", "invitePartner", "addCourses", "section"])),
     }),
     consent: z.object({ version: z.string().min(1) }),
     legal: z.object({
@@ -747,13 +804,11 @@ export const configSchema = z
       name: z.string().min(1),
       shortName: z.string().min(1).max(12), // longer names get cut off under the icon
       description: z.string().min(1),
-      themeColor: z.object({ light: hexColor, dark: hexColor }),
-      iconBackground: hexColor,
+      iconBackground: z.object({ from: hexColor, to: hexColor }),
       iconForeground: hexColor,
       iconSizes: z.array(positiveInt).min(1),
       appleIconSize: positiveInt,
       cachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
-      installBannerSnoozeDays: positiveInt,
     }),
     courses: z.object({
       nameMaxLength: positiveInt,
@@ -771,6 +826,7 @@ export const configSchema = z
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       outboxDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       outboxRetrySec: positiveInt,
+      showDetails: booleanFlag,
     }),
   })
   // Rules that involve more than one value:
@@ -786,6 +842,7 @@ export const configSchema = z
     "appointment durations must satisfy min <= default <= max",
   )
   .refine((c) => c.i18n.locales.includes(c.i18n.defaultLocale), "defaultLocale must be in locales")
+  .refine((c) => c.appearance.palettes.some((p) => p.id === c.appearance.defaultPalette), "defaultPalette must be in palettes")
   .refine((c) => c.calendar.dayStart < c.calendar.dayEnd, "calendar.dayStart must be before dayEnd")
   .refine(
     (c) => c.calendar.dayStart <= c.calendar.openAt && c.calendar.openAt < c.calendar.dayEnd,

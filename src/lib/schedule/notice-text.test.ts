@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { arrivedText, buttonLabel, describeSpans, noticeButtons, noticeSentence, type NoticeTextOptions } from "./notice-text";
+import { arrivedText, buttonLabel, describeSpans, noticeButtons, noticeSentence, slotRows, type NoticeTextOptions } from "./notice-text";
 import type { Span } from "./types";
 import { getMessages } from "@/lib/i18n/messages";
 
@@ -25,6 +25,18 @@ function weekly(from: string, to: string, weekdays: number[], start: string, end
   return out;
 }
 const n = (opened: Span[], removed: Span[] = []) => ({ actorName: "Meredith", opened, removed });
+
+describe("slotRows", () => {
+  it("one row per weekday + hours with its dates, one per single day", () => {
+    const spans = [span("2027-01-20", "14:00", "17:00"), ...weekly("2027-02-28", "2027-03-29", [0, 1], "10:00", "13:00")];
+    expect(slotRows(spans, o)).toEqual([
+      { title: "Wed 20 Jan, 14:00–17:00", detail: "Once", repeats: false },
+      { title: "Sundays, 10:00–13:00", detail: "28 Feb – 28 Mar", repeats: true },
+      { title: "Mondays, 10:00–13:00", detail: "1 Mar – 29 Mar", repeats: true },
+    ]);
+  });
+  it("nothing", () => expect(slotRows([], o)).toEqual([]));
+});
 
 describe("noticeSentence", () => {
   it("repeating weeks, one hours group", () => {

@@ -33,9 +33,9 @@ export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; t
       <div className="flex flex-col gap-4">
         <p className="text-subhead text-ink-2">
           {t.legal.consentBefore}
-          <Link href={privacyHref} target="_blank" className="text-accent">{t.legal.privacy}</Link>
+          <Link href={privacyHref} target="_blank" className="text-link">{t.legal.privacy}</Link>
           {t.legal.and}
-          <Link href={termsHref} target="_blank" className="text-accent">{t.legal.terms}</Link>
+          <Link href={termsHref} target="_blank" className="text-link">{t.legal.terms}</Link>
           {t.legal.consentAfter}
         </p>
         <FormError message={error} />

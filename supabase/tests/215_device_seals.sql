@@ -1,7 +1,7 @@
 -- Device seals, Start Over and the second-device banner (Revision 4 step 3, migration 33).
 -- The database only stores and shape-checks the seals; the browsers check them (unit tests in device-crypto.test.ts).
 begin;
-select plan(55);
+select plan(57);
 
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c, repeat('D', 87) as pub_d \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,
@@ -109,6 +109,12 @@ select tests.act_in_session(:'mer', :'sess_a');
 select is(public.device_nudge(), true, 'the next day it shows again');
 select public.set_device_nudge('never');
 select is(public.device_nudge(), false, 'Never Show Again: hidden for good');
+select public.set_device_nudge('show');
+select is(public.device_nudge(), true, 'Show on Home: back again');
+select public.set_device_nudge('later');
+select public.set_device_nudge('show');
+select is(public.device_nudge(), true, 'also while it was put off until tomorrow');
+select public.set_device_nudge('never');
 select throws_ok($$select public.set_device_nudge('sometimes')$$, '22023', null, 'another choice is refused');
 select tests.reset_role();
 

@@ -35,7 +35,7 @@ test("Request waits for the human check, then the server checks it with Cloudfla
   const violations = await watchCsp(page);
   await page.goto(bookingRoute(await makeOpenLink()));
   await page.getByRole("button", { name: /\d{1,2}:\d{2}/ }).first().click();
-  const request = page.getByRole("button", { name: "Request", exact: true });
+  const request = page.getByRole("button", { name: /^Request / });
   // The widget loads (its script carries the page's nonce; it draws in a closed shadow root, so
   // the test can't see inside) and gives a token: Request unlocks.
   await expect(request).toBeEnabled({ timeout: 15_000 });

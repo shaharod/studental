@@ -11,7 +11,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "mobile", use: { ...devices["Pixel 7"] } }, // mobile-first
+    { name: "mobile", use: { ...devices["Pixel 7"], channel: "chromium" } }, // mobile-first; the full Chromium (the small headless one crashes on the app badge)
   ],
   webServer: {
     command: `npm run dev -- -p ${port}`,

@@ -1,42 +1,37 @@
 "use client";
 /**
- * One opened Inbox message (M2-H), on the Inbox page (and in the old pop-up). At the top: "‹" back
- * to the list (the page hides it on wide screens), the subject (the one-line text), who it is from
- * (the partner's first name, or "Booking Link") and when it arrived, and on the right the "⋯" (More)
- * menu: Archive, Mark as Unread, Delete (red).
+ * One opened Inbox message (redesign 2). At the top: "‹" back to the list (phones), and Archive, Mark as
+ * Unread and Delete as icons; who it is from and when it arrived; the subject.
  *
- *  - Schedule: the full notice sentence, when it arrived, and its buttons (M2-D). An answer goes
- *    straight back to the list (the row shows the outcome word); a failed one stays with its error.
- *  - Bookings: When, Patient (the name from this device, or the code), Address, the procedure; while
- *    waiting, Approve | Decline (RequestActions, with its offline queue and WhatsApp reply); decided:
- *    the outcome word and "Open Patient Page". After Approve / Decline the WhatsApp reply stays until
- *    Done, which goes back to the list.
+ *  - General: one row per slot and the buttons that apply (components/schedule/notice-card.tsx). An answer
+ *    goes straight back to the list (the row shows the outcome word); a failed one stays with its error.
+ *  - Bookings: the date, the time, the patient (the name from this device, or the code; call them, open their
+ *    page), the address, the procedure; while waiting, Decline | Approve (RequestActions, with its offline
+ *    queue and WhatsApp reply, which stays until Done); decided: the outcome word.
  *
  * A waiting request can't be archived (no box) and Delete first asks "Decline it?": Decline runs the
- * normal Decline (with its reply), then the message is deleted. The menu's items need internet.
- * After an item, an answer, or Done after a reply: back to the list.
+ * normal Decline (with its reply), then the message is deleted. The icons need internet.
+ * After an icon, an answer, or Done after a reply: back to the list.
  */
 import Link from "next/link";
 import { useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
+import { MessageCircle, statusOf } from "@/components/inbox/message-row";
+import { StatusPill } from "@/components/inbox/status-pill";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { NoticeBody } from "@/components/schedule/notice-card";
-import { Button, buttonClass, IconButton } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { ChevronLeftIcon } from "@/components/ui/icons";
-import { MoreMenu, menuItems } from "@/components/inbox/more-menu";
-import { statusMark } from "@/components/inbox/message-row";
+import { bigButtonClass, IconButton } from "@/components/ui/button";
+import { ChevronRightIcon, Icon, type IconName } from "@/components/ui/icons";
+import { InfoRow, InfoRows } from "@/components/ui/info-rows";
 import { patientRoute } from "@/lib/app-routes";
-import { formatVisit } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
+import { useT } from "@/lib/i18n/client";
+import { formatTime, formatTimeRange } from "@/lib/i18n/format";
+import { headingOf, visitDay } from "@/lib/inbox/list";
 import { messageLine } from "@/lib/inbox/summary";
 import type { InboxMessage } from "@/lib/inbox/types";
-import { arrivedAt, menuActions, messageFrom, type MenuAction } from "@/lib/inbox/view";
-import type { NoticeTextOptions } from "@/lib/schedule/notice-text";
-import { useT } from "@/lib/i18n/client";
-
-/** An item of the More menu (kept under its old name for the pop-up Inbox). */
-export type TopAction = MenuAction;
+import { menuActions, messageFrom, type MenuAction } from "@/lib/inbox/view";
+import { arrivedText, type NoticeTextOptions } from "@/lib/schedule/notice-text";
 
 export function OpenedMessage({
   message: m,
@@ -52,9 +47,7 @@ export function OpenedMessage({
   onNoticeAnswered,
   onDecided,
   onDeclinedToDelete,
-  onCloseInbox,
   startDelete = false,
-  backClassName = "",
 }: {
   message: InboxMessage;
   settings: CalendarSettings;
@@ -69,19 +62,15 @@ export function OpenedMessage({
   /** The last top action failed: its message. */
   error: string | null;
   onBack: () => void;
-  onTop: (action: TopAction) => void;
+  onTop: (action: MenuAction) => void;
   /** A schedule button worked (the server changed): back to the list. */
   onNoticeAnswered: () => void;
   /** Approve / Decline given (`queued`: it waits on this device). */
   onDecided: (queued: boolean) => void;
   /** Delete on a waiting request: the Decline went through (`queued`: it waits on this device). */
   onDeclinedToDelete: (queued: boolean) => void;
-  /** "Open Patient Page" leaves the Inbox. */
-  onCloseInbox: () => void;
   /** Opened by Delete in a row's menu on a waiting request: "Decline it?" shows at once. */
   startDelete?: boolean;
-  /** Extra classes for the "‹" button (the page hides it on wide screens). */
-  backClassName?: string;
 }) {
   const { guard } = useNeedsInternet();
   const t = useT();
@@ -105,74 +94,103 @@ export function OpenedMessage({
   const choose = (action: MenuAction) => (action === "delete" && waiting ? setDeleting("ask") : onTop(action));
   const text: NoticeTextOptions = { timeZone, locale: formatLocale, now, maxGroups: settings.schedule.noticeTextMaxGroups, texts: t.notices };
 
+  const o = { formatLocale, timeZone };
+  const status = statusOf(m, decidedHere);
+
   return (
-    <div className="flex flex-col gap-4">
-      <IconButton label={t.inbox.back} onClick={onBack} className={backClassName}>
-        <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
-          <ChevronLeftIcon size={20} />
+    <div className="flex w-full max-w-2xl flex-col gap-3.5">
+      {/* Phone: ‹ and the icons in one row, the sender under it. Computers: all in one row. */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <IconButton label={t.inbox.back} size="large" onClick={onBack} className="me-auto lg:hidden">
+          <span className="flex -translate-x-px rtl:translate-x-px">
+            <Icon name="back" weight={2.2} />
+          </span>
+        </IconButton>
+        <span className="flex gap-2.5 lg:order-last">
+          {menuActions(m, waiting).map((a) => (
+            <IconButton
+              key={a}
+              label={t.inbox.menu[a]}
+              size="large"
+              tone={a === "delete" ? "danger" : "neutral"}
+              onClick={() => choose(a)}
+              {...guard(t.inbox.menu[a], busy || deleting !== null)}
+            >
+              <Icon name={ACTION_ICON[a]} />
+            </IconButton>
+          ))}
         </span>
-      </IconButton>
-      <Card className="flex flex-col gap-4 p-4 text-subhead text-ink">
-      <div className="flex items-start gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h2 className="text-section text-ink">{messageLine(m, t.notices)}</h2>
-          <p className="text-subhead text-ink-2">
-            <span className="font-medium text-ink">{messageFrom(m, t.inbox.from)}</span> · {arrivedAt(m.createdAt, now, timeZone, formatLocale)}
+        <div className="flex min-w-0 basis-full items-center gap-2.5 lg:flex-1 lg:basis-0">
+          <MessageCircle message={m} size="page" />
+          <p className="flex min-w-0 flex-col">
+            <span className="truncate text-subhead font-semibold text-ink">{messageFrom(m, t.inbox.from)}</span>
+            <span className="text-footnote text-ink-2">{arrivedText(m.createdAt, text)}</span>
           </p>
         </div>
-        <MoreMenu
-          items={menuItems(menuActions(m, waiting), t.inbox.menu)}
-          disabled={busy || deleting !== null}
-          onChoose={choose}
-          className="-me-2 -mt-2 shrink-0"
-        />
       </div>
       <NeedsInternetNote className="-mt-2 text-end" />
+      <h2 className="px-1 text-title text-ink">{headingOf(messageLine(m, t.notices))}</h2>
       {error && (
-        <p role="alert" className="text-subhead text-danger">
+        <p role="alert" className="px-1 text-subhead text-danger">
           {error}
         </p>
       )}
 
-      {m.box === "schedule" && (
-        <>
-          <NoticeBody
-            notice={m.notice}
-            text={text}
-            past={m.notice.outcome !== null}
-            hideArrived
-            onAnswered={onNoticeAnswered}
-          />
-        </>
-      )}
+      {m.box === "schedule" && <NoticeBody notice={m.notice} text={text} onAnswered={onNoticeAnswered} />}
 
       {m.box === "bookings" && (
-        <div className="flex flex-col gap-4">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-            <dt className="text-ink-2">{B.when}</dt>
-            <dd>{formatVisit(m.booking.start, m.booking.end, now, timeZone, formatLocale)}</dd>
-            <dt className="text-ink-2">{B.patient}</dt>
-            <dd>{name || <span className="font-mono" dir="ltr">{m.booking.patientCode}</span>}</dd>
-            {m.booking.request?.address && (
-              <>
-                <dt className="text-ink-2">{B.address}</dt>
-                <dd>{m.booking.request.address}</dd>
-              </>
-            )}
-            <dt className="text-ink-2">{B.procedure}</dt>
-            <dd>{m.booking.title}</dd>
-          </dl>
+        <>
+          <InfoRows>
+            <InfoRow icon="calendar" label={B.when}>{visitDay(m.booking.start, now, o)}</InfoRow>
+            <InfoRow icon="clock" label={B.time}>
+              {formatTimeRange(formatTime(m.booking.start, o), formatTime(m.booking.end, o), formatLocale)}
+            </InfoRow>
+            <InfoRow
+              icon="person"
+              label={B.patient}
+              end={
+                <>
+                  {phone && (
+                    <a
+                      href={`tel:${phone}`}
+                      aria-label={t.patients.page.callWho(name || m.booking.patientCode)}
+                      title={t.patients.page.call}
+                      className="sd-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-tint text-link"
+                    >
+                      <Icon name="phone" size={17} />
+                    </a>
+                  )}
+                  <Link
+                    href={patientRoute(m.booking.patientCode)}
+                    aria-label={B.openPatient}
+                    title={B.openPatient}
+                    className="sd-press -me-2 flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-ink-2"
+                  >
+                    <span className="sd-flip-rtl flex">
+                      <ChevronRightIcon size={16} />
+                    </span>
+                  </Link>
+                </>
+              }
+            >
+              {name || <bdi className="font-mono" dir="ltr">{m.booking.patientCode}</bdi>}
+            </InfoRow>
+            {m.booking.request?.address && <InfoRow icon="pin" label={B.address}>{m.booking.request.address}</InfoRow>}
+            <InfoRow icon="tooth" label={B.procedure}>{m.booking.title}</InfoRow>
+          </InfoRows>
 
           {deleting === "ask" && (
-            <div role="group" aria-label={B.declineIt} className="flex flex-col gap-3 rounded-field bg-surface-2 p-3">
+            <div role="group" aria-label={B.declineIt} className="flex flex-col gap-3 rounded-[0.875rem] bg-surface p-3.5 text-subhead text-ink shadow-card">
               <p>
                 <span className="font-semibold">{B.declineIt}</span> {B.declineHint}
               </p>
-              <div className="flex flex-col gap-2">
-                <Button variant="destructive" onClick={() => setDeleting("declining")} {...guard(B.decline)}>
-                  {B.decline}
-                </Button>
-                <Button variant="tinted" onClick={() => setDeleting(null)}>{t.common.cancel}</Button>
+              <div className="flex gap-2.5">
+                <button type="button" onClick={() => setDeleting(null)} className={`${bigButtonClass("grey")} flex-1`}>
+                  <span className="sd-press-text">{t.common.cancel}</span>
+                </button>
+                <button type="button" onClick={() => setDeleting("declining")} className={`${bigButtonClass("danger")} flex-1`} {...guard(B.decline)}>
+                  <span className="sd-press-text">{B.decline}</span>
+                </button>
               </div>
             </div>
           )}
@@ -197,33 +215,16 @@ export function OpenedMessage({
             />
           )}
 
-          {!showActions && <Decided message={m} decidedHere={decidedHere} onOpenPatient={onCloseInbox} />}
-        </div>
+          {!showActions && status && (
+            <div className="flex flex-col items-start gap-2 px-1 text-subhead text-ink">
+              <StatusPill status={status} />
+              {decidedHere && m.booking.status === "waiting" && <p role="status">{t.offline.savedWillSend}</p>}
+            </div>
+          )}
+        </>
       )}
-      </Card>
     </div>
   );
 }
 
-/** A booking no longer waiting: its outcome word, and the patient's page. */
-function Decided({
-  message: m,
-  decidedHere,
-  onOpenPatient,
-}: {
-  message: InboxMessage & { box: "bookings" };
-  decidedHere?: "approve" | "decline";
-  onOpenPatient: () => void;
-}) {
-  const t = useT();
-  const mark = statusMark(m, decidedHere, t.notices);
-  return (
-    <div className="flex flex-col items-start gap-3">
-      {mark && <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${mark.color}`}>{mark.word}</span>}
-      {decidedHere && m.booking.status === "waiting" && <p role="status">{t.offline.savedWillSend}</p>}
-      <Link href={patientRoute(m.booking.patientCode)} onClick={onOpenPatient} className={buttonClass("tinted", "small")}>
-        {t.inbox.booking.openPatient}
-      </Link>
-    </div>
-  );
-}
+const ACTION_ICON: Record<MenuAction, IconName> = { archive: "archive", unread: "envelope", delete: "trash" };

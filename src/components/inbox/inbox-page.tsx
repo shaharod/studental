@@ -1,13 +1,11 @@
 "use client";
 /**
- * The Inbox page (M2-H redesign), like Gmail.
- *  - Wide screens (md and up): the list | the open message ("No message selected" when none), next to
- *    the app's own sidebar. From xl also a column General n | Bookings n | Archive at the start; below
- *    xl these are the switch above the list, so the message keeps enough room (user, 2026-12-29).
- *  - Phone: one part at a time: the list with General | Bookings | Archive at the top, then a tapped
- *    message with "‹" back (the browser's Back too).
- * Every row has a "⋯" (More) menu (Archive / Mark as Unread / Delete) that works without opening the
- * message; the open message has the same menu at its top right. Archive = one folder for both boxes.
+ * The Inbox page (M2-H; look: redesign 2).
+ *  - Computers: the list | the open message ("No message selected" when none), next to the app's sidebar.
+ *  - Phone: one part at a time: the list, then a tapped message with "‹" back (the browser's Back too).
+ * Over the list: General | Bookings, and the Archive (one folder for both) as a button next to the title,
+ * which stays pressed while the Archive shows. A row: swipe (touch) or ⋯ (mouse) for Archive / Delete
+ * without opening it; the open message has the same as icons at its top.
  *
  * The address says what is shown: `view` and `open` (lib/app-routes.ts). The page keeps them in its
  * own state, starting from the address read with useSearchParams (an offline copy of the page is
@@ -24,17 +22,18 @@
  * the newest load writes. Fresh counts go to the header (useSetInboxCounts). Opening an unread
  * message marks it read (online only: offline it stays bold, no device-only state).
  */
-import { IconButton } from "@/components/ui/button";
+import { BackButton, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
-import { ArchiveIcon, ChevronLeftIcon, InboxIcon } from "@/components/ui/icons";
-import { PageTitle } from "@/components/ui/page-title";
+import { FitLine } from "@/components/ui/fit-line";
+import { Icon } from "@/components/ui/icons";
+import { ListDetail } from "@/components/ui/list-detail";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 import { MessageRow } from "@/components/inbox/message-row";
 import { menuItems } from "@/components/inbox/more-menu";
 import { OpenedMessage } from "@/components/inbox/opened-message";
-import { InboxSidebar, ViewTabs } from "@/components/inbox/view-tabs";
+import { ViewTabs } from "@/components/inbox/view-tabs";
 import { useInboxCounts, useSetInboxCounts } from "@/components/inbox/inbox-count";
 import { useConnection } from "@/components/offline/connection";
 import { useOutbox } from "@/components/offline/outbox";
@@ -43,7 +42,9 @@ import { INBOX_QUERY, SETTINGS_FROM, inboxRoute, parseInboxOpen, settingsBackPat
 import { waitingDecisions } from "@/lib/booking/waiting";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { withRead } from "@/lib/inbox/summary";
-import type { Inbox, InboxCounts, InboxMessage, MessageRef } from "@/lib/inbox/types";
+import { groupMessages } from "@/lib/inbox/list";
+import type { NoticeTextOptions } from "@/lib/schedule/notice-text";
+import type { Inbox, InboxBox, InboxCounts, InboxMessage, MessageRef } from "@/lib/inbox/types";
 import { defaultView, menuActions, messagesInView, parseView, type MenuAction } from "@/lib/inbox/view";
 import { withOfflineCopy } from "@/lib/offline/copy";
 import { OUTBOX_SENT_EVENT } from "@/lib/offline/types";
@@ -77,6 +78,8 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   const route = (v: InboxView, o?: MessageRef) => inboxRoute(v, o, from);
   const [addr, setAddr] = useState(() => ({ view: parseView(params.get(INBOX_QUERY.view)), open: params.get(INBOX_QUERY.open) }));
   const view: InboxView = addr.view ?? fallbackView;
+  /** The box the Archive button goes back to. */
+  const [box, setBox] = useState<InboxBox>(() => (addr.view === "bookings" || addr.view === "schedule" ? addr.view : fallbackView));
   const openRef = parseInboxOpen(addr.open);
   const openKey = openRef ? keyOf(openRef) : null;
 
@@ -153,8 +156,11 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   // ----- The address -----
   /** Whether this page added the `open` history entry (then closing goes Back to the list). */
   const pushedOpen = useRef(false);
+  /** Closed here: go Back in the history once the list has faded in (React wouldn't fade it during a Back). */
+  const backWhenClosed = useRef(false);
   useEffect(() => {
     const onPop = () => {
+      if (backWhenClosed.current) return void (backWhenClosed.current = false); // our own: the list is already here
       pushedOpen.current = false;
       const q = new URLSearchParams(window.location.search);
       setAddr({ view: parseView(q.get(INBOX_QUERY.view)), open: q.get(INBOX_QUERY.open) });
@@ -168,7 +174,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setSnapshot(m);
     setDeleteOnOpen(startDelete ? keyOf(m) : null);
     const url = route(view, refOf(m));
-    setAddr({ view, open: keyOf(m) });
+    startTransition(() => setAddr({ view, open: keyOf(m) })); // a transition: it fades in
     if (openKey) window.history.replaceState(null, "", url);
     else {
       window.history.pushState(null, "", url);
@@ -176,15 +182,19 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     }
   };
 
+  useEffect(() => {
+    if (!addr.open && backWhenClosed.current) window.history.back();
+  }, [addr.open]);
+
   /** Back to the list (phone) / nothing open (wide). The list reloads. */
   const closeMessage = () => {
     setActionError(null);
     setDeleteOnOpen(null);
     if (openKey) {
-      setAddr({ view, open: null });
+      startTransition(() => setAddr({ view, open: null }));
       if (pushedOpen.current) {
         pushedOpen.current = false;
-        window.history.back();
+        backWhenClosed.current = true;
       } else window.history.replaceState(null, "", route(view));
     }
     void loadRef.current();
@@ -194,6 +204,7 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
     setActionError(null);
     setDeleteOnOpen(null);
     pushedOpen.current = false;
+    if (v !== "archive") setBox(v);
     setAddr({ view: v, open: null });
     window.history.replaceState(null, "", route(v));
   };
@@ -241,79 +252,104 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
   const counts = inbox?.counts ?? null;
   const missing = openKey && !opened && inbox !== null;
 
-  return (
-    <div className="sd-page-grey mx-auto flex w-full max-w-5xl flex-1 flex-col">
-    {/* Its own screen, like Account Settings (user 2026-12-22): the round back button to the page it
-        was opened from, and the title. On the phone, an open message has its own back button to the
-        list instead. */}
-    <div className={openKey ? "hidden md:block" : ""}>
-      <PageTitle title={I.title} back={{ href: settingsBackPath(from), label: t.common.back }} />
-    </div>
-    <div className="flex flex-1 flex-col gap-4 md:grid md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] md:items-start md:gap-6 xl:grid-cols-[10rem_minmax(0,20rem)_minmax(0,1fr)]">
-      {/* Wide computer screens: the boxes as a column of their own; narrower ones: the switch above the list. */}
-      <InboxSidebar value={view} counts={counts} onChange={switchView} className="hidden xl:flex" />
-      {/* The list: on the phone only while no message is open. */}
-      <section aria-label={I.messages} className={`flex flex-col gap-4 ${openKey ? "hidden md:flex" : ""}`}>
-        <ViewTabs value={view} counts={counts} onChange={switchView} panelId={LIST_ID} className="xl:hidden" />
-        <div id={LIST_ID} role="tabpanel" aria-label={I.boxes[view === "archive" ? "archive" : view === "bookings" ? "bookings" : "schedule"]} className="flex flex-col gap-2">
-          {state.kind === "loading" && <p className="px-1 text-subhead text-ink-2">{t.common.loading}</p>}
-          {state.kind === "error" && (
-            <p role="alert" className="px-1 text-subhead text-ink-2">
-              {state.message}
-            </p>
-          )}
-          {actionError && !opened && (
-            <p role="alert" className="px-1 text-subhead text-danger">
-              {actionError}
-            </p>
-          )}
-          {inbox && list.length === 0 && (
-            <Card>
-              <EmptyState icon={view === "archive" ? <ArchiveIcon /> : <InboxIcon />} title={view === "archive" ? I.emptyArchive : I.empty} />
-            </Card>
-          )}
-          {list.length > 0 && (
-            <Card>
-            <ul className="flex flex-col">
-              {list.map((m) => {
-                const waiting = waitingOf(m);
-                return (
-                  <MessageRow
-                    key={keyOf(m)}
-                    message={m}
-                    now={now}
-                    timeZone={settings.timeZone}
-                    locale={settings.formatLocale}
-                    decidedHere={m.box === "bookings" ? decidedHere.get(m.booking.appointmentId) : undefined}
-                    selected={openKey === keyOf(m)}
-                    boxLabel={view === "archive"}
-                    onOpen={() => openMessage(m)}
-                    menu={{ items: menuItems(menuActions(m, waiting), I.menu), disabled: busy, onChoose: (a) => chooseFromRow(m, a, waiting) }}
-                  />
-                );
-              })}
-            </ul>
-            </Card>
-          )}
-          {view === "archive" && <p className="px-4 text-footnote text-ink-2">{I.archiveKept(settings.inbox.archiveKeepDays)}</p>}
-        </div>
-      </section>
+  const text: NoticeTextOptions = { timeZone: settings.timeZone, locale: settings.formatLocale, now, maxGroups: settings.schedule.noticeTextMaxGroups, texts: t.notices };
+  const groups = groupMessages(list, view, now, { formatLocale: settings.formatLocale, timeZone: settings.timeZone }, I.groups);
+  const archive = view === "archive";
+  const patientOf = (m: InboxMessage) => (m.box === "bookings" ? local.byId.get(m.booking.patientId) : undefined);
+  const decisionOf = (m: InboxMessage) => (m.box === "bookings" ? decidedHere.get(m.booking.appointmentId) : undefined);
 
-      {/* The open message: on the phone instead of the list; wide, next to it. */}
-      <section aria-label={I.message} className={`flex-col md:sticky md:top-4 md:flex ${openKey ? "flex" : "hidden"}`}>
+  const listPane = (
+    <section aria-label={I.messages} className="mx-auto flex w-full max-w-2xl flex-col gap-3.5 lg:max-w-none">
+      {/* Its own screen, like Account Settings (user 2026-12-22): on phones a round back button to the page
+          it was opened from; computers have the sidebar. */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="me-auto lg:hidden">
+          <BackButton href={settingsBackPath(from)} label={t.common.back} />
+        </span>
+        <IconButton
+          label={I.boxes.archive}
+          size="large"
+          tone={archive ? "filled" : "neutral"}
+          aria-pressed={archive}
+          onClick={() => switchView(archive ? box : "archive")}
+          className="lg:order-last"
+        >
+          <Icon name="archive" />
+        </IconButton>
+        <div className="min-w-0 basis-full px-1 lg:flex-1 lg:basis-0 lg:px-0">
+          <FitLine className="text-large-title text-ink">{archive ? I.boxes.archive : I.title}</FitLine>
+        </div>
+      </div>
+      {view === "archive" ? (
+        <p className="flex items-center gap-1.5 px-1 text-footnote text-ink-2">
+          <Icon name="clock" size={15} />
+          {I.archiveKept(settings.inbox.archiveKeepDays)}
+        </p>
+      ) : (
+        <ViewTabs value={view} counts={counts} onChange={switchView} panelId={LIST_ID} />
+      )}
+      <div id={LIST_ID} role="tabpanel" aria-label={I.boxes[view]} className="flex flex-col gap-3.5">
+        {state.kind === "loading" && <p className="px-1 text-subhead text-ink-2">{t.common.loading}</p>}
+        {state.kind === "error" && (
+          <p role="alert" className="px-1 text-subhead text-ink-2">
+            {state.message}
+          </p>
+        )}
+        {actionError && !opened && (
+          <p role="alert" className="px-1 text-subhead text-danger">
+            {actionError}
+          </p>
+        )}
+        {inbox && list.length === 0 && (
+          <Card>
+            <EmptyState icon={<Icon name={archive ? "archive" : "inbox"} />} title={archive ? I.emptyArchive : I.empty} />
+          </Card>
+        )}
+        {groups.map((g) => (
+          <section key={g.key} className="flex flex-col gap-1.5">
+            <h2 className="px-1 text-footnote font-semibold tracking-[0.02em] text-ink-2">{g.name}</h2>
+            <Card>
+              <ul className="flex flex-col">
+                {g.messages.map((m) => {
+                  const waiting = waitingOf(m);
+                  return (
+                    <MessageRow
+                      key={keyOf(m)}
+                      message={m}
+                      text={text}
+                      name={patientOf(m)?.name}
+                      decidedHere={decisionOf(m)}
+                      selected={openKey === keyOf(m)}
+                      boxLabel={archive}
+                      onOpen={() => openMessage(m)}
+                      menu={{ items: menuItems(menuActions(m, waiting), I.menu), disabled: busy, onChoose: (a) => chooseFromRow(m, a, waiting) }}
+                    />
+                  );
+                })}
+              </ul>
+            </Card>
+          </section>
+        ))}
+      </div>
+    </section>
+  );
+
+  return (
+    <ListDetail id={openKey ?? "none"} open={openKey !== null} list={listPane} wide>
+      {/* The open message: on the phone instead of the list; on computers next to it. */}
+      <section aria-label={I.message} className="mx-auto flex w-full max-w-2xl flex-col lg:mx-0">
         {opened ? (
           <OpenedMessage
             key={keyOf(opened)}
             message={opened}
             settings={settings}
             now={now}
-            name={opened.box === "bookings" ? local.byId.get(opened.booking.patientId)?.name : undefined}
-            phone={opened.box === "bookings" ? local.byId.get(opened.booking.patientId)?.phone : undefined}
-            decidedHere={opened.box === "bookings" ? decidedHere.get(opened.booking.appointmentId) : undefined}
+            name={patientOf(opened)?.name}
+            phone={patientOf(opened)?.phone}
+            decidedHere={decisionOf(opened)}
             busy={busy}
             error={actionError}
             startDelete={deleteOnOpen === keyOf(opened)}
-            backClassName="mt-2 md:hidden"
             onBack={closeMessage}
             onTop={(a) => void runAction(opened, a)}
             onNoticeAnswered={() => {
@@ -324,27 +360,25 @@ export function InboxPage({ settings, userId, now }: { settings: CalendarSetting
               void loadRef.current();
             }}
             onDeclinedToDelete={(queued) => void deleteAfterDecline(refOf(opened), queued)}
-            onCloseInbox={() => {}}
           />
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3.5">
             {openKey && (
-              <IconButton label={I.back} onClick={closeMessage} className="mt-2 md:hidden">
-                <span className="sd-flip-rtl flex -translate-x-px rtl:translate-x-px">
-                  <ChevronLeftIcon size={20} />
+              <IconButton label={I.back} size="large" onClick={closeMessage} className="lg:hidden">
+                <span className="flex -translate-x-px rtl:translate-x-px">
+                  <Icon name="back" weight={2.2} />
                 </span>
               </IconButton>
             )}
             <Card>
               <EmptyState
-                icon={<InboxIcon />}
+                icon={<Icon name="inbox" />}
                 title={missing ? I.gone : state.kind === "loading" && openKey ? t.common.loading : I.noneSelected}
               />
             </Card>
           </div>
         )}
       </section>
-    </div>
-    </div>
+    </ListDetail>
   );
 }

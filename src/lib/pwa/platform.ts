@@ -16,13 +16,7 @@ export function installPlatform(userAgent: string, maxTouchPoints: number): Inst
   return "other";
 }
 
-/** True on a phone or tablet (where the install banner makes sense). */
+/** True on a phone or tablet (the install steps differ from a computer's). */
 export function isMobile(userAgent: string, maxTouchPoints: number): boolean {
   return installPlatform(userAgent, maxTouchPoints) !== "other" || /Mobi/.test(userAgent);
-}
-
-/** Should the install banner show, given when "Not now" was last tapped (ms) or null? */
-export function bannerSnoozed(snoozedAtMs: number | null, nowMs: number, snoozeDays: number): boolean {
-  if (snoozedAtMs === null || Number.isNaN(snoozedAtMs)) return false;
-  return nowMs - snoozedAtMs < snoozeDays * 24 * 60 * 60_000;
 }

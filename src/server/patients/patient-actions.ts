@@ -6,7 +6,7 @@
  * PRIVACY: codes, times and procedures only. Names and phones never come here; the
  * browser adds them from this device (or the locked synced copy).
  */
-import { FORMER_PARTNER } from "@/lib/partners/former";
+import { FORMER_PARTNER, participantId } from "@/lib/partners/former";
 import { getT } from "@/lib/i18n/server";
 import { z } from "@/lib/zod";
 import type { ActionResult, PatientCode, Role } from "@/lib/calendar/types";
@@ -25,7 +25,10 @@ export type PatientVisit = {
   myRole: Role;
   /** My partner's name when they are in it too, and their role. */
   /** (name = first name; fullName = first + last, for the Excel file.) */
-  partner: { name: string; fullName?: string; role: Role } | null;
+  partner: { id: string; name: string; fullName?: string; role: Role } | null;
+  /** The main, whose patient it is; and everyone in it. */
+  ownerUserId: string;
+  participants: { userId: string; role: Role }[];
   /** I own it (booked it as main), so I may change or cancel it. */
   mine: boolean;
   /** When it was booked, and by whom ("me" or my partner's name). */
@@ -149,8 +152,13 @@ async function visitsOf(
       title: titleOf.get(r.id) ?? null,
       myRole: mine?.workspace_roles?.key === "assistant" ? "assistant" : "main",
       partner: other
-        ? { name: nameOf(other.user_id), fullName: fullNameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
+        ? { id: participantId(other.user_id), name: nameOf(other.user_id), fullName: fullNameOf(other.user_id), role: other.workspace_roles?.key === "assistant" ? "assistant" : "main" }
         : null,
+      ownerUserId: r.owner_user_id,
+      participants: r.appointment_participants.map((p) => ({
+        userId: participantId(p.user_id),
+        role: p.workspace_roles?.key === "assistant" ? "assistant" : "main",
+      })),
       mine: r.owner_user_id === meId,
       bookedAt: r.created_at,
       bookedBy: r.created_by === meId ? "me" : nameOf(r.created_by),

@@ -119,7 +119,7 @@ export function AddThisDevice({
         {D.add.onlyYou}
       </p>
       <p className="text-subhead text-ink-2">
-        {D.add.lostAll} <Link href={startOverHref} className="text-accent">{D.titles.startOver}</Link>
+        {D.add.lostAll} <Link href={startOverHref} className="text-link">{D.titles.startOver}</Link>
       </p>
     </Card>
   );

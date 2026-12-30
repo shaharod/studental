@@ -109,11 +109,14 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       const gone = new Set(result.data);
       const stale = (await s.all()).filter((p) => gone.has(p.patientId));
       for (const p of stale) await s.remove(p.patientId);
-      if (stale.length > 0) await refresh();
+      if (stale.length > 0) {
+        await refresh();
+        unsentChanged(); // a change waiting for a deleted patient went with it
+      }
     } catch {
       // the store closed while we worked: the next open tries again
     }
-  }, [refresh]);
+  }, [refresh, unsentChanged]);
 
   // Once the list is open here, forget deleted patients (sync on or not).
   useEffect(() => {
@@ -249,12 +252,13 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     async (patientId: string) => {
       await store.current?.remove(patientId);
       await refresh();
+      unsentChanged();
       if (lock.current) {
         const result = await removePatientDetails(patientId, lock.current.proof);
         setSyncError(result.ok ? undefined : result.error);
       }
     },
-    [refresh],
+    [refresh, unsentChanged],
   );
 
   /** Adds a backup's patients; for the same patient, the newer entry wins. */

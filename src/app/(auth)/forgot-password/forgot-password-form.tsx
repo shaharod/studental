@@ -1,7 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { AuthSubmit } from "@/components/auth/auth-parts";
-import { TextField } from "@/components/ui/field";
+import { AuthField, AuthFields, AuthSubmit } from "@/components/auth/auth-parts";
 import { FormError, useFormCheck } from "@/components/ui/form";
 import { requestPasswordReset } from "@/server/auth/account-actions";
 import { useT } from "@/lib/i18n/client";
@@ -11,8 +10,10 @@ export function ForgotPasswordForm() {
   const check = useFormCheck();
   const t = useT();
   return (
-    <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
-      <TextField label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" />
+    <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-3.5">
+      <AuthFields>
+      <AuthField icon="envelope" label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" />
+      </AuthFields>
       <FormError message={check.message ?? state?.error} />
       <AuthSubmit>{t.auth.forgot.submit}</AuthSubmit>
     </form>

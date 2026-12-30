@@ -10,12 +10,13 @@
  *            or change the times and save: the block then covers exactly the new times.
  *            If removing is refused (e.g. a patient appointment is in that time), only an OK button is left:
  *            nothing was changed. Changing the times brings the normal buttons back.
+ * ✓ adds or saves, the red trash can removes.
  * Each has "Visible to" (M2-B2): All Partners (default) or only some, when I have partners.
  */
 import { useT } from "@/lib/i18n/client";
 import { useState } from "react";
-import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { FormError } from "@/components/ui/form";
+import { Button } from "@/components/ui/button";
+import { Window } from "@/components/ui/window";
 import { freeTimeChange, type Span } from "@/lib/calendar/free-time";
 import { fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import type { AvailabilityBlock, CalendarSettings, Person } from "@/lib/calendar/types";
@@ -23,6 +24,7 @@ import { sameVisibility, type VisibleTo } from "@/lib/calendar/visibility";
 import { addAvailability, removeAvailability } from "@/server/calendar/actions";
 import { changeFreeTime } from "./free-time-change";
 import { VisibleToField } from "./visible-to-field";
+import { TimeRows, WindowError } from "./window-parts";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 
 export function FreeTimeDialog({
@@ -57,14 +59,14 @@ export function FreeTimeDialog({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
-  const { guard } = useNeedsInternet();
+  const { offline } = useNeedsInternet();
   const s = toLocalParts(start, settings.timeZone);
   const [times, setTimes] = useState({ date: s.date, from: s.time, to: toLocalParts(end, settings.timeZone).time });
   const [visibleTo, setVisibleTo] = useState<VisibleTo>(initialVisibleTo);
   const t = useT();
   const T = t.calendar;
   const [error, setError] = useState<string>();
-  /** The button being worked on: only that one fades; the others ignore taps meanwhile. */
+  /** What is being saved now (the buttons are off meanwhile). */
   const [busy, setBusy] = useState<"add" | "remove" | "save" | null>(null);
   /** Removing was refused: nothing to save or remove now, just OK. */
   const [refused, setRefused] = useState(false);
@@ -98,47 +100,38 @@ export function FreeTimeDialog({
     onDone({ add: T.slotAdded, remove: T.slotRemoved, save: T.slotChanged }[action]);
   }
 
+  const label = (word: string) => (offline ? t.offline.needsInternetFor(word) : word);
+  const main = { add: T.addSlot, match: T.openToo, edit: T.saveChanges }[mode];
   return (
-    <Dialog title={{ add: T.addSlot, match: T.matchTitle(partnerName ?? ""), edit: T.mySlot }[mode]} onClose={onClose}>
-      {/* Sections: times, Visible To, buttons, with more room between them than inside them. */}
-      <div className="flex flex-col gap-7">
-        {mode === "match" && (
-          <p className="text-sm">
-            {T.matchText(partnerName ?? "")}
-          </p>
-        )}
-        <TimeFields icons date={times.date} from={times.from} to={times.to} onChange={(t) => {
-            setTimes(t);
-            setRefused(false);
-            setError(undefined);
-          }}
-        />
-        <VisibleToField
-          partners={partners}
-          value={visibleTo}
-          onChange={(v) => {
-            setVisibleTo(v);
-            setRefused(false);
-            setError(undefined);
-          }}
-        />
-        <div className="flex flex-col gap-2">
-          <FormError message={error} />
-          {refused ? (
-            <Button variant="filled" onClick={onClose}>{t.common.ok}</Button>
-          ) : mode !== "edit" ? (
-            <Button variant="filled" onClick={() => run("add")} {...guard(mode === "match" ? T.openToo : T.addSlot, busy === "add")}>
-              {mode === "match" ? T.openToo : T.addSlot}
-            </Button>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Button variant="filled" onClick={() => run("save")} {...guard(T.saveChanges, busy === "save")}>{T.saveChanges}</Button>
-              <Button variant="destructive" onClick={() => run("remove")} {...guard(T.remove, busy === "remove")}>{T.remove}</Button>
-            </div>
-          )}
-          <NeedsInternetNote />
-        </div>
-      </div>
-    </Dialog>
+    <Window
+      title={{ add: T.addSlot, match: T.matchTitle(partnerName ?? ""), edit: T.mySlot }[mode]}
+      onClose={onClose}
+      done={refused ? undefined : { label: label(main), disabled: offline || busy !== null, onClick: () => run(mode === "edit" ? "save" : "add") }}
+      remove={mode === "edit" && !refused ? { label: label(T.remove), disabled: offline || busy !== null, onClick: () => run("remove") } : undefined}
+    >
+      <WindowError message={error} />
+      {refused && <Button variant="filled" onClick={onClose}>{t.common.ok}</Button>}
+      {mode === "match" && <p className="px-1 text-body">{T.matchText(partnerName ?? "")}</p>}
+      <TimeRows
+        date={times.date}
+        from={times.from}
+        to={times.to}
+        onChange={(t) => {
+          setTimes(t);
+          setRefused(false);
+          setError(undefined);
+        }}
+      />
+      <VisibleToField
+        partners={partners}
+        value={visibleTo}
+        onChange={(v) => {
+          setVisibleTo(v);
+          setRefused(false);
+          setError(undefined);
+        }}
+      />
+      <NeedsInternetNote className="px-1" />
+    </Window>
   );
 }

@@ -1,5 +1,5 @@
 /**
- * The app icon: a white tooth on a colored square.
+ * The app icon: a white tooth on a square with a gentle fade.
  * The phone rounds the corners itself, so the square fills the whole picture.
  * "Maskable" icons get a smaller tooth: Android may crop the edges into a circle.
  */
@@ -18,14 +18,15 @@ export function AppIcon({
 }: {
   size: number;
   maskable: boolean;
-  background: string;
+  /** The fade behind the tooth, top to bottom. */
+  background: { from: string; to: string };
   foreground: string;
 }) {
   // Share of the picture the tooth takes up. Maskable icons keep the middle 80% safe.
   const toothShare = maskable ? 0.5 : 0.66;
   const tooth = Math.round(size * toothShare);
   return (
-    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", background }}>
+    <div style={{ width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center", backgroundImage: `linear-gradient(180deg, ${background.from}, ${background.to})` }}>
       <svg width={tooth} height={tooth} viewBox="0 0 100 100">
         <path d={TOOTH} fill={foreground} />
       </svg>

@@ -9,8 +9,9 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
-import { formatDay } from "../src/lib/calendar/time";
+import { formatAs } from "../src/lib/i18n/format";
 import { expectCurrentView, expectUnread, openInbox, unreadRows } from "./inbox";
+import { openSlotsScreen } from "./booking";
 
 process.loadEnvFile(".env.local");
 
@@ -46,7 +47,7 @@ async function signUp(browser: Browser, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`^Good \\w+, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   return { page, email, context, id: await userId(email) };
 }
 
@@ -71,14 +72,15 @@ async function pair(a: string, b: string) {
 /** Calendar → Open Slots → New open slot (tomorrow), Visible To from the list (`to` ticked; none = only me). */
 async function addSlot(page: Page, from: number, to: number, visibleTo: string[]) {
   await page.goto("/calendar");
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Date").fill(at(from).date);
   await dialog.getByLabel("From", { exact: true }).fill(at(from).time);
   await dialog.getByLabel("To", { exact: true }).fill(at(to).time);
-  await dialog.getByLabel("From List").check();
-  for (const name of visibleTo) await dialog.getByLabel(`${name} Tester`).check();
+  await dialog.getByRole("button", { name: /^Visible To/ }).click();
+  await dialog.getByRole("option", { name: "Choose Partners…" }).click();
+  for (const name of visibleTo) await dialog.getByRole("checkbox", { name: `${name} Tester` }).check();
   await dialog.getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
 }
@@ -112,7 +114,8 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   const [from, to] = [1 * HOUR, 3 * HOUR];
   await addSlot(alice.page, from, to, ["Bob"]);
   await addSlot(alice.page, 5 * HOUR, 6 * HOUR, []);
-  const day = formatDay(at(from).iso, new Date().toISOString(), timeZone, locale);
+  // As the opened notice writes it (slotRows): never with the year, also when tomorrow is in the next one.
+  const day = formatAs("day", at(from).iso, { formatLocale: locale, timeZone });
   const hours = `${at(from).time}–${at(to).time}`;
 
   // Carol can't see either slot: nothing new for her.
@@ -123,7 +126,7 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   const b = await openScheduleInbox(bob.page, 1);
   await expect(unreadRows(b)).toHaveCount(1);
   await unreadRows(b).getByText("Alice opened shared slots").click();
-  await expect(b).toContainText(`Alice opened ${day}, ${hours}.`);
+  await expect(b).toContainText(`${day}, ${hours}Once`);
   await b.getByRole("button", { name: "Open the Same" }).click();
   // Back to the list at once: it stays in the inbox, read, with its outcome; nothing counts.
   await expect(b.getByRole("button", { name: /^Alice opened shared slots, Opened the Same/ })).toHaveCount(1);
@@ -134,7 +137,7 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   // Alice hears that Bob approved her slot (not "opened"). Opening it reads it; it has no buttons.
   const a = await openScheduleInbox(alice.page, 1);
   await unreadRows(a).getByText("Bob approved your open slots").click();
-  await expect(a).toContainText(`Bob approved your open slots: ${day}, ${hours}.`);
+  await expect(a).toContainText(`${day}, ${hours}Once`);
   await expect(a.getByRole("button", { name: "OK", exact: true })).toHaveCount(0);
   await a.getByRole("button", { name: "Back to Inbox" }).click(); // phone: the list has the counts
   await expectUnread(alice.page, 0);
@@ -144,7 +147,7 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   await alice.page.goto("/calendar");
   await alice.page.getByRole("button", { name: "Day", exact: true }).click();
   await alice.page.getByRole("button", { name: "Next", exact: true }).click();
-  await alice.page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(alice.page);
   await alice.page.locator(".sd-free-block", { hasText: "Visible to: Bob" }).click();
   await expect(alice.page.getByRole("dialog", { name: /my open slot/i })).toBeVisible();
   await alice.page.getByRole("button", { name: "Remove", exact: true }).click();
@@ -154,7 +157,7 @@ test("shared-slot notices: opened → Open the Same; removed → Remove Mine Too
   const b2 = await openScheduleInbox(bob.page, 1);
   await expect(unreadRows(b2)).toHaveCount(1);
   await unreadRows(b2).getByText("Alice removed shared slots").click();
-  await expect(b2).toContainText(`Alice removed ${day}, ${hours}.`);
+  await expect(b2).toContainText(`${day}, ${hours}Once`);
   await b2.getByRole("button", { name: "Remove Mine Too" }).click();
   await expect(b2.getByRole("button", { name: /^Alice removed shared slots, Removed Mine,/ })).toHaveCount(1);
   expect(await openFor(bob.id, from, to)).toBe(0);

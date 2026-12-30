@@ -24,8 +24,8 @@ const FORMATS = {
   dayYear: ["ccc d LLL yyyy", { weekday: "short", day: "numeric", month: "short", year: "numeric" }],
   /** "Thursday 10 Dec" */
   dayLong: ["cccc d LLL", { weekday: "long", day: "numeric", month: "short" }],
-  /** "Thursday 10 December" */
-  fullDay: ["cccc d LLLL", { weekday: "long", day: "numeric", month: "long" }],
+  /** "Thursday, 10 December" (Home, above the greeting) */
+  fullDay: ["cccc, d LLLL", { weekday: "long", day: "numeric", month: "long" }],
   /** "10 Dec" */
   dayMonth: ["d LLL", { day: "numeric", month: "short" }],
   /** "10 Dec 2026" */
@@ -69,6 +69,16 @@ export function formatAs(name: FormatName, at: string | Date | DateTime, o: Form
 /** A calendar date with no time ("2026-12-10"), e.g. a log entry's day: no time zone shift. */
 export function formatDate(name: FormatName, isoDate: string, formatLocale: string): string {
   return formatAs(name, DateTime.fromISO(isoDate, { zone: "UTC" }), { formatLocale, timeZone: "UTC" });
+}
+
+/** Two calendar dates: "6 – 13 Jan", "28 Dec – 4 Jan"; coming dates without a year (they are near), an earlier year's with it. */
+export function formatDateRange(from: string, to: string, now: string, formatLocale: string): string {
+  const name = to.slice(0, 4) < now.slice(0, 4) ? "dateYear" : "dayMonth";
+  const end = formatDate(name, to, formatLocale);
+  if (from === to) return end;
+  // The same month: its name once, in the languages that write the day first ("6 – 13 Jan").
+  const start = from.slice(0, 7) === to.slice(0, 7) ? String(Number(from.slice(8, 10))) : formatDate(name, from, formatLocale);
+  return `${start} – ${end}`;
 }
 
 /** "09:00" (24-hour, every language). */

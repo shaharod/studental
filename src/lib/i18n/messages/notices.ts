@@ -39,6 +39,10 @@ export const en = {
   // When a notice arrived.
   today: (time: string) => `Today, ${time}`,
   yesterday: (time: string) => `Yesterday, ${time}`,
+  /** The opened notice's rows: a day that doesn't repeat; and the titles when it has both kinds. */
+  once: "Once",
+  openedTitle: "Opened",
+  removedTitle: "Removed",
   // Buttons and what was answered.
   openSame: "Open the Same",
   removeMine: "Remove Mine Too",
@@ -81,6 +85,9 @@ export const he: HebrewOf<typeof en> = {
     `בוצעה התחלה מחדש בחשבון שלך${device ? ` (${hePrefix("ב", device)})` : ""}: שמות המטופלים שנשמרו קודם נמחקו והמכשירים האחרים הוסרו. אם לא ביצעת את הפעולה הזו, יש לשנות את הסיסמה עכשיו.`,
   today: (time: string) => `היום, ${time}`,
   yesterday: (time: string) => `אתמול, ${time}`,
+  once: "פעם אחת",
+  openedTitle: "נפתחו",
+  removedTitle: "הוסרו",
   openSame: "לפתוח גם אצלי",
   removeMine: "להסיר גם אצלי",
   stopShowing: (who: string) => `להפסיק להציג ${hePrefix("ל", who)}`,

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { pageColorOf } from "@/lib/appearance/palettes";
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { buildManifest } from "./manifest";
@@ -14,7 +15,7 @@ describe("install file (manifest)", () => {
     expect(m.id).toBe("/"); // installed apps are recognised by it
     expect(m.name).toBe(appConfig.pwa.name);
     expect(m.short_name).toBe(appConfig.pwa.shortName);
-    expect(m.theme_color).toBe(appConfig.pwa.themeColor.light);
+    expect(m.theme_color).toBe(pageColorOf(appConfig.appearance.defaultPalette));
   });
 
   it("lists a normal and a maskable icon for every configured size", () => {

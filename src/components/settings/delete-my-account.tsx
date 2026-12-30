@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { CardRow } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icons";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { FormError } from "@/components/ui/form";
@@ -70,7 +71,7 @@ export function DeleteMyAccount({
 
   return (
     <>
-      <CardRow label={d.row} danger onClick={() => setAsking(true)} />
+      <CardRow label={d.row} danger icon={<Icon name="trash" size={18} />} onClick={() => setAsking(true)} />
       {asking && (
         <Dialog title={d.title} onClose={() => !busy && setAsking(false)}>
           <form

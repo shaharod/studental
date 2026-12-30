@@ -2,7 +2,8 @@
 /**
  * What stays put while the weeks slide (calendar-view.tsx draws three weeks side by side):
  *  - the hours column at the left, like Apple Calendar: each hour's label on its line,
- *  - the corner above it (empty: covers the dates sliding under it),
+ *  - the glass behind the row of dates, and the corner next to it (solid, in the same color: covers the dates
+ *    sliding under it). One element carries the blur, not FullCalendar's many cells,
  *  - "now": the time in a red pill in the hours column and a faded red line across the days,
  *    on EVERY week (today's column also gets FullCalendar's solid red line with a dot).
  *
@@ -98,6 +99,8 @@ export function StripOverlay({
           </span>
         )}
       </div>
+      {/* The glass of the row of dates; the dates themselves (FullCalendar's) lie on it. */}
+      <div className="sd-date-bar" style={{ height: headerHeight }} aria-hidden />
       {/* The corner above the hours: empty since the design pass (the month and year are the top row's
           title), but kept: it covers the dates sliding under it. */}
       <div className="sd-corner" style={{ height: headerHeight }} aria-hidden />

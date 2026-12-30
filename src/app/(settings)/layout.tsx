@@ -1,7 +1,9 @@
 import { DeviceKeyProvider } from "@/components/devices/device-key";
 import { InboxCountProvider } from "@/components/inbox/inbox-count";
 import { AppFrame } from "@/components/nav/app-frame";
+import { TabPages } from "@/components/transitions";
 import { myNames } from "@/server/auth/profile";
+import { PaletteSyncFor } from "@/components/appearance/palette-sync-server";
 import { LanguageSyncFor } from "@/components/settings/language-sync-server";
 import { requireUser } from "@/server/auth/session";
 import { deviceKeySettings } from "@/server/calendar/settings";
@@ -17,8 +19,9 @@ export default async function SettingsLayout({ children }: LayoutProps<"/">) {
     <DeviceKeyProvider userId={user.id} settings={deviceKeySettings()}>
       <InboxCountProvider counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
-        <AppFrame name={names.full} tabs={false}>
-          {children}
+      <PaletteSyncFor userId={user.id} />
+        <AppFrame name={names.full} email={user.email} tabs={false}>
+          <TabPages>{children}</TabPages>
         </AppFrame>
       </InboxCountProvider>
     </DeviceKeyProvider>

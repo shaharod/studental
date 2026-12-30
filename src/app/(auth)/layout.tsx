@@ -1,20 +1,25 @@
-import Image from "next/image";
+import { LegalLinks } from "@/components/legal/legal-links";
+import { PublicPage } from "@/components/public-page";
+import { Icon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
-import { LanguageSwitch } from "@/components/settings/language-switch";
-import { iconPath } from "@/lib/pwa/paths";
+import { getT } from "@/lib/i18n/server";
 
-// Shared frame for login, sign-up and login-code pages: the app icon and name, then white cards on the grey page. The "(auth)" folder name is a
-// group: it organizes files without appearing in the URL.
-export default function AuthLayout({ children }: LayoutProps<"/">) {
+// Shared frame for login, sign-up and login-code pages: the tooth, the app's name, then the page's white card (computers:
+// everything in one card in the middle). The "(auth)" folder name is a group: it organizes files without appearing in the URL.
+export default async function AuthLayout({ children }: LayoutProps<"/">) {
+  const t = await getT();
   return (
-    <main className="sd-page-grey mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-4 px-4 py-6">
-      <div className="mb-2 flex flex-col items-center gap-3">
-        {/* The installed app's own icon, already the right size (no resizing by the server). */}
-        <Image src={iconPath("apple")} alt="" width={64} height={64} unoptimized priority className="rounded-card" />
-        <h1 className="text-title text-ink">{appConfig.pwa.shortName}</h1>
+    <PublicPage footer={<LegalLinks />}>
+      <div className="flex w-full flex-col gap-4 lg:sd-lone-card lg:w-100 lg:gap-3.5 lg:px-8 lg:pt-8 lg:pb-6.5">
+        <div className="mb-2.5 flex flex-col items-center gap-2.5 text-center lg:mb-0">
+          <span className="flex h-19 w-19 items-center justify-center rounded-[22px] bg-accent-tint text-link lg:h-16 lg:w-16 lg:rounded-[18px]">
+            <Icon name="toothMark" size={42} />
+          </span>
+          <h1 className="text-3xl leading-[1.15] font-bold tracking-tight text-ink lg:text-[1.625rem]">{appConfig.pwa.shortName}</h1>
+          <span className="-mt-1 text-subhead text-ink-2">{t.auth.tagline}</span>
+        </div>
+        {children}
       </div>
-      {children}
-      <LanguageSwitch locales={appConfig.i18n.locales} />
-    </main>
+    </PublicPage>
   );
 }

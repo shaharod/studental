@@ -1,86 +1,49 @@
 @import "tailwindcss";
 
-:root {
-  /* Native controls (date, time, select, radio, scroll bars) follow light / dark mode. */
-  color-scheme: light dark;
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "./palettes.css";
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* No dark mode (redesign 2): the palettes are the only looks, whatever the phone is set to. Native
+   controls stay light, and Tailwind's dark: classes never apply. */
+@custom-variant dark (&:where([data-never-dark] *));
+:root { color-scheme: light; }
 
 /* ---------------------------------------------------------------------------
-   Design theme (design pass, 2026-12-29: Apple style). THE one place for the app's colors, corners,
-   text sizes and shadows. Components use the Tailwind names made below (bg-page, bg-surface,
-   text-ink, text-ink-2, text-accent, bg-accent-tint, border-separator, rounded-card, text-title…),
-   never raw zinc-* / hex. Dark mode = the same names, other values (the media query below).
-   The calendar keeps its own --sd-* colors further down.
+   Design theme. The colors come from the palettes (palettes.css); here: what is the same in every
+   palette, corners, text sizes and shadows. Components use the Tailwind names made below (bg-page,
+   bg-surface, text-ink, text-ink-2, text-link, bg-accent, bg-accent-tint, border-separator,
+   rounded-card, text-title…), never raw zinc-* / hex.
+   accent = fills (main buttons, chosen day); link = the same color as text and icons (in the leopard
+   palettes they differ, so colored text is always text-link).
    --------------------------------------------------------------------------- */
 :root {
-  --sd-page: #f2f2f7;          /* page background (grey), white cards on it */
-  --sd-surface: #ffffff;       /* cards, sheets, dialogs */
-  --sd-surface-2: #f2f2f7;     /* fills inside a white card: inputs, segmented track, chips */
-  --sd-fill: #e5e5ea;          /* progress track, pressed rows, segmented track */
-  --sd-thumb: #ffffff;         /* the raised part of a segmented switch */
-  --sd-sidebar: #fbfbfd;
-  --sd-ink: #1d1d1f;           /* main text */
-  --sd-ink-2: #6e6e73;         /* secondary text */
-  --sd-ink-3: #8e8e93;         /* chevrons, hints */
-  --sd-separator: #c6c6c8;
-  --sd-accent: #0071e3;        /* Apple web blue: main buttons, links, selected tab, progress */
-  --sd-accent-tint: #e8f1fd;   /* second-level buttons */
-  --sd-on-accent: #ffffff;
-  --sd-danger: #d70015;
+  --sd-card-danger: #d70015;  /* red text on a card; straight on the page: --sd-on-page-danger (palettes.css) */
+  --sd-danger-tint: color-mix(in srgb, var(--sd-card-danger) 7%, var(--sd-surface));  /* behind red icons and words (7%: they stay readable) */
   --sd-badge: #ff3b30;         /* red count */
-  --sd-now: #ff3b30;           /* the red "now" line (Home; the calendar keeps its own) */
+  --sd-now: #ff3b30;           /* the red "now" line */
   /* Requirement colors (courses.requirementColors): a course's requirements in order, in its split
-     progress bar and next to each requirement. Each is at least 3:1 on the card (light and dark). */
+     progress bar and next to each requirement. Each is at least 3:1 on the card. */
   --sd-req-1: #0e8f9b;         /* teal */
   --sd-req-2: #d9730d;         /* orange */
   --sd-req-3: #8a55d6;         /* purple */
   --sd-req-4: #d63f74;         /* pink */
   --sd-req-5: #3e8e2f;         /* green */
   --sd-req-6: #a68400;         /* mustard */
+  --sd-bar-line: rgb(0 0 0 / 0.12);     /* the thin edge of a glass bar */
+  --sd-swatch-line: rgb(0 0 0 / 0.08);  /* around a color sample */
+  --sd-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
   --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
+  --sd-shadow-menu: 0 10px 40px rgb(0 0 0 / 0.22);
+  --sd-shadow-pressed: inset 0 3px 7px rgb(0 0 0 / 0.35);
+  /* Glass: see-through bars with a blur behind them (.sd-glass). */
+  --sd-glass-effect: blur(14px) saturate(180%);
+  --sd-glass-float: rgb(255 255 255 / 0.75);  /* the calendar's floating ‹ Today › */
   /* Page side padding: 16 px on a phone, 48 px on a computer (px-page). */
   --sd-page-x: 1rem;
   /* The phone's bottom tab bar (without the home-bar room under it); 0 where the sidebar is. */
   --sd-tabbar-h: 3.0625rem;
-  --sd-sidebar-w: 15rem;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --sd-page: #000000;
-    --sd-surface: #1c1c1e;
-    --sd-surface-2: #2c2c2e;
-    --sd-fill: #3a3a3c;
-    --sd-thumb: #636366;
-    --sd-sidebar: #1c1c1e;
-    --sd-ink: #f5f5f7;
-    --sd-ink-2: #98989d;
-    --sd-ink-3: #8e8e93;
-    --sd-separator: #38383a;
-    --sd-accent: #0a84ff;
-    --sd-accent-tint: rgb(10 132 255 / 0.18);
-    --sd-danger: #ff453a;
-    --sd-req-1: #40c8d6;
-    --sd-req-2: #ff9f43;
-    --sd-req-3: #b48cf2;
-    --sd-req-4: #ff6b9a;
-    --sd-req-5: #6fcf5c;
-    --sd-req-6: #e6c229;
-    --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.4);
-  }
+  --sd-sidebar-w: 14.5rem;
+  --sd-date-pill-gap: 0.875rem;
+  --sd-now-pill: #d70015;  /* the time on the "now" line: a little darker, so its small white letters are readable */
 }
 @media (width >= 64rem) {
   :root { --sd-page-x: 3rem; --sd-tabbar-h: 0rem; }
@@ -96,6 +59,27 @@
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+/* The header (components/nav/top-row.tsx). Home, scrolled down: it becomes a slim glass bar at the top. */
+.sd-topbar { position: relative; z-index: 30; }
+.sd-topbar-glass { display: none; position: absolute; inset: 0; border-bottom: 0.5px solid var(--sd-bar-line); }
+@media (width < 64rem) {
+  .sd-topbar[data-scrolled] {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    min-height: 0;
+    align-items: center;
+    padding: calc(0.5rem + env(safe-area-inset-top)) max(var(--sd-page-x), env(safe-area-inset-right)) 0.5rem max(var(--sd-page-x), env(safe-area-inset-left));
+    animation: sd-topbar-in 160ms ease-out;
+  }
+  .sd-topbar[data-scrolled] .sd-topbar-glass { display: block; }
+  /* Its two round buttons get smaller (36 px). */
+  .sd-topbar[data-scrolled] .sd-topbar-btn { width: 2.25rem; height: 2.25rem; }
+}
+/* While its menu is open: above the tab bar too, so a tap anywhere only closes the menu (MenuLayer, ui/menu.tsx). */
+.sd-topbar:has([data-menu-layer]) { z-index: 40; }
+@keyframes sd-topbar-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sd-topbar[data-scrolled] { animation: none; } }
 .sd-frame { padding-bottom: calc(1.5rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
 .sd-frame-plain { padding-bottom: 1.5rem; }
 @media (width >= 64rem) {
@@ -114,21 +98,31 @@
   --color-ink-2: var(--sd-ink-2);
   --color-ink-3: var(--sd-ink-3);
   --color-separator: var(--sd-separator);
+  --color-link: var(--sd-link);
   --color-accent: var(--sd-accent);
+  --color-accent-pressed: var(--sd-accent-pressed);
   --color-accent-tint: var(--sd-accent-tint);
   --color-on-accent: var(--sd-on-accent);
   --color-danger: var(--sd-danger);
+  --color-danger-tint: var(--sd-danger-tint);
+  --color-bar-line: var(--sd-bar-line);
+  --color-swatch-line: var(--sd-swatch-line);
+  --color-nav-ink: var(--sd-nav-ink);
+  --color-nav-on: var(--sd-nav-on);
+  --color-today: var(--sd-today);
+  --color-today-text: var(--sd-today-text);
+  --color-cal: var(--sd-cal);
+  --color-appt: var(--sd-appt);
+  --color-appt-text: var(--sd-appt-text);
   --color-badge: var(--sd-badge);
   --color-now: var(--sd-now);
-  /* Settings icon tiles (Apple's system colors; the same in dark mode). */
+  /* States of a request (Apple's system colors). */
   --color-tile-green: #34c759;
   --color-tile-orange: #ff9500;
   --color-tile-red: #ff3b30;
-  --color-tile-purple: #af52de;
-  --color-tile-grey: #8e8e93;
-  --color-tile-indigo: #5856d6;
-  --color-tile-teal: #30b0c7;
+  --shadow-card: var(--sd-shadow-card);
   --shadow-float: var(--sd-shadow-float);
+  --shadow-menu: var(--sd-shadow-menu);
 }
 
 @theme {
@@ -140,7 +134,7 @@
   --radius-event: 0.375rem;
 
   /* Text styles (Apple's names). text-large-title etc. set size, line height, weight and tracking. */
-  --text-large-title: 2.125rem;
+  --text-large-title: 1.75rem;
   --text-large-title--line-height: 1.15;
   --text-large-title--font-weight: 700;
   --text-large-title--letter-spacing: -0.02em;
@@ -174,28 +168,91 @@
   padding-inline: var(--sd-page-x);
 }
 
-/* A light press: buttons dim a little and shrink a touch while pressed (not with reduced motion). */
+/* Every button looks pressed while pressed (docs/design-rules.md): darker, a shadow inside, 94% of its size,
+   and its icon or text a bit smaller still. A button whose menu or sheet is open (aria-expanded="true")
+   stays pressed, filled with the main color. The colors while pressed: --sd-press-bg / --sd-press-ink
+   (ui/button.tsx sets them for the main and the text-only buttons). */
 @utility sd-press {
-  transition: opacity 120ms ease, transform 120ms ease;
-  &:active:not(:disabled) { opacity: 0.7; transform: scale(0.97); }
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+  & > * { transition: transform 120ms ease; }
+  &:active:not(:disabled) {
+    background-color: var(--sd-press-bg, var(--sd-ink-3));
+    color: var(--sd-press-ink, var(--sd-surface));
+    box-shadow: var(--sd-shadow-pressed);
+    transform: scale(0.94);
+  }
+  &[aria-expanded="true"] {
+    background-color: var(--sd-accent);
+    color: var(--sd-on-accent);
+    box-shadow: var(--sd-shadow-pressed);
+    transform: scale(0.94);
+  }
+  &:active:not(:disabled) > *,
+  &[aria-expanded="true"] > * { transform: scale(0.82); }
+  &:active:not(:disabled) > .sd-press-text,
+  &[aria-expanded="true"] > .sd-press-text { transform: scale(0.9); }
+  /* A row's text shrinks toward the row's start, not its middle. */
+  & > .sd-press-start { transform-origin: calc(50% - 50% * var(--sd-dir)) 50%; }
+  /* Counts on a button (the Inbox's red number) keep their size and color. */
+  & > .sd-press-keep { transform: none !important; }
   @media (prefers-reduced-motion: reduce) {
     transition: none;
-    &:active:not(:disabled) { transform: none; }
+    & > * { transition: none; }
   }
 }
 
-/* The grey page background, per page while the design pass goes screen by screen: a page that is
-   redone puts `sd-page-grey` on its outer box. (Once every screen is done, body gets it for good.) */
-body:has(.sd-page-grey) { background: var(--sd-page); }
+/* Glass: the phone's tab bar, and what stays in place while the page scrolls under it. */
+@utility sd-glass {
+  background: var(--sd-glass);
+  -webkit-backdrop-filter: var(--sd-glass-effect);
+  backdrop-filter: var(--sd-glass-effect);
+  box-shadow: inset 0 1px 0 var(--sd-glass-line);
+}
+
+/* The page's color, and the palette's pattern behind everything (it stays still while the page scrolls). */
+html { background: var(--sd-page); }
+body::before,
+.sd-palette-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--sd-page-img);
+  filter: var(--sd-page-filter);
+}
+
+/* Text on the page and on cards. In Dark Leopard the page is dark and the cards are light, so the same
+   text-ink / text-ink-2 / text-link must differ: on the page they take the on-page colors, and inside
+   any filled box (card, sheet, menu, input…) the card colors again. `sd-on-card`: for a box that is
+   filled in another way. */
+@layer base {
+  body,
+  .sd-palette-page {
+    --sd-ink: var(--sd-on-page);
+    --sd-ink-2: var(--sd-on-page-2);
+    --sd-ink-3: var(--sd-on-page-2);
+    --sd-link: var(--sd-on-page-link);
+    --sd-danger: var(--sd-on-page-danger);
+    color: var(--sd-ink);
+  }
+  :where(.bg-surface, .bg-surface-2, .bg-fill, .bg-thumb, .bg-accent-tint, .bg-danger-tint, .bg-cal, .sd-input, .sd-calendar, .sd-banner, .sd-on-card, [role="dialog"], [role="menu"]) {
+    --sd-ink: var(--sd-card-ink);
+    --sd-ink-2: var(--sd-card-ink-2);
+    --sd-ink-3: var(--sd-card-ink-3);
+    --sd-link: var(--sd-card-link);
+    --sd-danger: var(--sd-card-danger);
+    color: var(--sd-ink);
+  }
+}
 
 /* A page in one centred column (Home, My Patients, My Courses, Settings…: `sd-column`, max-w-2xl):
    the top row (back button, Inbox) and the banners above it line up with that column. */
 .sd-frame:has(.sd-column) > :not(main),
 .sd-frame-plain:has(.sd-column) > :not(main) { width: 100%; max-width: var(--container-2xl); margin-inline: auto; }
 
-/* Banners (install, device notes): a grey box on a white page, a white card on the grey page. */
-.sd-banner { background: var(--sd-surface-2); }
-body:has(.sd-page-grey) .sd-banner { background: var(--sd-surface); }
+/* Banners (install, device notes): a card on the page. */
+.sd-banner { background: var(--sd-surface); }
 
 /* Card rows: a thin line between rows, starting after the icon tile (ui/card.tsx). */
 .sd-card-row + .sd-card-row .sd-card-row-text { border-top: 0.5px solid var(--sd-separator); }
@@ -214,6 +271,49 @@ body:has(.sd-page-grey) .sd-banner { background: var(--sd-surface); }
 .sd-input::placeholder { color: var(--sd-ink-3); }
 .sd-input:focus { border-color: var(--sd-accent); box-shadow: 0 0 0 3px var(--sd-accent-tint); }
 .sd-input:disabled { opacity: 0.5; }
+
+/* The patient's booking page (app/b): the whole screen in the student's palette, whatever this device's own is. */
+.sd-palette-page { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; background: var(--sd-page); color: var(--sd-ink); }
+
+/* Pages without an account (public-page.tsx): the teeth pattern instead of the palette's own print, on the same
+   softened color as inside the app (the palette's white veil; the filter comes from .sd-palette-page). */
+.sd-plain-page::before { background: linear-gradient(var(--sd-page-veil), var(--sd-page-veil)), var(--sd-page); }
+/* Computers: such a page is one white card in the middle, so its text takes the card colors. */
+@utility sd-lone-card {
+  --sd-ink: var(--sd-card-ink);
+  --sd-ink-2: var(--sd-card-ink-2);
+  --sd-ink-3: var(--sd-card-ink-3);
+  --sd-link: var(--sd-card-link);
+  --sd-danger: var(--sd-card-danger);
+  border-radius: 22px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  box-shadow: 0 10px 50px rgb(0 0 0 / 0.12);
+}
+
+/* Windows (ui/window.tsx) and their fields (ui/field-row.tsx): the page's color with white groups on it. In a
+   palette whose page is a pattern or dark, the window takes a color between the light fill and the cards, so its text, groups and × all stay visible. */
+/* On computers a window is in the middle of the page, not of the whole screen with its sidebar. */
+@media (width >= 64rem) { body:has(.sd-with-sidebar) .sd-window-back { padding-inline-start: var(--sd-sidebar-w); } }
+.sd-window { background: var(--sd-window, var(--sd-page)); }
+:is([data-palette="darkleo"], [data-palette^="eli"]) { --sd-window: color-mix(in srgb, var(--sd-fill) 50%, var(--sd-surface)); }
+/* Dark Leopard: its cards and boxes are a little darker than white, so red text on them is too. */
+[data-palette="darkleo"] { --sd-card-danger: #c90014; }
+/* Dark Leopard: its main color is as dark as its page, so a main button gets a thin light edge. */
+[data-palette="darkleo"] :is(button, a).bg-accent:not(:focus-visible),
+[data-palette="darkleo"] .sd-press[aria-expanded="true"]:not(:focus-visible) { outline: 1px solid rgb(255 255 255 / 0.28); outline-offset: -1px; }
+/* Color Theme rows: palettes with a pattern show it first and end with their cards' color; the others have no print. */
+.sd-swatch { --sd-swatch-3: var(--sd-accent-tint); --sd-swatch-last: var(--sd-page); }
+.sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"]) { --sd-swatch-3: var(--sd-bookable); }
+.sd-swatch:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-print { display: none; }
+.sd-swatch:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-print + span { margin-inline-start: 0; }
+.sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) { --sd-swatch-last: var(--sd-surface); }
+.sd-swatch:is([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]) .sd-swatch-3rd { display: none; }
+.sd-field-row + .sd-field-row .sd-field-line,
+div + .sd-field-row .sd-field-line { border-top: 0.5px solid var(--sd-separator); }
+/* A text box inside a row: no box of its own (16 px: smaller makes the iPhone zoom in). */
+.sd-plain-input { flex: 1; min-width: 0; background: transparent; color: var(--sd-ink); font-size: 1rem; outline: none; }
+.sd-plain-input::placeholder { color: var(--sd-ink-2); opacity: 1; } /* often the row's only label */
 
 /* A chevron (› or ‹) points the other way in Hebrew (dir=rtl). */
 [dir="rtl"] .sd-flip-rtl { transform: scaleX(-1); }
@@ -237,58 +337,71 @@ body {
   -webkit-text-size-adjust: 100%; /* no automatic text resizing when the phone is turned */
 }
 .sd-safe-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
-.sd-fab-bottom { bottom: calc(1.25rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
+/* The calendar's floating ‹ Today › (phones), just above the tab bar. */
+.sd-date-pill {
+  bottom: calc(var(--sd-date-pill-gap) + var(--sd-tabbar-h) + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--sd-glass-float);
+  -webkit-backdrop-filter: var(--sd-glass-effect);
+  backdrop-filter: var(--sd-glass-effect);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 4px 16px rgb(0 0 0 / 0.18);
+}
 .sd-toast-bottom { bottom: calc(6rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
-/* The Show panel as a bottom sheet on a phone: clear of the home bar. */
-@media (width < 40rem) { .sd-sheet-bottom { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); } }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
   font-family: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 /* ---------------------------------------------------------------------------
-   Calendar colors (FullCalendar).
-   Everyday screen: green = we're both free; very pale grey = only I'm free;
-   my appointments dark grey filled (my patient) or outlined (I assist).
-   Free-time screen: the same green / pale grey underneath, my free time as see-through blocks on top
-   (outlined while dragged), my partner's dashed (tap to match), my appointments faded.
+   Calendar colors (FullCalendar): all from the palette (palettes.css). Darkest = my appointments (filled =
+   my patient, outlined = I assist), middle = we're both free, lightest = only I'm free.
+   Free-time screen: the same colors underneath, my free time as see-through blocks on top (outlined
+   while dragged), my partner's dashed (tap to match), my appointments faded.
    --------------------------------------------------------------------------- */
-:root {
-  --sd-bookable: #bbf7d0;        /* both free: a patient can come */
-  --sd-only-me: #e4e4e7;         /* only I'm free: pale grey (paler disappears on phone screens) */
-  --sd-appt: #52525b;            /* my appointments: dark grey (black was too heavy) */
-  --sd-appt-text: #ffffff;
-  --sd-assist-bg: #ffffff;       /* inside an appointment I assist */
-  --sd-appt-personal: #52525b;
-  --sd-faded: #e4e4e7;           /* my appointments, behind the free-time screen */
-  --sd-match-line: #71717a;      /* dashed outline of my partner's free time */
-  --sd-weekend: #fafafa;         /* weekend days: a barely different white */
-  /* Design pass (Apple Calendar touches): a darker edge at the start of each block. */
-  --sd-appt-edge: #27272a;       /* my appointments' edge (darker than --sd-appt) */
-  --sd-bookable-edge: #34c759;   /* both free: green edge */
-  --sd-bookable-text: #14532d;   /* both free: its label */
+:root,
+[data-palette] {
+  --sd-appt-personal: var(--sd-appt);
+  --sd-faded: var(--sd-fill);                /* my appointments, behind the free-time screen */
+  --sd-match-line: var(--sd-card-ink-2);     /* dashed outline of my partner's free time */
+  /* The grid's color where something must hide what scrolls under it (the Leopard grid is see-through). */
+  --sd-cal-cover: linear-gradient(var(--sd-cal), var(--sd-cal)) var(--sd-page);
+  /* The glass of the row of dates and the hours. Appointments stand under the row of dates, so it is at least
+     60% firm: a dark one behind it must not swallow the letters (palettes.test.ts checks this). */
+  --sd-cal-glass: var(--sd-glass);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --sd-bookable: #14532d;
-    --sd-only-me: #18181b;
-    --sd-appt: #d4d4d8;          /* on a dark page: light grey blocks, dark text */
-    --sd-appt-text: #18181b;
-    --sd-assist-bg: #0a0a0a;
-    --sd-faded: #27272a;
-    --sd-match-line: #a1a1aa;
-    --sd-weekend: #111111;
-    --sd-appt-edge: #ffffff;
-    --sd-bookable-edge: #30d158;
-    --sd-bookable-text: #bbf7d0;
-  }
-  .sd-calendar { --fc-page-bg-color: #0a0a0a; --fc-border-color: #27272a; --fc-neutral-bg-color: #18181b; }
+@supports (color: rgb(from red r g b / max(alpha, 0.6))) {
+  :root,
+  [data-palette] { --sd-cal-glass: rgb(from var(--sd-glass) r g b / max(alpha, 0.6)); }
 }
-.sd-calendar .fc .sd-weekend { background: var(--sd-weekend); }
+/* The calendar goes from edge to edge and to the bottom of the screen (under the tab bar), painted with its own
+   color; the lines, the dates and the hours lie on that. */
+.sd-calendar {
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: var(--sd-only-me);
+  margin-inline: calc(-1 * var(--sd-page-x));
+  margin-bottom: calc(-1.5rem - var(--sd-tabbar-h) - 2 * env(safe-area-inset-bottom)); /* .sd-frame and body */
+  background: var(--sd-cal);
+  isolation: isolate;
+}
+@media (width >= 64rem) { .sd-calendar { margin-bottom: calc(-1.5rem - 1px); border-top: 0.5px solid var(--sd-separator); } }
+/* Phones: the screen around it has the calendar's color too, in the palettes without a pattern. */
+@media (width < 64rem) {
+  html:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]):has(.sd-cal-screen) { background: var(--sd-cal); }
+}
+/* r2:calendar. On the calendar the tab bar is as firm as the row of dates, so its grey words stay readable;
+   in Dark Leopard firmer still, because the light grid lies under the dark bar. */
+[data-palette]:has(.sd-cal-screen) .sd-tabbar { background: var(--sd-cal-glass); }
+[data-palette="darkleo"]:has(.sd-cal-screen) .sd-tabbar { background: rgb(from var(--sd-glass) r g b / 0.92); }
+/* The lines between the dates, on the glass. */
+.sd-calendar .fc .fc-col-header th { border-color: var(--sd-cal-line); }
+[data-palette="darkleo"] .sd-calendar .fc .fc-col-header th { border-color: var(--sd-glass-line); }
+.sd-calendar .fc td.sd-weekend { background: var(--sd-weekend); }
+/* On the glass: the letters for text on the page (light in Dark Leopard, whose glass is dark). */
+.sd-calendar .fc-col-header,
+.sd-hours { --sd-ink: var(--sd-on-page); --sd-ink-2: var(--sd-on-page-2); color: var(--sd-ink); }
 /* Beat FullCalendar's own colors for background events. */
-/* Rounded blocks with a small gap at the sides (Apple Calendar); both free: a green edge at the start. */
+/* Rounded blocks with a small gap at the sides (Apple Calendar); both free: a stronger edge at the start. */
 .fc .fc-bg-event.sd-bookable,
 .fc .fc-bg-event.sd-only-me { border-radius: 6px; margin-inline: 2px 3px; opacity: 1; }
 .fc .fc-bg-event.sd-bookable { background: var(--sd-bookable); border-inline-start: 3px solid var(--sd-bookable-edge); }
@@ -308,12 +421,12 @@ body {
 .fc .fc-v-event.sd-appt,
 .fc .fc-v-event.sd-free-block { border: none; border-radius: 6px; }
 .fc .fc-v-event.sd-free-block { background: transparent; box-shadow: none; }
-.fc .fc-v-event.sd-free-block .fc-event-main { color: var(--foreground); }
+.fc .fc-v-event.sd-free-block .fc-event-main { color: var(--sd-ink); }
 .fc .fc-v-event.sd-appt-main { background: var(--sd-appt); border-inline-start: 3px solid var(--sd-appt-edge); }
 .fc .fc-v-event.sd-appt-main .fc-event-main { color: var(--sd-appt-text); }
 .fc .fc-v-event.sd-appt-personal { background: var(--sd-appt-personal); }
-.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-appt); border-inline-start-width: 3px; }
-.fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-appt); }
+.fc .fc-v-event.sd-appt-assistant { background: var(--sd-assist-bg); border: 1.5px solid var(--sd-assist-line); border-inline-start-width: 3px; }
+.fc .fc-v-event.sd-appt-assistant .fc-event-main { color: var(--sd-assist-line); }
 /* A waiting booking request (M2-F): the same fill (main = filled, assistant = outlined) with a dashed
    line: on a filled block a dashed line just inside its edge, on an outlined one a dashed edge. */
 .fc .fc-v-event.sd-appt-waiting.sd-appt-main { outline: 1.5px dashed var(--sd-appt-text); outline-offset: -3px; }
@@ -347,20 +460,15 @@ body {
 .fc .fc-v-event.sd-mirror-schedule { background: var(--sd-appt); border: none; border-radius: 6px; }
 .fc .fc-v-event.sd-mirror-schedule .fc-event-main { color: var(--sd-appt-text); }
 .fc .fc-v-event.sd-mirror-free { background: var(--sd-only-me); border: none; border-radius: 0; outline: 1.5px solid var(--sd-match-line); }
-.fc .fc-v-event.sd-mirror-free .fc-event-main { color: var(--foreground); }
+.fc .fc-v-event.sd-mirror-free .fc-event-main { color: var(--sd-ink); }
 .sd-mirror-green { background: var(--sd-bookable); }
 /* No extra highlight behind the marked time (FullCalendar's light blue). */
 .sd-calendar { --fc-highlight-color: transparent; }
 
 /* My appointment inside my free time (free-time screen): a light label on the solid block. */
-.sd-booked-label { background: rgb(255 255 255 / 0.9); color: var(--sd-appt); border: 1px solid #d4d4d8; }
-@media (prefers-color-scheme: dark) {
-  .sd-booked-label { background: rgb(24 24 27 / 0.9); color: #e4e4e7; border-color: rgb(228 228 231 / 0.4); }
-}
-
-
+.sd-booked-label { background: var(--sd-surface); color: var(--sd-card-ink); border: 1px solid var(--sd-separator); }
 /* A calmer grid: light lines, no yellow "today" column, normal-weight headers, small grey hours. */
-.sd-calendar { --fc-border-color: #ececef; --fc-today-bg-color: transparent; }
+.sd-calendar { --fc-border-color: var(--sd-cal-line); --fc-today-bg-color: transparent; }
 .sd-calendar .fc th { font-weight: 400; }
 .sd-calendar .fc .fc-col-header-cell-cushion { padding: 0; }
 /* Only the inside lines of the grid, no frame around it (user, 2026-12-14). */
@@ -376,17 +484,12 @@ body {
   font-size: 0.75rem;
   line-height: 1;
   vertical-align: top;
-  color: #71717a;
+  color: var(--sd-ink-2);
   transform: translateY(-50%); /* move up by half its height: centered on the line */
 }
 .sd-calendar .fc .fc-timegrid-axis { border-color: transparent; }
 /* The first hour has no line above it (the header is there): keep its label inside, under the line. */
 .sd-calendar .fc .fc-timegrid-slots tr:first-child .fc-timegrid-slot-label-cushion { transform: none; padding-top: 0.25rem; }
-@media (prefers-color-scheme: dark) {
-  .sd-calendar { --fc-border-color: #27272a; }
-  .sd-calendar .fc .fc-timegrid-slot-label-cushion { color: #a1a1aa; }
-}
-
 /* Phones only (touch screen, no mouse): iPhone date/time boxes keep a wide built-in width and
    ignore their column, so Date / From / To overlapped. Drop the built-in look there.
    (An iOS-only @supports check didn't match on the iPhone.) The computer keeps its usual boxes. */
@@ -403,9 +506,38 @@ body {
   position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; opacity: 0; cursor: pointer;
 }
 
-/* While the pages slide (TabSlide), floating buttons such as the calendar's + wait out of sight. */
-[data-tab-sliding] .fixed {
-  visibility: hidden;
+/* Movements between pages (components/transitions.tsx). The lengths come from the config (<html style>, app/layout.tsx). */
+/* Named only while a movement runs: a name on a bar makes the browser stop blurring the page behind its glass. */
+:root:active-view-transition .sd-topbar { view-transition-name: sd-topbar; }
+:root:active-view-transition .sd-tabbar { view-transition-name: sd-tabbar; }
+/* A list next to its chosen one: on phones it comes and goes, and fades like the rest. */
+:root:active-view-transition .sd-list-pane { view-transition-name: sd-list; view-transition-class: sd-fade; }
+/* A tap during the fade reaches the page. React makes this box 0 wide; from the right edge (Hebrew) all its
+   parts would then be drawn off the screen (an empty page), so it always starts at the left. */
+::view-transition { pointer-events: none; left: 0; right: auto; }
+@media (prefers-reduced-motion: no-preference) { .sd-arrive { animation: sd-arrive var(--sd-fade-ms); } }
+@keyframes sd-arrive { from { opacity: 0; } }
+::view-transition-group(root) { animation-duration: var(--sd-fade-ms); }
+::view-transition-group(.sd-fade),
+::view-transition-old(.sd-fade),
+::view-transition-new(.sd-fade) { animation-duration: var(--sd-fade-ms); }
+::view-transition-group(.sd-open),
+::view-transition-old(.sd-open),
+::view-transition-new(.sd-open) { animation-duration: var(--sd-open-ms); animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }
+::view-transition-group(.sd-open) { z-index: 1; overflow: clip; border-radius: var(--radius-card); }
+/* The card's old and new contents keep their own proportions while the box changes size. */
+::view-transition-old(.sd-open),
+::view-transition-new(.sd-open) { height: 100%; object-fit: cover; object-position: top; }
+/* The header and the tab bar stay put, above the pages. */
+::view-transition-group(sd-topbar),
+::view-transition-group(sd-tabbar) { z-index: 10; animation: none; }
+::view-transition-old(sd-topbar),
+::view-transition-old(sd-tabbar) { display: none; }
+::view-transition-new(sd-topbar),
+::view-transition-new(sd-tabbar) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  ::view-transition-old(*) { display: none; }
 }
 
 /*
@@ -413,7 +545,7 @@ body {
  *  - the time in a red pill in the hours column; its band covers an hour label close to it,
  *  - a faded red line across all the days shown,
  *  - a solid red line with a dot on today's column.
- * Today's date in the header is a red circle in the same red.
+ * Today's date in the header is a circle in the palette's color (--sd-today).
  */
 .sd-calendar { --fc-now-indicator-color: var(--sd-now); } /* the app's red (theme), like Home's "now" line */
 .sd-calendar .fc .fc-timegrid-now-indicator-container { overflow: visible; } /* the pill's line and today's dot may stick out */
@@ -428,7 +560,6 @@ body {
   align-items: center;
   justify-content: flex-end;
   padding-inline-end: 0.125rem;
-  background: var(--fc-page-bg-color, #fff); /* hides an hour label right next to "now" */
 }
 .sd-calendar .fc .fc-timegrid-now-indicator-arrow::after {
   content: "";
@@ -439,7 +570,7 @@ body {
   border-top: 1px solid color-mix(in srgb, var(--sd-now) 35%, transparent);
 }
 .sd-now-pill {
-  background: var(--sd-now);
+  background: var(--sd-now-pill);
   color: #fff;
   border-radius: 9999px;
   padding: 0.125rem 0.3rem;
@@ -470,9 +601,18 @@ body {
 form[data-tried] :is(input, select, textarea):invalid,
 .sd-tried [data-required-missing],
 :is(input, select, textarea):user-invalid {
-  border-color: #dc2626 !important;
-  box-shadow: 0 0 0 1px #dc2626;
+  border-color: var(--sd-danger) !important;
+  box-shadow: 0 0 0 1px var(--sd-danger);
 }
+/* A sign-in field is a row of a group: the red frame goes around the whole row. */
+.sd-auth-field input { box-shadow: none !important; }
+.sd-auth-field:focus-within { box-shadow: inset 0 0 0 2px var(--sd-accent); }
+.sd-auth-field:has(:user-invalid),
+form[data-tried] .sd-auth-field:has(:invalid) { box-shadow: inset 0 0 0 1px var(--sd-danger); }
+.sd-auth-field:first-child { border-radius: 0.75rem 0.75rem 0 0; }
+.sd-auth-field:last-child { border-radius: 0 0 0.75rem 0.75rem; }
+.sd-auth-field:only-child { border-radius: 0.75rem; }
+
 /* The red "*" (RequiredMark). The second line gives it no text for screen readers and field
    names; browsers that don't know that form keep the first line. */
 .sd-required::after {
@@ -493,22 +633,18 @@ form[data-tried] :is(input, select, textarea):invalid,
 .sd-strip,
 .sd-strip-v {
   scrollbar-color: transparent transparent;
+  overflow-anchor: none; /* the row of dates gets its height a moment later: the opening hour stays put */
 }
 .sd-calendar.sd-scrolling .sd-strip {
-  scrollbar-color: #c4c4c8 transparent;
+  scrollbar-color: var(--sd-ink-3) transparent;
 }
-@media (prefers-color-scheme: dark) {
-  .sd-calendar.sd-scrolling .sd-strip {
-    scrollbar-color: #52525b transparent;
-  }
-}
-
 /*
  * Sliding between weeks like Apple Calendar (calendar-view.tsx, use-strip-paging.ts,
  * strip-overlay.tsx). Three weeks are drawn side by side; the box scrolls sideways between them
  * and always stops at the start of a week (`.sd-snap`). --sd-axis = the hours column's width.
  */
 .sd-strip {
+  --sd-axis: var(--sd-axis-phone);
   position: relative;
   overflow: auto;
   scroll-snap-type: x mandatory;
@@ -517,8 +653,13 @@ form[data-tried] :is(input, select, textarea):invalid,
 .sd-strip-v {
   width: calc(300% - 2 * var(--sd-axis)); /* the hours column + three weeks of the screen's width */
 }
+@media (width >= 64rem) { .sd-strip { --sd-axis: var(--sd-axis-wide); } }
 .sd-strip-inner {
   position: relative;
+}
+/* Phones: room after the last hour, so it can be scrolled clear of the ‹ Today › pill and the tab bar. */
+@media (width < 64rem) {
+  .sd-strip-inner { padding-bottom: calc(2.75rem + 2 * var(--sd-date-pill-gap) + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
 }
 .sd-snap {
   position: absolute;
@@ -556,7 +697,7 @@ form[data-tried] :is(input, select, textarea):invalid,
     animation: sd-follow linear both;
     animation-timeline: --sd-strip;
     /* Mid-slide it may sit a fraction of a pixel right of the edge: cover the dates peeking there. */
-    box-shadow: calc(var(--sd-dir) * -2px) 0 0 var(--fc-page-bg-color, #fff);
+    box-shadow: calc(var(--sd-dir) * -2px) 0 0 var(--sd-cal-edge);
   }
   /* Browsers without scroll-driven animations: calendar-view.tsx sets --sd-x while it slides. */
   @supports not (animation-timeline: scroll()) {
@@ -593,9 +734,31 @@ form[data-tried] :is(input, select, textarea):invalid,
   position: sticky;
   inset-inline-start: 0;
   width: var(--sd-axis);
-  background: var(--fc-page-bg-color, #fff);
+  /* The glass over the calendar's color: solid, but the same color as the glass next to it. */
+  background: linear-gradient(var(--sd-cal-glass), var(--sd-cal-glass)), var(--sd-cal-cover);
+  --sd-cal-edge: color-mix(in srgb, var(--sd-cal) 60%, var(--sd-page));
 }
+[data-palette="darkleo"] :is(.sd-hours, .sd-corner) { --sd-cal-edge: transparent; }
 .sd-hours { z-index: 5; }
+/* While the weeks slide under it (calendar.glassHours, calendar-view.tsx): see-through. */
+.sd-strip.sd-sliding .sd-hours {
+  background: var(--sd-cal-glass);
+  -webkit-backdrop-filter: var(--sd-glass-effect);
+  backdrop-filter: var(--sd-glass-effect);
+  box-shadow: none;
+}
+.sd-date-bar {
+  grid-area: 1 / 1;
+  position: sticky;
+  top: 0;
+  align-self: start;
+  z-index: 9; /* over the hours and events, under the dates (10) */
+  background: var(--sd-cal-glass);
+  -webkit-backdrop-filter: var(--sd-glass-effect);
+  backdrop-filter: var(--sd-glass-effect);
+  box-shadow: inset 0 1px 0 var(--sd-glass-line);
+  border-bottom: 0.5px solid var(--sd-bar-line);
+}
 .sd-corner {
   top: 0;
   align-self: start;
@@ -611,16 +774,13 @@ form[data-tried] :is(input, select, textarea):invalid,
   position: absolute;
   inset-inline-end: 0;
   padding-inline: 0.25rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   line-height: 1;
-  color: #71717a;
+  color: var(--sd-ink-2);
   transform: translateY(-50%);
 }
 .sd-hour-first { transform: none; padding-top: 0.25rem; }
-@media (prefers-color-scheme: dark) {
-  .sd-hour { color: #a1a1aa; }
-}
-/* "Now": the pill's band hides an hour label right next to it; a faded line across every day. */
+/* "Now": the time in the hours column (strip-overlay.tsx hides an hour label right next to it); a faded line across every day. */
 .sd-now-band {
   position: absolute;
   left: 0;
@@ -631,7 +791,6 @@ form[data-tried] :is(input, select, textarea):invalid,
   align-items: center;
   justify-content: flex-end;
   padding-inline-end: 0.125rem;
-  background: var(--fc-page-bg-color, #fff);
 }
 .sd-now-across {
   position: absolute;
@@ -639,4 +798,48 @@ form[data-tried] :is(input, select, textarea):invalid,
   right: 0;
   z-index: 4;
   border-top: 1px solid color-mix(in srgb, var(--sd-now) 35%, transparent);
+}
+
+/* r2:screens-a — Home and Courses ------------------------------------------------------------------ */
+/* Behind a small chip on a card ("2 Composites"): the page color, or a light tone where the page is a print. */
+@theme inline { --color-chip: var(--sd-chip); }
+:root, [data-palette] { --sd-chip: var(--sd-page); }
+[data-palette="darkleo"], [data-palette^="eli"] { --sd-chip: color-mix(in srgb, var(--sd-fill) 70%, var(--sd-surface)); }
+/* Home on a computer: a wider column (the header above it lines up), the courses beside the week and the tips. */
+.sd-column-wide { max-width: var(--container-2xl); }
+.sd-home-grid { display: flex; flex-direction: column; gap: 1rem; }
+@media (width >= 64rem) {
+  .sd-column-wide, .sd-frame:has(.sd-column-wide) > :not(main) { max-width: 58rem; }
+  .sd-home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 23.75rem; grid-template-rows: auto 1fr; gap: 1.5rem; align-items: start; }
+  .sd-home-grid > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+}
+/* Courses on a computer: the list is beside the open course, so no row with a back button above them. */
+@media (width >= 64rem) { .sd-frame:has(.sd-side-by-side) > .sd-topbar-place { display: none; } }
+/* A number box with its own − and + (Edit Requirement): without the browser's small arrows. */
+.sd-no-spin { appearance: textfield; }
+.sd-no-spin::-webkit-inner-spin-button, .sd-no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
+/* Dark Leopard: an open menu's round button is filled with grey, not with the main color (as dark as the page: it disappeared). */
+[data-palette="darkleo"] .sd-press.rounded-full[aria-expanded="true"] { background-color: var(--sd-card-ink-2); color: var(--sd-surface); }
+
+/* r2:screens-b. The Inbox's rows. Touch: the row scrolls sideways to its Archive / Delete buttons and stays open
+   or closed (scroll snap; no script, so scrolling the list stays the browser's own). Mouse: no scrolling, and
+   the row's ⋯ shows while pointing at it, focused inside, or open. */
+.sd-swipe { overflow: hidden; }
+.sd-swipe-actions { display: none; }
+@media (pointer: coarse) {
+  .sd-swipe { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .sd-swipe::-webkit-scrollbar { display: none; }
+  .sd-swipe-actions { display: flex; }
+  .sd-row-more { display: none !important; }
+}
+@media not (pointer: coarse) {
+  .sd-row-more { opacity: 0; }
+  li:hover > .sd-row-more,
+  .sd-row-more:focus-within,
+  .sd-row-more:has([aria-expanded="true"]) { opacity: 1; }
+  /* The time and status make room for it. */
+  li:hover > .sd-swipe .sd-row-text,
+  li:has(> .sd-row-more:focus-within) .sd-row-text,
+  li:has(> .sd-row-more [aria-expanded="true"]) .sd-row-text { padding-inline-end: 3rem; }
+  .sd-row-more:has([aria-expanded="true"]) { z-index: 30; } /* its menu lies over the rows below */
 }

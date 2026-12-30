@@ -68,6 +68,12 @@ async function languageOf(email: string) {
   }
 }
 
+/** The globe button on the pages without an account → עברית. */
+async function pickOnLoginPage(page: Page) {
+  await page.getByRole("button", { name: en.settings.language.title }).click();
+  await page.getByRole("menuitemradio", { name: en.settings.language.hebrew }).click();
+}
+
 /** Account Settings → Language → tap a language (written in itself). */
 async function chooseLanguage(page: Page, lang: "he" | "en") {
   await page.goto(LANGUAGE_PATH);
@@ -109,7 +115,7 @@ test("the language follows the account to a second device; server answers come i
   await expect(two.page.locator("p[role=alert]")).toHaveText(en.errors.wrongLogin);
 
   // The login page's switch → עברית: the same mistake now comes back in Hebrew.
-  await two.page.getByRole("button", { name: en.settings.language.hebrew }).click();
+  await pickOnLoginPage(two.page);
   await expectLanguage(two.page, "he");
   // The page redraws in the new language (the form starts empty again).
   await two.page.locator('input[name="email"]').fill(email);
@@ -148,7 +154,7 @@ test("a language picked on the login page carries into the app and is saved to t
   const two = await browserIn(browser, "en");
   await two.page.goto("/login");
   await expectLanguage(two.page, "en");
-  await two.page.getByRole("button", { name: en.settings.language.hebrew }).click();
+  await pickOnLoginPage(two.page);
   await expectLanguage(two.page, "he");
   await two.page.locator('input[name="email"]').fill(email);
   await two.page.locator('input[name="password"]').fill(PASSWORD);

@@ -24,7 +24,7 @@ test("limits on repeated tries: per visitor, counted in the database, hashed", a
   // Try 1: the real tap. Keep its server-action request to replay.
   await page.getByRole("button", { name: /\d{1,2}:\d{2}/ }).first().click();
   const actionPost = page.waitForRequest((r) => r.method() === "POST" && Boolean(r.headers()["next-action"]));
-  await page.getByRole("button", { name: "Request", exact: true }).click();
+  await page.getByRole("button", { name: /^Request / }).click();
   const original: Request = await actionPost;
   await expect(page.getByText("Request sent.", { exact: false })).toBeVisible();
 

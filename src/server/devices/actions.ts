@@ -379,18 +379,25 @@ export async function startOverDevice(o: {
   return { ok: true, data: { deviceId: data as string } };
 }
 
-/** Second-device banner (step 3): show it? (exactly one device, not "never", not snoozed until tomorrow). */
-export async function getDeviceNudge(): Promise<ActionResult<{ show: boolean }>> {
-  await requireUser();
+/**
+ * Home's "Add a Second Device" tip (step 3). show: exactly one device, not hidden for good ("never"), not
+ * snoozed until tomorrow. done: there is more than one device.
+ */
+export async function getDeviceNudge(): Promise<ActionResult<{ show: boolean; done: boolean }>> {
+  const user = await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("device_nudge");
-  if (error) return fail("device_nudge", error);
-  return { ok: true, data: { show: data === true } };
+  const [nudge, devices] = await Promise.all([
+    supabase.rpc("device_nudge"),
+    supabase.from("user_devices").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+  ]);
+  if (nudge.error) return fail("device_nudge", nudge.error);
+  if (devices.error) return fail("device_nudge", devices.error);
+  return { ok: true, data: { show: nudge.data === true, done: (devices.count ?? 0) > 1 } };
 }
 
-/** Second-device banner: "later" = hide until the next calendar day, "never" = hide for good (saved on the account). */
-export async function setDeviceNudge(choice: "later" | "never"): Promise<ActionResult> {
-  if (choice !== "later" && choice !== "never") return { ok: false, error: (await getT()).errors.badRequest };
+/** That tip: "later" = hide until the next calendar day, "never" = hide for good, "show" = back on Home (saved on the account). */
+export async function setDeviceNudge(choice: "later" | "never" | "show"): Promise<ActionResult> {
+  if (choice !== "later" && choice !== "never" && choice !== "show") return { ok: false, error: (await getT()).errors.badRequest };
   await requireUser();
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("set_device_nudge", { p_choice: choice });

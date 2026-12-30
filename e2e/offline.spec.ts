@@ -1,6 +1,6 @@
 /**
  * Read-only offline (O1): with no connection the app opens and shows the last copy, with the
- * "Offline, last updated …" bar; actions that need the server say "Needs internet"; logout wipes
+ * "Offline" bar; actions that need the server say "Needs internet"; logout wipes
  * the copy. The offline helper (service worker) runs only in a production build: on the dev
  * server these tests are skipped.
  */
@@ -68,7 +68,7 @@ async function signUp(page: Page, name: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
 }
 
 test("offline: the app opens with the last copy, actions need internet, logout wipes it", async ({ page, context }) => {
@@ -76,19 +76,19 @@ test("offline: the app opens with the last copy, actions need internet, logout w
 
   // Something to recognise offline: a course.
   await page.getByRole("link", { name: "Courses", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Endodontics");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Endodontics" })).toBeVisible();
   // A second course whose page is never opened: it must still open offline (the warm-up saves it).
   await page.getByRole("link", { name: "Courses", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Prosthodontics");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Prosthodontics" })).toBeVisible();
   const prosthoPath = new URL(page.url()).pathname;
   await page.getByRole("link", { name: "Home", exact: true }).click();
-  await expect(page.getByRole("region", { name: "My Courses" })).toContainText("Endodontics");
+  await expect(page.getByRole("region", { name: "Ongoing Courses" })).toContainText("Endodontics");
 
   test.skip(!(await helperRunning(page)), "the offline helper runs only in a production build");
 
@@ -111,9 +111,9 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   // No connection: the app still opens, with the bar.
   await context.setOffline(true);
   await page.reload();
-  const bar = page.locator("[role=status]", { hasText: /^Offline, last updated/ });
+  const bar = page.locator("[role=status]", { hasText: appConfig.offline.showDetails ? /^Offline, last updated/ : /^Offline$/ });
   await expect(bar).toBeVisible();
-  await expect(page.getByRole("region", { name: "My Courses" })).toContainText("Endodontics");
+  await expect(page.getByRole("region", { name: "Ongoing Courses" })).toContainText("Endodontics");
 
   // The tabs work offline.
   await page.getByRole("link", { name: "Courses", exact: true }).click();

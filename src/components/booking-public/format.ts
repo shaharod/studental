@@ -56,6 +56,11 @@ export function formatHours(w: BookingWindow, timeZone: string, locale = ""): st
   return formatTimeRange(s.toFormat("HH:mm"), e.toFormat("HH:mm"), locale);
 }
 
+/** "10:00": what a time's button shows (the length is written above). */
+export function formatStart(w: BookingWindow, timeZone: string): string {
+  return DateTime.fromISO(w.start, { zone: timeZone }).toFormat("HH:mm");
+}
+
 /** A quick shape check before asking the database: URL-safe characters only, and not longer than
  *  any encoding of booking.tokenBytes random bytes could be (hex = 2 characters per byte). */
 export function looksLikeToken(token: unknown, tokenBytes: number): token is string {

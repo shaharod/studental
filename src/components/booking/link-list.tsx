@@ -8,10 +8,11 @@ import { useEffect, useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { Card, SectionHeader } from "@/components/ui/card";
-import { TrashIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { useT } from "@/lib/i18n/client";
 import type { BookingLinkSummary } from "@/lib/booking/types";
-import { formatDay, formatDuration, formatVisit } from "@/lib/calendar/time";
+import { formatDuration, formatVisit } from "@/lib/calendar/time";
+import { formatDateRange } from "@/lib/i18n/format";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { cancelBookingLink, listBookingLinks } from "@/server/booking/actions";
 import { useConnection } from "@/components/offline/connection";
@@ -65,45 +66,45 @@ export function LinkList({
   if (error) return <FormError message={error} />;
   if (!links || links.length === 0) return null;
 
-  const day = (d: string) => formatDay(`${d}T12:00:00`, now, timeZone, formatLocale);
   return (
-    <section>
+    <section className="mt-1.5">
       <SectionHeader title={t.booking.links} />
       <Card>
-      <ul className="flex flex-col">
-        {links.map((l) => (
-          <li
-            key={l.id}
-            className="relative flex items-center gap-3 px-4 py-3 text-subhead after:absolute after:start-4 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden"
-          >
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-headline text-ink">
-                {l.title} · {formatDuration(l.durationMin, t.calendar.duration)}
+        <ul className="flex flex-col divide-y-[0.5px] divide-separator">
+          {links.map((l) => (
+            <li key={l.id} className="flex items-center gap-3 py-3 ps-3.5 pe-1.5">
+              <span aria-hidden className="flex h-11.5 w-11 shrink-0 items-center justify-center rounded-field border-[1.5px] border-dashed border-ink-3 text-ink-2">
+                <Icon name="link" size={20} />
               </span>
-              <span className="text-ink-2">
-                {l.appointment
-                  ? formatVisit(l.appointment.start, l.appointment.end, now, timeZone, formatLocale)
-                  : `${day(l.dateFrom)} – ${day(l.dateTo)}`}
+              <span className="flex min-w-0 flex-1 flex-col items-start gap-0.75">
+                <span className="text-body font-semibold text-ink">
+                  {l.title} · {formatDuration(l.durationMin, t.calendar.duration)}
+                </span>
+                <span className="text-footnote text-ink-2">
+                  {l.appointment
+                    ? formatVisit(l.appointment.start, l.appointment.end, now, timeZone, formatLocale)
+                    : t.booking.anyTime(formatDateRange(l.dateFrom, l.dateTo, now, formatLocale))}
+                </span>
+                {/* A request waiting for my answer stands out. */}
+                <span className={`rounded-full px-2 py-0.75 text-caption font-semibold ${l.status === "requested" ? "bg-accent-tint text-link" : "bg-fill text-ink-2"}`}>
+                  {t.booking.linkStatus[l.status]}
+                </span>
               </span>
-              <span className={l.status === "requested" ? "font-semibold text-accent" : "text-ink-2"}>
-                {t.booking.linkStatus[l.status]}
-              </span>
-            </span>
-            {CANCELLABLE.has(l.status) && (
-              <button
-                type="button"
-                aria-label={t.booking.cancelLink}
-                title={t.booking.cancelLink}
-                onClick={() => setCancelling(l)}
-                {...guard(t.booking.cancelLink)}
-                className="sd-press -me-2 inline-flex h-11 min-w-11 items-center justify-center rounded-full text-danger disabled:opacity-50"
-              >
-                <TrashIcon />
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+              {CANCELLABLE.has(l.status) && (
+                <button
+                  type="button"
+                  aria-label={t.booking.cancelLink}
+                  title={t.booking.cancelLink}
+                  onClick={() => setCancelling(l)}
+                  {...guard(t.booking.cancelLink)}
+                  className="sd-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-danger [--sd-press-bg:var(--sd-danger)] disabled:opacity-50"
+                >
+                  <Icon name="trash" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
       </Card>
       {cancelling && (
         <CancelLinkDialog

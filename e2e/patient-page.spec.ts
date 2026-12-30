@@ -9,7 +9,7 @@ import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient, randomPhone } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen, randomPhone, openNewPatient } from "./booking";
 import { APPOINTMENT_HEADER, APPOINTMENTS_SHEET, PATIENT_HEADER, PATIENTS_SHEET } from "../src/lib/patients/export";
 import { readXlsx } from "../src/lib/patients/xlsx";
 
@@ -57,7 +57,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   }).toPass({ timeout: 15_000 });
 
   // An open slot tomorrow, then a patient in it.
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
@@ -67,7 +67,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await page.getByRole("button", { name: "Day", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible(); // tomorrow's open slot has loaded
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, HOUR, 2 * HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phone);
@@ -90,9 +90,8 @@ test("patient page: appointment details, Show in Calendar, back, and cancel", as
   await page.getByRole("button", { name: /Checkup/ }).click();
   const facts = page.getByRole("dialog", { name: "Checkup" });
   await expect(facts).toContainText(name);
-  await expect(facts).toContainText("1 h");
+  await expect(facts).toContainText("Main");
   await expect(facts).toContainText("No partner");
-  await expect(facts).toContainText("by you");
 
   // Show in Calendar: the calendar opens that appointment, with a way back.
   await facts.getByRole("link", { name: "Show in Calendar" }).click();
@@ -119,14 +118,16 @@ test("deleting a patient with an upcoming appointment cancels it in the same ste
   const { data: patient } = await db().from("patients").select("id").eq("code", code).single();
 
   // The dialog lists the upcoming appointment; "Keep patient" changes nothing.
-  await page.getByRole("button", { name: "Delete patient" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete Patient" }).click();
   const dialog = page.getByRole("dialog", { name: "Delete patient?" });
   await expect(dialog).toContainText("They have 1 upcoming appointment:");
   await expect(dialog.getByRole("listitem")).toContainText("Checkup");
   await dialog.getByRole("button", { name: "Keep patient" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
 
-  await page.getByRole("button", { name: "Delete patient" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete Patient" }).click();
   await dialog.getByRole("button", { name: "Cancel appointments and delete" }).click();
   await expect(page).toHaveURL(/\/patients$/);
   await expect(page.getByRole("listitem", { name: `Patient ${code}` })).toHaveCount(0);
@@ -142,7 +143,8 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   const code = await patientWithAppointment(page, name, phone);
 
   await page.getByRole("link", { name: "Patients", exact: true }).click();
-  await page.getByRole("button", { name: "Export to Excel" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Export to Excel/ }).click();
   const dialog = page.getByRole("dialog", { name: "Export My Patients" });
   await expect(dialog.getByRole("note")).toContainText("Keep it private");
   const download = page.waitForEvent("download");
@@ -162,27 +164,19 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   );
 });
 
-test("Home: with nothing today, the next appointment shows the name and phone, and opens the patient", async ({ page }) => {
+test("Home: with nothing today, the next appointment shows the name, and opens on the calendar", async ({ page }) => {
   const name = `Owen Home ${rand()}`;
-  const phone = "050-1112233";
-  const code = await patientWithAppointment(page, name);
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
-  await page.getByRole("dialog").getByLabel("Phone").fill(phone);
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
-
+  await patientWithAppointment(page, name);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   const today = page.getByRole("region", { name: "Today" });
   await expect(today.getByText("No appointments today.")).toBeVisible();
   const tomorrow = DateTime.now().setZone(timeZone).plus({ days: 1 }).setLocale(appConfig.i18n.formatLocale.en);
   await expect(today.getByRole("heading", { name: `Next: ${tomorrow.toFormat("ccc d LLL")}` })).toBeVisible();
-  await expect(today.getByRole("link", { name: `Call ${name}` })).toHaveAttribute("href", `tel:${phone}`);
-  await expect(today).toContainText("Checkup");
-  await expect(today).toContainText("Main");
-  await today.getByRole("link", { name: new RegExp(`^${name} [0-9:–]+`) }).click(); // the row (name first, then the time), not the call button
-  await expect(page).toHaveURL(new RegExp(`/patients/${code}\\?from=home$`));
-  await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
-  await expect(today).toBeVisible();
+  const row = today.getByRole("link", { name: new RegExp(`Checkup · ${name}`) });
+  await expect(row).toContainText("Main");
+  await row.click();
+  await expect(page).toHaveURL(/\/calendar/);
+  await expect(page.getByRole("dialog")).toContainText("Checkup");
 });
 
 test("booking a new patient who looks like one I have asks 'Already in My Patients?'", async ({ page }) => {
@@ -197,7 +191,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
     await page.getByRole("button", { name: "Day", exact: true }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible();
-    await page.getByRole("button", { name: "New appointment" }).click();
+    await openNewAppointment(page);
     await fillTimes(page, from, to);
     await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   }
@@ -207,23 +201,23 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
 
   // A typo in the name: the box offers the patient I have; using it books them, no new patient.
   await newAppointment(2 * HOUR, 3 * HOUR);
-  await booking.getByRole("button", { name: "+ Add Patient" }).click();
-  // The magnifying glass finds my patients by what's typed (nothing typed: all of them),
-  // by name and phone; codes are for the system only.
-  const myList = picker.getByRole("list", { name: "My patients" });
-  await picker.getByRole("button", { name: "Search my patients by name" }).click();
+  // The Patient list has my patients by name and phone, with a search box; codes are for the system only.
+  const patient = booking.getByRole("button", { name: /^Patient/ });
+  const myList = booking.getByRole("listbox", { name: "My patients" });
+  await patient.click();
   await expect(myList).toContainText(name);
   await expect(myList).not.toContainText(code);
-  await picker.getByLabel("Patient name", { exact: true }).fill("zzz");
-  await expect(picker).toContainText("No patient matches.");
-  await picker.getByRole("button", { name: "Search my patients by name" }).click(); // closes the results
-  await expect(myList).toBeHidden();
+  await booking.getByLabel("Search my patients").fill("zzz");
+  await expect(booking).toContainText("No patient matches.");
+  await patient.click(); // closes the list
+  await expect(booking.getByLabel("Search my patients")).toBeHidden();
+  await openNewPatient(page);
   await picker.getByLabel("Patient name", { exact: true }).fill("owen twinn");
   await expect(box).toContainText(name);
   await expect(box).toContainText(`${code} · Similar name`);
   await box.getByRole("button", { name: "Use this patient" }).click();
   await expect(picker).toBeHidden();
-  await expect(booking.getByRole("group", { name: "Patient", exact: true })).toContainText(name);
+  await expect(patient).toContainText(name);
   await booking.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`Booked ${code}.`); // the same patient
 
@@ -232,7 +226,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await newAppointment(0, HOUR);
   await booking.getByRole("button", { name: "Book" }).click();
   await expect(booking.locator("p[role=alert]")).toHaveText("Please fill in all required fields.");
-  await booking.getByRole("button", { name: "+ Add Patient" }).click();
+  await openNewPatient(page);
   await picker.getByLabel("Patient name", { exact: true }).fill(name);
   await expect(box).toContainText("Same name");
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();
@@ -251,24 +245,58 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   // Editing: a phone IDENTICAL to another patient's is pointed out (written differently is still identical).
   const phone = "050-7654321";
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
-  await page.getByRole("dialog").getByLabel("Phone").fill(phone);
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Edit phone" }).click();
+  const phoneField = page.getByRole("textbox", { name: "Phone" });
+  const nameField = page.getByRole("textbox", { name: "Patient name" });
+  const heading = page.locator("h1.text-title"); // the patient's name (the list's own title is hidden on a phone)
+  await expect(phoneField).toBeFocused(); // the number itself became a field; no window
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await phoneField.fill(phone);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
+  await expect(phoneField).toHaveCount(0);
+  await expect(page.getByRole("link", { name: phone })).toBeVisible();
   await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: /^Patient / }).filter({ hasNotText: code }).getByRole("link").click();
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
-  const dialog = page.getByRole("dialog");
-  const note = dialog.getByRole("note", { name: "Same phone" });
-  await dialog.getByLabel("Phone").fill("050-7654322"); // similar only: nothing to say
+  await page.getByRole("button", { name: "Edit phone" }).click();
+  const note = page.getByRole("note", { name: "Same phone" });
+  await phoneField.fill("050-7654322"); // similar only: nothing to say
   await expect(note).toBeHidden();
-  await dialog.getByLabel("Phone").fill("+972 50 765 4321");
+  await phoneField.fill("+972 50 765 4321");
   await expect(note).toContainText(`${name} · ${code}`);
-  await dialog.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
+  await page.locator("dt", { hasText: /^Phone$/ }).click(); // a tap outside doesn't save it unasked
+  await expect(note).toBeVisible();
+  await page.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
   await expect(page.locator("p[role=status]")).toContainText("saved on all your devices.", { timeout: 20_000 });
-  // Editing only the name afterwards doesn't ask again.
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
-  await dialog.getByLabel("Patient name").fill(`${name} Jr`);
-  await expect(note).toBeHidden();
-  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(phoneField).toHaveCount(0);
+
+  // The name: the cursor at its end; Escape puts the old one back.
+  const old = await heading.innerText();
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await expect(nameField).toBeFocused();
+  await expect(nameField).toHaveValue(old);
+  await page.keyboard.type(" Jr");
+  await expect(nameField).toHaveValue(`${old} Jr`);
+  await expect(note).toBeHidden(); // changing only the name never asks about the phone
+  await page.keyboard.press("Escape");
+  await expect(heading).toHaveText(old);
+  // Enter saves; so does a tap outside.
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await page.keyboard.type(" Jr");
+  await page.keyboard.press("Enter");
+  await expect(heading).toHaveText(`${old} Jr`);
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await nameField.fill(old);
+  await page.getByRole("button", { name: "Edit phone" }).click(); // straight to the other pencil: saves the name, opens the phone
+  await expect(phoneField).toBeFocused();
+  await expect(heading).toHaveText(old);
+  await page.locator("dt", { hasText: /^Phone$/ }).click(); // nothing changed: it just closes
+  await expect(phoneField).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await nameField.fill(`${old} Sr`);
+  await page.locator("dt", { hasText: /^Phone$/ }).click();
+  await expect(nameField).toHaveCount(0);
+  await expect(heading).toHaveText(`${old} Sr`);
+  await page.reload();
+  await expect(heading).toHaveText(`${old} Sr`);
 });

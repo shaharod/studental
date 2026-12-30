@@ -24,11 +24,11 @@ test("Add Patient from My Patients", async ({ page }) => {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Patients", exact: true }).click();
 
-  // No patients yet: the Add icon is there, Export isn't.
+  // No patients yet: the Add icon is there, the ⋯ menu (Export) isn't.
   await expect(page.getByText("No Patients Yet")).toBeVisible();
   const add = page.getByRole("button", { name: "Add Patient", exact: true });
   await expect(add).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Export to Excel" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
 
   // Name and phone are both required.
   await add.click();
@@ -41,7 +41,7 @@ test("Add Patient from My Patients", async ({ page }) => {
   await dialog.getByLabel("Phone").fill("050-5551234");
   await dialog.getByRole("button", { name: "Add Patient", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/patients/${appConfig.patients.codePrefix}`));
-  await expect(page.getByText("Jo Wilson").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Jo Wilson" })).toBeVisible();
 
   // Back on My Patients: listed, and a look-alike offers to open her instead.
   await page.goto("/patients");

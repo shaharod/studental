@@ -7,8 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient } from "./booking";
-import { SYNCED_LINE } from "./account";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
+import { SYNCED } from "./account";
 import { closeWelcome } from "./welcome";
 import { logInWithPassword } from "./login-code";
 
@@ -58,9 +58,9 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
 
-  // The first device sets itself up silently: My Patients says names sync, with no step to take.
+  // The first device sets itself up silently: My Patients syncs names, with no step to take.
   await page.getByRole("link", { name: "Patients", exact: true }).click();
-  await expect(page.getByText(SYNCED_LINE)).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(SYNCED)).toBeAttached({ timeout: 20_000 });
   const admin = db();
   const { data: users } = await admin.auth.admin.listUsers({ perPage: 1000 });
   const me = users.users.find((u) => u.email === email)!;
@@ -70,13 +70,13 @@ test("first device: sync on by itself, names sent only locked; a device not adde
 
   // An open slot, then a patient with a name and phone.
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, HOUR, 2 * HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phoneNo);
@@ -95,10 +95,9 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   // Editing a name sends the new one, locked (a new locked text).
   await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
-  await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
-  await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await page.getByRole("textbox", { name: "Patient name" }).fill(`${name} K`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   // Saving waits for any sync that is already talking to the server (slow when many tests run at once).
   await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
   await expect.poll(async () => (await row())?.locked).not.toBe(first.locked);
@@ -116,19 +115,30 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await closeWelcome(page2);
   await page2.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(page2.getByRole("listitem", { name: `Patient ${code}` })).toContainText("No name yet");
-  await expect(page2.getByText(SYNCED_LINE)).toHaveCount(0);
+  await expect(page2.locator(SYNCED)).toHaveCount(0);
   const before = (await row())!.locked;
   await page2.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
-  await page2.getByRole("button", { name: "Edit name and phone" }).click();
-  await expect(page2.getByRole("dialog").getByText("once this device is added")).toBeVisible();
-  await page2.getByRole("dialog").getByLabel("Patient name").fill("Meredith Grey");
-  await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page2.getByRole("button", { name: "Edit name" }).click();
+  await expect(page2.getByRole("textbox", { name: "Patient name" })).toHaveAttribute("placeholder", "No name yet");
+  await expect(page2.getByRole("textbox", { name: "Patient name" })).toHaveValue("");
+  await page2.getByRole("textbox", { name: "Patient name" }).fill("Meredith Grey");
+  await page2.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page2.locator("p[role=status]").filter({ hasText: `${code} saved on this device.` })).toContainText("once this device is added");
-  await expect(page2.getByText("1 change waiting to send")).toBeVisible(); // it waits here until this device is added
+  await expect(page2.locator('[data-waiting="1"]')).toBeAttached(); // it waits here until this device is added
   expect((await row())!.locked).toBe(before); // the server copy is unchanged
   expect(sent2.some((body) => body.includes("Meredith Grey"))).toBe(false);
   // Its device row doesn't exist: only the first device holds the key.
   const { data: still } = await admin.from("user_devices").select("id").eq("user_id", me.id);
   expect(still).toHaveLength(1);
+
+  // The patient is deleted before that change could be sent: nothing waits any more (the mark used to stay forever).
+  await page2.getByRole("button", { name: "More", exact: true }).last().click();
+  await page2.getByRole("menuitem", { name: "Delete Patient" }).click();
+  await page2.getByRole("dialog").getByRole("button", { name: /^(Delete Patient|Cancel appointments and delete)$/ }).click();
+  await expect(page2).toHaveURL(/\/patients$/);
+  await expect(page2.locator('[data-waiting="0"]')).toBeAttached();
+  await page2.reload();
+  await expect(page2.getByRole("heading", { name: "My Patients" })).toBeVisible();
+  await expect(page2.locator('[data-waiting="0"]')).toBeAttached();
   await other.close();
 });

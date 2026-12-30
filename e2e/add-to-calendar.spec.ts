@@ -15,7 +15,7 @@ import { appConfig } from "../src/config/app.config";
 import { ADD_TO_CALENDAR_TEXT } from "../src/lib/calendar/add-to-calendar-text";
 import { en as calendarText } from "../src/lib/i18n/messages/calendar";
 import { en as pwaText } from "../src/lib/i18n/messages/pwa";
-import { addNewPatient, randomPhone } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen, randomPhone } from "./booking";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -74,7 +74,7 @@ async function setUp(page: Page, name: string, phone: string): Promise<string> {
   await page.getByRole("button", { name: "Create account" }).click();
   await showTestDay(page);
 
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
@@ -82,7 +82,7 @@ async function setUp(page: Page, name: string, phone: string): Promise<string> {
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, 0, HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill(PROCEDURE);
   await addNewPatient(page, name, phone);
@@ -185,7 +185,7 @@ test.describe("in the installed app on a computer", () => {
     await expect(request.getByRole("button", { name: BUTTON })).toHaveCount(0);
 
     await request.getByRole("button", { name: "Approve" }).click();
-    await expect(request.getByRole("status")).toContainText("Approved.");
+    await expect(request.getByRole("status")).toContainText("Approved");
     await expect(request.getByRole("button", { name: BUTTON })).toHaveCount(0);
     await request.getByRole("button", { name: "Done" }).click();
 

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { NotificationsRow } from "@/components/push/notifications-row";
 import { SettingsText } from "@/components/settings/settings-parts";
 import { Card, CardRow } from "@/components/ui/card";
-import { CheckIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { InstallGuide } from "./install-guide";
 import { useIsStandalone } from "./install-state";
 import { requestKeepData } from "./pwa-setup";
@@ -40,11 +40,12 @@ export function DeviceSection({
     setKeep((await requestKeepData()) ? "kept" : "not-kept");
   }
 
+  const done = <Icon name="check" className="text-link" weight={2.2} />;
   return (
-    <section className="flex flex-col gap-5">
+    <section className="flex flex-col gap-4">
       {standalone ? (
         <Card>
-          <CardRow label={t.pwa.installed(appName)} value={<CheckIcon />} />
+          <CardRow icon={<Icon name="install" size={18} />} label={t.pwa.installed(appName)} value={done} />
         </Card>
       ) : (
         <Card className="flex flex-col gap-3 p-4">
@@ -55,14 +56,14 @@ export function DeviceSection({
       {keep === "kept" && (
         <Card>
           <div role="status">
-            <CardRow label={t.pwa.keeps} value={<CheckIcon />} />
+            <CardRow icon={<Icon name="box" size={18} />} label={t.pwa.keeps} value={done} />
           </div>
         </Card>
       )}
       {keep === "not-kept" && (
         <>
           <Card>
-            <CardRow label={<span className="text-accent">{t.pwa.askKeep}</span>} onClick={askKeep} />
+            <CardRow icon={<Icon name="box" size={18} />} label={<span className="text-link">{t.pwa.askKeep}</span>} onClick={askKeep} />
           </Card>
           <SettingsText below>
             {t.pwa.mayClear}

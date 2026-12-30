@@ -11,6 +11,7 @@
  * PRIVACY: what comes back never holds a patient name, phone, code or the procedure.
  */
 import "server-only";
+import { cache } from "react";
 import { z } from "@/lib/zod";
 import { appConfig } from "@/config/app.config";
 import { toZonedIso } from "@/lib/booking/windows";
@@ -33,14 +34,15 @@ function window(w: { start: string; end: string }): BookingWindow {
   return { start: local(w.start), end: local(w.end) };
 }
 
-/** What the page at bookingRoute(token) shows. A wrong or old code = { state: "inactive" }. */
-export async function getPublicBooking(token: string): Promise<PublicBooking> {
+/** (cache: the page and its status-bar color ask in the same load.) What the page at bookingRoute(token) shows. A wrong or old code = { state: "inactive" }. */
+export const getPublicBooking = cache(async (token: string): Promise<PublicBooking> => {
   if (!tokenShape.safeParse(token).success) return INACTIVE;
   const { data, error } = await createAdminClient().rpc("public_booking_page", { p_token: token });
   if (error || !data) return INACTIVE;
   type Page = {
     state: "choose" | "waiting" | "confirmed" | "inactive";
     ownerName: string | null;
+    palette?: string | null;
     durationMin?: number;
     address?: string | null;
     note?: string | null;
@@ -49,13 +51,13 @@ export async function getPublicBooking(token: string): Promise<PublicBooking> {
   };
   const p = data as Page;
   if (p.state === "inactive" || !p.ownerName || p.durationMin == null) {
-    return { state: "inactive", ownerName: p.ownerName ?? null };
+    return { state: "inactive", ownerName: p.ownerName ?? null, palette: p.palette };
   }
-  const common = { ownerName: p.ownerName, durationMin: p.durationMin, address: p.address ?? null, note: p.note ?? null };
+  const common = { palette: p.palette, ownerName: p.ownerName, durationMin: p.durationMin, address: p.address ?? null, note: p.note ?? null };
   if (p.state === "choose") return { state: "choose", ...common, windows: (p.windows ?? []).map(window) };
-  if (!p.appointment) return { state: "inactive", ownerName: p.ownerName };
+  if (!p.appointment) return { state: "inactive", ownerName: p.ownerName, palette: p.palette };
   return { state: p.state, ...common, appointment: window(p.appointment) };
-}
+});
 
 /** The patient requests one offered window (its start, ISO with offset). Holds the time at once. */
 export async function requestPublicBooking(token: string, start: string): Promise<PublicRequestResult> {

@@ -42,9 +42,6 @@ export const en = {
   // Visible To field
   visibleToLabel: "Visible To",
   allPartners: "All Partners",
-  fromList: "From List",
-  openList: "Open the list",
-  closeList: "Close the list",
   partnersWhoSee: "Partners who see it",
   onlyYouSlot: "Only you see this slot. No partner can book it with you.",
 
@@ -69,14 +66,12 @@ export const en = {
   // Patient picker (New Appointment)
   addPatient: "Add Patient",
   partnerIsMain: (name: string) => `${name} is the main. The patient belongs to them; they add the name on their own device.`,
-  newPatient: "New patient",
+  newPatient: "New Patient",
   noPatientsYet: "No patients yet.",
   noPatientMatch: "No patient matches.",
   myPatientsList: "My patients",
   patientName: "Patient name",
-  searchByName: "Search my patients by name",
   phone: "Phone",
-  searchByPhone: "Search my patients by phone",
   savedSynced: "Saved on this device, and sent locked to your other devices. Nobody else can read it.",
   savedNotYet: "Saved on this device. Sent locked to your other devices once this device is added.",
   lookAlike: { phone: "Same phone", name: "Same name", similarName: "Similar name" },
@@ -108,8 +103,6 @@ export const en = {
   checking: "Checking…",
   noPartnerOpenWithYou: "No partner is open with you at this time.",
   patient: "Patient",
-  change: "Change",
-  addPatientButton: "+ Add Patient",
   newPatientOf: (name: string) => `New patient of ${name}`,
   newPatientSub: (phone: string) => `${phone} · new patient`,
   pickAnother: "Pick another time",
@@ -132,7 +125,6 @@ export const en = {
   day: "Day",
   week: "Week",
   newSlot: "New open slot",
-  newAppointmentLabel: "New appointment",
   alreadyOpenTitle: "Already Open",
   alreadyOpen: "You already have an open slot at this time.",
   /** The key on the free-time screen. */
@@ -149,20 +141,43 @@ export const en = {
 
   // An appointment's box (appointment-dialog)
   bookingRequestTitle: (title: string) => `Booking Request · ${title}`,
-  me: (name: string) => `${name} (me)`,
   theMain: "the main",
-  when: "When",
   waitsForYou: "The patient asked for this time. It waits for your approval.",
   waitingFor: (name: string) => `Waiting for ${name} to approve.`,
   noNameHere: "No patient name on this device yet. Add it with Edit.",
   partnerOwns: (name: string) => `The patient's details are on ${name}'s device. Only ${name} can change this appointment.`,
   changesSaved: "Changes saved.",
   appointmentCancelled: "Appointment cancelled.",
-  patientCode: "Patient code:",
   localOnly: "Name and phone are saved only on this device. Never sent to the server.",
   yesCancel: "Yes, cancel it",
   keepIt: "Keep it",
   cancelAppointment: "Cancel appointment",
+
+  // Windows (redesign 2)
+  /** Under a partner's name in "With": they have an open slot then. */
+  openThen: "Open then",
+  /** After a partner's name in an appointment: "Lexie Hunt · assisting". */
+  isAssisting: "assisting",
+  isMain: "main",
+  call: "Call",
+  editAppointment: "Edit Appointment",
+  search: "Search",
+  searchMyPatients: "Search my patients",
+  onlyMeChoice: "Only Me",
+  choosePartners: "Choose Partners…",
+  canBookWithYou: (names: string) => `${names} can book it with you.`,
+  partnerSeesOnly: "Your partner sees the procedure only, never the name.",
+
+  // Only the guide's old picture scripts still use these (docs/manual/capture); drop them when the guide is updated.
+  addPatientButton: "+ Add Patient",
+  change: "Change",
+  fromList: "From List",
+  newAppointmentLabel: "New appointment",
+
+  // The + menu (calendar-view)
+  add: "Add",
+  bookIntoTime: "Book a patient into a time",
+  changeWhenOpen: "Add or change when you're free",
 
   /** The week view's short weekday over each day, from the browser's own name ("Sun"). */
   weekdayShort: (name: string) => name,
@@ -198,9 +213,6 @@ export const he: HebrewOf<typeof en> = {
 
   visibleToLabel: "גלוי ל",
   allPartners: "כל השותפים",
-  fromList: "מהרשימה",
-  openList: "פתיחת הרשימה",
-  closeList: "סגירת הרשימה",
   partnersWhoSee: "שותפים שרואים אותו",
   onlyYouSlot: "החלון הזה גלוי רק לך. אף שותף לא יכול לקבוע בו תור איתך.",
 
@@ -227,9 +239,7 @@ export const he: HebrewOf<typeof en> = {
   noPatientMatch: "אין מטופל מתאים.",
   myPatientsList: "המטופלים שלי",
   patientName: "שם המטופל",
-  searchByName: "חיפוש במטופלים שלי לפי שם",
   phone: "טלפון",
-  searchByPhone: "חיפוש במטופלים שלי לפי טלפון",
   savedSynced: "נשמר במכשיר הזה ונשלח נעול למכשירים האחרים שלך. אף אחד אחר לא יכול לקרוא אותו.",
   savedNotYet: "נשמר במכשיר הזה. יישלח נעול למכשירים האחרים שלך אחרי שהמכשיר הזה יתווסף.",
   lookAlike: { phone: "אותו טלפון", name: "אותו שם", similarName: "שם דומה" },
@@ -259,8 +269,6 @@ export const he: HebrewOf<typeof en> = {
   checking: "בבדיקה…",
   noPartnerOpenWithYou: "אין שותף שפנוי איתך בזמן הזה.",
   patient: "מטופל",
-  change: "החלפה",
-  addPatientButton: "+ הוספת מטופל",
   newPatientOf: (name: string) => `מטופל חדש של ${name}`,
   newPatientSub: (phone: string) => `${phone} · מטופל חדש`,
   pickAnother: "בחירת זמן אחר",
@@ -282,7 +290,6 @@ export const he: HebrewOf<typeof en> = {
   day: "יום",
   week: "שבוע",
   newSlot: "חלון פנוי חדש",
-  newAppointmentLabel: "תור חדש",
   alreadyOpenTitle: "כבר פנוי",
   alreadyOpen: "כבר יש לך חלון פנוי בזמן הזה.",
   shared: "משותף",
@@ -297,20 +304,38 @@ export const he: HebrewOf<typeof en> = {
   },
 
   bookingRequestTitle: (title: string) => `בקשת תור · ${title}`,
-  me: (name: string) => `${name} (אני)`,
   theMain: "המטפל הראשי",
-  when: "מתי",
   waitsForYou: "המטופל ביקש את הזמן הזה. הבקשה ממתינה לאישור שלך.",
   waitingFor: (name: string) => `ממתין לאישור של ${name}.`,
   noNameHere: "עדיין אין שם מטופל במכשיר הזה. אפשר להוסיף אותו בעריכה.",
   partnerOwns: (name: string) => `פרטי המטופל נמצאים במכשיר של ${name}. את התור הזה אפשר לשנות רק מהחשבון של ${name}.`,
   changesSaved: "השינויים נשמרו.",
   appointmentCancelled: "התור בוטל.",
-  patientCode: "קוד מטופל:",
   localOnly: "השם והטלפון נשמרים רק במכשיר הזה ולא נשלחים לשרת.",
   yesCancel: "כן, לבטל",
   keepIt: "להשאיר",
   cancelAppointment: "ביטול התור",
+
+  openThen: "יש חלון פנוי",
+  isAssisting: "סייע",
+  isMain: "ראשי",
+  call: "חיוג",
+  editAppointment: "עריכת התור",
+  search: "חיפוש",
+  searchMyPatients: "חיפוש במטופלים שלי",
+  onlyMeChoice: "רק אני",
+  choosePartners: "בחירת שותפים…",
+  canBookWithYou: (names: string) => `אפשר לקבוע בו תור יחד עם ${names}.`,
+  partnerSeesOnly: "השותף שלך רואה רק את הטיפול, לא את השם.",
+
+  addPatientButton: "+ הוספת מטופל",
+  change: "החלפה",
+  fromList: "מהרשימה",
+  newAppointmentLabel: "תור חדש",
+
+  add: "הוספה",
+  bookIntoTime: "קביעת מטופל לזמן מסוים",
+  changeWhenOpen: { m: "הוספה או שינוי של הזמנים שבהם אתה פנוי", f: "הוספה או שינוי של הזמנים שבהם את פנויה", n: "הוספה או שינוי של הזמנים הפנויים שלך" },
 
   // "יום א׳" is too wide for a phone's week column: "א׳".
   weekdayShort: (name: string) => name.replace(/^יום\s+/, ""),

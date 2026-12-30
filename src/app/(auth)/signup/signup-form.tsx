@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { CONSENT_FIELD } from "@/lib/auth/account-constants";
-import { AuthSubmit } from "@/components/auth/auth-parts";
-import { TextField } from "@/components/ui/field";
+import { AuthField, AuthFields, AuthSubmit } from "@/components/auth/auth-parts";
 import { FormError, RequiredMark, useFormCheck } from "@/components/ui/form";
 import { JOIN_PARAM } from "@/lib/partners/invite";
 import { signUp } from "@/server/auth/actions";
@@ -20,12 +19,14 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
   const t = useT();
   const S = t.auth.signup;
   return (
-    <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-4">
+    <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-3.5">
       {joinToken && <input type="hidden" name={JOIN_PARAM} value={joinToken} />}
-      <TextField label={S.firstName} name="firstName" autoComplete="given-name" required maxLength={nameMaxLength} />
-      <TextField label={S.lastName} name="lastName" autoComplete="family-name" required maxLength={nameMaxLength} />
-      <TextField label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" />
-      <TextField
+      <AuthFields>
+      <AuthField icon="person" label={S.firstName} name="firstName" autoComplete="given-name" required maxLength={nameMaxLength} />
+      <AuthField icon="person" label={S.lastName} name="lastName" autoComplete="family-name" required maxLength={nameMaxLength} />
+      <AuthField icon="envelope" label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" />
+      <AuthField
+        icon="lock"
         label={t.auth.password}
         name="password"
         type="password"
@@ -34,6 +35,7 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
         minLength={passwordMinLength}
         dir="ltr"
       />
+      </AuthFields>
       <p className="-mt-2 text-footnote text-ink-2">
         {t.auth.validation.passwordRule(passwordMinLength)}
       </p>
@@ -42,9 +44,9 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
         <input type="checkbox" name={CONSENT_FIELD} required className="size-5 shrink-0 accent-accent" suppressHydrationWarning />
         <span>
           {S.acceptBefore}
-          <Link href={legalHrefs.privacy} target="_blank" className="text-accent">{S.privacy}</Link>
+          <Link href={legalHrefs.privacy} target="_blank" className="text-link">{S.privacy}</Link>
           {S.and}
-          <Link href={legalHrefs.terms} target="_blank" className="text-accent">{S.terms}</Link>
+          <Link href={legalHrefs.terms} target="_blank" className="text-link">{S.terms}</Link>
           <RequiredMark />
         </span>
       </label>

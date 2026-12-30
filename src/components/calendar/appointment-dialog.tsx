@@ -1,10 +1,12 @@
 "use client";
 /**
- * One appointment. Opens as a SUMMARY: the procedure, when, the patient, who's in it.
+ * One appointment (redesign 2: also opened from a patient's page). Opens as a SUMMARY: my role, the
+ * procedure and when; the patient (call, › to their page); who's with me and my course; then Add to
+ * Calendar and Cancel.
  *  - The patient line shows the name (and phone) only to the patient's owner, from this device;
  *    the partner sees the code.
- *  - Only the owner (the main, whose patient it is) gets an "Edit" button: change the procedure,
- *    the time and the patient's details (those stay on this device), or cancel the appointment.
+ *  - Only the owner (the main, whose patient it is) gets the pencil (Edit: change the procedure,
+ *    the time and the patient's details; those stay on this device) and Cancel (asks first).
  *    The database enforces this too.
  *  - A waiting booking request (M2-F) shows "Waiting for your approval" with Approve | Decline
  *    for the owner (the partner only sees that it waits); no Edit until it is approved.
@@ -17,8 +19,11 @@ import { useT } from "@/lib/i18n/client";
 import Link from "next/link";
 import { useState } from "react";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
-import { Button, Dialog, TimeFields } from "@/components/ui/dialog";
-import { Field, FormError } from "@/components/ui/form";
+import { Button, IconButton, iconButtonClass, ROW_PRESS } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { FieldGroup, FieldRow } from "@/components/ui/field-row";
+import { Window } from "@/components/ui/window";
+import { patientRoute } from "@/lib/app-routes";
 import { appointmentLabel } from "@/lib/calendar/events";
 import { formatRange, fromLocalParts, toLocalParts } from "@/lib/calendar/time";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -27,9 +32,11 @@ import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/
 import { AppointmentCourse } from "@/components/courses/course-field";
 import { RequestActions } from "@/components/booking/request-actions";
 import type { BookingRequest } from "@/lib/booking/types";
-import { TitleField } from "./title-field";
+import { Avatar, PatientDetails } from "./patient-picker";
+import { TitleRow } from "./title-field";
+import { TimeRows, WindowError } from "./window-parts";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
-import { CalendarPlusIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { addToCalendar } from "@/lib/calendar/add-to-calendar";
 import { InstallGuide } from "@/components/pwa/install-guide";
 import { useIsMobile, useIsStandalone } from "@/components/pwa/install-state";
@@ -46,6 +53,7 @@ export function AppointmentDialog({
   onDone,
   onDecided,
   requests,
+  onPatientPage,
 }: {
   settings: CalendarSettings;
   appointment: Appointment;
@@ -62,13 +70,17 @@ export function AppointmentDialog({
   onDecided?: (choice: "approve" | "decline", queued: boolean) => void;
   /** The requests waiting for me, as loaded with the page: an answer given offline builds the reply from them. */
   requests?: BookingRequest[];
+  /** r2:screens-b. Opened on the patient's own page: no link to that page; `calendarHref` (a coming visit) =
+   *  Show in Calendar; a past visit (no `calendarHref`) is only to look at: no Edit, no Cancel. */
+  onPatientPage?: { calendarHref?: string };
 }) {
   const t = useT();
   const T = t.calendar;
-  const { guard } = useNeedsInternet();
+  const { offline, guard } = useNeedsInternet();
   const tz = settings.timeZone;
   const { title } = appointmentLabel(a, partner ? [me, partner] : [me], undefined, t);
   const isOwner = a.ownerUserId === me.id;
+  const mayChange = isOwner && (!onPatientPage || !!onPatientPage.calendarHref);
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const [editing, setEditing] = useState(false);
   const waiting = a.status === "requested";
@@ -79,103 +91,144 @@ export function AppointmentDialog({
   const phone = useIsMobile();
   const [installOpen, setInstallOpen] = useState(false);
 
-  const personName = (id: string) =>
-    id === me.id ? T.me(me.name) : id === partner?.id ? partner.name : (others?.find((o) => o.id === id)?.name ?? "—");
-  const ownerName = a.ownerUserId === partner?.id ? partner.name : T.theMain;
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
 
+  const personName = (id: string) => {
+    const p = id === partner?.id ? partner : others?.find((o) => o.id === id);
+    return p ? p.fullName || p.name : "—";
+  };
+  const ownerName = a.ownerUserId === partner?.id ? partner.name : T.theMain;
+  const mine = a.participants.find((p) => p.userId === me.id);
+  const withMe = a.participants.filter((p) => p.userId !== me.id);
+  const settled = !waiting && !decided;
+  /** The name only for the patient's owner, from this device. */
+  const name = isOwner ? (saved?.name ?? "") : "";
+
+  async function cancel() {
+    setBusy(true);
+    setError(undefined);
+    const r = await cancelAppointment(a.id);
+    setBusy(false);
+    if (!r.ok) return setError(r.error);
+    onDone(T.appointmentCancelled);
+  }
+
+  if (editing) return <EditWindow settings={settings} appointment={a} local={local} onBack={() => setEditing(false)} onDone={onDone} />;
+
+  const tile = "sd-press flex h-16 flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] bg-surface text-caption font-medium disabled:opacity-50";
+  const patient = (
+    <>
+      <Avatar name={name} large />
+      <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col">
+        {name && <span className="truncate text-headline text-ink">{name}</span>}
+        <span dir="ltr" className={`font-mono rtl:text-end ${name ? "text-footnote text-ink-2" : "text-body text-ink"}`}>{a.patientCode}</span>
+      </span>
+    </>
+  );
   return (
-    <Dialog title={waiting || decided ? T.bookingRequestTitle(title) : title} onClose={onClose}>
-      {back && !editing && (
-        <Link
-          href={back.href}
-          className="-mt-1 mb-3 flex items-center gap-1 text-subhead text-accent"
-        >
-          <span aria-hidden className="sd-flip-rtl inline-block text-lg leading-none">‹</span> {back.label}
+    <Window
+      title={settled ? title : T.bookingRequestTitle(title)}
+      titleHidden
+      onClose={onClose}
+      icons={
+        mayChange &&
+        settled && (
+          <IconButton label={t.common.edit} tone="soft" onClick={() => setEditing(true)} {...guard(t.common.edit)}>
+            <Icon name="pencil" size={18} />
+          </IconButton>
+        )
+      }
+    >
+      {back && (
+        <Link href={back.href} className="-my-2 flex items-center gap-1 px-1 text-subhead text-link">
+          <span className="flex"><Icon name="back" size={16} weight={2.2} /></span> {back.label}
         </Link>
       )}
-      {editing ? (
-        <EditForm
-          settings={settings}
-          appointment={a}
-          local={local}
-          onBack={() => setEditing(false)}
-          onDone={onDone}
-        />
-      ) : (
-        <div className="flex flex-col gap-4 text-sm">
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5">
-            <dt className="text-ink-2">{T.when}</dt>
-            <dd>{formatRange(a.start, a.end, tz, settings.formatLocale)}</dd>
-            {a.kind === "patient" && (
-              <>
-                <dt className="text-ink-2">{T.patient}</dt>
-                <dd>
-                  {isOwner && saved?.name ? (
-                    saved.name
-                  ) : (
-                    <span className="font-mono" dir="ltr">{a.patientCode}</span>
-                  )}
-                </dd>
-              </>
+      <div className="flex flex-col gap-1 px-1">
+        {mine && (
+          <span className="flex items-center gap-1.5 text-footnote font-semibold text-link">
+            <Icon name={mine.role === "main" ? "main" : "assistant"} size={16} />
+            {mine.role === "main" ? T.roleMain : T.roleAssistant}
+          </span>
+        )}
+        <span className="text-[1.625rem] leading-[1.15] font-bold tracking-[-0.02em] break-words text-ink">{title}</span>
+        <span className="text-subhead text-ink-2">{formatRange(a.start, a.end, tz, settings.formatLocale)}</span>
+      </div>
+      <WindowError message={error} />
+
+      {(waiting || decided) && (
+        <section className="flex flex-col gap-3 rounded-xl border border-dashed border-ink-3 bg-surface p-3.5">
+          {!decided && <p className="text-body font-medium">{isOwner ? T.waitsForYou : T.waitingFor(ownerName)}</p>}
+          {isOwner && (
+            <RequestActions
+              appointmentId={a.id}
+              title={a.title ?? title}
+              start={a.start}
+              request={requests?.find((r) => r.appointmentId === a.id)}
+              name={saved?.name}
+              phone={saved?.phone}
+              settings={settings}
+              onDecided={(choice, queued) => {
+                setDecided(true);
+                onDecided?.(choice, queued);
+              }}
+              onClose={onClose}
+            />
+          )}
+        </section>
+      )}
+
+      {a.kind === "patient" && (
+        <FieldGroup note={!isOwner ? T.partnerOwns(ownerName) : settled && !saved?.name ? T.noNameHere : undefined}>
+          <div role="group" aria-label={T.patient} className="flex min-h-16 items-center gap-3 px-3.5">
+            {isOwner && a.patientCode && !onPatientPage ? (
+              // To the patient's page.
+              <Link href={patientRoute(a.patientCode)} className={`${ROW_PRESS} order-1 -mx-2 flex min-h-13 min-w-0 flex-1 items-center gap-3 px-2`}>
+                {patient}
+              </Link>
+            ) : (
+              patient
             )}
             {isOwner && saved?.phone && (
-              <>
-                <dt className="text-ink-2">{T.phone}</dt>
-                <dd>
-                  <a href={`tel:${saved.phone}`} className="text-accent" dir="ltr">
-                    {saved.phone}
-                  </a>
-                </dd>
-              </>
+              <a href={`tel:${saved.phone}`} aria-label={t.calendar.call} title={t.calendar.call} className={`${iconButtonClass("tinted")} order-2`}>
+                <Icon name="phone" size={18} />
+              </a>
             )}
-            {a.participants.map((p) => (
-              <div key={p.userId} className="contents">
-                <dt className="text-ink-2">{p.role === "main" ? T.roleMain : T.roleAssistant}</dt>
-                <dd>{personName(p.userId)}</dd>
-              </div>
-            ))}
-          </dl>
+            {isOwner && a.patientCode && !onPatientPage && (
+              <span aria-hidden className="order-3 flex text-ink-3"><Icon name="forward" size={16} weight={2.2} /></span>
+            )}
+          </div>
+        </FieldGroup>
+      )}
 
-          {(waiting || decided) && (
-            <section className="flex flex-col gap-3 rounded-card border border-dashed border-ink-3 p-3">
-              {!decided && (
-                <p className="font-medium">
-                  {isOwner ? T.waitsForYou : T.waitingFor(ownerName)}
-                </p>
-              )}
-              {isOwner && (
-                <RequestActions
-                  appointmentId={a.id}
-                  title={a.title ?? title}
-                  start={a.start}
-                  request={requests?.find((r) => r.appointmentId === a.id)}
-                  name={saved?.name}
-                  phone={saved?.phone}
-                  settings={settings}
-                  onDecided={(choice, queued) => {
-                    setDecided(true);
-                    onDecided?.(choice, queued);
-                  }}
-                  onClose={onClose}
-                />
-              )}
-            </section>
-          )}
+      <FieldGroup>
+        {withMe.length === 0 && (
+          <FieldRow icon="people" label={T.with}><span className="text-body text-ink-2">{T.noPartner}</span></FieldRow>
+        )}
+        {withMe.map((p) => (
+          <FieldRow key={p.userId} icon="people" label={T.with}>
+            <span className="min-w-0 flex-1 truncate text-body text-ink">
+              {personName(p.userId)} <span className="text-ink-2">· {p.role === "main" ? T.isMain : T.isAssisting}</span>
+            </span>
+          </FieldRow>
+        ))}
+        {a.kind === "patient" && !decided && <AppointmentCourse appointmentId={a.id} />}
+      </FieldGroup>
 
-          {a.kind === "patient" && !decided && <AppointmentCourse appointmentId={a.id} />}
-
-          {a.kind === "patient" && isOwner && !saved?.name && !waiting && !decided && (
-            <p className="text-ink-2">{T.noNameHere}</p>
+      {settled && (installed || mayChange) && !confirmCancel && (
+        <div className="flex gap-2">
+          {onPatientPage?.calendarHref && (
+            <Link href={onPatientPage.calendarHref} className={`${tile} px-1 text-center text-link`}>
+              <Icon name="calendar" size={20} />
+              <span className="sd-press-text">{t.patients.visit.showInCalendar}</span>
+            </Link>
           )}
-          {!isOwner && (
-            <p className="text-ink-2">{T.partnerOwns(ownerName)}</p>
-          )}
-          {!waiting && !decided && installed && (
-            <Button
-              variant="tinted"
-              className="inline-flex items-center justify-center gap-2"
-              aria-label={T.addToCalendar}
-              title={T.addToCalendar}
+          {installed && (
+            <button
+              type="button"
+              className={`${tile} text-link`}
               onClick={() =>
                 addToCalendar(
                   {
@@ -190,31 +243,40 @@ export function AppointmentDialog({
                 )
               }
             >
-              <CalendarPlusIcon />
-              {T.addToCalendar}
-            </Button>
-          )}
-          {!waiting && !decided && !installed && phone && (
-            <button type="button" onClick={() => setInstallOpen(true)} className="text-start text-subhead text-accent">
-              {T.installToAddToCalendar}
+              <Icon name="calendarPlus" size={20} />
+              <span className="sd-press-text">{T.addToCalendar}</span>
             </button>
           )}
-          {installOpen && (
-            <Dialog title={t.pwa.installTitle(settings.appName)} onClose={() => setInstallOpen(false)}>
-              <InstallGuide appName={settings.appName} backupFileOn={settings.backupFileOn} onInstalled={() => setInstallOpen(false)} />
-            </Dialog>
-          )}
-          {isOwner && !waiting && !decided && (
-            <Button variant="filled" onClick={() => setEditing(true)} {...guard(t.common.edit)}>{t.common.edit}</Button>
+          {mayChange && (
+            <button type="button" className={`${tile} text-danger [--sd-press-bg:var(--sd-danger)]`} onClick={() => setConfirmCancel(true)} {...guard(T.cancelAppointment)} aria-label={offline ? t.offline.needsInternetFor(T.cancelAppointment) : T.cancelAppointment}>
+              <Icon name="calendarX" size={20} />
+              <span className="sd-press-text">{t.common.cancel}</span>
+            </button>
           )}
         </div>
       )}
-    </Dialog>
+      {confirmCancel && (
+        <div className="flex gap-2">
+          <Button className="flex-1 bg-danger-tint! text-danger! [--sd-press-bg:var(--sd-danger)]" onClick={cancel} {...guard(T.yesCancel, busy)}>{T.yesCancel}</Button>
+          <Button className="flex-1" onClick={() => setConfirmCancel(false)}>{T.keepIt}</Button>
+        </div>
+      )}
+      {settled && !installed && phone && (
+        <button type="button" onClick={() => setInstallOpen(true)} className="px-1 text-start text-subhead text-link">
+          {T.installToAddToCalendar}
+        </button>
+      )}
+      {installOpen && (
+        <Dialog title={t.pwa.installTitle(settings.appName)} onClose={() => setInstallOpen(false)}>
+          <InstallGuide appName={settings.appName} backupFileOn={settings.backupFileOn} onInstalled={() => setInstallOpen(false)} />
+        </Dialog>
+      )}
+    </Window>
   );
 }
 
-/** The owner's edit form: procedure, time, the patient's details (on this device), cancel. */
-function EditForm({
+/** The owner's Edit: procedure, time, the patient's details (on this device). ✓ saves, × goes back to the summary. */
+function EditWindow({
   settings,
   appointment: a,
   local,
@@ -229,7 +291,7 @@ function EditForm({
 }) {
   const t = useT();
   const T = t.calendar;
-  const { guard } = useNeedsInternet();
+  const { offline } = useNeedsInternet();
   const tz = settings.timeZone;
   const saved = a.patientId ? local.byId.get(a.patientId) : undefined;
   const s = toLocalParts(a.start, tz);
@@ -238,7 +300,6 @@ function EditForm({
   const [newTitle, setNewTitle] = useState(a.title ?? "");
   const [name, setName] = useState(saved?.name ?? "");
   const [phone, setPhone] = useState(saved?.phone ?? "");
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
 
@@ -279,41 +340,18 @@ function EditForm({
     onDone(T.changesSaved);
   }
 
-  async function cancel() {
-    setBusy(true);
-    const r = await cancelAppointment(a.id);
-    setBusy(false);
-    if (!r.ok) return setError(r.error);
-    onDone(T.appointmentCancelled);
-  }
-
   return (
-    <div className="flex flex-col gap-4 text-sm">
-      <TitleField value={newTitle} maxLength={settings.titleMaxLength} onChange={setNewTitle} />
-      <TimeFields date={times.date} from={times.from} to={times.to} onChange={setTimes} />
-
+    <Window
+      title={T.editAppointment}
+      onClose={onBack}
+      done={{ label: offline ? t.offline.needsInternetFor(T.saveChanges) : T.saveChanges, disabled: offline || busy, onClick: save }}
+    >
+      <WindowError message={error} />
+      <TimeRows date={times.date} from={times.from} to={times.to} onChange={setTimes} />
+      <TitleRow value={newTitle} maxLength={settings.titleMaxLength} onChange={setNewTitle} />
       {a.kind === "patient" && a.patientId && (
-        <div className="flex flex-col gap-3 rounded-card bg-surface-2 p-3">
-          <p>
-            {T.patientCode} <span className="font-mono" dir="ltr">{a.patientCode}</span>
-          </p>
-          <Field label={T.patientName} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
-          <Field label={T.phone} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" dir="ltr" />
-          <p className="text-footnote text-ink-2">{T.localOnly}</p>
-        </div>
+        <PatientDetails name={name} phone={phone} onName={setName} onPhone={setPhone} note={T.localOnly} />
       )}
-
-      <FormError message={error} />
-      <Button variant="filled" onClick={save} {...guard(T.saveChanges, busy)}>{T.saveChanges}</Button>
-      <Button variant="plain" disabled={busy} onClick={onBack}>{t.common.back}</Button>
-      {confirmCancel ? (
-        <div className="flex gap-2">
-          <Button variant="destructive" className="flex-1" onClick={cancel} {...guard(T.yesCancel, busy)}>{T.yesCancel}</Button>
-          <Button variant="tinted" className="flex-1" onClick={() => setConfirmCancel(false)}>{T.keepIt}</Button>
-        </div>
-      ) : (
-        <Button variant="destructive" onClick={() => setConfirmCancel(true)} {...guard(T.cancelAppointment)}>{T.cancelAppointment}</Button>
-      )}
-    </div>
+    </Window>
   );
 }

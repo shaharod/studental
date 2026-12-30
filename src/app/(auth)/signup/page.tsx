@@ -1,5 +1,4 @@
 import { AuthCard, AuthLink } from "@/components/auth/auth-parts";
-import { LegalLinks } from "@/components/legal/legal-links";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
 import { JOIN_PARAM, isInviteToken, withJoinParam } from "@/lib/partners/invite";
@@ -23,7 +22,6 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
         />
       </AuthCard>
       <AuthLink before={t.auth.signup.haveAccount} href={withJoinParam(ROUTES.login, joinToken ?? null)}>{t.auth.signup.logIn}</AuthLink>
-      <LegalLinks />
     </>
   );
 }

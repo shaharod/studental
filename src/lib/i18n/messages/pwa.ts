@@ -9,11 +9,11 @@ export const en = {
   installed: (app: string) => `${app} is installed`,
   whyInstall: (app: string) =>
     `Install ${app} so it opens full screen from its own icon, you can add appointments to your calendar and get notifications, and your device keeps the patient names you type.`,
-  keeps: "This device keeps your patient list",
+  keeps: "Keeps your patient list",
   askKeep: "Ask the Device to Keep My Data",
   mayClear: "Your device may clear the patient list when it runs low on space.",
   saveBackup: " Save a backup file now and then.",
-  /** One line on a phone, so without the app's name (the bar sits inside the app). */
+  /** Not on any screen since redesign 2 (the bar became a tip on Home); only the user guide's old picture script reads them. */
   banner: "Install for calendar & notifications ›",
   notNow: "Not now",
   installTitle: (app: string) => `Install ${app}`,
@@ -42,6 +42,10 @@ export const en = {
     s3d: "Add to Home screen",
     s3e: ").",
   },
+  computer: {
+    chrome: "Chrome or Edge: click the install icon at the end of the address bar.",
+    safari: "Safari on a Mac: in the menu at the top, File, then Add to Dock.",
+  },
   share: "Share",
   declined: "Not installed. You can install it later from Account Settings.",
   fromNow: (app: string) => `From now on, open ${app} from its icon.`,
@@ -53,7 +57,7 @@ export const he: HebrewOf<typeof en> = {
   installed: (app: string) => `${app} מותקן`,
   whyInstall: (app: string) =>
     `אפשר להתקין את ${app} כדי שייפתח במסך מלא מהסמל שלו, כדי להוסיף תורים ליומן האישי ולקבל התראות, והמכשיר ישמור את שמות המטופלים שמוקלדים בו.`,
-  keeps: "המכשיר הזה שומר את רשימת המטופלים",
+  keeps: "שומר את רשימת המטופלים שלך",
   askKeep: "בקשה מהמכשיר לשמור את הנתונים שלי",
   mayClear: "המכשיר עלול למחוק את רשימת המטופלים כשנגמר בו המקום.",
   saveBackup: " כדאי לשמור קובץ גיבוי מדי פעם.",
@@ -84,6 +88,10 @@ export const he: HebrewOf<typeof en> = {
     s3c: " (או ",
     s3d: "הוספה למסך הבית",
     s3e: ").",
+  },
+  computer: {
+    chrome: "בכרום או באדג׳: יש ללחוץ על סמל ההתקנה בקצה שורת הכתובת.",
+    safari: "בספארי במק: בתפריט העליון, קובץ, ואז הוספה ל-Dock.",
   },
   share: "שיתוף",
   declined: "האפליקציה לא הותקנה. אפשר להתקין אותה מאוחר יותר מהגדרות חשבון.",

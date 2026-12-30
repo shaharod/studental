@@ -1,9 +1,11 @@
 import { AppProviders } from "@/components/app-providers";
 import { InboxWatcher } from "@/components/home/requests-inbox";
 import { AppFrame } from "@/components/nav/app-frame";
+import { TabPages } from "@/components/transitions";
 import { OfflineBar } from "@/components/offline/offline-bar";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { myNames } from "@/server/auth/profile";
+import { PaletteSyncFor } from "@/components/appearance/palette-sync-server";
 import { LanguageSyncFor } from "@/components/settings/language-sync-server";
 import { requireUser } from "@/server/auth/session";
 import { calendarSettings } from "@/server/calendar/settings";
@@ -21,9 +23,10 @@ export default async function InboxLayout({ children }: LayoutProps<"/">) {
   return (
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
+      <PaletteSyncFor userId={user.id} />
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
-      <AppFrame name={names.full} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
-        {children}
+      <AppFrame name={names.full} email={user.email} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} showDetails={offlineSettings().showDetails} />}>
+        <TabPages>{children}</TabPages>
       </AppFrame>
     </AppProviders>
   );

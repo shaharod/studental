@@ -22,6 +22,7 @@ export function AddPatientDialog({
   local,
   myIds,
   lookAlike,
+  onAdded,
   onClose,
 }: {
   local: LocalPatients;
@@ -29,6 +30,8 @@ export function AddPatientDialog({
   myIds: Set<string>;
   /** Config patients.lookAlike. */
   lookAlike: LookAlikeSettings;
+  /** The new patient is saved (their page opens): the list loads again. */
+  onAdded: () => void;
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -53,11 +56,15 @@ export function AddPatientDialog({
     // Only now, with the code known, is the name saved: on this device, then locked to my other devices.
     await local.save({ patientId: result.data.id, code: result.data.code, name, phone });
     router.push(patientRoute(result.data.code));
+    onAdded();
+    onClose(); // the list stays next to the patient on computers, and this window belongs to it
   }
 
   function open(patientId: string) {
     const code = local.byId.get(patientId)?.code;
-    if (code) router.push(patientRoute(code));
+    if (!code) return;
+    router.push(patientRoute(code));
+    onClose();
   }
 
   return (

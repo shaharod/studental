@@ -9,7 +9,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { formatAs, formatTime } from "@/lib/i18n/format";
-import { Button, buttonClass } from "@/components/ui/button";
+import { StatusPill } from "@/components/inbox/status-pill";
+import { bigButtonClass, Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
 import { FormError } from "@/components/ui/form";
 import { confirmMessage, declineMessage } from "@/lib/booking/messages";
 import type { BookingDecision } from "@/lib/booking/types";
@@ -103,30 +105,34 @@ export function RequestActions({
 
   if (reply) {
     const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
+    const firstName = name?.trim().split(/\s+/)[0];
     return (
-      <div className="flex flex-col gap-3 text-subhead text-ink">
+      <div className="flex flex-col gap-3 rounded-[0.875rem] bg-surface p-3.5 text-subhead text-ink shadow-card">
         {reply.queued && <p role="status">{t.offline.savedWillSend}</p>}
-        {reply.text !== undefined && (
-          <>
-            <p role={reply.queued ? undefined : "status"} className="text-headline">
-              {reply.choice === "approve"
-                ? t.booking.approvedTell
-                : reply.queued
-                  ? t.booking.declinedTell
-                  : t.booking.declinedFreeTell}
-            </p>
-            <p className="rounded-field bg-surface-2 px-3 py-2.5 break-words select-all">{reply.text}</p>
+        <p role={reply.queued ? undefined : "status"} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2">
+          <StatusPill status={reply.choice === "approve" ? "approved" : "declined"} />
+          {reply.choice === "decline" && !reply.queued && <span>{t.booking.freeAgain}</span>}
+          {reply.text !== undefined && <span>{t.booking.letKnow(firstName)}</span>}
+        </p>
+        {reply.text !== undefined && <p className="rounded-field bg-surface-2 px-3 py-2 text-footnote break-words select-all">{reply.text}</p>}
+        <div className="flex gap-2.5">
+          {reply.text !== undefined && (
             <a
               href={whatsappLink(phone ?? "", reply.text, wa)}
               target="_blank"
               rel="noopener noreferrer"
-              className={buttonClass("filled")}
+              aria-label={t.booking.sendWhatsApp}
+              title={t.booking.sendWhatsApp}
+              className={`${bigButtonClass("filled")} flex-1`}
             >
-              {t.booking.sendWhatsApp}
+              <Icon name="chat" />
+              <span className="sd-press-text">{t.booking.whatsApp}</span>
             </a>
-          </>
-        )}
-        <Button variant="tinted" onClick={onClose}>{t.common.done}</Button>
+          )}
+          <button type="button" onClick={onClose} className={`${bigButtonClass("grey")} min-w-24`}>
+            <span className="sd-press-text">{t.common.done}</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -144,10 +150,17 @@ export function RequestActions({
   return (
     <div className="flex flex-col gap-3">
       <FormError message={error} />
-      <div className="flex gap-2">
-        <Button variant="filled" className="flex-1" onClick={() => decide("approve")} disabled={busy}>{t.booking.approve}</Button>
-        <Button variant="tinted" className="flex-1" onClick={() => decide("decline")} disabled={busy}>{t.booking.decline}</Button>
+      <div className="flex gap-2.5">
+        <button type="button" onClick={() => decide("decline")} disabled={busy} className={`${bigButtonClass("danger")} flex-1`}>
+          <Icon name="close" weight={2.2} />
+          <span className="sd-press-text">{t.booking.decline}</span>
+        </button>
+        <button type="button" onClick={() => decide("approve")} disabled={busy} className={`${bigButtonClass("filled")} flex-1`}>
+          <Icon name="check" weight={2.2} />
+          <span className="sd-press-text">{t.booking.approve}</span>
+        </button>
       </div>
+      <p className="px-3.5 text-footnote text-ink-2">{t.inbox.booking.declineNote}</p>
     </div>
   );
 }

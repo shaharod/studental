@@ -17,6 +17,8 @@ export const en = {
   neverAsk: "Studental will never ask for your password. Don't share it with anyone.",
   /** The anti-scam line for the login code (in the email and on the code page). */
   neverAskCode: "Studental will never ask you for this code. Don't share it with anyone.",
+  /** Both in one line, on the code page. */
+  neverAskCodeOrPassword: "Studental will never ask you for this code or your password.",
   ifYou: "If this was you, you don't need to do anything.",
   changePassword: "Change your password",
   // Login code.
@@ -59,6 +61,7 @@ export const he: HebrewOf<typeof en> = {
   hi: (firstName: string) => (firstName ? `שלום ${firstName},` : "שלום,"),
   neverAsk: "Studental לעולם לא יבקש את הסיסמה שלך. אין למסור אותה לאף אחד.",
   neverAskCode: "Studental לעולם לא יבקש ממך את הקוד הזה. אין למסור אותו לאף אחד.",
+  neverAskCodeOrPassword: "Studental לעולם לא יבקש את הקוד הזה או את הסיסמה שלך.",
   ifYou: "אם הפעולה הזו בוצעה על ידך, אין צורך לעשות דבר.",
   changePassword: "לשינוי הסיסמה",
   loginCodeSubject: (code: string) => `${code} הוא קוד ההתחברות שלך ל-Studental`,

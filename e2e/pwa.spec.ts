@@ -39,7 +39,7 @@ test("pages link the install file and the iPhone icon", async ({ page }) => {
   await expect(page.locator(`link[rel="apple-touch-icon"]`)).toHaveAttribute("href", `${PWA_PATHS.iconBase}/apple`);
 });
 
-test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
+test("a phone gets install help, and × hides it for good", async ({ page }) => {
   const name = "Ida";
   await page.goto("/signup");
   await page.getByLabel("First name").fill(name);
@@ -48,19 +48,19 @@ test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
 
-  // The banner (the test phone is an Android; no install window offered here, so the steps show).
-  const banner = page.getByRole("button", { name: pwaText.banner });
-  await banner.click();
-  await expect(page.getByRole("dialog").getByText("Install app")).toBeVisible();
+  // The tip on Home (the test phone is an Android; no install window offered here, so the steps show).
+  const tip = page.getByRole("region", { name: "Finish Setting Up" }).getByRole("button", { name: /^Install the App/ });
+  await tip.click();
+  await expect(page.getByRole("dialog").getByText(pwaText.android.s3b, { exact: true })).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
-  await page.getByRole("button", { name: "Not now" }).click();
-  await expect(banner).toBeHidden();
+  await page.getByRole("button", { name: "Hide this tip: Install the App" }).click();
+  await expect(tip).toBeHidden();
   await page.reload();
-  await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
-  await expect(banner).toBeHidden();
+  await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
+  await expect(tip).toBeHidden();
 
   // Account Settings → This Device always has the steps.
   await openSettingsScreen(page, "This Device");

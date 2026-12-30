@@ -1,6 +1,6 @@
 "use client";
 /**
- * Browser-side install state, shared by the banner, the guide and the Account page.
+ * Browser-side install state, shared by the tip on Home, the guide and the Account page.
  *
  *  - Android/Chrome sends a "you can install this" event (beforeinstallprompt) once,
  *    soon after the page opens. We keep it, so an "Install app" button can use it later.
