@@ -7,7 +7,7 @@
  * never sent to the server.
  */
 import { readFileSync } from "node:fs";
-import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
@@ -757,22 +757,49 @@ test("New Appointment on a computer: an opened list is in view; Escape closes on
     await addFreeTime(p, 1 * HOUR, 5 * HOUR);
   }
   await bob.context.close();
+  // The server's replies can be held back, to have one arrive while a list is open.
+  let release = () => {};
+  let held = Promise.resolve();
+  await page.route(/\/calendar$/, async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+
   await openNewAppointment(page);
   const window = page.getByRole("dialog", { name: "New Appointment" });
   await procedure(page, "Sealant");
-  for (const name of [/^With/, /^Patient/]) {
-    const row = window.getByRole("button", { name });
-    await row.click();
+  const escapeClosesOnly = async (row: Locator) => {
     await expect(row).toHaveAttribute("aria-expanded", "true");
-    if (name.test("Patient")) {
-      // The end of the list ("New Patient") is in view, because the window scrolled to it.
-      await expect(window.getByRole("button", { name: "New Patient", exact: true })).toBeInViewport({ ratio: 1 });
-      expect(await row.evaluate((el) => el.closest(".overflow-y-auto")!.scrollTop)).toBeGreaterThan(0);
-    }
     await page.keyboard.press("Escape");
     await expect(row).toHaveAttribute("aria-expanded", "false");
     await expect(window).toBeVisible();
-  }
+  };
+
+  // With: Bob, at a time he is open.
+  await fillTimes(page, slot(2 * HOUR), slot(2 * HOUR + SHORT));
+  await withBox(page).click();
+  await window.getByRole("option", { name: /^Bob/ }).click();
+  await withBox(page).click();
+  await escapeClosesOnly(withBox(page));
+
+  // Patient, right after changing to a time he isn't: the line that says so arrives after the list opened.
+  const patient = window.getByRole("button", { name: /^Patient/ });
+  await expect(patient).toBeEnabled();
+  held = new Promise<void>((done) => (release = done));
+  await fillTimes(page, slot(6 * HOUR), slot(6 * HOUR + SHORT));
+  await patient.click();
+  // The end of the list ("New Patient") is in view, because the window scrolled to it...
+  const newPatient = window.getByRole("button", { name: "New Patient", exact: true });
+  await expect(newPatient).toBeInViewport({ ratio: 1 });
+  expect(await patient.evaluate((el) => el.closest(".overflow-y-auto")!.scrollTop)).toBeGreaterThan(0);
+  // ...and still is when the line above has pushed the list down.
+  const line = window.getByText("Bob has no open slot at this time.");
+  await expect(line).toHaveCount(0);
+  release();
+  await expect(line).toBeVisible();
+  await expect(newPatient).toBeInViewport({ ratio: 1 });
+  await escapeClosesOnly(patient);
+
   await expect(window.getByLabel("Procedure")).toHaveValue("Sealant");
   await page.keyboard.press("Escape");
   await expect(window).toHaveCount(0);
