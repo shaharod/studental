@@ -34,7 +34,6 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
         timeZone: calendar.timeZone,
         // The patient's own language (browser, or the switch at the bottom).
         formatLocale: formatLocaleOf(await getLocale()),
-        fileUrlKeepMs: calendar.addToCalendar.fileUrlKeepMs,
       }}
     />
   );

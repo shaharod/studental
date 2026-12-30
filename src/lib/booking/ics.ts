@@ -1,9 +1,7 @@
 /**
- * "Add to My Calendar" on the patient's booking page: a calendar file (.ics, the iCalendar
- * format every calendar app opens), built in the patient's browser. Nothing is sent anywhere.
- *
- * PRIVACY: it holds only what the page already shows (the owner's name, the time, the address,
- * the note); never a procedure, patient name, phone or code.
+ * A calendar file (.ics, the iCalendar format every calendar app opens), built in the browser.
+ * Used by "Add to Calendar" in the appointment window (src/lib/calendar/add-to-calendar.ts),
+ * which decides what goes in it. Nothing is sent anywhere.
  */
 import { DateTime } from "luxon";
 
@@ -12,12 +10,10 @@ export type IcsEvent = {
   start: string;
   end: string;
   title: string;
-  location: string | null;
-  description: string | null;
   /** When the file is made (DTSTAMP). Passed in so tests are repeatable. */
   now: Date;
-  /** The event's id (UID). Missing = made from the times (the booking page). */
-  uid?: string;
+  /** The event's id (UID): same appointment = same id. */
+  uid: string;
   /** Higher = newer version of the same UID (calendars other than Apple's need it to update). */
   sequence?: number;
 };
@@ -34,14 +30,12 @@ export function buildIcs(e: IcsEvent): string {
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     // Same appointment = same id, so opening the file twice updates the event instead of doubling it.
-    `UID:${e.uid ?? `${start}-${end}@studental`}`,
+    `UID:${e.uid}`,
     ...(e.sequence !== undefined ? [`SEQUENCE:${e.sequence}`] : []),
     `DTSTAMP:${utc(DateTime.fromJSDate(e.now).toISO()!)}`,
     `DTSTART:${start}`,
     `DTEND:${end}`,
     `SUMMARY:${escapeText(e.title)}`,
-    ...(e.location ? [`LOCATION:${escapeText(e.location)}`] : []),
-    ...(e.description ? [`DESCRIPTION:${escapeText(e.description)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",
   ];

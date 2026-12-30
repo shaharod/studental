@@ -96,7 +96,7 @@ test("booking link", async ({ browser }) => {
 
   // Izzie's page now says Confirmed.
   await patient.reload();
-  await expect(patient.getByRole("button", { name: T.bookingPublic.addToCalendar })).toBeVisible();
+  await expect(patient.getByText(T.bookingPublic.confirmedLabel, { exact: true })).toBeVisible();
   await shot(patient, "link-patient-confirmed");
   await p.close();
 

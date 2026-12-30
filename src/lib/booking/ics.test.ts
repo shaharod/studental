@@ -6,7 +6,7 @@ import { buildIcs, downloadIcs, escapeText, fold, icsFileName } from "./ics";
 const tz = appConfig.calendar.timeZone;
 const start = fromLocalParts("2030-01-15", "09:00", tz)!;
 const end = addMinutes(start, appConfig.appointment.defaultDurationMin);
-const base = { start, end, title: "Appointment with Meredith Grey", location: null, description: null, now: new Date(start) };
+const base = { start, end, title: "Composite filling · P-AB12", uid: "appt-1@studental", now: new Date(start) };
 
 describe("buildIcs", () => {
   it("writes one event with UTC times and CRLF line ends", () => {
@@ -18,7 +18,8 @@ describe("buildIcs", () => {
     const utcEnd = new Date(end).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
     expect(ics).toContain(`DTSTART:${utcStart}\r\n`);
     expect(ics).toContain(`DTEND:${utcEnd}\r\n`);
-    expect(ics).toContain("SUMMARY:Appointment with Meredith Grey\r\n");
+    expect(ics).toContain("SUMMARY:Composite filling · P-AB12\r\n");
+    expect(ics).toContain("UID:appt-1@studental\r\n");
     // No bare LF anywhere.
     expect(ics.replace(/\r\n/g, "")).not.toContain("\n");
   });
@@ -29,12 +30,9 @@ describe("buildIcs", () => {
     expect(ics).toContain(`DTSTART:${new Date(summer).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`);
   });
 
-  it("adds the address and note only when given, escaped", () => {
+  it("has no address or note lines", () => {
     expect(buildIcs(base)).not.toContain("LOCATION");
     expect(buildIcs(base)).not.toContain("DESCRIPTION");
-    const ics = buildIcs({ ...base, location: "Hadassah, floor 2", description: "Bring X-rays;\nthanks" });
-    expect(ics).toContain("LOCATION:Hadassah\\, floor 2\r\n");
-    expect(ics).toContain("DESCRIPTION:Bring X-rays\\;\\nthanks\r\n");
   });
 
   it("refuses an invalid time", () => {
@@ -76,10 +74,8 @@ describe("buildIcs uid", () => {
   it("uses the given UID", () => {
     expect(uidLine(buildIcs({ ...base, uid: "abc-123@example" }))).toBe("UID:abc-123@example");
   });
-  it("without one, makes it from the times (same times = same UID)", () => {
-    const a = uidLine(buildIcs(base));
-    expect(a).toMatch(/^UID:\d{8}T\d{6}Z-\d{8}T\d{6}Z@/);
-    expect(uidLine(buildIcs({ ...base, now: new Date(end) }))).toBe(a);
+  it("stays the same whenever the file is made", () => {
+    expect(uidLine(buildIcs({ ...base, now: new Date(end) }))).toBe(uidLine(buildIcs(base)));
   });
 });
 
