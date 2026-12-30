@@ -48,7 +48,7 @@ import { useConnection } from "@/components/offline/connection";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button } from "@/components/ui/dialog";
 import { buttonClass, iconButtonClass } from "@/components/ui/button";
-import { ChevronLeftIcon, ChevronRightIcon } from "@/components/ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
 import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
 import {
@@ -911,9 +911,9 @@ export function CalendarView({
         aria-label={screen === "free" ? T.newSlot : T.newAppointmentLabel}
         {...guard(screen === "free" ? T.newSlot : T.newAppointmentLabel, !data)}
         onClick={screen === "free" ? addFreeTime : addAppointment}
-        className="sd-fab-bottom sd-press fixed end-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-3xl leading-none text-on-accent shadow-lg disabled:opacity-50 lg:hidden"
+        className="sd-fab-bottom sd-press fixed end-5 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg disabled:opacity-50 lg:hidden"
       >
-        +
+        <PlusIcon size={18} />
       </button>
 
       {toast && (

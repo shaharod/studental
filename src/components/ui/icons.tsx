@@ -123,6 +123,16 @@ export function CalendarIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+/** A plain "+", drawn (a typed "+" sits off-center in a round button). */
+export function PlusIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg {...common} width={size} height={size} strokeWidth={2.5}>
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
 /** A calendar page with a "+": add to (my own) calendar. */
 export function CalendarPlusIcon({ size = 20 }: { size?: number }) {
   return (
