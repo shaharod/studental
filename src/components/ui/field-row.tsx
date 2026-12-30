@@ -9,6 +9,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { ROW_PRESS } from "./button";
 import { Icon, type IconName } from "./icons";
+import { scrollToOpened, useEscapeToClose } from "./open-list";
 
 export function FieldGroup({ title, note, children }: { title?: string; note?: ReactNode; children: ReactNode }) {
   return (
@@ -64,6 +65,7 @@ export function PickRow<T extends string>({
 }) {
   const [open, setOpen] = useState(false);
   const listId = useId();
+  useEscapeToClose(open, () => setOpen(false));
   const chosen = options.find((o) => o.value === value);
   return (
     <>
@@ -87,7 +89,7 @@ export function PickRow<T extends string>({
         </button>
       </FieldRow>
       {open && (
-        <div className="border-t-[0.5px] border-separator ps-11.5 pe-3">
+        <div ref={scrollToOpened} className="scroll-mb-4 border-t-[0.5px] border-separator ps-11.5 pe-3">
           <div role="listbox" id={listId} aria-label={label}>
             {options.map((o) => (
               <button

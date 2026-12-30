@@ -642,8 +642,9 @@ export function CalendarView({
 
       {/* The top row (redesign 2). Phones: Day | Week, then the filter and +, both in the light fill (the month and
           year are the header's title; ‹ Today › floats at the bottom). Computers: the title, ‹ Today ›, Day | Week,
-          filter, +. The month and year are those of the first day shown. Above the grid (z): its menus open over it. */}
-      <div className="relative z-20 flex items-center gap-2 lg:gap-3">
+          filter, +. The month and year are those of the first day shown. Above the grid (z): its menus open over it;
+          while one is open, above everything (the date pill, the tab bar), so a tap anywhere only closes it. */}
+      <div className="relative z-20 has-data-menu-layer:z-40 flex items-center gap-2 lg:gap-3">
         <h1 className="me-auto hidden text-title text-ink lg:block" aria-live="polite">
           {monthTitle.month} <span className="font-normal text-ink-2">{monthTitle.year}</span>
         </h1>

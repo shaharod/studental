@@ -7,7 +7,7 @@
  * never sent to the server.
  */
 import { readFileSync } from "node:fs";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
@@ -37,8 +37,8 @@ function slot(steps: number) {
 const HOUR = Math.max(1, Math.round(60 / gridMin));
 const SHORT = minDurationMin / gridMin;
 
-async function signUp(browser: Browser, name: string) {
-  const context = await browser.newContext();
+async function signUp(browser: Browser, name: string, options?: BrowserContextOptions) {
+  const context = await browser.newContext(options);
   const page = await context.newPage();
   const email = `${name.toLowerCase()}-${Date.now()}-${rand()}@test.local`;
   await page.goto("/signup");
@@ -719,5 +719,62 @@ test("the + menu, the date pill, and the last hour above the pill", async ({ bro
     const last = (await page.locator("td.fc-timegrid-slot-lane").last().boundingBox())!;
     expect(last.y + last.height).toBeLessThanOrEqual((await pill.boundingBox())!.y);
   }).toPass({ timeout: 10_000 });
+  await context.close();
+});
+
+test("a tap outside an open menu only closes it", async ({ browser }) => {
+  const { page, context } = await signUp(browser, "Alice");
+
+  // The + menu and the filter: a tap on the calendar or the date pill behind closes them and does nothing else.
+  const grid = (await page.locator(".sd-calendar").boundingBox())!;
+  const behind = { x: grid.x + grid.width / 3, y: grid.y + grid.height * 0.7 };
+  const pill = (await page.locator(".sd-date-pill:visible").getByRole("button", { name: "Next", exact: true }).boundingBox())!;
+  const today = DateTime.now().setZone(timeZone).toFormat("yyyy-MM-dd");
+  for (const name of ["Add", "Show"]) {
+    for (const at of [behind, { x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 }]) {
+      const button = page.getByRole("button", { name, exact: true });
+      await button.click();
+      await expect(button).toHaveAttribute("aria-expanded", "true");
+      await page.touchscreen.tap(at.x, at.y);
+      await expect(button).toHaveAttribute("aria-expanded", "false");
+      await page.waitForTimeout(500); // time for a window to open by mistake
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator(`th.fc-col-header-cell[data-date="${today}"]`)).toBeInViewport();
+    }
+  }
+
+  await context.close();
+});
+
+test("New Appointment on a computer: an opened list is in view; Escape closes only the list", async ({ browser }) => {
+  // A low window, so the end of the Patient list is below its visible part.
+  const { page, email, context } = await signUp(browser, "Alice", { viewport: { width: 1280, height: 560 }, isMobile: false, hasTouch: false });
+  const bob = await signUp(browser, "Bob");
+  await pair(email, bob.email);
+  // Without a time both are open there is no New Appointment.
+  for (const p of [bob.page, page]) {
+    await p.reload();
+    await addFreeTime(p, 1 * HOUR, 5 * HOUR);
+  }
+  await bob.context.close();
+  await openNewAppointment(page);
+  const window = page.getByRole("dialog", { name: "New Appointment" });
+  await procedure(page, "Sealant");
+  for (const name of [/^With/, /^Patient/]) {
+    const row = window.getByRole("button", { name });
+    await row.click();
+    await expect(row).toHaveAttribute("aria-expanded", "true");
+    if (name.test("Patient")) {
+      // The end of the list ("New Patient") is in view, because the window scrolled to it.
+      await expect(window.getByRole("button", { name: "New Patient", exact: true })).toBeInViewport({ ratio: 1 });
+      expect(await row.evaluate((el) => el.closest(".overflow-y-auto")!.scrollTop)).toBeGreaterThan(0);
+    }
+    await page.keyboard.press("Escape");
+    await expect(row).toHaveAttribute("aria-expanded", "false");
+    await expect(window).toBeVisible();
+  }
+  await expect(window.getByLabel("Procedure")).toHaveValue("Sealant");
+  await page.keyboard.press("Escape");
+  await expect(window).toHaveCount(0);
   await context.close();
 });

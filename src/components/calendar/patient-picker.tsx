@@ -15,6 +15,7 @@ import { Button, ROW_PRESS } from "@/components/ui/button";
 import { FieldGroup, FieldRow } from "@/components/ui/field-row";
 import { RequiredMark } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icons";
+import { scrollToOpened, useEscapeToClose } from "@/components/ui/open-list";
 import { Window } from "@/components/ui/window";
 import type { PatientCode } from "@/lib/calendar/types";
 import { initials } from "@/lib/greeting";
@@ -63,6 +64,7 @@ export function PatientRow({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const listId = useId();
+  useEscapeToClose(open, () => setOpen(false));
 
   const shown = chosen ? (
     <span className="sd-press-text sd-press-start flex min-w-0 items-center gap-2.5">
@@ -110,7 +112,7 @@ export function PatientRow({
         </button>
       </FieldRow>
       {open && (
-        <div className="border-t-[0.5px] border-separator px-3.5 pb-1">
+        <div ref={scrollToOpened} className="scroll-mb-4 border-t-[0.5px] border-separator px-3.5 pb-1">
           {named.length > 0 && (
             <label className="mt-2 mb-1.5 flex h-9 items-center gap-2 rounded-field bg-fill px-2.5 text-ink-2">
               <Icon name="search" size={16} />
