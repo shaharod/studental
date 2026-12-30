@@ -72,7 +72,7 @@ async function helperRunning(page: Page): Promise<boolean> {
 /** A course with one requirement; returns the requirement's id (for a logProcedure change). */
 async function addCourse(page: Page, procedure: string, count: number): Promise<string> {
   await page.getByRole("link", { name: "Courses", exact: true }).click();
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Offline Course");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Offline Course" })).toBeVisible();
@@ -335,7 +335,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await page.getByRole("button", { name: `Show done ${procedure}` }).click();
   await expect(page.getByRole("dialog")).toContainText(WAITING_TO_SEND);
   await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(`Delete logged ${procedure}`) })).toBeDisabled();
-  await page.getByRole("dialog").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
 
   // 2. Approve one request and decline the other: the reply is ready (WhatsApp); each message shows
   // its answer at once. Opened offline, they stay unread (no device-only state), so the count stays.

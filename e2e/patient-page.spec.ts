@@ -162,27 +162,19 @@ test("export: an Excel file with my patients and their appointments", async ({ p
   );
 });
 
-test("Home: with nothing today, the next appointment shows the name and phone, and opens the patient", async ({ page }) => {
+test("Home: with nothing today, the next appointment shows the name, and opens on the calendar", async ({ page }) => {
   const name = `Owen Home ${rand()}`;
-  const phone = "050-1112233";
-  const code = await patientWithAppointment(page, name);
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
-  await page.getByRole("dialog").getByLabel("Phone").fill(phone);
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
-
+  await patientWithAppointment(page, name);
   await page.getByRole("link", { name: "Home", exact: true }).click();
   const today = page.getByRole("region", { name: "Today" });
   await expect(today.getByText("No appointments today.")).toBeVisible();
   const tomorrow = DateTime.now().setZone(timeZone).plus({ days: 1 }).setLocale(appConfig.i18n.formatLocale.en);
   await expect(today.getByRole("heading", { name: `Next: ${tomorrow.toFormat("ccc d LLL")}` })).toBeVisible();
-  await expect(today.getByRole("link", { name: `Call ${name}` })).toHaveAttribute("href", `tel:${phone}`);
-  await expect(today).toContainText("Checkup");
-  await expect(today).toContainText("Main");
-  await today.getByRole("link", { name: new RegExp(`^${name} [0-9:–]+`) }).click(); // the row (name first, then the time), not the call button
-  await expect(page).toHaveURL(new RegExp(`/patients/${code}\\?from=home$`));
-  await page.getByRole("link", { name: "Back to Home" }).click(); // opened from Home: back goes Home
-  await expect(today).toBeVisible();
+  const row = today.getByRole("link", { name: new RegExp(`Checkup · ${name}`) });
+  await expect(row).toContainText("Main");
+  await row.click();
+  await expect(page).toHaveURL(/\/calendar/);
+  await expect(page.getByRole("dialog")).toContainText("Checkup");
 });
 
 test("booking a new patient who looks like one I have asks 'Already in My Patients?'", async ({ page }) => {

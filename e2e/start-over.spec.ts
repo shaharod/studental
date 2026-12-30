@@ -1,5 +1,5 @@
 /**
- * Start Over, the second-device banner, the unknown-device note and a device whose key fails its check (Revision 4 step 3).
+ * Start Over, the Add a Second Device tip, the unknown-device note and a device whose key fails its check (Revision 4 step 3).
  * Device 1 signs up and adds a patient with a name. Device 2 logs in → Add This Device → Start Over:
  * the old name is gone, the patient's code stays, device 1 is logged out, and new names work on device 2.
  */
@@ -176,7 +176,7 @@ test("a passkey login still needs the emailed code for Start Over", async ({ bro
     options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
   });
   await signUp(page, email);
-  await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+  await expect(page.getByRole("button", { name: /^Add a Second Device/ })).toBeVisible({ timeout: 20_000 }); // set up
   await logOut(page, "this device");
   await logInWithPassword(page, email, PASSWORD);
   await closeWelcome(page);
@@ -211,27 +211,27 @@ test("a passkey login still needs the emailed code for Start Over", async ({ bro
   await context.close();
 });
 
-test("one device only: the second-device banner, until Never Show Again", async ({ browser }) => {
+test("one device only: the Add a Second Device tip, until its × hides it for good", async ({ browser }) => {
   const { context, page } = await newDevice(browser);
   await signUp(page, `nudge-${Date.now()}-${rand()}@test.local`);
-  const banner = page.getByRole("note", { name: "Add a second device" });
-  await expect(banner).toContainText("Add a second device as a backup.", { timeout: 20_000 });
+  const tip = page.getByRole("button", { name: /^Add a Second Device/ });
+  await expect(tip).toContainText("A backup for your patient names.", { timeout: 20_000 });
 
-  /** Taps a button, waits until the server saved it, and checks the banner is gone here and after a reload. */
+  /** Taps a button, waits until the server saved it, and checks the tip is gone here and after a reload. */
   async function choose(name: string) {
     const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
-    await banner.getByRole("button", { name }).click();
-    await expect(banner).toHaveCount(0);
+    await page.getByRole("button", { name }).click();
+    await expect(tip).toHaveCount(0);
     await saved;
-    // The reloaded page asks the server again: wait for that answer before saying "no banner".
+    // The reloaded page asks the server again: wait for that answer before saying "no tip".
     const asked = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
     await page.reload();
     await asked;
     await page.waitForLoadState("networkidle");
-    await expect(banner).toHaveCount(0);
+    await expect(tip).toHaveCount(0);
   }
 
-  await choose("Never Show Again");
+  await choose("Hide this tip: Add a Second Device");
   await context.close();
 });
 
@@ -239,7 +239,7 @@ test("a device row planted in the database is found and removed", async ({ brows
   const { context, page } = await newDevice(browser);
   const email = `planted-${Date.now()}-${rand()}@test.local`;
   await signUp(page, email);
-  await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+  await expect(page.getByRole("button", { name: /^Add a Second Device/ })).toBeVisible({ timeout: 20_000 }); // set up
 
   // What a database-only break-in could do: copy my row with another public key. Its seal can't be right.
   const planted = sql(
@@ -263,7 +263,7 @@ test("a device row put back without its seals isn't trusted; the device can be s
   const { context, page } = await newDevice(browser);
   const email = `unsealed-${Date.now()}-${rand()}@test.local`;
   await signUp(page, email);
-  await expect(page.getByRole("note", { name: "Add a second device" })).toBeVisible({ timeout: 20_000 }); // set up
+  await expect(page.getByRole("button", { name: /^Add a Second Device/ })).toBeVisible({ timeout: 20_000 }); // set up
 
   // psql runs one -c text as one transaction, so the device never sees the moment without a row.
   sql(

@@ -11,7 +11,8 @@ import Link from "next/link";
 import { DateTime } from "luxon";
 import { formatAs, formatTime, formatTimeRange } from "@/lib/i18n/format";
 import { useLocalPatients } from "@/components/patients/use-local-patients";
-import { Button, Dialog } from "@/components/ui/dialog";
+import { FieldGroup } from "@/components/ui/field-row";
+import { Window } from "@/components/ui/window";
 import { ChevronRightIcon, TrashIcon } from "@/components/ui/icons";
 import { calendarFocusFromCourse } from "@/lib/app-routes";
 import type { CalendarSettings } from "@/lib/calendar/types";
@@ -47,16 +48,13 @@ export function DoneDialog({
   const day = (d: DateTime) => formatAs(d.year === thisYear ? "day" : "dateYear", d, o);
 
   return (
-    <Dialog title={requirement.procedure} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-subhead text-ink">
-        <p className="text-ink-2">
-          {countsAsLabel(requirement.countsAs, t.courses.countsAs)} · {t.courses.doneCount(logs.length, requirement.requiredCount)}
-        </p>
-        <ul className="flex flex-col">
+    <Window title={requirement.procedure} onClose={onClose}>
+      <FieldGroup title={`${countsAsLabel(requirement.countsAs, t.courses.countsAs)} · ${t.courses.doneCount(logs.length, requirement.requiredCount)}`}>
+        <ul className="flex flex-col text-subhead text-ink">
           {logs.map((l) => {
             const a = l.appointment;
             const rowClass =
-              "relative flex items-center gap-3 py-2 after:absolute after:inset-x-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden";
+              "ms-3.5 flex items-center gap-3 border-separator py-2 pe-3.5 [&+&]:border-t-[0.5px]";
             const role = <span className="shrink-0 text-ink-2">{l.role === "main" ? t.courses.roleMain : t.courses.roleAssistant}</span>;
             const trash = (
               <button
@@ -112,8 +110,7 @@ export function DoneDialog({
             );
           })}
         </ul>
-        <Button variant="filled" onClick={onClose}>{t.common.done}</Button>
-      </div>
-    </Dialog>
+      </FieldGroup>
+    </Window>
   );
 }

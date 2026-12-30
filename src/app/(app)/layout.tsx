@@ -5,7 +5,6 @@ import { ConsentGate } from "@/components/legal/consent-gate";
 import { AppFrame } from "@/components/nav/app-frame";
 import { PaletteSyncFor } from "@/components/appearance/palette-sync-server";
 import { TabPages } from "@/components/transitions";
-import { InstallBanner } from "@/components/pwa/install-banner";
 import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
 import { ROUTES } from "@/lib/auth/routes";
@@ -48,12 +47,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AppFrame
         name={names.full} email={user.email}
         tabs
-        top={
-          <>
-            <InstallBanner appName={appConfig.pwa.shortName} snoozeDays={appConfig.pwa.installBannerSnoozeDays} backupFileOn={appConfig.patients.backupFileOn} />
-            <OfflineBar timeZone={offline.timeZone} />
-          </>
-        }
+        top={<OfflineBar timeZone={offline.timeZone} />}
       >
         <TabPages>{children}</TabPages>
       </AppFrame>

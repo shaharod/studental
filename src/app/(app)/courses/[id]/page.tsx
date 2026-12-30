@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CourseDetails } from "@/components/courses/course-details";
+import { CoursesScreen } from "@/components/courses/courses-screen";
 import { buttonClass } from "@/components/ui/button";
 import { APP_ROUTES } from "@/lib/app-routes";
 import { getT } from "@/lib/i18n/server";
@@ -9,7 +9,7 @@ import { getCoursesData } from "@/server/courses/actions";
 import { coursesSettings } from "@/server/courses/settings";
 import { getLocale } from "@/lib/i18n/server";
 
-// One of my courses: requirements, progress and the procedures I logged.
+// One of my courses: requirements, progress and the procedures I logged (on a computer, next to the list).
 // The back button (to My Courses, or Home when opened from Home) is in the frame's top row.
 export default async function CoursePage({ params }: PageProps<"/courses/[id]">) {
   const { id } = await params;
@@ -25,14 +25,6 @@ export default async function CoursePage({ params }: PageProps<"/courses/[id]">)
       </div>
     );
   }
-  return (
-    <CourseDetails
-      key={course.id}
-      course={course}
-      data={result.data}
-      settings={coursesSettings(await getLocale())}
-      calendarSettings={calendarSettings(await getLocale())}
-      userId={user.id}
-    />
-  );
+  const locale = await getLocale();
+  return <CoursesScreen data={result.data} courseId={course.id} settings={coursesSettings(locale)} calendarSettings={calendarSettings(locale)} userId={user.id} />;
 }

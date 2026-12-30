@@ -81,13 +81,17 @@ export async function browserSubscription(): Promise<PushSubscription | null> {
   }
 }
 
-/** Everything the row needs to pick its state (asks the server for the key and the subscription). */
-export async function readState(ios: boolean, standalone: boolean): Promise<NotificationState> {
+/** Everything the row needs to pick its state (asks the server for the key, unless the page already knows
+ *  whether there is one, and for the subscription). */
+export async function readState(ios: boolean, standalone: boolean, serverHasKey?: boolean): Promise<NotificationState> {
   const supported = pushSupported();
   const base = { ios, standalone, supported, hasKey: false, permission: "default" as NotificationPermission, subscribed: false };
   if ((ios && !standalone) || !supported) return notificationState(base);
-  const key = await pushPublicKey();
-  const hasKey = key.ok && key.data !== null;
+  let hasKey = serverHasKey ?? false;
+  if (serverHasKey === undefined) {
+    const key = await pushPublicKey();
+    hasKey = key.ok && key.data !== null;
+  }
   const permission = Notification.permission;
   let subscribed = false;
   if (hasKey && permission === "granted") {

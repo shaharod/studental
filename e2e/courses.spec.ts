@@ -28,7 +28,7 @@ async function addRequirement(page: Page, procedure: string, count: number, coun
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Procedure").fill(procedure);
   await dialog.getByLabel("How many").fill(String(count));
-  await dialog.getByText(countsAs, { exact: true }).click();
+  await dialog.getByRole("button", { name: countsAs, exact: true }).click();
   await dialog.getByRole("button", { name: "Add Requirement" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Requirement added.");
 }
@@ -36,7 +36,7 @@ async function addRequirement(page: Page, procedure: string, count: number, coun
 async function log(page: Page, procedure: string, role?: "Main" | "Assistant") {
   await page.getByRole("button", { name: `Log ${procedure}` }).click();
   const dialog = page.getByRole("dialog");
-  if (role) await dialog.getByText(role, { exact: true }).click();
+  if (role) await dialog.getByRole("button", { name: role, exact: true }).click();
   await dialog.getByRole("button", { name: "Log", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`Logged: ${procedure}.`);
 }
@@ -48,25 +48,25 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await expect(page.getByText("No Courses Yet")).toBeVisible();
 
   // Add a course: it opens its page.
-  await page.getByRole("button", { name: "+ Add Course" }).click();
+  await page.getByRole("button", { name: "Add Course" }).click();
   await page.getByRole("dialog").getByLabel("Course name").fill("Operative 4");
   await page.getByRole("dialog").getByRole("button", { name: "Add Course" }).click();
   await expect(page.getByRole("heading", { name: "Operative 4" })).toBeVisible();
 
   await addRequirement(page, "Composite filling", 2, "Main");
   await addRequirement(page, "Extraction", 3, "Either");
-  await expect(page.getByText("0 of 5 done · 5 left")).toBeVisible();
+  await expect(page.getByText("5 left", { exact: true })).toBeVisible();
 
   // Log: main-only shows no role choice; "either" asks.
   await log(page, "Composite filling");
   await log(page, "Composite filling");
   await log(page, "Extraction", "Assistant");
-  await expect(page.getByText("3 of 5 done · 2 left")).toBeVisible();
+  await expect(page.getByText("2 left", { exact: true })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Composite filling: 2 of 2" })).toHaveAttribute("aria-valuenow", "100");
 
   // A main-only requirement can't be narrowed... the other way: "either" with an assistant log can't become main-only.
-  await page.getByRole("button", { name: "Edit Extraction" }).click();
-  await page.getByRole("dialog").getByText("Main", { exact: true }).click();
+  await page.getByRole("button", { name: "Edit Extraction" }).click({ position: { x: 20, y: 20 } });
+  await page.getByRole("dialog").getByRole("button", { name: "Main", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog").locator("p[role=alert]")).toContainText("other role");
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
@@ -76,7 +76,7 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await page.getByRole("dialog").getByRole("button", { name: "Delete logged Extraction" }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Logged procedure deleted.");
-  await expect(page.getByText("2 of 5 done · 3 left")).toBeVisible();
+  await expect(page.getByText("3 left", { exact: true })).toBeVisible();
 
   // My Courses shows the total.
   await page.getByRole("link", { name: "Back to My Courses" }).click();
@@ -89,17 +89,47 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await expect(other.getByText("No Courses Yet")).toBeVisible();
   await other.close();
 
-  // Archive: moves under "Archived".
+  // Archive: moves to "Archived".
   await page.getByRole("link", { name: /Operative 4/ }).click();
-  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Course archived.");
   await page.getByRole("link", { name: "Back to My Courses" }).click();
-  await expect(page.getByRole("heading", { name: /Archived/ })).toBeVisible();
   await expect(page.getByText("No Active Courses")).toBeVisible();
+  await page.getByRole("button", { name: "Archived" }).click();
 
   // Delete: back to an empty list.
   await page.getByRole("link", { name: /Operative 4/ }).click();
-  await page.getByRole("button", { name: "Delete course" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Delete course" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete course" }).click();
   await expect(page.getByText("No Courses Yet")).toBeVisible();
+});
+
+test("on a computer, a window opened from the list lies over the open course or screen", async ({ page }) => {
+  await signUp(page, "Desky");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/courses");
+  const addCourse = async (name: string) => {
+    await page.getByRole("button", { name: "Add Course" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Course name").fill(name);
+    await dialog.getByRole("button", { name: "Add Course" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  };
+  await addCourse("Operative 4");
+  for (const p of ["Composite filling", "Extraction", "Crown", "Scaling", "Sealant"]) await addRequirement(page, p, 2, "Main");
+  // The open course's rows are now where the window goes: a real tap on ✓ must reach it.
+  await addCourse("Periodontics");
+
+  // Account Settings has the same two parts: Edit Name opens from its list.
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Edit name" }).click();
+  const top = await page.getByRole("dialog").evaluate((d) => {
+    const r = d.getBoundingClientRect();
+    const inside = [0.1, 0.5, 0.9].flatMap((x) => [0.1, 0.5, 0.9].map((y) => [r.left + r.width * x, r.top + r.height * y]));
+    return inside.every(([x, y]) => d.contains(document.elementFromPoint(x, y)));
+  });
+  expect(top).toBe(true);
 });

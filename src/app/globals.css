@@ -793,3 +793,24 @@ form[data-tried] .sd-auth-field:has(:invalid) { box-shadow: inset 0 0 0 1px var(
   z-index: 4;
   border-top: 1px solid color-mix(in srgb, var(--sd-now) 35%, transparent);
 }
+
+/* r2:screens-a — Home and Courses ------------------------------------------------------------------ */
+/* Behind a small chip on a card ("2 Composites"): the page color, or a light tone where the page is a print. */
+@theme inline { --color-chip: var(--sd-chip); }
+:root, [data-palette] { --sd-chip: var(--sd-page); }
+[data-palette="darkleo"], [data-palette^="eli"] { --sd-chip: color-mix(in srgb, var(--sd-fill) 70%, var(--sd-surface)); }
+/* Home on a computer: a wider column (the header above it lines up), the courses beside the week and the tips. */
+.sd-column-wide { max-width: var(--container-2xl); }
+.sd-home-grid { display: flex; flex-direction: column; gap: 1rem; }
+@media (width >= 64rem) {
+  .sd-column-wide, .sd-frame:has(.sd-column-wide) > :not(main) { max-width: 58rem; }
+  .sd-home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 23.75rem; grid-template-rows: auto 1fr; gap: 1.5rem; align-items: start; }
+  .sd-home-grid > :nth-child(2) { grid-column: 2; grid-row: 1 / span 2; }
+}
+/* Courses on a computer: the list is beside the open course, so no row with a back button above them. */
+@media (width >= 64rem) { .sd-frame:has(.sd-side-by-side) > .sd-topbar-place { display: none; } }
+/* A number box with its own − and + (Edit Requirement): without the browser's small arrows. */
+.sd-no-spin { appearance: textfield; }
+.sd-no-spin::-webkit-inner-spin-button, .sd-no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
+/* Dark Leopard: an open menu's round button is filled with grey, not with the main color (as dark as the page: it disappeared). */
+[data-palette="darkleo"] .sd-press.rounded-full[aria-expanded="true"] { background-color: var(--sd-card-ink-2); color: var(--sd-surface); }
