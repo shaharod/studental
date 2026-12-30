@@ -78,6 +78,9 @@ describe("palettes", () => {
     it.each([
       ["card-ink", "surface"],
       ["card-ink-2", "surface"],
+      ["card-ink-2", "surface-2"],
+      ["card-ink-2", "accent-tint"],
+      ["card-ink-2", "fill"],
       ["card-link", "surface"],
       ["on-accent", "accent"],
       ["appt-text", "appt"],
@@ -88,6 +91,13 @@ describe("palettes", () => {
 
     it.each(["on-page", "on-page-2", "on-page-link", "on-page-danger"])("text %s straight on the page is readable (4.5:1)", (text) => {
       expect(contrast(v[text], pageGround(v))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("the tab bar's words are readable (4.5:1) on its glass over the plain page", () => {
+      const [r, g, b, alpha] = v.glass.match(/[\d.]+/g)!.map(Number);
+      const under = [1, 3, 5].map((i) => parseInt(v.page.slice(i, i + 2), 16));
+      const shown = [r, g, b].map((c, i) => Math.round(c * alpha + under[i] * (1 - alpha)).toString(16).padStart(2, "0"));
+      expect(contrast(v["nav-ink"], `#${shown.join("")}`)).toBeGreaterThanOrEqual(4.5);
     });
 
     it("the calendar's three kinds differ in lightness: appointment < both free < only me", () => {

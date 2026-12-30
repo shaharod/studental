@@ -19,7 +19,7 @@
   --sd-surface-2: #f2f2f7;
   --sd-fill: #e5e5ea;
   --sd-card-ink: #1d1d1f;
-  --sd-card-ink-2: #6e6e73;
+  --sd-card-ink-2: #65656a;
   --sd-card-ink-3: #86868b;
   --sd-separator: #d8d8dc;
   --sd-accent: #0071e3;
@@ -33,7 +33,7 @@
   --sd-glass: rgba(246,246,249,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.5);
-  --sd-nav-ink: #86868b;
+  --sd-nav-ink: #6e6e72;
   --sd-nav-on: #0066cc;
   --sd-today: #0071e3;
   --sd-today-text: #ffffff;
@@ -62,7 +62,7 @@
   --sd-surface-2: #f5f1ed;
   --sd-fill: #e8ddd5;
   --sd-card-ink: #2a1d16;
-  --sd-card-ink-2: #76665c;
+  --sd-card-ink-2: #6e5f55;
   --sd-card-ink-3: #8f8077;
   --sd-separator: #ddd2c9;
   --sd-accent: #5b3a29;
@@ -76,7 +76,7 @@
   --sd-glass: rgba(250,247,244,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
-  --sd-nav-ink: #8f8077;
+  --sd-nav-ink: #786c64;
   --sd-nav-on: #5b3a29;
   --sd-today: #5b3a29;
   --sd-today-text: #ffffff;
@@ -105,7 +105,7 @@
   --sd-surface-2: #f1f5f4;
   --sd-fill: #e1e9e8;
   --sd-card-ink: #13201f;
-  --sd-card-ink-2: #5f6e6c;
+  --sd-card-ink-2: #5b6a68;
   --sd-card-ink-3: #84918f;
   --sd-separator: #d3dedc;
   --sd-accent: #0f766e;
@@ -119,7 +119,7 @@
   --sd-glass: rgba(246,250,249,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
-  --sd-nav-ink: #84918f;
+  --sd-nav-ink: #677170;
   --sd-nav-on: #0f766e;
   --sd-today: #0f766e;
   --sd-today-text: #ffffff;
@@ -162,7 +162,7 @@
   --sd-glass: rgba(246,247,250,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
-  --sd-nav-ink: #838c9b;
+  --sd-nav-ink: #686f7b;
   --sd-nav-on: #2c4a7e;
   --sd-today: #2c4a7e;
   --sd-today-text: #ffffff;
@@ -191,7 +191,7 @@
   --sd-surface-2: #f4f4f5;
   --sd-fill: #e4e4e6;
   --sd-card-ink: #1d1d1f;
-  --sd-card-ink-2: #6e6e73;
+  --sd-card-ink-2: #646469;
   --sd-card-ink-3: #86868b;
   --sd-separator: #d8d8dc;
   --sd-accent: #1d1d1f;
@@ -205,7 +205,7 @@
   --sd-glass: rgba(248,248,249,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
-  --sd-nav-ink: #86868b;
+  --sd-nav-ink: #6f6f73;
   --sd-nav-on: #1d1d1f;
   --sd-today: #1d1d1f;
   --sd-today-text: #ffffff;
@@ -234,7 +234,7 @@
   --sd-surface-2: #f7f2f3;
   --sd-fill: #ece0e3;
   --sd-card-ink: #26151a;
-  --sd-card-ink-2: #75606a;
+  --sd-card-ink-2: #735e68;
   --sd-card-ink-3: #8f7b84;
   --sd-separator: #dfd0d4;
   --sd-accent: #7d2a3d;
@@ -248,7 +248,7 @@
   --sd-glass: rgba(250,247,248,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
-  --sd-nav-ink: #8f7b84;
+  --sd-nav-ink: #7c6a72;
   --sd-nav-on: #7d2a3d;
   --sd-today: #7d2a3d;
   --sd-today-text: #ffffff;
@@ -291,7 +291,7 @@
   --sd-glass: rgba(248,247,251,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
-  --sd-nav-ink: #838096;
+  --sd-nav-ink: #6f6d7f;
   --sd-nav-on: #4f468f;
   --sd-today: #4f468f;
   --sd-today-text: #ffffff;
@@ -420,7 +420,7 @@
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
-  --sd-nav-ink: #77729a;
+  --sd-nav-ink: #6d698e;
   --sd-nav-on: #5246b8;
   --sd-today: #5b4fc4;
   --sd-today-text: #ffffff;
@@ -463,7 +463,7 @@
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
-  --sd-nav-ink: #74789a;
+  --sd-nav-ink: #6c6f8f;
   --sd-nav-on: #3f4bbd;
   --sd-today: #b5ea2e;
   --sd-today-text: #191d3d;
@@ -506,7 +506,7 @@
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
-  --sd-nav-ink: #8b6985;
+  --sd-nav-ink: #7a5c75;
   --sd-nav-on: #9a1487;
   --sd-today: #f07a2b;
   --sd-today-text: #2b0d27;
@@ -549,7 +549,7 @@
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
-  --sd-nav-ink: #8f7066;
+  --sd-nav-ink: #7e635a;
   --sd-nav-on: #b8155a;
   --sd-today: #f07c28;
   --sd-today-text: #2a0d05;

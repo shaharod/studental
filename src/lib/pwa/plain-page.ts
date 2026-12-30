@@ -8,7 +8,7 @@ import { dirOf } from "@/lib/i18n/negotiate";
  * repeated here: the default palette. plain-page.test.ts checks that they equal src/app/palettes.css.
  */
 export const PLAIN_PAGE_COLORS = {
-  page: "#f2f2f7", surface: "#ffffff", "card-ink": "#1d1d1f", "card-ink-2": "#6e6e73", accent: "#0071e3", "on-accent": "#ffffff",
+  page: "#f2f2f7", surface: "#ffffff", "card-ink": "#1d1d1f", "card-ink-2": "#65656a", accent: "#0071e3", "on-accent": "#ffffff",
 } as const;
 
 const vars = (colors: Record<string, string>) =>

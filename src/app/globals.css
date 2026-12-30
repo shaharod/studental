@@ -293,6 +293,8 @@ body::before,
 @media (width >= 64rem) { body:has(.sd-with-sidebar) .sd-window-back { padding-inline-start: var(--sd-sidebar-w); } }
 .sd-window { background: var(--sd-window, var(--sd-page)); }
 :is([data-palette="darkleo"], [data-palette^="eli"]) { --sd-window: color-mix(in srgb, var(--sd-fill) 50%, var(--sd-surface)); }
+/* Dark Leopard: its cards and boxes are a little darker than white, so red text on them is too. */
+[data-palette="darkleo"] { --sd-card-danger: #c90014; }
 /* Dark Leopard: its main color is as dark as its page, so a main button gets a thin light edge. */
 [data-palette="darkleo"] :is(button, a).bg-accent:not(:focus-visible),
 [data-palette="darkleo"] .sd-press[aria-expanded="true"]:not(:focus-visible) { outline: 1px solid rgb(255 255 255 / 0.28); outline-offset: -1px; }
