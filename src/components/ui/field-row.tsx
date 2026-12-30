@@ -1,0 +1,107 @@
+"use client";
+/**
+ * The fields of a window (ui/window.tsx): white groups of rows; each row starts with an icon instead of a
+ * written label (the word is still there for screen readers and as a tooltip).
+ * - FieldGroup: one white group, with an optional small grey title above and a note under it.
+ * - FieldRow: icon + anything (a text box with `sd-plain-input`, a date, a switch…).
+ * - PickRow: a drop-down: the row shows the choice; tapping it opens the list right under the row.
+ */
+import { useId, useState, type ReactNode } from "react";
+import { Icon, type IconName } from "./icons";
+
+export function FieldGroup({ title, note, children }: { title?: string; note?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {title && <span className="px-3.5 text-footnote font-semibold tracking-wide text-ink-2 uppercase">{title}</span>}
+      <div className="sd-field-group overflow-hidden rounded-xl bg-surface">{children}</div>
+      {note && <div className="px-3.5 pt-0.5 text-footnote text-ink-2">{note}</div>}
+    </div>
+  );
+}
+
+export function FieldRow({ icon, label, children }: { icon?: IconName; label?: string; children: ReactNode }) {
+  return (
+    <div className="sd-field-row ps-3.5">
+      <div className="sd-field-line flex min-h-12 items-center gap-3 pe-3">
+        {icon && (
+          <span title={label} className="flex shrink-0 text-link">
+            <Icon name={icon} />
+          </span>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export type PickOption<T extends string> = { value: T; label: string; detail?: string };
+
+export function PickRow<T extends string>({
+  icon,
+  label,
+  value,
+  options,
+  onPick,
+  placeholder,
+  children,
+}: {
+  icon?: IconName;
+  /** What is chosen here ("Course"): the button's name. */
+  label: string;
+  value: T | null;
+  options: readonly PickOption<T>[];
+  onPick: (value: T) => void;
+  /** Shown while nothing is chosen. */
+  placeholder?: string;
+  /** Under the options (e.g. "+ New Patient"). Gets a function that closes the list. */
+  children?: (close: () => void) => ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const chosen = options.find((o) => o.value === value);
+  return (
+    <>
+      <FieldRow icon={icon} label={label}>
+        <button
+          type="button"
+          aria-label={chosen ? `${label}: ${chosen.label}` : label}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-start text-body text-ink active:opacity-60"
+        >
+          <span className="flex min-w-0 flex-col">
+            <span className={`truncate ${chosen ? "" : "text-ink-3"}`}>{chosen?.label ?? placeholder ?? label}</span>
+            {chosen?.detail && <span className="truncate text-caption text-ink-2">{chosen.detail}</span>}
+          </span>
+          <Icon name="upDown" size={16} className="text-ink-3" />
+        </button>
+      </FieldRow>
+      {open && (
+        <div className="border-t-[0.5px] border-separator ps-11.5 pe-3">
+          <div role="listbox" id={listId} aria-label={label}>
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="option"
+                aria-selected={o.value === value}
+                onClick={() => {
+                  onPick(o.value);
+                  setOpen(false);
+                }}
+                className={`flex min-h-11 w-full items-center gap-3 text-start text-body active:bg-fill ${o.value === value ? "font-medium text-link" : "text-ink"}`}
+              >
+                <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                {o.detail && <span className="shrink-0 text-footnote text-ink-2">{o.detail}</span>}
+                <span className="flex w-5 shrink-0 text-link">{o.value === value && <Icon name="check" size={18} weight={2.2} />}</span>
+              </button>
+            ))}
+          </div>
+          {children?.(() => setOpen(false))}
+        </div>
+      )}
+    </>
+  );
+}

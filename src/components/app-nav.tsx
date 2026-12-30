@@ -74,7 +74,7 @@ export function TabBar({ iconSize }: { iconSize: number }) {
             href={href}
             onClick={(e) => tapped(e, i)}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 pt-1.5 text-tab ${active ? "font-semibold text-accent" : "text-ink-3"}`}
+            className={`flex flex-col items-center justify-center gap-0.5 pt-1.5 text-tab ${active ? "font-semibold text-link" : "text-ink-3"}`}
           >
             <Icon selected={active} size={iconSize} />
             {t.nav.tabs[label]}
@@ -88,7 +88,7 @@ export function TabBar({ iconSize }: { iconSize: number }) {
 /** The classes of one sidebar row (also used by the Inbox and User Guide rows). */
 export function sidebarRowClass(active: boolean): string {
   return `flex h-9 items-center gap-3 rounded-tile px-3 text-subhead ${
-    active ? "bg-accent-tint font-semibold text-accent" : "text-ink hover:bg-fill/60"
+    active ? "bg-accent-tint font-semibold text-link" : "text-ink hover:bg-fill/60"
   }`;
 }
 

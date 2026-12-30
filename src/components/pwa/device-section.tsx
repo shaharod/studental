@@ -62,7 +62,7 @@ export function DeviceSection({
       {keep === "not-kept" && (
         <>
           <Card>
-            <CardRow label={<span className="text-accent">{t.pwa.askKeep}</span>} onClick={askKeep} />
+            <CardRow label={<span className="text-link">{t.pwa.askKeep}</span>} onClick={askKeep} />
           </Card>
           <SettingsText below>
             {t.pwa.mayClear}

@@ -40,7 +40,7 @@ export function AuthLink({ before, href, children }: { before?: string; href: st
   return (
     <p className="text-center text-subhead text-ink-2">
       {before && <>{before} </>}
-      <Link href={href} className="inline-block py-1 text-accent">{children}</Link>
+      <Link href={href} className="inline-block py-1 text-link">{children}</Link>
     </p>
   );
 }

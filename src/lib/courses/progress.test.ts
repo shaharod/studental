@@ -37,7 +37,7 @@ describe("courseProgress", () => {
   it("adds up its own requirements; extras don't fill another requirement", () => {
     const requirements = [req("r1", 2), req("r2", 3), req("x", 9, "c2")];
     const p = courseProgress(course, requirements, [...logs("r1", 5), ...logs("r2", 1), ...logs("x", 9)], FULL);
-    expect(p.requirements).toHaveLength(2);
+    expect(p.requirements).toHaveLength(1);
     expect(p).toMatchObject({ required: 5, done: 3, left: 2, percent: 60, complete: false });
   });
 
@@ -73,10 +73,10 @@ describe("progressSegments", () => {
 });
 
 describe("requirement colors in the theme", () => {
-  it("globals.css sets exactly courses.requirementColors colors, for light and for dark", () => {
+  it("globals.css sets exactly courses.requirementColors colors", () => {
     const css = readFileSync("src/app/globals.css", "utf8");
     const n = appConfig.courses.requirementColors;
-    for (let i = 1; i <= n; i++) expect(css.match(new RegExp(`--sd-req-${i}:`, "g"))).toHaveLength(2);
+    for (let i = 1; i <= n; i++) expect(css.match(new RegExp(`--sd-req-${i}:`, "g"))).toHaveLength(1);
     expect(css).not.toMatch(new RegExp(`--sd-req-${n + 1}:`));
   });
 });

@@ -25,7 +25,7 @@ export function LanguageScreen({ locales }: { locales: Locale[] }) {
       const res = await setMyLanguage(nextLocale, nextAddress);
       if (!res.ok) setError(res.error);
     });
-  const tick = (on: boolean) => (on ? <span className="text-accent"><CheckIcon /></span> : undefined);
+  const tick = (on: boolean) => (on ? <span className="text-link"><CheckIcon /></span> : undefined);
 
   return (
     <>

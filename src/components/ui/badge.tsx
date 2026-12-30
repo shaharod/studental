@@ -21,7 +21,7 @@ export function Pill({ children, tone = "grey" }: { children: ReactNode; tone?: 
   return (
     <span
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-caption font-medium ${
-        tone === "blue" ? "bg-accent-tint text-accent" : "bg-surface-2 text-ink-2"
+        tone === "blue" ? "bg-accent-tint text-link" : "bg-surface-2 text-ink-2"
       }`}
     >
       {children}

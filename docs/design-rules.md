@@ -12,4 +12,4 @@ Rules the user set for how the app looks. Follow them on new screens, and on old
   - Frame: phone = top row + bottom tab bar; computer = sidebar. Inner pages get a round ‹ back button, not a "‹ Home" link. Column pages add the `sd-column` class so the top row lines up.
   - Dialogs are bottom sheets on a phone (grabber bar), centred cards on a computer.
   - **Titles stay on one line (2026-12-29):** use `FitLine` (`src/components/ui/fit-line.tsx`) for big titles. A long title gets a little smaller (down to 80%); if it still doesn't fit, it goes on two balanced lines. Never cut with "…", never change the words to make it fit.
-  - The plain no-internet pages copy the colors in `src/lib/pwa/plain-page.ts` (a test checks they match globals.css); the phone status bar color is `pwa.themeColor` (= the page grey).
+  - The plain no-internet pages copy the colors in `src/lib/pwa/plain-page.ts` (a test checks they match globals.css); the phone status bar color = the palette's page color (`appearance.palettes` in the config).

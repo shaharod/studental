@@ -174,7 +174,7 @@ export function PatientsManager({
                 <button
                   type="button"
                   onClick={() => setFindingDuplicates(true)}
-                  className="sd-press inline-flex min-h-11 items-center gap-1.5 text-subhead text-accent disabled:opacity-50"
+                  className="sd-press inline-flex min-h-11 items-center gap-1.5 text-subhead text-link disabled:opacity-50"
                   {...guard(P.list.findDuplicates, !local.ready)}
                 >
                   <TwinsIcon size={18} />

@@ -163,7 +163,7 @@ export function CourseDetails({
           <Card className="mt-3">
             <CardRow
               label={t.courses.otherProcedures}
-              value={<span className="text-subhead font-semibold text-accent">{t.courses.toReview(review.other.length)}</span>}
+              value={<span className="text-subhead font-semibold text-link">{t.courses.toReview(review.other.length)}</span>}
               onClick={() => setOpen({ kind: "review", target: { kind: "other", requirements: ownRequirements } })}
               chevron
             />
@@ -345,7 +345,7 @@ function RequirementRow({
       {(toReview > 0 || row.done > 0) && (
         <div className="-mb-2 flex items-center justify-between gap-3 text-subhead">
           {toReview > 0 ? (
-            <button type="button" onClick={onReview} className="sd-press min-h-11 font-semibold text-accent">
+            <button type="button" onClick={onReview} className="sd-press min-h-11 font-semibold text-link">
               {t.courses.toReviewMore(toReview)}
             </button>
           ) : (

@@ -1,0 +1,557 @@
+/* ---------------------------------------------------------------------------
+   Color palettes (redesign 2). One block per palette, all with the same names; <html data-palette="…">
+   picks one for the whole app (each user's own choice, appearance.palettes in the config).
+   Values = the design boards; a test (src/lib/appearance/palettes.test.ts) checks every palette has every
+   name and that text is readable. Course requirement colors, red and the "now" line are the same in all
+   (globals.css). There is no dark mode: "Dark Leopard" has a dark page, its cards are light.
+
+   card-ink…  text on a card            on-page…  text straight on the page (dark in Dark Leopard)
+   glass      see-through bars          page-img  a pattern behind everything (none = plain color)
+   cal…, appt…, bookable…, only-me      the calendar
+   --------------------------------------------------------------------------- */
+/* Classic */
+:root,
+[data-palette="classic"] {
+  --sd-page: #f2f2f7;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f2f2f7;
+  --sd-fill: #e5e5ea;
+  --sd-card-ink: #1d1d1f;
+  --sd-card-ink-2: #6e6e73;
+  --sd-card-ink-3: #86868b;
+  --sd-separator: #d8d8dc;
+  --sd-accent: #0071e3;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #e3eefc;
+  --sd-card-link: #0066cc;
+  --sd-on-page: #1d1d1f;
+  --sd-on-page-2: #6e6e73;
+  --sd-on-page-link: #0066cc;
+  --sd-glass: rgba(246,246,249,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.5);
+  --sd-nav-ink: #86868b;
+  --sd-nav-on: #0066cc;
+  --sd-today: #0071e3;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #e8e8ed;
+  --sd-weekend: rgba(0,113,227,0.07);
+  --sd-appt: #3a3a3c;
+  --sd-appt-edge: #1d1d1f;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #3a3a3c;
+  --sd-bookable: #b6d0f5;
+  --sd-bookable-edge: #0071e3;
+  --sd-bookable-text: #0a3d7a;
+  --sd-only-me: #ececf0;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Espresso */
+[data-palette="espresso"] {
+  --sd-page: #f5f1ed;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f5f1ed;
+  --sd-fill: #e8ddd5;
+  --sd-card-ink: #2a1d16;
+  --sd-card-ink-2: #76665c;
+  --sd-card-ink-3: #8f8077;
+  --sd-separator: #ddd2c9;
+  --sd-accent: #5b3a29;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #efe4dc;
+  --sd-card-link: #5b3a29;
+  --sd-on-page: #2a1d16;
+  --sd-on-page-2: #76665c;
+  --sd-on-page-link: #5b3a29;
+  --sd-glass: rgba(250,247,244,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.45);
+  --sd-nav-ink: #8f8077;
+  --sd-nav-on: #5b3a29;
+  --sd-today: #5b3a29;
+  --sd-today-text: #ffffff;
+  --sd-cal: #fdfbf9;
+  --sd-cal-line: #ece3dc;
+  --sd-weekend: rgba(91,58,41,0.07);
+  --sd-appt: #5b3a29;
+  --sd-appt-edge: #3a2419;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #fdfbf9;
+  --sd-assist-line: #5b3a29;
+  --sd-bookable: #e3c6a2;
+  --sd-bookable-edge: #a4703e;
+  --sd-bookable-text: #4a2e1c;
+  --sd-only-me: #ece4dc;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Deep Teal */
+[data-palette="teal"] {
+  --sd-page: #f1f5f4;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f1f5f4;
+  --sd-fill: #e1e9e8;
+  --sd-card-ink: #13201f;
+  --sd-card-ink-2: #5f6e6c;
+  --sd-card-ink-3: #84918f;
+  --sd-separator: #d3dedc;
+  --sd-accent: #0f766e;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #e2f2f0;
+  --sd-card-link: #0f766e;
+  --sd-on-page: #13201f;
+  --sd-on-page-2: #5f6e6c;
+  --sd-on-page-link: #0f766e;
+  --sd-glass: rgba(246,250,249,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.45);
+  --sd-nav-ink: #84918f;
+  --sd-nav-on: #0f766e;
+  --sd-today: #0f766e;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #e7eeed;
+  --sd-weekend: rgba(15,118,110,0.07);
+  --sd-appt: #0f766e;
+  --sd-appt-edge: #0a4f4a;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #0f766e;
+  --sd-bookable: #a6d7ce;
+  --sd-bookable-edge: #2a9d8f;
+  --sd-bookable-text: #0b4b45;
+  --sd-only-me: #e4ecea;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Slate Navy */
+[data-palette="navy"] {
+  --sd-page: #f2f3f7;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f2f3f7;
+  --sd-fill: #e1e5ee;
+  --sd-card-ink: #161c28;
+  --sd-card-ink-2: #5d6778;
+  --sd-card-ink-3: #838c9b;
+  --sd-separator: #d3d8e3;
+  --sd-accent: #2c4a7e;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #e7ecf5;
+  --sd-card-link: #2c4a7e;
+  --sd-on-page: #161c28;
+  --sd-on-page-2: #5d6778;
+  --sd-on-page-link: #2c4a7e;
+  --sd-glass: rgba(246,247,250,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.45);
+  --sd-nav-ink: #838c9b;
+  --sd-nav-on: #2c4a7e;
+  --sd-today: #2c4a7e;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #e7eaf1;
+  --sd-weekend: rgba(44,74,126,0.07);
+  --sd-appt: #2c4a7e;
+  --sd-appt-edge: #1a2f54;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #2c4a7e;
+  --sd-bookable: #c6d3ea;
+  --sd-bookable-edge: #4a6fae;
+  --sd-bookable-text: #1c3258;
+  --sd-only-me: #e8ebf1;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Black & White */
+[data-palette="bw"] {
+  --sd-page: #f4f4f5;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f4f4f5;
+  --sd-fill: #e4e4e6;
+  --sd-card-ink: #1d1d1f;
+  --sd-card-ink-2: #6e6e73;
+  --sd-card-ink-3: #86868b;
+  --sd-separator: #d8d8dc;
+  --sd-accent: #1d1d1f;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #e8e8ea;
+  --sd-card-link: #1d1d1f;
+  --sd-on-page: #1d1d1f;
+  --sd-on-page-2: #6e6e73;
+  --sd-on-page-link: #1d1d1f;
+  --sd-glass: rgba(248,248,249,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.45);
+  --sd-nav-ink: #86868b;
+  --sd-nav-on: #1d1d1f;
+  --sd-today: #1d1d1f;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #e9e9eb;
+  --sd-weekend: rgba(29,29,31,0.05);
+  --sd-appt: #1d1d1f;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #1d1d1f;
+  --sd-bookable: #d2d2d6;
+  --sd-bookable-edge: #6e6e73;
+  --sd-bookable-text: #1d1d1f;
+  --sd-only-me: #efeff1;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Burgundy */
+[data-palette="burgundy"] {
+  --sd-page: #f7f2f3;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f7f2f3;
+  --sd-fill: #ece0e3;
+  --sd-card-ink: #26151a;
+  --sd-card-ink-2: #75606a;
+  --sd-card-ink-3: #8f7b84;
+  --sd-separator: #dfd0d4;
+  --sd-accent: #7d2a3d;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #f5e6ea;
+  --sd-card-link: #7d2a3d;
+  --sd-on-page: #26151a;
+  --sd-on-page-2: #75606a;
+  --sd-on-page-link: #7d2a3d;
+  --sd-glass: rgba(250,247,248,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.45);
+  --sd-nav-ink: #8f7b84;
+  --sd-nav-on: #7d2a3d;
+  --sd-today: #7d2a3d;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #f0e7e9;
+  --sd-weekend: rgba(125,42,61,0.07);
+  --sd-appt: #7d2a3d;
+  --sd-appt-edge: #551a28;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #7d2a3d;
+  --sd-bookable: #edc6cf;
+  --sd-bookable-edge: #a8485d;
+  --sd-bookable-text: #5a1a29;
+  --sd-only-me: #f2e8ea;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Dusk */
+[data-palette="dusk"] {
+  --sd-page: #f3f2f8;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f3f2f8;
+  --sd-fill: #e5e3ef;
+  --sd-card-ink: #1d1a2e;
+  --sd-card-ink-2: #66627a;
+  --sd-card-ink-3: #838096;
+  --sd-separator: #d7d4e3;
+  --sd-accent: #4f468f;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #ebe9f6;
+  --sd-card-link: #4f468f;
+  --sd-on-page: #1d1a2e;
+  --sd-on-page-2: #66627a;
+  --sd-on-page-link: #4f468f;
+  --sd-glass: rgba(248,247,251,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.45);
+  --sd-nav-ink: #838096;
+  --sd-nav-on: #4f468f;
+  --sd-today: #4f468f;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #eae8f2;
+  --sd-weekend: rgba(79,70,143,0.07);
+  --sd-appt: #4f468f;
+  --sd-appt-edge: #332c66;
+  --sd-appt-text: #ffffff;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #4f468f;
+  --sd-bookable: #d4cfee;
+  --sd-bookable-edge: #6f66b5;
+  --sd-bookable-text: #2f2866;
+  --sd-only-me: #ebe9f3;
+  --sd-page-img: none;
+  --sd-page-filter: none;
+  --sd-swatch-img: none;
+}
+
+/* Leopard */
+[data-palette="leopard"] {
+  --sd-page: #faf5f0;
+  --sd-surface: #fffaf4;
+  --sd-surface-2: #faf5f0;
+  --sd-fill: #f6e2cc;
+  --sd-card-ink: #1a120c;
+  --sd-card-ink-2: #6e5440;
+  --sd-card-ink-3: #806650;
+  --sd-separator: #ead3b9;
+  --sd-accent: #1a120c;
+  --sd-on-accent: #f7cd9c;
+  --sd-accent-tint: #fbe1c2;
+  --sd-card-link: #8a5626;
+  --sd-on-page: #1a120c;
+  --sd-on-page-2: #6e5440;
+  --sd-on-page-link: #8a5626;
+  --sd-glass: rgba(250,245,240,0.3);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,250,244,0.55);
+  --sd-nav-ink: #806650;
+  --sd-nav-on: #8a5626;
+  --sd-today: #b8834a;
+  --sd-today-text: #1a120c;
+  --sd-cal: rgba(255,252,248,0.6);
+  --sd-cal-line: #e8d8c6;
+  --sd-weekend: rgba(184,131,74,0.09);
+  --sd-appt: #1a120c;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #f7cd9c;
+  --sd-assist-bg: #fffaf4;
+  --sd-assist-line: #1a120c;
+  --sd-bookable: #f4c48e;
+  --sd-bookable-edge: #b8834a;
+  --sd-bookable-text: #3d250f;
+  --sd-only-me: #f3e4d3;
+  --sd-page-img: url("/patterns/leopard-faded.svg") 0 0 / 240px 240px;
+  --sd-page-filter: none;
+  --sd-swatch-img: url("/patterns/leopard.svg") 4px 6px / 70px 70px;
+}
+
+/* Dark Leopard */
+[data-palette="darkleo"] {
+  --sd-page: #141414;
+  --sd-surface: #f5f1eb;
+  --sd-surface-2: #ebe6de;
+  --sd-fill: #e7e1d8;
+  --sd-card-ink: #1c1b1a;
+  --sd-card-ink-2: #6a635b;
+  --sd-card-ink-3: #857d74;
+  --sd-separator: #ddd6cb;
+  --sd-accent: #1c1b1a;
+  --sd-on-accent: #d8d8dc;
+  --sd-accent-tint: #efe4cf;
+  --sd-card-link: #5a5a5e;
+  --sd-on-page: #f3eee7;
+  --sd-on-page-2: #b5ada2;
+  --sd-on-page-link: #f2f2f2;
+  --sd-glass: rgba(22,22,22,0.8);
+  --sd-glass-line: rgba(255,255,255,0.08);
+  --sd-sidebar: rgba(22,22,22,0.8);
+  --sd-nav-ink: #a39b91;
+  --sd-nav-on: #f2f2f2;
+  --sd-today: #bdbdc2;
+  --sd-today-text: #1c1b1a;
+  --sd-cal: #f3efe8;
+  --sd-cal-line: #e3ddd3;
+  --sd-weekend: rgba(120,120,128,0.08);
+  --sd-appt: #1c1b1a;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #d8d8dc;
+  --sd-assist-bg: #f3efe8;
+  --sd-assist-line: #1c1b1a;
+  --sd-bookable: #b8b8b8;
+  --sd-bookable-edge: #5f5f5f;
+  --sd-bookable-text: #1f1f1f;
+  --sd-only-me: #e8e3db;
+  --sd-page-img: #141414 url("/patterns/dark-leopard.jpg") 0 0 / 440px auto repeat;
+  --sd-page-filter: none;
+  --sd-swatch-img: #141414 url("/patterns/dark-leopard.jpg") center / 120px auto;
+}
+
+/* Eli 1 */
+[data-palette="eli1"] {
+  --sd-page: #b8b1f1;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f1f0fb;
+  --sd-fill: #ecebf8;
+  --sd-card-ink: #1d1940;
+  --sd-card-ink-2: #5d5880;
+  --sd-card-ink-3: #77729a;
+  --sd-separator: #e2e0f0;
+  --sd-accent: #5b4fc4;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #ebe8fd;
+  --sd-card-link: #5246b8;
+  --sd-on-page: #1d1940;
+  --sd-on-page-2: #2e2960;
+  --sd-on-page-link: #5246b8;
+  --sd-glass: rgba(255,255,255,0.82);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.82);
+  --sd-nav-ink: #77729a;
+  --sd-nav-on: #5246b8;
+  --sd-today: #5b4fc4;
+  --sd-today-text: #ffffff;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #ebe9f6;
+  --sd-weekend: rgba(91,79,196,0.06);
+  --sd-appt: #3f3591;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #eef79a;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #3f3591;
+  --sd-bookable: #cadd45;
+  --sd-bookable-edge: #7f8f12;
+  --sd-bookable-text: #2f3606;
+  --sd-only-me: #f2f1fa;
+  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.42)), url("/patterns/eli1.svg") 0 0 / 260px auto repeat;
+  --sd-page-filter: saturate(0.8);
+  --sd-swatch-img: url("/patterns/eli1.svg") 0 0 / 90px auto;
+}
+
+/* Eli 2 */
+[data-palette="eli2"] {
+  --sd-page: #c4f54f;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #f0f1fa;
+  --sd-fill: #eceefa;
+  --sd-card-ink: #191d3d;
+  --sd-card-ink-2: #575c80;
+  --sd-card-ink-3: #74789a;
+  --sd-separator: #dde0ef;
+  --sd-accent: #4552c9;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #e8eafd;
+  --sd-card-link: #3f4bbd;
+  --sd-on-page: #191d3d;
+  --sd-on-page-2: #232850;
+  --sd-on-page-link: #3f4bbd;
+  --sd-glass: rgba(255,255,255,0.82);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.82);
+  --sd-nav-ink: #74789a;
+  --sd-nav-on: #3f4bbd;
+  --sd-today: #b5ea2e;
+  --sd-today-text: #191d3d;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #e8eaf3;
+  --sd-weekend: rgba(69,82,201,0.06);
+  --sd-appt: #2f3a9e;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #d6f77a;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #2f3a9e;
+  --sd-bookable: #c1c7f6;
+  --sd-bookable-edge: #4552c9;
+  --sd-bookable-text: #1f2766;
+  --sd-only-me: #eef0f4;
+  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45)), url("/patterns/eli2.svg") 0 0 / 240px auto repeat;
+  --sd-page-filter: saturate(0.8);
+  --sd-swatch-img: url("/patterns/eli2.svg") 0 0 / 90px auto;
+}
+
+/* Eli 3 */
+[data-palette="eli3"] {
+  --sd-page: #e842d6;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #fbf0f9;
+  --sd-fill: #f6e8f3;
+  --sd-card-ink: #2b0d27;
+  --sd-card-ink-2: #6e4a68;
+  --sd-card-ink-3: #8b6985;
+  --sd-separator: #ead6e6;
+  --sd-accent: #a3168f;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #fbe3f7;
+  --sd-card-link: #9a1487;
+  --sd-on-page: #1e0619;
+  --sd-on-page-2: #1e0619;
+  --sd-on-page-link: #9a1487;
+  --sd-glass: rgba(255,255,255,0.82);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.82);
+  --sd-nav-ink: #8b6985;
+  --sd-nav-on: #9a1487;
+  --sd-today: #f07a2b;
+  --sd-today-text: #2b0d27;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #f3e4ef;
+  --sd-weekend: rgba(232,66,214,0.06);
+  --sd-appt: #8e1380;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #ffd2b0;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #8e1380;
+  --sd-bookable: #f8bf94;
+  --sd-bookable-edge: #d95f12;
+  --sd-bookable-text: #5a2306;
+  --sd-only-me: #fbeff9;
+  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.52), rgb(255 255 255 / 0.52)), url("/patterns/eli3.svg") 0 0 / 220px auto repeat;
+  --sd-page-filter: saturate(0.8);
+  --sd-swatch-img: url("/patterns/eli3.svg") 0 0 / 90px auto;
+}
+
+/* Eli 4 */
+[data-palette="eli4"] {
+  --sd-page: #f07c28;
+  --sd-surface: #ffffff;
+  --sd-surface-2: #fff3ea;
+  --sd-fill: #fbece4;
+  --sd-card-ink: #3a1208;
+  --sd-card-ink-2: #74544a;
+  --sd-card-ink-3: #8f7066;
+  --sd-separator: #f0dcd2;
+  --sd-accent: #c2185b;
+  --sd-on-accent: #ffffff;
+  --sd-accent-tint: #fde4ee;
+  --sd-card-link: #b8155a;
+  --sd-on-page: #2a0d05;
+  --sd-on-page-2: #2a0d05;
+  --sd-on-page-link: #b8155a;
+  --sd-glass: rgba(255,255,255,0.82);
+  --sd-glass-line: rgba(255,255,255,0.9);
+  --sd-sidebar: rgba(255,255,255,0.82);
+  --sd-nav-ink: #8f7066;
+  --sd-nav-on: #b8155a;
+  --sd-today: #f07c28;
+  --sd-today-text: #2a0d05;
+  --sd-cal: #ffffff;
+  --sd-cal-line: #f6e7df;
+  --sd-weekend: rgba(240,124,40,0.07);
+  --sd-appt: #c2185b;
+  --sd-appt-edge: #000000;
+  --sd-appt-text: #ffe27a;
+  --sd-assist-bg: #ffffff;
+  --sd-assist-line: #c2185b;
+  --sd-bookable: #fbdc7a;
+  --sd-bookable-edge: #d29b00;
+  --sd-bookable-text: #523600;
+  --sd-only-me: #fff6ee;
+  --sd-page-img: linear-gradient(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.5)), url("/patterns/eli4.svg") 0 0 / 300px auto repeat;
+  --sd-page-filter: saturate(0.8);
+  --sd-swatch-img: url("/patterns/eli4.svg") 0 0 / 90px auto;
+}
+
+/* The app's current text colors: on the page by default; inside a card, sheet, menu or box they switch to
+   the card's (globals.css, "Text on the page and on cards"). Set again per palette block, so a small
+   sample with its own data-palette (Color Theme rows) follows its own colors. */
+:root,
+[data-palette] {
+  --sd-ink: var(--sd-card-ink);
+  --sd-ink-2: var(--sd-card-ink-2);
+  --sd-ink-3: var(--sd-card-ink-3);
+  --sd-link: var(--sd-card-link);
+  --sd-thumb: var(--sd-surface);
+  --sd-accent-pressed: color-mix(in srgb, var(--sd-accent) 65%, #000000);
+}

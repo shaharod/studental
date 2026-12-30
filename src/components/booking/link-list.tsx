@@ -85,7 +85,7 @@ export function LinkList({
                   ? formatVisit(l.appointment.start, l.appointment.end, now, timeZone, formatLocale)
                   : `${day(l.dateFrom)} – ${day(l.dateTo)}`}
               </span>
-              <span className={l.status === "requested" ? "font-semibold text-accent" : "text-ink-2"}>
+              <span className={l.status === "requested" ? "font-semibold text-link" : "text-ink-2"}>
                 {t.booking.linkStatus[l.status]}
               </span>
             </span>

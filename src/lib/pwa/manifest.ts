@@ -5,10 +5,13 @@
 import type { MetadataRoute } from "next";
 import type { AppConfig } from "@/config/app.config";
 import { APP_ROUTES } from "@/lib/app-routes";
+import { pageColorOf } from "@/lib/appearance/palettes";
 import { iconList, iconPath } from "./paths";
 
 export function buildManifest(config: AppConfig): MetadataRoute.Manifest {
   const { pwa } = config;
+  // One file for everyone: the default palette (each page sets its own status-bar color, app/layout.tsx).
+  const page = pageColorOf(config.appearance.defaultPalette);
   return {
     id: APP_ROUTES.home, // never change: it is how phones recognise the installed app
     name: pwa.name,
@@ -17,8 +20,8 @@ export function buildManifest(config: AppConfig): MetadataRoute.Manifest {
     start_url: APP_ROUTES.home,
     scope: "/",
     display: "standalone", // own window, no browser bars
-    background_color: pwa.themeColor.light,
-    theme_color: pwa.themeColor.light,
+    background_color: page,
+    theme_color: page,
     lang: config.i18n.defaultLocale,
     dir: config.i18n.defaultLocale === "he" ? "rtl" : "ltr",
     icons: iconList(pwa.iconSizes, pwa.appleIconSize)

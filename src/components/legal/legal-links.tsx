@@ -7,9 +7,9 @@ export async function LegalLinks({ className = "" }: { className?: string }) {
   const t = await getT();
   return (
     <p className={`text-center text-footnote text-ink-2 ${className}`}>
-      <Link href={ROUTES.privacy} className="inline-block py-1 text-accent">{t.legal.privacy}</Link>
+      <Link href={ROUTES.privacy} className="inline-block py-1 text-link">{t.legal.privacy}</Link>
       <span aria-hidden> · </span>
-      <Link href={ROUTES.terms} className="inline-block py-1 text-accent">{t.legal.terms}</Link>
+      <Link href={ROUTES.terms} className="inline-block py-1 text-link">{t.legal.terms}</Link>
     </p>
   );
 }

@@ -43,7 +43,7 @@ export function LanguageOptions({ locales, itemClass, onChosen }: { locales: Loc
           <span lang={l} dir={l === "he" ? "rtl" : "ltr"}>
             {name(l)}
           </span>
-          <span aria-hidden className={`text-accent ${l === current ? "" : "invisible"}`}>
+          <span aria-hidden className={`text-link ${l === current ? "" : "invisible"}`}>
             <CheckIcon />
           </span>
         </button>

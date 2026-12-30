@@ -108,7 +108,7 @@ export function InboxSidebar({
         onClick={() => onChange(v)}
         className={`flex w-full items-center min-h-10 gap-2.5 rounded-field px-3 text-start text-body ${
           active
-            ? "bg-accent-tint font-semibold text-accent"
+            ? "bg-accent-tint font-semibold text-link"
             : "text-ink hover:bg-fill"
         }`}
       >

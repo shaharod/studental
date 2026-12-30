@@ -10,7 +10,7 @@ export async function BookingPrivacyLine({ privacyHref }: { privacyHref: string 
   return (
     <footer className="mt-auto px-4 pt-4 text-footnote text-ink-2">
       {T.privacy}{" "}
-      <Link href={privacyHref} className="text-accent">{T.privacyPolicy}</Link>
+      <Link href={privacyHref} className="text-link">{T.privacyPolicy}</Link>
     </footer>
   );
 }

@@ -651,7 +651,6 @@ export function CalendarView({
             </>
           )}
           <Segmented
-            capsule
             label={T.view}
             className="ms-auto w-36 lg:ms-0"
             value={viewType}

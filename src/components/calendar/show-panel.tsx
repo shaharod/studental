@@ -146,7 +146,7 @@ export function ShowPanel({
               onClear={() => onChange({ ...show, hiddenWith: ids, hideSolo: true })}
             />
             {partners.length === 0 && (
-              <Link href={APP_ROUTES.accountPartnersAdd} className="py-1 text-accent">
+              <Link href={APP_ROUTES.accountPartnersAdd} className="py-1 text-link">
                 {T.addPartner}
               </Link>
             )}
@@ -170,7 +170,7 @@ function Group({ title, rows, onAll, onClear }: { title: string; rows: Row[]; on
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-2">
         <span className="text-footnote font-semibold tracking-wide text-ink-2 uppercase">{title}</span>
-        <span className="flex items-center gap-1 text-footnote text-accent">
+        <span className="flex items-center gap-1 text-footnote text-link">
           <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onAll}>{T.selectAll}</button>
           <span aria-hidden>·</span>
           <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onClear}>{T.clear}</button>

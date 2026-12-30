@@ -26,7 +26,7 @@ export function LanguageSwitch({ locales }: { locales: Locale[] }) {
             aria-current={l === current ? "true" : undefined}
             disabled={pending || l === current}
             onClick={() => start(async () => void (await setLanguageCookie(l)))}
-            className={l === current ? "font-semibold text-ink" : "text-accent"}
+            className={l === current ? "font-semibold text-ink" : "text-link"}
           >
             {label(l)}
           </button>

@@ -119,7 +119,7 @@ function CourseCards({
                   <SplitProgressBar segments={progressSegments(p, colors)} total={p.required} percent={p.percent} label={`${p.course.name}: ${p.percent}%`} />
                 )}
                 {(toReview.get(p.course.id) ?? 0) > 0 && (
-                  <span className="text-subhead font-semibold text-accent">{t.courses.toReview(toReview.get(p.course.id) ?? 0)}</span>
+                  <span className="text-subhead font-semibold text-link">{t.courses.toReview(toReview.get(p.course.id) ?? 0)}</span>
                 )}
               </span>
               <span aria-hidden className="sd-flip-rtl text-ink-3">

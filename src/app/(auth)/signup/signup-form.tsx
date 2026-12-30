@@ -42,9 +42,9 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
         <input type="checkbox" name={CONSENT_FIELD} required className="size-5 shrink-0 accent-accent" suppressHydrationWarning />
         <span>
           {S.acceptBefore}
-          <Link href={legalHrefs.privacy} target="_blank" className="text-accent">{S.privacy}</Link>
+          <Link href={legalHrefs.privacy} target="_blank" className="text-link">{S.privacy}</Link>
           {S.and}
-          <Link href={legalHrefs.terms} target="_blank" className="text-accent">{S.terms}</Link>
+          <Link href={legalHrefs.terms} target="_blank" className="text-link">{S.terms}</Link>
           <RequiredMark />
         </span>
       </label>

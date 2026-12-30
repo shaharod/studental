@@ -68,7 +68,7 @@ export function VisibleToField({ partners, value, onChange }: {
             }
             setListOpen((o) => !o);
           }}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-accent hover:bg-fill/60"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-link hover:bg-fill/60"
         >
           {/* Outer span mirrors in right-to-left (points left when closed); the inner one turns down when open. */}
           <span aria-hidden className="sd-flip-rtl flex">

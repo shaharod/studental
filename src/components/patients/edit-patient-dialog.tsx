@@ -53,7 +53,7 @@ export function EditPatientDialog({
             <ul>
               {samePhone.map((p) => (
                 <li key={p.patientId}>
-                  <Link href={patientRoute(p.code)} className="inline-flex min-h-11 items-center text-accent">
+                  <Link href={patientRoute(p.code)} className="inline-flex min-h-11 items-center text-link">
                     {p.name || P.noNameYet} · <bdi dir="ltr">{p.code}</bdi>
                   </Link>
                 </li>

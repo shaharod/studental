@@ -88,7 +88,7 @@ export function AppointmentDialog({
       {back && !editing && (
         <Link
           href={back.href}
-          className="-mt-1 mb-3 flex items-center gap-1 text-subhead text-accent"
+          className="-mt-1 mb-3 flex items-center gap-1 text-subhead text-link"
         >
           <span aria-hidden className="sd-flip-rtl inline-block text-lg leading-none">‹</span> {back.label}
         </Link>
@@ -122,7 +122,7 @@ export function AppointmentDialog({
               <>
                 <dt className="text-ink-2">{T.phone}</dt>
                 <dd>
-                  <a href={`tel:${saved.phone}`} className="text-accent" dir="ltr">
+                  <a href={`tel:${saved.phone}`} className="text-link" dir="ltr">
                     {saved.phone}
                   </a>
                 </dd>
@@ -195,7 +195,7 @@ export function AppointmentDialog({
             </Button>
           )}
           {!waiting && !decided && !installed && phone && (
-            <button type="button" onClick={() => setInstallOpen(true)} className="text-start text-subhead text-accent">
+            <button type="button" onClick={() => setInstallOpen(true)} className="text-start text-subhead text-link">
               {T.installToAddToCalendar}
             </button>
           )}
