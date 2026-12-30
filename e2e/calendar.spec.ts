@@ -411,13 +411,15 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
     await expect(page).toHaveURL(/\/calendar$/, { timeout: 3_000 });
   }).toPass({ timeout: 15_000 });
   // The whole day is shown, but only the hours scroll: the page doesn't, so the greeting, the
-  // toolbar and the row of dates stay put. It opens with openAt right under the dates.
+  // toolbar and the row of dates stay put. It opens with openAt just under the dates.
   const openRow = page.locator(`td.fc-timegrid-slot-lane[data-time="${openAt}:00"]`);
   const dates = page.locator(".fc-col-header");
   await expect(async () => {
     const row = (await openRow.boundingBox())!;
     const head = (await dates.boundingBox())!;
-    expect(Math.abs(row.y - (head.y + head.height))).toBeLessThan(2);
+    const above = row.y - (head.y + head.height); // a sliver of the hour before, so the hour's label is whole
+    expect(above).toBeGreaterThan(-2);
+    expect(above).toBeLessThan(row.height / 2);
   }).toPass();
   // Scroll once the calendar is under the mouse (after the Home → Calendar slide).
   await expect
@@ -685,4 +687,37 @@ test("New Appointment: With lists the partners open then; book with one, and as 
   await expect(alice.page.locator(".sd-appt", { hasText: "Polish" })).toContainText("Assisting Bob");
   await bob.page.reload();
   await expect(bob.page.locator(".sd-appt", { hasText: "Polish" })).toContainText("with Alice");
+});
+
+test("the + menu, the date pill, and the last hour above the pill", async ({ browser }) => {
+  const { page, context } = await signUp(browser, "Alice");
+  // "+" has exactly two choices.
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(page.getByRole("menuitem")).toHaveText([/^New Appointment/, /^Open Slots/]);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+
+  // The pill steps a week in Week and a day in Day; Today returns.
+  const today = DateTime.now().setZone(timeZone).startOf("day");
+  const shown = (date: DateTime) => page.locator(`th.fc-col-header-cell[data-date="${date.toFormat("yyyy-MM-dd")}"]`);
+  await expect(shown(today)).toBeInViewport();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(shown(today.plus({ weeks: 1 }))).toBeInViewport();
+  await expect(shown(today)).not.toBeInViewport();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
+  await expect(shown(today)).toBeInViewport();
+  await page.getByRole("button", { name: "Day", exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(shown(today.plus({ days: 1 }))).toBeInViewport();
+  await page.getByRole("button", { name: "Previous", exact: true }).click();
+  await expect(shown(today)).toBeInViewport();
+
+  // Scrolled to the end, the day's last hour is above the pill.
+  const pill = page.locator(".sd-date-pill:visible");
+  await expect(async () => {
+    await page.locator(".sd-strip-v, .sd-strip").evaluateAll((boxes) => boxes.forEach((b) => (b.scrollTop = b.scrollHeight)));
+    const last = (await page.locator("td.fc-timegrid-slot-lane").last().boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual((await pill.boundingBox())!.y);
+  }).toPass({ timeout: 10_000 });
+  await context.close();
 });

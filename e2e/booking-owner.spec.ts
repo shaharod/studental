@@ -57,7 +57,12 @@ async function patientRequests(token: string) {
 /** Shows the test day on the calendar (Day view). */
 async function showTestDay(page: Page) {
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Day", exact: true }).click();
+  // Until it's on: a tap in the very moment the calendar appears does nothing yet.
+  const day = page.getByRole("button", { name: "Day", exact: true });
+  await expect(async () => {
+    await day.click();
+    await expect(day).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+  }).toPass();
   for (let i = 0; i < DAYS_AHEAD; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
 }
 
