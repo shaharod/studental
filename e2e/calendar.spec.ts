@@ -736,6 +736,8 @@ test("a tap outside an open menu only closes it", async ({ browser }) => {
   const { page, context } = await signUp(browser, "Alice");
 
   // The + menu, the filter and the initials: a tap on the calendar or the date pill behind closes them and does nothing else.
+  // Measured once the hours are drawn: before that the calendar has almost no height, and "behind" would be on the open menu itself.
+  await expect(page.locator("td.fc-timegrid-slot-lane").first()).toBeVisible();
   const grid = (await page.locator(".sd-calendar").boundingBox())!;
   const behind = { x: grid.x + grid.width / 3, y: grid.y + grid.height * 0.7 };
   const pill = (await page.locator(".sd-date-pill:visible").getByRole("button", { name: "Next", exact: true }).boundingBox())!;
