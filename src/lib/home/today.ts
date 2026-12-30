@@ -1,13 +1,14 @@
 /**
- * The Home screen's "Today" part: which of my appointments are today, and the next one
- * after today when there are none. Pure functions (no server, no browser), easy to test.
- * Codes only: the browser adds names and phones from this device.
+ * The Home screen's week card: the seven days of this week, which of my appointments are on each,
+ * and the next one after today when today is empty. Pure functions (no server, no browser), easy to test.
+ * Codes only: the browser adds names from this device.
  */
 import { DateTime } from "luxon";
+import { weekOf } from "@/lib/calendar/copy-week";
 import type { Appointment, CalendarData, Role } from "@/lib/calendar/types";
 
 /** One row on the Home screen. */
-export type TodayItem = {
+export type HomeItem = {
   id: string;
   start: string;
   end: string;
@@ -17,32 +18,37 @@ export type TodayItem = {
   patientId: string | null;
   patientCode: string | null;
   myRole: Role;
-  /** My own patient (I own the appointment): the name may be on this device, and it has a patient page. */
+  /** My own patient (I own the appointment): the name may be on this device. */
   myPatient: boolean;
   /** My partner's name when they are in it too. */
   partnerName: string | null;
 };
 
-/** From the start of today (in the zone) to the end of the look-ahead, to load in one go. */
-export function homeRange(now: Date, timeZone: string, lookaheadDays: number): { from: string; to: string } {
-  const day = DateTime.fromJSDate(now, { zone: timeZone }).startOf("day");
-  return { from: day.toISO()!, to: day.plus({ days: lookaheadDays + 1 }).toISO()! };
+/** What Home loads in one go: from the first day of this week to the end of the look-ahead (at least the whole week). */
+export function homeRange(now: Date, timeZone: string, weekStart: number, lookaheadDays: number): { from: string; to: string } {
+  const week = weekOf(now.toISOString(), timeZone, weekStart);
+  const ahead = DateTime.fromJSDate(now, { zone: timeZone }).startOf("day").plus({ days: lookaheadDays + 1 });
+  return { from: week.start, to: ahead.toMillis() > Date.parse(week.end) ? ahead.toISO()! : week.end };
 }
 
-/**
- * Today's appointments I'm in (oldest first), and, only when there are none, the first one
- * after today. My partner's own appointments (I'm not in them) never show.
- */
-export function splitToday(
-  data: CalendarData,
-  now: Date,
-  timeZone: string,
-): { today: TodayItem[]; next: TodayItem | null } {
-  const endOfToday = DateTime.fromJSDate(now, { zone: timeZone }).endOf("day").toMillis();
-  const mine = data.appointments
+/** The seven days of the week `now` is in, as local dates ("2026-12-27"), the first one = weekStart. */
+export function weekDays(now: Date, timeZone: string, weekStart: number): string[] {
+  const first = DateTime.fromISO(weekOf(now.toISOString(), timeZone, weekStart).start, { zone: timeZone });
+  return Array.from({ length: 7 }, (_, i) => first.plus({ days: i }).toISODate()!);
+}
+
+/** The local date of a moment ("2026-12-29"). */
+export function localDay(at: Date | string, timeZone: string): string {
+  const dt = typeof at === "string" ? DateTime.fromISO(at, { zone: timeZone }) : DateTime.fromJSDate(at, { zone: timeZone });
+  return dt.toISODate()!;
+}
+
+/** The appointments I'm in, oldest first. My partner's own appointments (I'm not in them) never show. */
+export function myItems(data: CalendarData): HomeItem[] {
+  return data.appointments
     .filter((a) => a.participants.some((p) => p.userId === data.me.id))
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-    .map((a): TodayItem => {
+    .map((a) => {
       const me = a.participants.find((p) => p.userId === data.me.id)!;
       const other = a.participants.find((p) => p.userId !== data.me.id);
       return {
@@ -58,16 +64,15 @@ export function splitToday(
         partnerName: (other && data.partners.find((p) => p.id === other.userId)?.name) ?? null,
       };
     });
-  const today = mine.filter((a) => Date.parse(a.start) <= endOfToday);
-  const next = today.length === 0 ? (mine.find((a) => Date.parse(a.start) > endOfToday) ?? null) : null;
-  return { today, next };
 }
 
-/** Where "now" falls in today's list: the index of the first appointment that hasn't started yet
- *  (list length = after the last one). null = before the first one (no line needed). */
-export function nowLineIndex(items: TodayItem[], now: Date): number | null {
-  const ms = now.getTime();
-  const i = items.findIndex((a) => Date.parse(a.start) > ms);
-  if (i === 0) return null;
-  return i === -1 ? items.length : i;
+/** The ones on this local date (by the day they start). */
+export function itemsOfDay(items: HomeItem[], day: string, timeZone: string): HomeItem[] {
+  return items.filter((a) => localDay(a.start, timeZone) === day);
+}
+
+/** The first one after today (never one from earlier in the week), or null. */
+export function nextAfterToday(items: HomeItem[], now: Date, timeZone: string): HomeItem | null {
+  const endOfToday = DateTime.fromJSDate(now, { zone: timeZone }).endOf("day").toMillis();
+  return items.find((a) => Date.parse(a.start) > endOfToday) ?? null;
 }

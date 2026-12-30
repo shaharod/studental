@@ -499,8 +499,6 @@ export const defaults = {
     appleIconSize: 180,
     /** Name start of the offline helper's storage. Only app files go there, never data. */
     cachePrefix: "studental-shell",
-    /** After "Not now" on the install banner, show it again after this many days. */
-    installBannerSnoozeDays: 14,
   },
   courses: {
     /** Longest course name ("Operative Dentistry 4"). Also enforced by the database.
@@ -800,7 +798,6 @@ export const configSchema = z
       iconSizes: z.array(positiveInt).min(1),
       appleIconSize: positiveInt,
       cachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
-      installBannerSnoozeDays: positiveInt,
     }),
     courses: z.object({
       nameMaxLength: positiveInt,

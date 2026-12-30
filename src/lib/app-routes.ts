@@ -99,6 +99,11 @@ export function calendarFocusRoute(appointmentId: string, start: string, patient
   return `${APP_ROUTES.calendar}?${q}`;
 }
 
+/** The calendar, on the day of this appointment, with its box open (from Home). */
+export function calendarFocusFromHome(appointmentId: string, start: string): string {
+  return `${APP_ROUTES.calendar}?${new URLSearchParams({ [CALENDAR_FOCUS.appointment]: appointmentId, [CALENDAR_FOCUS.at]: start })}`;
+}
+
 /** The calendar, on the week of this appointment, with its box open and a way back to the course. */
 export function calendarFocusFromCourse(appointmentId: string, start: string, courseId: string): string {
   const q = new URLSearchParams({

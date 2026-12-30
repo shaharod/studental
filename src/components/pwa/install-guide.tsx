@@ -5,10 +5,11 @@
  *    If Chrome hasn't offered it, the steps through the ⋮ menu.
  *  - iPhone/iPad (Safari or Chrome): no install button for websites, so the steps:
  *    Share → Add to Home Screen.
+ *  - Computer: the browser's own install window, or where to find it.
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/dialog";
-import { promptInstall, useCanPromptInstall, usePlatform } from "./install-state";
+import { promptInstall, useCanPromptInstall, useIsMobile, usePlatform } from "./install-state";
 import { useT } from "@/lib/i18n/client";
 
 export function InstallGuide({
@@ -26,6 +27,7 @@ export function InstallGuide({
   const I = t.pwa.ios;
   const A = t.pwa.android;
   const canPrompt = useCanPromptInstall();
+  const mobile = useIsMobile();
   const [declined, setDeclined] = useState(false);
   const name = appName;
 
@@ -47,6 +49,11 @@ export function InstallGuide({
           <li>{I.s2a}<b>{I.s2b}</b>{I.s2c}</li>
           <li>{I.s3a}<b>{I.s3b}</b>{I.s3c(name)}</li>
         </ol>
+      ) : !mobile ? (
+        <ul className="flex list-disc flex-col gap-2 ps-5">
+          <li>{t.pwa.computer.chrome}</li>
+          <li>{t.pwa.computer.safari}</li>
+        </ul>
       ) : (
         <ol className="flex list-decimal flex-col gap-2 ps-5">
           <li>{A.s1a}<b>{A.s1b}</b>{A.s1c}</li>
