@@ -1,6 +1,7 @@
 import { AppProviders } from "@/components/app-providers";
 import { InboxWatcher } from "@/components/home/requests-inbox";
 import { AppFrame } from "@/components/nav/app-frame";
+import { TabPages } from "@/components/transitions";
 import { OfflineBar } from "@/components/offline/offline-bar";
 import { sendPushSoon } from "@/server/admin/push-send";
 import { myNames } from "@/server/auth/profile";
@@ -25,7 +26,7 @@ export default async function InboxLayout({ children }: LayoutProps<"/">) {
       <PaletteSyncFor userId={user.id} />
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
       <AppFrame name={names.full} email={user.email} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
-        {children}
+        <TabPages>{children}</TabPages>
       </AppFrame>
     </AppProviders>
   );

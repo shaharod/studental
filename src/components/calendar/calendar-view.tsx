@@ -1038,7 +1038,7 @@ function DateSteps({ go, today, className }: { go: (step: 1 | -1) => void; today
   return (
     <div className={`h-11 items-center rounded-full px-0.5 lg:h-10 lg:px-1 ${className}`}>
       <button type="button" className={arrow} aria-label={T.previous} title={T.previous} onClick={() => go(-1)}>
-        <span className="flex"><span className="sd-flip-rtl flex"><Icon name="back" size={18} weight={2.2} /></span></span>
+        <Icon name="back" size={18} weight={2.2} />
       </button>
       {line}
       <button
@@ -1050,7 +1050,7 @@ function DateSteps({ go, today, className }: { go: (step: 1 | -1) => void; today
       </button>
       {line}
       <button type="button" className={arrow} aria-label={T.next} title={T.next} onClick={() => go(1)}>
-        <span className="flex"><span className="sd-flip-rtl flex"><Icon name="forward" size={18} weight={2.2} /></span></span>
+        <Icon name="forward" size={18} weight={2.2} />
       </button>
     </div>
   );
