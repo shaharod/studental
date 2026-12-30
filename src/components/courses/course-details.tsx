@@ -160,14 +160,18 @@ export function CourseDetails({
           </Card>
         </>
       )}
-      <button
-        type="button"
-        onClick={() => setOpen({ kind: "requirement" })}
-        {...guard(t.courses.addRequirementButton)}
-        className="sd-press flex h-11 items-center justify-center rounded-full bg-fill text-subhead font-semibold text-(--sd-card-ink) disabled:opacity-50 lg:h-9 lg:self-start lg:bg-transparent lg:px-1 lg:text-link lg:[--sd-press-bg:var(--sd-fill)] lg:[--sd-press-ink:var(--sd-card-link)]"
-      >
-        <span className="sd-press-text">{t.courses.addRequirementButton}</span>
-      </button>
+      {/* Phone: a wide grey button. Computer: just the words, on the page. */}
+      {["flex h-11 bg-fill text-ink lg:hidden", "hidden h-9 self-start px-1 text-link [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-card-link)] lg:flex"].map((look) => (
+        <button
+          key={look}
+          type="button"
+          onClick={() => setOpen({ kind: "requirement" })}
+          {...guard(t.courses.addRequirementButton)}
+          className={`sd-press items-center justify-center rounded-full text-subhead font-semibold disabled:opacity-50 ${look}`}
+        >
+          <span className="sd-press-text">{t.courses.addRequirementButton}</span>
+        </button>
+      ))}
 
       {open?.kind === "rename" && (
         <CourseNameDialog

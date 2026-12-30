@@ -47,12 +47,14 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
   await expect(row).toContainText("2 Scalings");
   await expect(row).toContainText("2 Root planings");
   // The other view: rings, with what's left. The choice is the account's, so it stays.
-  const saved = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  const saved = page.waitForResponse((r) => (r.request().postData() ?? "").includes("homeCoursesView") && r.ok());
   await courses.getByRole("button", { name: "Progress" }).click();
   await expect(row).toContainText("4 to go");
   await saved;
   await page.reload();
   await expect(row).toContainText("4 to go");
+  // A tapped link waits for the server calls every fresh page load makes (device key, patients, Inbox).
+  await page.waitForLoadState("networkidle");
   await expect(row.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
   await row.click();
   await expect(page.getByRole("heading", { name: "Periodontics" })).toBeVisible();
@@ -63,7 +65,7 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
   const setup = page.getByRole("region", { name: "Finish Setting Up" });
   await expect(setup).not.toContainText("Add Your Courses");
   await expect(setup).toContainText("Invite Your Partner");
-  const hidden = page.waitForResponse((r) => r.request().method() === "POST" && r.ok());
+  const hidden = page.waitForResponse((r) => (r.request().postData() ?? "").includes("hiddenTips") && r.ok());
   await setup.getByRole("button", { name: "Hide this tip: Invite Your Partner" }).click();
   await expect(setup).not.toContainText("Invite Your Partner");
   await hidden;

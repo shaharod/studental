@@ -37,6 +37,7 @@ export function SetupTips({
   backupFileOn,
   userId,
   pushOwnerKey,
+  pushHasKey,
 }: {
   /** null = couldn't be checked: no tip about it. */
   hasPartner: boolean | null;
@@ -47,6 +48,9 @@ export function SetupTips({
   backupFileOn: boolean;
   userId: string;
   pushOwnerKey: string;
+  /** The server can send notifications. Known with the page, so Home asks nothing more while it loads
+   *  (a tapped link waits for such questions). */
+  pushHasKey: boolean;
 }) {
   const t = useT();
   const T = t.home.tips;
@@ -56,7 +60,7 @@ export function SetupTips({
   const mobile = useIsMobile();
   const installHidden = useInstallTipHidden();
   const nudge = useSecondDevice();
-  const [push, setPush] = useNotifications(standalone);
+  const [push, setPush] = useNotifications(standalone, pushHasKey);
   const [pushError, setPushError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [justHidden, setJustHidden] = useState<SetupStep[]>([]);
@@ -207,19 +211,19 @@ function hideNotificationsTip() {
 }
 
 /** This device's notifications (null until known). A tip hidden here before counts as "can't": no need to ask the server. */
-function useNotifications(standalone: boolean) {
+function useNotifications(standalone: boolean, hasKey: boolean) {
   const platform = usePlatform();
   const [state, setState] = useState<NotificationState | null>(null);
   useEffect(() => {
     if (platform === null) return;
     let live = true;
-    readState(platform === "ios", standalone).then(
+    readState(platform === "ios", standalone, hasKey).then(
       (s) => live && setState(s !== "on" && localStorage.getItem(PUSH_HIDDEN_KEY) !== null ? "unavailable" : s),
       () => live && setState("unavailable"), // offline: no tip
     );
     return () => {
       live = false;
     };
-  }, [platform, standalone]);
+  }, [platform, standalone, hasKey]);
   return [state, setState] as const;
 }

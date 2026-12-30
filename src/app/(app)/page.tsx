@@ -10,6 +10,7 @@ import { WELCOME_PARAM } from "@/lib/auth/routes";
 import { homeRange } from "@/lib/home/today";
 import { getLocale } from "@/lib/i18n/server";
 import { mySavedAppearance } from "@/server/appearance/saved";
+import { pushPublicKey } from "@/server/push/actions";
 import { requireUser } from "@/server/auth/session";
 import { fetchCalendar } from "@/server/calendar/actions";
 import { calendarSettings } from "@/server/calendar/settings";
@@ -25,10 +26,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const welcome = welcomeParam !== undefined;
   const now = new Date();
   const { from, to } = homeRange(now, appConfig.calendar.timeZone, appConfig.calendar.weekStart, appConfig.home.nextLookaheadDays);
-  const [calendar, courses, { uiPrefs }] = await Promise.all([
+  const [calendar, courses, { uiPrefs }, pushKey] = await Promise.all([
     fetchCalendar(from, to),
     getCoursesData(),
     mySavedAppearance(user.id),
+    pushPublicKey(),
   ]);
   // Waiting booking requests aren't appointments yet: they're in the inbox at the top, not in the week.
   const result: typeof calendar = calendar.ok
@@ -61,6 +63,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           backupFileOn={appConfig.patients.backupFileOn}
           userId={user.id}
           pushOwnerKey={appConfig.push.deviceOwnerKey}
+          pushHasKey={pushKey.ok && pushKey.data !== null}
         />
       </div>
       {welcome && (
