@@ -1,7 +1,7 @@
 "use client";
 /**
  * The Inbox's "⋯" (More) button and its small menu (M2-H): Archive, Mark as Unread, Delete (red).
- * Used on every list row and at the top right of the open message. The menu is fixed to the screen
+ * On every list row with a mouse or keyboard (touch: swipe the row, message-row.tsx). The menu is fixed to the screen
  * (a scrolling box never cuts it off), under the button or above it when there isn't room below.
  * Tapping outside or Escape closes it. Items need internet.
  */
@@ -12,7 +12,7 @@ import type { MenuAction } from "@/lib/inbox/view";
 import { useT } from "@/lib/i18n/client";
 import { en as inboxEn } from "@/lib/i18n/messages/inbox";
 
-const iconBtn = "sd-press flex h-11 w-11 items-center justify-center rounded-full disabled:opacity-40";
+const iconBtn = "sd-press flex h-9 w-9 items-center justify-center rounded-full disabled:opacity-40";
 const GREY = "text-ink-2";
 const MENU_EN = inboxEn.menu;
 
@@ -96,7 +96,7 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
   }, [open]);
 
   return (
-    <div ref={box} className="relative">
+    <div ref={box} className={className}>
       <button
         ref={button}
         type="button"
@@ -106,7 +106,7 @@ export function MoreMenu({ items, disabled, onChoose, className = "" }: { items:
         aria-expanded={open}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
-        className={`${iconBtn} ${GREY} ${className}`}
+        className={`${iconBtn} text-ink`}
       >
         <MoreIcon />
       </button>

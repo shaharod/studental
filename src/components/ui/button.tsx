@@ -54,6 +54,20 @@ export function Button({ variant = "tinted", size = "normal", className = "", ch
   );
 }
 
+/** r2:screens-b. The large buttons under an opened Inbox message (Approve, Decline, Open the Same). */
+export function bigButtonClass(tone: "filled" | "danger" | "grey") {
+  const color = {
+    filled: `bg-accent text-on-accent ${PRESS_MAIN}`,
+    danger: "bg-danger-tint text-danger [--sd-press-bg:var(--sd-danger)]",
+    grey: "bg-fill text-ink",
+  }[tone];
+  return `sd-press flex min-h-13 items-center justify-center gap-2 rounded-[0.875rem] px-4 py-2 text-center text-headline disabled:opacity-50 ${color}`;
+}
+
+/** r2:screens-b. A white 64 px tile, icon above its word (the patient page's Call | Booking Link | Edit | More). */
+export const TILE_BUTTON =
+  "sd-press flex h-16 min-w-0 flex-col items-center justify-center gap-1.25 rounded-[0.875rem] bg-surface text-caption font-medium text-link shadow-card disabled:opacity-50";
+
 type IconTone = "neutral" | "soft" | "tinted" | "filled" | "danger" | "dangerSoft";
 
 const ICON_TONE: Record<IconTone, string> = {

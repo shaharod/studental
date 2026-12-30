@@ -34,6 +34,9 @@ const TAB_PAGES = [
   { href: APP_ROUTES.courses, label: "courses" },
 ] as const;
 
+/** r2:screens-b. A patient's page has the list next to it on computers: no back button there. */
+const PATIENTS_TAB = TAB_PAGES.findIndex((p) => p.href === APP_ROUTES.patients);
+
 export type HeaderClock = {
   /** The time when the server drew the page (ISO): the first drawing must be the same in the browser. */
   now: string;
@@ -69,7 +72,7 @@ export function TopRow({
 
   return (
     // The outer box keeps the row's place on the page while the row itself is up in the glass bar.
-    <div ref={box} className={`sd-topbar-place ${isHome || inner ? "" : "lg:hidden"}`}>
+    <div ref={box} className={`sd-topbar-place ${isHome || (inner && tabIndex(path) !== PATIENTS_TAB) ? "" : "lg:hidden"}`}>
       {/* <header>: the page's banner (screen readers and tests find the Inbox button in it). */}
       <header data-scrolled={passed || undefined} className="sd-topbar flex min-h-11 items-end gap-2.5">
         {/* The glass is a layer of its own: on the row itself it would trap the menus that open from it. */}

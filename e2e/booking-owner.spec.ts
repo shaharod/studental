@@ -152,7 +152,7 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await block.click();
   const box = page.getByRole("dialog", { name: "Booking Request · Filling" });
   await box.getByRole("button", { name: "Approve" }).click();
-  await expect(box.getByRole("status")).toContainText("Approved.");
+  await expect(box.getByRole("status")).toContainText("Approved");
   const confirm = new URL((await box.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
   expect(confirm.searchParams.get("text")).toContain("your appointment is confirmed:");
   await box.getByRole("button", { name: "Done" }).click();
@@ -171,14 +171,14 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await rowButton(inbox, /^New booking request, Waiting/).click();
   await expect(inbox).toContainText("Filling");
   await inbox.getByRole("button", { name: "Decline", exact: true }).click();
-  await expect(inbox.getByRole("status")).toContainText("Declined.");
+  await expect(inbox.getByRole("status")).toContainText("Declined");
   const decline = new URL((await inbox.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
   expect(decline.searchParams.get("text")).toContain(second.link);
   await inbox.getByRole("button", { name: "Done" }).click();
   // Done goes back to the list: both messages stay there, read, with their outcome (M2-H). Approving
   // on the calendar marked the first one read too, so nothing counts.
-  await expect(rowButton(inbox, /^New booking request, Declined, [^,]+$/)).toHaveCount(1);
-  await expect(rowButton(inbox, /^New booking request, Approved, [^,]+$/)).toHaveCount(1);
+  await expect(rowButton(inbox, /^New booking request, Declined, (?!.*unread$)/)).toHaveCount(1);
+  await expect(rowButton(inbox, /^New booking request, Approved, (?!.*unread$)/)).toHaveCount(1);
   await expectUnread(page, 0);
   // "‹ Back" to Home, where it was opened: the icon stays, no count.
   await inboxBack(page).click();

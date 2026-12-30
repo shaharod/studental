@@ -185,7 +185,7 @@ test.describe("in the installed app on a computer", () => {
     await expect(request.getByRole("button", { name: BUTTON })).toHaveCount(0);
 
     await request.getByRole("button", { name: "Approve" }).click();
-    await expect(request.getByRole("status")).toContainText("Approved.");
+    await expect(request.getByRole("status")).toContainText("Approved");
     await expect(request.getByRole("button", { name: BUTTON })).toHaveCount(0);
     await request.getByRole("button", { name: "Done" }).click();
 

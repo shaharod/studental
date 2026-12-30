@@ -1,102 +1,133 @@
 "use client";
 /**
- * One row of an Inbox list (M2-H), like Mail: a blue dot and bold text while unread, the one-line
- * text, a small grey time.
- * Booking rows show their status in soft colors under the line (Waiting grey,
- * Approved light green, Declined light red, Expired light yellow); answered schedule notices their
- * outcome word in grey. The row is a button whose name starts with the one-line text. On the Inbox
- * page each row also has a "⋯" (More) menu (Archive / Mark as Unread / Delete) that works without
- * opening the message, and in the Archive a small grey label with its box.
+ * One row of an Inbox list (redesign 2): a dot and bold text while unread, a circle (the partner's initials
+ * or a drawing), the line, a small time, and a grey detail line with the status.
+ *  - A booking row's line is the PATIENT: the name from this device, or the code.
+ *  - The row is a button whose name (for screen readers) says it all, kind of message first.
+ *  - Touch screens: swipe it sideways for Archive / Delete. The row is a small sideways scroller with those
+ *    two after it, so the browser itself tells a swipe from scrolling the list, in both directions of writing.
+ *  - Mouse: a ⋯ menu when pointing at the row, or on it with the keyboard.
  */
 import { MoreMenu, type MenuItem } from "@/components/inbox/more-menu";
-import { ChevronRightIcon } from "@/components/ui/icons";
-import { bookingStatusWord, messageLine, rowTime } from "@/lib/inbox/summary";
+import { StatusPill, WordPill } from "@/components/inbox/status-pill";
+import { useNeedsInternet } from "@/components/offline/needs-internet";
+import { ROW_PRESS } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
+import { initials } from "@/lib/greeting";
+import { useT } from "@/lib/i18n/client";
+import { messageIcon, rowDetail, shortTime } from "@/lib/inbox/list";
+import { messageLine } from "@/lib/inbox/summary";
 import type { BookingMessageStatus, InboxMessage } from "@/lib/inbox/types";
 import type { MenuAction } from "@/lib/inbox/view";
-import { outcomeWord, type NoticeTexts } from "@/lib/schedule/notice-text";
-import { useT } from "@/lib/i18n/client";
+import { outcomeWord, type NoticeTextOptions } from "@/lib/schedule/notice-text";
 
-export const STATUS_COLOR: Record<BookingMessageStatus, string> = {
-  waiting: "bg-fill text-ink",
-  approved: "bg-tile-green/20 text-ink",
-  declined: "bg-tile-red/15 text-danger",
-  expired: "bg-tile-orange/20 text-ink",
-};
-const GREY = "bg-fill text-ink";
+/** A booking's status as this device knows it: an answer still waiting here to be sent counts as given (O2). */
+export function statusOf(m: InboxMessage, decidedHere: "approve" | "decline" | undefined): BookingMessageStatus | null {
+  if (m.box === "schedule") return null;
+  if (decidedHere && m.booking.status === "waiting") return decidedHere === "approve" ? "approved" : "declined";
+  return m.booking.status;
+}
 
-/** The small word after the line, with its colors (none for an unanswered notice). */
-export function statusMark(m: InboxMessage, decidedHere: "approve" | "decline" | undefined, w: NoticeTexts): { word: string; color: string } | null {
-  if (m.box === "schedule") { const word = m.notice.outcome ? outcomeWord(m.notice.outcome, w) : null; return word ? { word, color: GREY } : null; }
-  // An answer waiting on this device to be sent already shows as given (O2).
-  const status: BookingMessageStatus = decidedHere && m.booking.status === "waiting" ? (decidedHere === "approve" ? "approved" : "declined") : m.booking.status;
-  return { word: bookingStatusWord(status, w), color: STATUS_COLOR[status] };
+/** The circle of a message: the partner's initials, or its drawing. */
+export function MessageCircle({ message: m, size, className = "" }: { message: InboxMessage; size: "row" | "page"; className?: string }) {
+  const icon = messageIcon(m);
+  return (
+    <span
+      aria-hidden
+      className={`flex shrink-0 items-center justify-center rounded-full font-semibold text-link ${size === "page" ? "h-10 w-10 text-subhead" : "h-9.5 w-9.5 text-sm lg:h-9 lg:w-9 lg:text-footnote"} ${className || "bg-accent-tint"}`}
+    >
+      {icon === "initials" ? (m.box === "schedule" && initials(m.notice.actorName)) || "?" : <Icon name={icon} size={19} weight={1.9} />}
+    </span>
+  );
 }
 
 export function MessageRow({
   message: m,
-  now,
-  timeZone,
-  locale,
+  text,
+  name,
   decidedHere,
   onOpen,
-  selected = false,
-  boxLabel = false,
+  selected,
+  boxLabel,
   menu,
 }: {
   message: InboxMessage;
-  now: string;
-  timeZone: string;
-  locale: string;
+  text: NoticeTextOptions;
+  /** The patient's name from this device (bookings). */
+  name: string | undefined;
   /** Approve / Decline given on this device, still waiting to be sent. */
   decidedHere?: "approve" | "decline";
   onOpen: () => void;
-  /** It is the message open next to the list (wide screens): a light blue background. */
-  selected?: boolean;
+  /** It is the message open next to the list (computers). */
+  selected: boolean;
   /** In the Archive: a small grey "General" / "Bookings" saying which box it came from. */
-  boxLabel?: boolean;
-  /** The row's "⋯" (More) menu (the Inbox page); none in the old pop-up. */
-  menu?: { items: MenuItem[]; disabled: boolean; onChoose: (a: MenuAction) => void };
+  boxLabel: boolean;
+  menu: { items: MenuItem[]; disabled: boolean; onChoose: (a: MenuAction) => void };
 }) {
   const t = useT();
-  const line = messageLine(m, t.notices);
-  const time = rowTime(m.createdAt, now, timeZone, locale);
-  const mark = statusMark(m, decidedHere, t.notices);
+  const { guard } = useNeedsInternet();
+  const kind = messageLine(m, t.notices);
+  const code = m.box === "bookings" ? m.booking.patientCode : "";
+  const line = m.box === "bookings" ? name || code : kind;
+  const status = statusOf(m, decidedHere);
+  const word = m.box === "schedule" && m.notice.outcome ? outcomeWord(m.notice.outcome, t.notices) : null;
+  const detail = rowDetail(m, status, text, { was: t.inbox.was });
+  const time = shortTime(m.createdAt, text.now, { formatLocale: text.locale, timeZone: text.timeZone }, t.inbox.yesterday);
+  const spoken = [kind, status ? t.notices.bookingStatus[status] : word, m.box === "bookings" && line, detail, time, !m.read && t.inbox.unread];
+  const swipeItems = menu.items.filter((i) => i.action !== "unread");
   return (
-    <li
-      className={`relative flex items-center after:absolute after:start-8 after:end-0 after:bottom-0 after:h-[0.5px] after:bg-separator last:after:hidden ${
-        selected ? "bg-accent-tint" : ""
-      }`}
-    >
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-current={selected ? "true" : undefined}
-        aria-label={`${line}${mark ? `, ${mark.word}` : ""}, ${time}${m.read ? "" : `, ${t.inbox.unread}`}`}
-        className={`flex min-h-14 min-w-0 flex-1 items-center gap-2.5 py-2.5 ps-3 text-start active:bg-fill ${menu ? "" : "pe-4"}`}
-      >
-        {/* The blue dot of an unread message (its place stays empty when read, so the lines keep in line). */}
-        <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${m.read ? "" : "bg-accent"}`} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="flex items-baseline gap-2">
-            <span className={`min-w-0 flex-1 truncate text-ink ${m.read ? "text-body" : "text-headline"}`} data-unread={m.read ? undefined : ""}>
-              {line}
+    <li className={`group/row relative ${selected ? "lg:bg-accent-tint" : ""}`}>
+      <div className="sd-swipe flex">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-current={selected ? "true" : undefined}
+          aria-label={spoken.filter(Boolean).join(", ")}
+          className={`${ROW_PRESS} flex min-h-16 w-full shrink-0 snap-start items-center gap-2.5 ps-2 text-start`}
+        >
+          {/* The dot of an unread message (its place stays empty when read, so the lines keep in line). */}
+          <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${m.read ? "" : "bg-accent"}`} />
+          <MessageCircle message={m} size="row" className={selected ? "bg-accent-tint lg:bg-surface" : ""} />
+          <span className="sd-row-text sd-press-text sd-press-start flex min-w-0 flex-1 flex-col justify-center gap-0.75 self-stretch border-separator py-2.5 pe-3 group-not-last/row:border-b-[0.5px]">
+            <span className="flex items-baseline gap-2">
+              <span className={`min-w-0 flex-1 truncate text-body text-ink lg:text-subhead ${m.read ? "" : "font-semibold"}`} data-unread={m.read ? undefined : ""}>
+                {m.box === "bookings" && !name ? <bdi dir="ltr">{line}</bdi> : line}
+              </span>
+              <span className="shrink-0 text-footnote text-ink-2 lg:text-caption">{time}</span>
             </span>
-            <span className="shrink-0 text-footnote text-ink-2">{time}</span>
+            {(detail || status || word || boxLabel) && (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span className="min-w-0 truncate text-sm text-ink-2 lg:text-footnote">{detail}</span>
+                {status && <StatusPill status={status} />}
+                {word && <WordPill word={word} />}
+                {boxLabel && <span className="ms-auto shrink-0 text-caption text-ink-2">{t.inbox.boxes[m.box]}</span>}
+              </span>
+            )}
           </span>
-          {(mark || boxLabel) && (
-            <span className="flex items-center gap-2">
-              {mark && <span className={`rounded-full px-2 py-0.5 text-caption font-medium ${mark.color}`}>{mark.word}</span>}
-              {boxLabel && <span className="text-footnote text-ink-2">{t.inbox.boxes[m.box]}</span>}
-            </span>
-          )}
+        </button>
+        {/* Behind the row's end: only touch screens have them (sd-swipe, globals.css). */}
+        <span className="sd-swipe-actions flex shrink-0 snap-end">
+          {swipeItems.map((i) => (
+            <button
+              key={i.action}
+              type="button"
+              aria-label={i.label}
+              title={i.label}
+              onClick={() => menu.onChoose(i.action)}
+              className={`sd-press flex w-16 items-center justify-center ${i.danger ? "bg-danger-tint text-danger [--sd-press-bg:var(--sd-danger)]" : "bg-accent-tint text-link"}`}
+              {...guard(i.label, menu.disabled)}
+            >
+              {i.icon}
+            </button>
+          ))}
         </span>
-        {!menu && (
-          <span aria-hidden className="sd-flip-rtl text-ink-3">
-            <ChevronRightIcon size={16} />
-          </span>
-        )}
-      </button>
-      {menu && <MoreMenu items={menu.items} disabled={menu.disabled} onChoose={menu.onChoose} className="shrink-0" />}
+      </div>
+      <MoreMenu
+        items={menu.items}
+        disabled={menu.disabled}
+        onChoose={menu.onChoose}
+        className="sd-row-more absolute inset-y-0 end-1.5 z-10 my-auto h-9 rounded-full bg-surface shadow-float"
+      />
     </li>
   );
 }

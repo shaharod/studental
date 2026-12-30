@@ -130,6 +130,28 @@ export function describeSpans(spans: Span[], o: NoticeTextOptions): string {
   return `${joinList(groups.map((g) => `${joinList(g.weekdays.map(plural), Infinity, w)} ${g.hours}`), o.maxGroups, w)}, ${range}`;
 }
 
+/** One row of an opened notice: "Sundays, 10:00–13:00" with its dates, or one day ("once"). */
+export type SlotRow = { title: string; detail: string; repeats: boolean };
+
+/** The slots of an opened notice, one row per weekday + hours (repeating) or per day, soonest first. */
+export function slotRows(spans: Span[], o: NoticeTextOptions): SlotRow[] {
+  const w = tx(o);
+  const groups = new Map<string, Local[]>();
+  for (const l of spans.map((s) => toLocal(s, o)).sort((x, y) => x.start.toMillis() - y.start.toMillis())) {
+    const key = `${l.weekday} ${l.hours}`;
+    groups.set(key, [...(groups.get(key) ?? []), l]);
+  }
+  return [...groups.values()].map((ls) =>
+    ls.length === 1
+      ? { title: `${formatAs("day", ls[0].start, fmt(o))}, ${ls[0].hours}`, detail: w.once, repeats: false }
+      : {
+          title: `${w.weekdayPlural(ls[0].weekday, weekdayName(ls[0].weekday, o.locale, "long"))}, ${ls[0].hours}`,
+          detail: rangeText(ls[0].start, ls[ls.length - 1].start, o),
+          repeats: true,
+        },
+  );
+}
+
 /** The notice's sentence: "Meredith opened Sundays and Thursdays, 10:00–13:00, 1 Mar – 30 Jun." */
 export function noticeSentence(
   n: Pick<ScheduleNotice, "actorName" | "opened" | "removed"> & Partial<Pick<ScheduleNotice, "kind" | "names" | "deviceName">>,

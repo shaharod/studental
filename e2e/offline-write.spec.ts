@@ -360,7 +360,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
     }
     await list.getByRole("button", { name: choice, exact: true }).click();
     await expect(list.getByRole("status")).toHaveText(SAVED_WILL_SEND);
-    await expect(list).toContainText(choice === "Approve" ? "Approved. Let the patient know:" : "Declined. Let the patient know:");
+    await expect(list).toContainText(choice === "Approve" ? /Approved\s*Let .+ know:/ : /Declined\s*Let .+ know:/);
     expect(await list.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href")).toContain(appConfig.booking.whatsappUrl);
     await list.getByRole("button", { name: "Done" }).click();
   }
@@ -377,7 +377,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await edit.getByLabel("Patient name").fill("Meredith Offline");
   await edit.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("p[role=status]", { hasText: SAVED_WILL_SEND })).toBeVisible();
-  await expect(page.getByText("Meredith Offline").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Meredith Offline" })).toBeVisible();
   await expect(page.locator("[role=status]", { hasText: waitingToSend(4) })).toBeVisible();
   const appAlerts = page.locator("header [role=alert], main [role=alert]"); // (Next adds its own hidden alert elsewhere)
   await expect(appAlerts).toHaveCount(0); // no red sync error, nothing refused

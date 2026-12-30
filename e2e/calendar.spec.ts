@@ -308,8 +308,9 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   // Backup file: save it, then load it on a "new device" (a fresh browser) logged into Alice.
   await alice.page.getByRole("link", { name: "Patients", exact: true }).click();
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientName);
-  await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toContainText(patientPhone);
-  // Search finds by name; the row opens the patient's page.
+  // Search finds by phone and by name; the row opens the patient's page.
+  await alice.page.getByLabel("Search patients").fill(patientPhone);
+  await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toBeVisible();
   await alice.page.getByLabel("Search patients").fill(patientName.slice(0, 6));
   await expect(alice.page.getByRole("listitem")).toHaveCount(1);
   await alice.page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
@@ -367,12 +368,15 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   // Now the patient can be deleted: gone from the list, the database, and Bob's calendar data.
   await alice.page.getByRole("link", { name: "Patients", exact: true }).click();
   await alice.page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await expect(alice.page.getByRole("heading", { name: patientName })).toBeVisible(); // (the list has a "More" too)
   await expect(alice.page.getByText(renamed)).toHaveCount(0); // cancelled: no longer listed
-  await alice.page.getByRole("button", { name: "Delete patient" }).click();
+  await alice.page.getByRole("button", { name: "More", exact: true }).click();
+  await alice.page.getByRole("menuitem", { name: "Delete Patient" }).click();
   await alice.page.getByRole("dialog").getByRole("button", { name: "Keep patient" }).click();
   await expect(alice.page.getByRole("heading", { name: patientName })).toBeVisible();
-  await alice.page.getByRole("button", { name: "Delete patient" }).click();
-  await alice.page.getByRole("dialog").getByRole("button", { name: "Delete patient" }).click();
+  await alice.page.getByRole("button", { name: "More", exact: true }).click();
+  await alice.page.getByRole("menuitem", { name: "Delete Patient" }).click();
+  await alice.page.getByRole("dialog").getByRole("button", { name: "Delete Patient" }).click();
   await expect(alice.page).toHaveURL(/\/patients$/);
   await expect(alice.page.getByRole("listitem", { name: `Patient ${code}` })).toHaveCount(0);
   // Codes are short and only unique per person: look at Alice's patients only (other test users may share it).
