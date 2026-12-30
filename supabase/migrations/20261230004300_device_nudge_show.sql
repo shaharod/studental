@@ -18,3 +18,24 @@ begin
     raise exception 'bad choice' using errcode = 'invalid_parameter_value';
   end if;
 end $$;
+
+-- "Finish Setting Up": take ONE part off Home (p_hidden true) or put it back (false). The change is made on the
+-- saved list in one step, so a page opened long ago, or two at the same time, can't undo another choice.
+create function public.set_my_hidden_tip(p_tip text, p_hidden boolean) returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not private.session_ok() then
+    raise exception 'not logged in' using errcode = 'insufficient_privilege';
+  end if;
+  if p_hidden is null or not private.setting_lists('uiPrefs.hiddenTips', p_tip) then
+    raise exception 'unknown display choice' using errcode = 'invalid_parameter_value';
+  end if;
+  update public.profiles
+  set ui_prefs = ui_prefs || jsonb_build_object('hiddenTips',
+        (coalesce(ui_prefs -> 'hiddenTips', '[]'::jsonb) - p_tip)
+        || case when p_hidden then jsonb_build_array(p_tip) else '[]'::jsonb end)
+  where user_id = auth.uid();
+end $$;
+revoke all on function public.set_my_hidden_tip(text, boolean) from public, anon;
+grant execute on function public.set_my_hidden_tip(text, boolean) to authenticated;

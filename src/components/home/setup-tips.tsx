@@ -6,9 +6,11 @@
  * Phone: rows of one card. Computer: a small card each, side by side. The steps: use-setup-steps.tsx.
  */
 import Link from "next/link";
+import { useState } from "react";
 import { buttonClass, ROW_PRESS } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { APP_ROUTES, accountScreenRoute } from "@/lib/app-routes";
+import type { ActionResult } from "@/lib/calendar/types";
 import { useT } from "@/lib/i18n/client";
 import { StepAction, StepBody, useSetupSteps, type SetupProps } from "./use-setup-steps";
 
@@ -16,7 +18,15 @@ export function SetupTips(props: SetupProps) {
   const t = useT();
   const setup = useSetupSteps(props, APP_ROUTES.home);
   const { steps } = setup;
+  const [error, setError] = useState<string | null>(null);
   if (steps === null || setup.sectionHidden || steps.onHome.length === 0) return null;
+
+  /** Not saved: what was closed is back, with a line saying why. */
+  async function close(change: () => Promise<ActionResult>) {
+    setError(null);
+    const r = await change();
+    if (!r.ok) setError(r.error);
+  }
 
   return (
     <section aria-labelledby="home-setup" className="flex flex-col gap-2.5">
@@ -29,12 +39,13 @@ export function SetupTips(props: SetupProps) {
           type="button"
           title={t.home.hideSetup}
           aria-label={t.home.hideSetup}
-          onClick={() => setup.setSectionHidden(true)}
+          onClick={() => close(() => setup.setSectionHidden(true))}
           className={`${buttonClass("plain", "small")} -me-1 px-2.5!`}
         >
           <span className="sd-press-text">{t.home.hide}</span>
         </button>
       </div>
+      {error && <p role="alert" className="ps-1 text-footnote text-danger">{error}</p>}
       <ul className="overflow-hidden rounded-card bg-surface shadow-card lg:grid lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] lg:gap-3.5 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none">
         {steps.onHome.map((step) => {
           const row = setup.rows[step];
@@ -47,7 +58,7 @@ export function SetupTips(props: SetupProps) {
                 type="button"
                 aria-label={`${t.home.hideTip}: ${row.title}`}
                 title={t.home.hideTip}
-                onClick={() => setup.setHidden(step, true)}
+                onClick={() => close(() => setup.setHidden(step, true))}
                 className="sd-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-ink)] lg:absolute lg:end-2.5 lg:top-2.5 lg:h-7 lg:w-7 lg:bg-fill lg:text-ink-2"
               >
                 <Icon name="close" size={14} weight={2.4} />

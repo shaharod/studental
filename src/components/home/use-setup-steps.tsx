@@ -24,7 +24,7 @@ import type { ActionResult } from "@/lib/calendar/types";
 import { setupSteps, type SetupStep, type SetupSteps } from "@/lib/home/setup-tips";
 import { useT } from "@/lib/i18n/client";
 import { readState, turnOn, TURN_ON_FAILED, type NotificationState } from "@/lib/push/client";
-import { setMyUiPref } from "@/server/appearance/actions";
+import { setMyHiddenTip } from "@/server/appearance/actions";
 import { getDeviceNudge, setDeviceNudge } from "@/server/devices/actions";
 import { setDeviceTipHidden, useDeviceTipHidden } from "./device-tips";
 
@@ -86,11 +86,11 @@ export function useSetupSteps(p: SetupProps, from?: string): Setup {
   const [push, setPush] = useNotifications(standalone, p.pushHasKey);
   const [pushError, setPushError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [onAccount, setOnAccount] = useState(p.hiddenTips);
+  const [accountTipHidden, saveOnAccount] = useAccountTips(p.hiddenTips, save);
   const [open, setOpen] = useState<SetupStep | null>(null);
 
   const isHidden = (step: SetupStep) =>
-    step === "install" ? installHidden : step === "notifications" ? notificationsHidden : step === "secondDevice" ? !second?.show : onAccount.includes(step);
+    step === "install" ? installHidden : step === "notifications" ? notificationsHidden : step === "secondDevice" ? !second?.show : accountTipHidden(step);
 
   const known = (step: SetupStep, done: boolean | null | undefined) => (done === null || done === undefined ? null : { done, hidden: isHidden(step) });
   const steps =
@@ -104,19 +104,11 @@ export function useSetupSteps(p: SetupProps, from?: string): Setup {
         })
       : null;
 
-  /** Shown at once. Not saved (no internet) = the old choice is back next time. */
+  /** The caller shows the new choice at once, and the old one again when this fails (no internet). */
   async function save(send: () => Promise<ActionResult>): Promise<ActionResult> {
     const r = await send().catch((): ActionResult => ({ ok: false, error: t.home.setupSaveFailed }));
     // Home and Account Settings may be kept in the browser as they were: ask for them again.
     if (r.ok) router.refresh();
-    return r;
-  }
-  async function saveOnAccount(tip: HiddenTip, hidden: boolean) {
-    const before = onAccount;
-    const next = hidden ? [...new Set([...before, tip])] : before.filter((x) => x !== tip);
-    setOnAccount(next);
-    const r = await save(() => setMyUiPref("hiddenTips", next));
-    if (!r.ok && !hidden) setOnAccount(before);
     return r;
   }
   async function setHidden(step: SetupStep, hidden: boolean): Promise<ActionResult> {
@@ -127,7 +119,7 @@ export function useSetupSteps(p: SetupProps, from?: string): Setup {
     if (step !== "secondDevice") return saveOnAccount(step, hidden);
     setSecond((s) => s && { ...s, show: !hidden });
     const r = await save(() => setDeviceNudge(hidden ? "never" : "show"));
-    if (!r.ok && !hidden) setSecond((s) => s && { ...s, show: false });
+    if (!r.ok) setSecond((s) => s && { ...s, show: hidden });
     return r;
   }
 
@@ -185,7 +177,7 @@ export function useSetupSteps(p: SetupProps, from?: string): Setup {
     isHidden,
     rows,
     setHidden,
-    sectionHidden: onAccount.includes("section"),
+    sectionHidden: accountTipHidden("section"),
     setSectionHidden: (hidden) => saveOnAccount("section", hidden),
     windows,
   };
@@ -214,6 +206,34 @@ export function StepAction({ row, className, press, children }: { row: SetupRow;
   if (row.note) return <div className={className}>{children}</div>;
   if (row.href) return <Link href={row.href} className={`${press} ${className}`}>{children}</Link>;
   return <button type="button" onClick={row.onClick} className={`${press} ${className}`} {...row.guard}>{children}</button>;
+}
+
+/**
+ * What is off Home on the account: as the server last said, with this page's own changes on top. A change
+ * leaves when the server's next answer includes it, or when it couldn't be saved.
+ */
+function useAccountTips(saved: HiddenTip[], save: (send: () => Promise<ActionResult>) => Promise<ActionResult>) {
+  const [changes, setChanges] = useState<Partial<Record<HiddenTip, { hidden: boolean; saved: boolean }>>>({});
+  const [seen, setSeen] = useState(saved);
+  if (seen !== saved) {
+    setSeen(saved);
+    setChanges((c) => Object.fromEntries(Object.entries(c).filter(([, change]) => change && !change.saved)));
+  }
+  const isHidden = (tip: HiddenTip) => changes[tip]?.hidden ?? saved.includes(tip);
+  async function set(tip: HiddenTip, hidden: boolean): Promise<ActionResult> {
+    const before = changes[tip];
+    setChanges((c) => ({ ...c, [tip]: { hidden, saved: false } }));
+    const r = await save(async () => {
+      const sent = await setMyHiddenTip(tip, hidden);
+      // Before the page asks the server again.
+      if (sent.ok) setChanges((c) => ({ ...c, [tip]: { hidden, saved: true } }));
+      return sent;
+    });
+    // Back to how it was: the change before this one, which the server's answer may not include yet.
+    if (!r.ok) setChanges((c) => ({ ...c, [tip]: before }));
+    return r;
+  }
+  return [isHidden, set] as const;
 }
 
 /**

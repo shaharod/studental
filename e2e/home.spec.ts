@@ -65,7 +65,7 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
   const setup = page.getByRole("region", { name: "Finish Setting Up" });
   await expect(setup).not.toContainText("Add Your Courses");
   await expect(setup).toContainText("Invite Your Partner");
-  const hidden = page.waitForResponse((r) => (r.request().postData() ?? "").includes("hiddenTips") && r.ok());
+  const hidden = page.waitForResponse((r) => (r.request().postData() ?? "").includes("invitePartner") && r.ok());
   await setup.getByRole("button", { name: "Hide this tip: Invite Your Partner" }).click();
   await expect(setup).not.toContainText("Invite Your Partner");
   await hidden;
@@ -80,7 +80,9 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
   const invite = page.getByRole("listitem").filter({ hasText: "Invite Your Partner" });
   await expect(invite).toContainText("Hidden from Home");
   await expect(page.getByRole("listitem").filter({ hasText: "Add Your Courses" })).toHaveCount(0); // done
+  const shown = page.waitForResponse((r) => (r.request().postData() ?? "").includes("invitePartner") && r.ok());
   await invite.getByRole("button", { name: "Show on Home: Invite Your Partner" }).click();
+  await shown;
   await expect(invite).not.toContainText("Hidden from Home");
   await expect(invite.getByRole("link")).toHaveAttribute("href", /^\/account\/partners/);
 
@@ -127,4 +129,53 @@ test("Home: a browser that can't show notifications says to install the app, wit
   const step = page.getByRole("region", { name: "Finish Setting Up" }).getByRole("listitem").filter({ hasText: "Turn On Notifications" });
   await expect(step).toContainText("Install the app to turn this on.");
   await expect(step.getByRole("button")).toHaveCount(1); // only its ×
+});
+
+test("Finish Setting Up: a page opened earlier can't undo Hide; a change that isn't saved goes back", async ({ page, context }) => {
+  await page.goto("/signup");
+  await page.getByLabel("First name").fill("Homer");
+  await page.getByLabel("Last name").fill("Tester");
+  await page.getByLabel("Email").fill(`home3-${Date.now()}-${rand()}@test.local`);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  const setupOn = (p: typeof page) => p.getByRole("region", { name: "Finish Setting Up" });
+  await expect(setupOn(page)).toContainText("Invite Your Partner");
+  const old = await context.newPage();
+  await old.goto("/");
+  await expect(setupOn(old)).toContainText("Invite Your Partner");
+
+  // Hidden here; the other page still shows the section and closes one step.
+  const off = page.waitForResponse((r) => (r.request().postData() ?? "").includes("section") && r.ok());
+  await setupOn(page).getByRole("button", { name: "Hide Finish Setting Up" }).click();
+  await off;
+  const closed = old.waitForResponse((r) => (r.request().postData() ?? "").includes("invitePartner") && r.ok());
+  await setupOn(old).getByRole("button", { name: "Hide this tip: Invite Your Partner" }).click();
+  await closed;
+  // The old page hears about Hide with its own answer, without a reload.
+  await expect(setupOn(old)).toHaveCount(0);
+
+  // Both choices are kept.
+  await page.goto("/account/setup");
+  const show = page.getByRole("switch", { name: "Show on Home" });
+  await expect(show).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("listitem").filter({ hasText: "Invite Your Partner" })).toContainText("Hidden from Home");
+
+  // Not saved (the server can't be reached): the switch goes back, both ways.
+  const failed = page.getByRole("alert").filter({ hasText: "Couldn't save." });
+  const breakSaving = () => page.route("**/account/setup", (r) => (r.request().method() === "POST" ? r.abort() : r.fallback()));
+  await page.waitForLoadState("networkidle");
+  await breakSaving();
+  await show.click();
+  await expect(failed).toBeVisible();
+  await expect(show).toHaveAttribute("aria-checked", "false");
+  await page.unroute("**/account/setup");
+  await show.click();
+  await expect(show).toHaveAttribute("aria-checked", "true");
+  await expect(show).toBeEnabled(); // saved
+  await page.waitForLoadState("networkidle");
+  await breakSaving();
+  await show.click();
+  await expect(failed).toBeVisible();
+  await expect(show).toHaveAttribute("aria-checked", "true");
 });
