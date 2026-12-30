@@ -60,6 +60,7 @@ export async function AccountList({ user }: { user: { id: string; email: string 
           label={R.partners}
           value={partnerState.ok ? partnersStatus(partnerState.data.partners.map((p) => p.name), t) : undefined}
         />
+        <AccountRow screen={APP_ROUTES.accountSetup} icon={<Icon name="checklist" size={18} />} label={t.home.finishSetup} />
       </Card>
       <Card>
         <AccountRow screen={APP_ROUTES.accountDevices} icon={<Icon name="mobile" size={18} />} label={R.myDevices} value={devices.ok ? devices.data.length : undefined} />

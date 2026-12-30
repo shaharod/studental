@@ -69,6 +69,14 @@ export const en = {
     terms: "Terms",
     downloadMyData: "Download My Data",
   },
+  /** Finish Setting Up (its other texts: home.ts). */
+  setup: {
+    showOnHome: "Show on Home",
+    showOnHomeHint: "Steps you close on Home stay here until they're done.",
+    hiddenFromHome: "Hidden from Home",
+    show: "Show",
+    allDone: "All Done",
+  },
   /** The Partners row's status: "None", "Lexie, Owen", "3 partners". */
   partnersNone: "None",
   partnersCount: (n: number) => `${n} partners`,
@@ -196,6 +204,13 @@ export const he: HebrewOf<typeof en> = {
     privacy: "מדיניות פרטיות",
     terms: "תנאי שימוש",
     downloadMyData: "הורדת הנתונים שלי",
+  },
+  setup: {
+    showOnHome: "הצגה במסך הבית",
+    showOnHomeHint: "שלבים שנסגרו במסך הבית נשארים כאן עד שהם מושלמים.",
+    hiddenFromHome: "מוסתר ממסך הבית",
+    show: "הצגה",
+    allDone: "הכול הושלם",
   },
   partnersNone: "אין",
   partnersCount: (n: number) => (n === 1 ? "שותף אחד" : `${n} שותפים`),

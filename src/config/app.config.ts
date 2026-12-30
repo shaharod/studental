@@ -453,8 +453,8 @@ export const defaults = {
   uiPrefs: {
     /** Home's Ongoing Courses: checklist or rings. The first is the default. */
     homeCoursesView: ["checklist", "rings"] as ("checklist" | "rings")[],
-    /** "Finish Setting Up" tips that can be hidden for good on every device. */
-    hiddenTips: ["secondDevice", "invitePartner", "addCourses"] as ("secondDevice" | "invitePartner" | "addCourses")[],
+    /** What of "Finish Setting Up" can be taken off Home on every device: single tips, or the whole section. */
+    hiddenTips: ["secondDevice", "invitePartner", "addCourses", "section"] as ("secondDevice" | "invitePartner" | "addCourses" | "section")[],
   },
   consent: {
     /** Bump when the booking-page consent text changes. Stored with each booking. */
@@ -778,7 +778,7 @@ export const configSchema = z
     }),
     uiPrefs: z.object({
       homeCoursesView: z.array(z.enum(["checklist", "rings"])).min(1),
-      hiddenTips: z.array(z.enum(["secondDevice", "invitePartner", "addCourses"])),
+      hiddenTips: z.array(z.enum(["secondDevice", "invitePartner", "addCourses", "section"])),
     }),
     consent: z.object({ version: z.string().min(1) }),
     legal: z.object({

@@ -15,6 +15,7 @@ import { requireUser } from "@/server/auth/session";
 import { fetchCalendar } from "@/server/calendar/actions";
 import { calendarSettings } from "@/server/calendar/settings";
 import { getCoursesData } from "@/server/courses/actions";
+import { setupProps } from "@/server/home/setup-props";
 
 // Home: the date and a greeting are the header's (components/nav/top-row.tsx); here, this week's days with
 // the chosen day's appointments, Ongoing Courses, and Finish Setting Up. On a computer the courses are a
@@ -56,14 +57,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           requirementColors={appConfig.courses.requirementColors}
         />
         <SetupTips
-          hasPartner={calendar.ok ? calendar.data.partners.length > 0 : null}
-          hasCourses={courses.ok ? courses.data.courses.length > 0 : null}
-          hiddenTips={uiPrefs.hiddenTips}
-          appName={appConfig.pwa.shortName}
-          backupFileOn={appConfig.patients.backupFileOn}
-          userId={user.id}
-          pushOwnerKey={appConfig.push.deviceOwnerKey}
-          pushHasKey={pushKey.ok && pushKey.data !== null}
+          {...setupProps({
+            userId: user.id,
+            partners: calendar.ok ? calendar.data.partners.length : null,
+            courses: courses.ok ? courses.data.courses.length : null,
+            hiddenTips: uiPrefs.hiddenTips,
+            pushKey,
+          })}
         />
       </div>
       {welcome && (

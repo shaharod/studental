@@ -27,6 +27,9 @@ export const en = {
   finishSetup: "Finish Setting Up",
   setupDone: (done: number, total: number) => `${done} of ${total} done`,
   hideTip: "Hide this tip",
+  hide: "Hide",
+  hideSetup: "Hide Finish Setting Up",
+  setupSaveFailed: "Couldn't save. Please try again.",
   tips: {
     install: { title: "Install the App", text: "Add appointments to your calendar and get notifications." },
     secondDevice: {
@@ -34,7 +37,7 @@ export const en = {
       phone: "A backup for your patient names. If you lose this phone, they are lost.",
       computer: "Keep patient names safe if you lose this one.",
     },
-    notifications: { title: "Turn On Notifications", text: "Hear about new booking requests and partner changes." },
+    notifications: { title: "Turn On Notifications", text: "Hear about new booking requests and partner changes.", needsApp: "Install the app to turn this on." },
     invitePartner: { title: "Invite Your Partner", text: "Plan patients together in shared open slots." },
     addCourses: { title: "Add Your Courses", text: "Follow what each course still needs." },
   },
@@ -68,6 +71,9 @@ export const he: HebrewOf<typeof en> = {
   finishSetup: "השלמת ההגדרה",
   setupDone: (done: number, total: number) => `${done} מתוך ${total} ${done === 1 ? "הושלם" : "הושלמו"}`,
   hideTip: "הסתרת ההצעה",
+  hide: "הסתרה",
+  hideSetup: "הסתרה: השלמת ההגדרה",
+  setupSaveFailed: "השמירה לא הצליחה. יש לנסות שוב.",
   tips: {
     install: { title: "התקנת האפליקציה", text: "הוספת תורים ליומן האישי וקבלת התראות." },
     secondDevice: {
@@ -75,7 +81,7 @@ export const he: HebrewOf<typeof en> = {
       phone: "גיבוי לשמות המטופלים. אם הטלפון הזה יאבד, השמות יאבדו איתו.",
       computer: "שמות המטופלים יישמרו גם אם המחשב הזה יאבד.",
     },
-    notifications: { title: "הפעלת התראות", text: "עדכון על בקשות תור חדשות ועל שינויים של השותפים." },
+    notifications: { title: "הפעלת התראות", text: "עדכון על בקשות תור חדשות ועל שינויים של השותפים.", needsApp: "כדי להפעיל, יש להתקין קודם את האפליקציה." },
     invitePartner: { title: "הזמנת שותף", text: "תכנון מטופלים יחד בזמנים פתוחים משותפים." },
     addCourses: { title: "הוספת הקורסים שלך", text: "מעקב אחרי מה שעוד נדרש בכל קורס." },
   },

@@ -25,6 +25,8 @@ export const APP_ROUTES = {
   /** Account Settings → Language (HE stage). */
   accountLanguage: "/account/language",
   accountColorTheme: "/account/color-theme",
+  /** Account Settings → Finish Setting Up (the setup steps still to do). */
+  accountSetup: "/account/setup",
   /** Account Settings → Partner (its own screen), and its two screens: Add a Partner, Join a Partner. */
   accountPartners: "/account/partners",
   accountPartnersAdd: "/account/partners/add",
@@ -127,7 +129,7 @@ export function accountSettingsRoute(from?: string): string {
  * Account Settings was opened from, so its "‹ Back" still goes there after "‹ Account Settings".
  */
 export function accountScreenRoute(
-  screen: (typeof APP_ROUTES)["account" | "accountDevice" | "accountLanguage" | "accountColorTheme" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountDevicesStartOver" | "accountPasskeys" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
+  screen: (typeof APP_ROUTES)["account" | "accountDevice" | "accountLanguage" | "accountColorTheme" | "accountSetup" | "accountDevices" | "accountDevicesAdd" | "accountDevicesApprove" | "accountDevicesStartOver" | "accountPasskeys" | "accountPartners" | "accountPartnersAdd" | "accountPartnersJoin"],
   from?: string,
 ): string {
   return from ? `${screen}?${new URLSearchParams({ [SETTINGS_FROM]: from })}` : screen;
