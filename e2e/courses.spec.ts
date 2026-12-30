@@ -105,3 +105,31 @@ test("courses: requirements, logging, progress, archive, delete; private to me",
   await page.getByRole("dialog").getByRole("button", { name: "Delete course" }).click();
   await expect(page.getByText("No Courses Yet")).toBeVisible();
 });
+
+test("on a computer, a window opened from the list lies over the open course or screen", async ({ page }) => {
+  await signUp(page, "Desky");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/courses");
+  const addCourse = async (name: string) => {
+    await page.getByRole("button", { name: "Add Course" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Course name").fill(name);
+    await dialog.getByRole("button", { name: "Add Course" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  };
+  await addCourse("Operative 4");
+  for (const p of ["Composite filling", "Extraction", "Crown", "Scaling", "Sealant"]) await addRequirement(page, p, 2, "Main");
+  // The open course's rows are now where the window goes: a real tap on ✓ must reach it.
+  await addCourse("Periodontics");
+
+  // Account Settings has the same two parts: Edit Name opens from its list.
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Edit name" }).click();
+  const top = await page.getByRole("dialog").evaluate((d) => {
+    const r = d.getBoundingClientRect();
+    const inside = [0.1, 0.5, 0.9].flatMap((x) => [0.1, 0.5, 0.9].map((y) => [r.left + r.width * x, r.top + r.height * y]));
+    return inside.every(([x, y]) => d.contains(document.elementFromPoint(x, y)));
+  });
+  expect(top).toBe(true);
+});

@@ -2,6 +2,7 @@
 /**
  * Account Settings' layout (redesign 2). Phone: the list, or the chosen screen on its own. Computers: the
  * list stays at the start and the chosen screen opens next to it (at /account: the first one, Partners).
+ * A window opened from the list covers the screen too: the list (sticky, so a layer of its own) is lifted meanwhile.
  */
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -23,7 +24,7 @@ export function AccountPanes({ list, children }: { list: ReactNode; children: Re
   return (
     <div className="flex flex-1 flex-col lg:-mx-(--sd-page-x) lg:-mt-8 lg:-mb-6 lg:flex-row">
       <div
-        className={`${atList ? "flex" : "hidden lg:flex"} flex-col lg:sticky lg:top-0 lg:h-dvh lg:w-95 lg:shrink-0 lg:overflow-y-auto lg:[--text-body:1rem] lg:[--text-headline:0.9375rem] lg:border-e-[0.5px] lg:border-separator lg:ps-7 lg:pe-5 lg:pt-7 lg:pb-6`}
+        className={`${atList ? "flex" : "hidden lg:flex"} flex-col lg:sticky lg:has-[[aria-modal=true]]:z-50 lg:top-0 lg:h-dvh lg:w-95 lg:shrink-0 lg:overflow-y-auto lg:[--text-body:1rem] lg:[--text-headline:0.9375rem] lg:border-e-[0.5px] lg:border-separator lg:ps-7 lg:pe-5 lg:pt-7 lg:pb-6`}
       >
         {list}
       </div>

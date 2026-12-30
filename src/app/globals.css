@@ -743,3 +743,5 @@ form[data-tried] .sd-auth-field:has(:invalid) { box-shadow: inset 0 0 0 1px var(
 /* A number box with its own − and + (Edit Requirement): without the browser's small arrows. */
 .sd-no-spin { appearance: textfield; }
 .sd-no-spin::-webkit-inner-spin-button, .sd-no-spin::-webkit-outer-spin-button { appearance: none; margin: 0; }
+/* Dark Leopard: an open menu's round button is filled with grey, not with the main color (as dark as the page: it disappeared). */
+[data-palette="darkleo"] .sd-press.rounded-full[aria-expanded="true"] { background-color: var(--sd-card-ink-2); color: var(--sd-surface); }

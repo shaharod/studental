@@ -2,6 +2,7 @@
 /**
  * Courses. Phone: the list (/courses), or one course on its own (/courses/<id>). Computer: the list stays
  * at the start and the course opens next to it (at /courses: the first active one).
+ * A window opened from the list covers the course too: the list (sticky, so a layer of its own) is lifted meanwhile.
  * The list or course that belongs only to the computer layout is drawn once the window's width is known,
  * so a phone never holds both (and no course card is on the page twice).
  */
@@ -30,7 +31,7 @@ export function CoursesScreen({
   return (
     <div className="sd-side-by-side sd-page-grey flex flex-1 flex-col lg:-mx-(--sd-page-x) lg:-mt-8 lg:-mb-6 lg:flex-row">
       <div
-        className={`${courseId ? "hidden lg:flex" : "flex"} flex-col lg:sticky lg:top-0 lg:h-dvh lg:w-95 lg:shrink-0 lg:overflow-y-auto lg:border-e-[0.5px] lg:border-separator lg:ps-7 lg:pe-5 lg:pt-7 lg:pb-6`}
+        className={`${courseId ? "hidden lg:flex" : "flex"} flex-col lg:sticky lg:has-[[aria-modal=true]]:z-50 lg:top-0 lg:h-dvh lg:w-95 lg:shrink-0 lg:overflow-y-auto lg:border-e-[0.5px] lg:border-separator lg:ps-7 lg:pe-5 lg:pt-7 lg:pb-6`}
       >
         {(!courseId || wide) && <CoursesList data={data} settings={settings} openId={wide ? shown?.id : undefined} wide={wide} />}
       </div>

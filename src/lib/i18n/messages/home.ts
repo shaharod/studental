@@ -66,7 +66,7 @@ export const he: HebrewOf<typeof en> = {
   stillToDo: "מה נשאר",
   progress: "התקדמות",
   finishSetup: "השלמת ההגדרה",
-  setupDone: (done: number, total: number) => `${done} מתוך ${total} הושלמו`,
+  setupDone: (done: number, total: number) => `${done} מתוך ${total} ${done === 1 ? "הושלם" : "הושלמו"}`,
   hideTip: "הסתרת ההצעה",
   tips: {
     install: { title: "התקנת האפליקציה", text: "הוספת תורים ליומן האישי וקבלת התראות." },

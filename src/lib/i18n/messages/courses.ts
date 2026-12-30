@@ -68,7 +68,7 @@ export const en = {
   editProcedure: (procedure: string) => `Edit ${procedure}`,
   logProcedure: (procedure: string) => `Log ${procedure}`,
   logButton: "+ Log",
-  doneMore: (n: number) => `${n} done ›`,
+  doneMore: (n: number) => `${n} done`,
   showDone: (procedure: string) => `Show done ${procedure}`,
   /** How a requirement counts. */
   countsAs: { main: "As main", assistant: "As assistant", either: "Main or assistant" },
@@ -191,7 +191,7 @@ export const he: HebrewOf<typeof en> = {
   editProcedure: (procedure: string) => `עריכת ${procedure}`,
   logProcedure: (procedure: string) => `תיעוד ${procedure}`,
   logButton: "+ תיעוד",
-  doneMore: (n: number) => `${n} בוצעו ‹`,
+  doneMore: (n: number) => `${n} ${n === 1 ? "בוצע" : "בוצעו"}`,
   showDone: (procedure: string) => `הצגת ${procedure} שבוצעו`,
   countsAs: { main: "כמטפל ראשי", assistant: "כסייע", either: "מטפל ראשי או סייע" },
 
@@ -217,7 +217,7 @@ export const he: HebrewOf<typeof en> = {
   log: "תיעוד",
   keepIt: "להשאיר",
 
-  doneCount: (n: number, required: number) => `${n} מתוך ${required} בוצעו`,
+  doneCount: (n: number, required: number) => `${n} מתוך ${required} ${n === 1 ? "בוצע" : "בוצעו"}`,
   deleteLogged: (procedure: string) => `מחיקת ${procedure} המתועד`,
   loggedByHand: "תועד ידנית",
   showInCalendar: (when: string) => `הצגה ביומן: ${when}`,

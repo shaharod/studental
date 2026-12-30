@@ -3,6 +3,7 @@
  * Home, "Finish Setting Up": the setup steps still to do, each a tip with a × that hides it for good
  * (which ones show, and "2 of 5 done": lib/home/setup-tips.ts). The section goes when no tip is left.
  * Installing and notifications belong to this device; the others to the account.
+ * Phone: rows of one card. Computer: a small card each, side by side.
  *  - Install the App: the install steps (or Chrome's own install window).
  *  - Add a Second Device: how to; × = "never again" on the account (Start Over brings it back).
  *  - Turn On Notifications: asks right away; where that can't work, one line says why.
@@ -16,7 +17,6 @@ import { useIsMobile, useIsStandalone, usePlatform } from "@/components/pwa/inst
 import { hideInstallTip, useInstallTipHidden } from "@/components/pwa/install-tip";
 import { notificationNote } from "@/components/push/notifications-text";
 import { buttonClass, ROW_PRESS } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Window } from "@/components/ui/window";
 import { APP_ROUTES, accountScreenRoute } from "@/lib/app-routes";
@@ -114,33 +114,31 @@ export function SetupTips({
         <h2 id="home-setup" className="text-section text-ink">{t.home.finishSetup}</h2>
         <span className="text-subhead text-ink-2">{t.home.setupDone(tips.done, tips.total)}</span>
       </div>
-      <Card>
-        <ul>
-          {tips.show.map((step) => {
-            const row = ROWS[step];
-            const tap = `${ROW_PRESS} -ms-4 flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 text-start disabled:opacity-50`;
-            const body = <TipBody icon={row.icon} title={row.title} text={row.text} error={step === "notifications" ? pushError : null} />;
-            return (
-              <li key={step} className="ms-4 flex items-center gap-1 border-separator pe-1.5 [&+&]:border-t-[0.5px]">
-                {row.href ? (
-                  <Link href={row.href} className={tap}>{body}</Link>
-                ) : (
-                  <button type="button" onClick={row.onClick} className={tap} {...(row.needsInternet ? guard(row.title, busy) : {})}>{body}</button>
-                )}
-                <button
-                  type="button"
-                  aria-label={`${t.home.hideTip}: ${row.title}`}
-                  title={t.home.hideTip}
-                  onClick={() => hide(step)}
-                  className="sd-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-ink)] lg:h-9 lg:w-9"
-                >
-                  <Icon name="close" size={14} weight={2.4} />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <ul className="overflow-hidden rounded-card bg-surface shadow-card lg:grid lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] lg:gap-3.5 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none">
+        {tips.show.map((step) => {
+          const row = ROWS[step];
+          const tap = `${ROW_PRESS} -ms-4 flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 text-start disabled:opacity-50 lg:ms-0 lg:flex-col lg:items-start lg:gap-2 lg:p-4`;
+          const body = <TipBody icon={row.icon} title={row.title} text={row.text} error={step === "notifications" ? pushError : null} />;
+          return (
+            <li key={step} className="ms-4 flex items-center gap-1 border-separator pe-1.5 [&+&]:border-t-[0.5px] lg:relative lg:ms-0 lg:items-stretch lg:rounded-card lg:bg-surface lg:pe-0 lg:shadow-card lg:[&+&]:border-t-0">
+              {row.href ? (
+                <Link href={row.href} className={tap}>{body}</Link>
+              ) : (
+                <button type="button" onClick={row.onClick} className={tap} {...(row.needsInternet ? guard(row.title, busy) : {})}>{body}</button>
+              )}
+              <button
+                type="button"
+                aria-label={`${t.home.hideTip}: ${row.title}`}
+                title={t.home.hideTip}
+                onClick={() => hide(step)}
+                className="sd-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-3 [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-ink)] lg:absolute lg:end-2.5 lg:top-2.5 lg:h-7 lg:w-7 lg:bg-fill lg:text-ink-2"
+              >
+                <Icon name="close" size={14} weight={2.4} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
       {open === "install" && (
         <Window title={t.pwa.installTitle(appName)} onClose={close}>
           <InstallGuide appName={appName} backupFileOn={backupFileOn} onInstalled={close} />
@@ -169,7 +167,7 @@ function TipBody({ icon, title, text, error }: { icon: IconName; title: string; 
       <span aria-hidden className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-full bg-accent-tint text-link">
         <Icon name={icon} size={20} weight={1.9} />
       </span>
-      <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col gap-px">
+      <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col gap-px lg:gap-2">
         <span className="text-body font-semibold text-ink">{title}</span>
         <span className="text-footnote text-ink-2">{text}</span>
         {error && <span role="alert" className="text-footnote text-danger">{error}</span>}

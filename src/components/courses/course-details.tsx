@@ -345,8 +345,9 @@ function RequirementRow({
           {row.done > 0 && (
             <>
               <span aria-hidden>·</span>
-              <button type="button" onClick={onShowDone} aria-label={t.courses.showDone(r.procedure)} className={`${ROW_PRESS} pointer-events-auto -mx-1.5 -my-1 rounded-lg px-1.5 py-1`}>
+              <button type="button" onClick={onShowDone} aria-label={t.courses.showDone(r.procedure)} className={`${ROW_PRESS} pointer-events-auto -mx-1.5 -my-1 flex items-center gap-0.5 rounded-lg px-1.5 py-1`}>
                 {t.courses.doneMore(row.done)}
+                <span aria-hidden className="sd-flip-rtl flex"><ChevronRightIcon size={11} /></span>
               </button>
             </>
           )}
