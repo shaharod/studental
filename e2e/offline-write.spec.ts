@@ -316,7 +316,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   // Open both pages fully while online (the helper saves them as they are now); stay on the course.
   const patientPath = `/patients/${encodeURIComponent(patient.code)}`;
   await page.goto(patientPath);
-  await expect(page.getByRole("button", { name: "Edit name and phone" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Edit name" })).toBeEnabled();
   await page.goto(coursePath);
   await expect(page.getByRole("progressbar", { name: `${procedure}: 0 of 3` })).toBeVisible();
   await page.waitForLoadState("networkidle");
@@ -372,7 +372,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.
   await page.goto(patientPath); // offline: the saved copy
-  await page.getByRole("button", { name: "Edit name and phone" }).click();
+  await page.getByRole("button", { name: "Edit name" }).click();
   const edit = page.getByRole("dialog");
   await edit.getByLabel("Patient name").fill("Meredith Offline");
   await edit.getByRole("button", { name: "Save" }).click();
