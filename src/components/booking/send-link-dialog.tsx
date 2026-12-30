@@ -16,7 +16,8 @@ import { useEffect, useId, useState } from "react";
 import { CourseField, useCourseChoices } from "@/components/courses/course-field";
 import { TitleField } from "@/components/calendar/title-field";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { bigButtonClass } from "@/components/ui/button";
+import { CheckIcon, CopyIcon, Icon } from "@/components/ui/icons";
 import { FormError, RequiredMark } from "@/components/ui/form";
 import { inviteMessage } from "@/lib/booking/messages";
 import type { BookingWindow } from "@/lib/booking/types";
@@ -278,21 +279,22 @@ function LinkReady({
 
   return (
     <Dialog title={T.linkReady} onClose={onClose}>
-      <div className="flex flex-col gap-4 text-sm">
+      <div className="flex flex-col gap-3 text-subhead">
         <p className="rounded-field bg-surface-2 px-3 py-2 break-words select-all">{message}</p>
         {!phone && <p className="text-ink-2">{T.noPhone}</p>}
         <a
           href={whatsappLink(phone ?? "", message, wa)}
           target="_blank"
           rel="noopener noreferrer"
-          className="sd-press rounded-full bg-accent px-5 py-2.5 text-center font-medium text-on-accent"
+          className={bigButtonClass("filled")}
         >
-          {T.sendWhatsApp}
+          <Icon name="chat" />
+          <span className="sd-press-text">{T.sendWhatsApp}</span>
         </a>
-        <Button variant="tinted" onClick={copy} className="inline-flex items-center justify-center gap-2">
+        <button type="button" onClick={copy} className={bigButtonClass("grey")}>
           {copied ? <CheckIcon /> : <CopyIcon />}
-          {copied ? T.copied : T.copyMessage}
-        </Button>
+          <span className="sd-press-text">{copied ? T.copied : T.copyMessage}</span>
+        </button>
         <FormError message={copyError} />
       </div>
     </Dialog>

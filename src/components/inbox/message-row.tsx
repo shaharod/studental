@@ -88,7 +88,7 @@ export function MessageRow({
           {/* The dot of an unread message (its place stays empty when read, so the lines keep in line). */}
           <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${m.read ? "" : "bg-accent"}`} />
           <MessageCircle message={m} size="row" className={selected ? "bg-accent-tint lg:bg-surface" : ""} />
-          <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col justify-center gap-0.75 self-stretch border-separator py-2.5 pe-3 group-not-last/row:border-b-[0.5px]">
+          <span className="sd-row-text sd-press-text sd-press-start flex min-w-0 flex-1 flex-col justify-center gap-0.75 self-stretch border-separator py-2.5 pe-3 group-not-last/row:border-b-[0.5px]">
             <span className="flex items-baseline gap-2">
               <span className={`min-w-0 flex-1 truncate text-body text-ink lg:text-subhead ${m.read ? "" : "font-semibold"}`} data-unread={m.read ? undefined : ""}>
                 {m.box === "bookings" && !name ? <bdi dir="ltr">{line}</bdi> : line}

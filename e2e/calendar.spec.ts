@@ -368,6 +368,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   // Now the patient can be deleted: gone from the list, the database, and Bob's calendar data.
   await alice.page.getByRole("link", { name: "Patients", exact: true }).click();
   await alice.page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
+  await expect(alice.page.getByRole("heading", { name: patientName })).toBeVisible(); // (the list has a "More" too)
   await expect(alice.page.getByText(renamed)).toHaveCount(0); // cancelled: no longer listed
   await alice.page.getByRole("button", { name: "More", exact: true }).click();
   await alice.page.getByRole("menuitem", { name: "Delete Patient" }).click();
