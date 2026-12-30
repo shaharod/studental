@@ -7,6 +7,7 @@
  *   page fades into the new one.
  * - <DetailFade id=…>: around the chosen one of a list (a patient, a course, a message, an account screen).
  *   Another one: it fades, also where no card opens it.
+ * - <ListPane shown=…>: the list itself, next to its chosen one (on a phone: instead of it).
  * - "Open": a card grows into the page (or window) it opens, and back:
  *     1. Wrap the card, and the box it becomes, in <OpenCard id="patient-P-7F3K"> (the same id).
  *        An id may be on the screen only ONCE at a time.
@@ -46,25 +47,43 @@ export function DetailFade({ id, className, children }: { id: string; className:
 
 /** Whether the change now under way is the browser's Back / Forward (without a movement of the browser's own, like a swipe). */
 let byHistory = false;
+/** Whether a list was on the screen when it began: on computers it stays there, and doesn't fade. */
+let listWasShown = false;
+const isDrawn = (el: Element) => el.getClientRects().length > 0;
 if (typeof window !== "undefined") {
-  window.addEventListener("popstate", (e) => (byHistory = !e.hasUAVisualTransition), true);
+  window.addEventListener("popstate", (e) => {
+    byHistory = !e.hasUAVisualTransition;
+    listWasShown = [...document.querySelectorAll(".sd-list-pane")].some(isDrawn);
+  }, true);
   // Any tap or key starts something new.
   for (const type of ["pointerdown", "keydown"]) window.addEventListener(type, () => (byHistory = false), true);
 }
 
+/** Fades in what the browser's Back / Forward brought; gives back the cleanup. */
+function arrive(el: HTMLElement | null) {
+  if (!byHistory || !el || !isDrawn(el)) return; // (a hidden one has nothing to show)
+  // Of the parts that arrive together only the outermost fades.
+  for (const inner of el.querySelectorAll(".sd-arrive")) inner.classList.remove("sd-arrive");
+  el.classList.add("sd-arrive");
+  const done = (e: AnimationEvent) => e.target === el && el.classList.remove("sd-arrive");
+  el.addEventListener("animationend", done);
+  return () => {
+    el.removeEventListener("animationend", done);
+    el.classList.remove("sd-arrive");
+  };
+}
+
 function Arriving({ className, children }: { className: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!byHistory || !el || el.getClientRects().length === 0) return; // (a hidden one has nothing to show)
-    // Of the parts that arrive together only the outermost fades.
-    for (const inner of el.querySelectorAll(".sd-arrive")) inner.classList.remove("sd-arrive");
-    el.classList.add("sd-arrive");
-    const done = (e: AnimationEvent) => e.target === el && el.classList.remove("sd-arrive");
-    el.addEventListener("animationend", done);
-    return () => el.removeEventListener("animationend", done);
-  }, []);
+  useLayoutEffect(() => arrive(box.current), []);
   return <div ref={box} className={className}>{children}</div>;
+}
+
+/** On a phone the list is only hidden while something is open, so it doesn't arrive anew: it fades when it shows again. */
+export function ListPane({ shown, className, children }: { shown: boolean; className: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => (shown && !listWasShown ? arrive(box.current) : undefined), [shown]);
+  return <div ref={box} className={`sd-list-pane ${shown ? "flex" : "hidden lg:flex"} ${className}`}>{children}</div>;
 }
 
 export function OpenCard({ id, children }: { id: string; children: ReactNode }) {
