@@ -883,9 +883,16 @@ export function CalendarView({
                 return (
                   <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
                     <div className="text-[11px] break-normal">{title}</div>
-                    {arg.event.extendedProps.subtitle && (
-                      <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names text-[10px] opacity-80" />
-                    )}
+                    {arg.event.extendedProps.subtitle &&
+                      (!isDay && settings.phoneWeekNameOnly ? (
+                        // Phone week: only the name (CSS picks the line by screen; calendar.phoneWeekNameOnly).
+                        <>
+                          <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names sd-names-full text-[10px] opacity-80" />
+                          <CutLine text={arg.event.extendedProps.subtitleName as string} className="sd-ev-names sd-names-short text-[10px] opacity-80" />
+                        </>
+                      ) : (
+                        <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names text-[10px] opacity-80" />
+                      ))}
                     {/* Times read left to right in Hebrew too ("10:00 - 12:00", not "12:00 - 10:00"). */}
                     {isDay && <div className="opacity-90"><bdi dir="ltr">{arg.timeText}</bdi></div>}
                   </div>

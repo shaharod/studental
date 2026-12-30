@@ -323,11 +323,19 @@ body {
 .sd-calendar .fc-event-main div { overflow-wrap: anywhere; hyphens: auto; }
 /* Lines with names (who is open, "with Lexie"): ONE line, each name cut at its own end with "…" (user,
    2026-12-30): "Alexan…", "מרגריטה-אלכ…", never the last letters, in Hebrew and English screens alike.
-   CutLine (components/calendar/cut-line.tsx) splits the line into runs of one direction; each run cuts itself. */
-.sd-cut { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; }
-.sd-calendar .fc-event-main .sd-cut > span { overflow-wrap: normal; hyphens: manual; }
+   CutLine (components/calendar/cut-line.tsx) splits the line into runs of one direction; each run cuts
+   itself, and a run with no room for a letter and "…" is left out (then the line ends in "…"). */
+.sd-cut-line { display: flex; overflow: hidden; white-space: nowrap; }
+.sd-calendar .fc-event-main .sd-cut-line span { overflow-wrap: normal; hyphens: manual; }
+.sd-cut-piece { display: flex; flex: 0 1 auto; min-width: 0; }
 .sd-cut-run { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 .sd-cut-gap { flex: none; white-space: pre; }
+/* Phone week view with calendar.phoneWeekNameOnly: the name without "with" (computers keep the whole line). */
+.sd-names-short { display: none; }
+@media (pointer: coarse) {
+  .sd-names-full { display: none; }
+  .sd-names-short { display: block; }
+}
 .sd-calendar .fc-bg-event { overflow: hidden; }
 /* Phone: names (under an appointment's title, and who is open) are smaller, so more of them fits. */
 @media (pointer: coarse) {

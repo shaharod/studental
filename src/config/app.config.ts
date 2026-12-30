@@ -337,6 +337,9 @@ export const defaults = {
     minGridHeightPx: 320,
     /** The hours' scroll bar shows only while they move, and fades this long (ms) after they stop. */
     scrollbarHideMs: 900,
+    /** Phone week view: under an appointment's title only the partner's name ("Lexie", not "with Lexie"),
+     *  so the narrow column shows more of the name. Day view and computers keep the whole line. */
+    phoneWeekNameOnly: false,
     /** Touch: hold this long (ms) before dragging an appointment or selecting a time range. */
     longPressMs: 350,
     /** Sliding between weeks has come to rest when no scroll events came for this long (ms; for
@@ -516,6 +519,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_IDLE_TOUCH_MIN: ["auth", "idleTouchMin"],
   STUDENTAL_LOGIN_CODE_TRUST_DAYS: ["auth", "loginCode", "trustDays"],
   STUDENTAL_TIME_ZONE: ["calendar", "timeZone"],
+  STUDENTAL_PHONE_WEEK_NAME_ONLY: ["calendar", "phoneWeekNameOnly"],
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
   STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
@@ -684,6 +688,7 @@ export const configSchema = z
       openAt: clockTime,
       minGridHeightPx: positiveInt,
       scrollbarHideMs: positiveInt,
+      phoneWeekNameOnly: booleanFlag,
       longPressMs: z.coerce.number().int().min(0),
       wheelQuietMs: positiveInt,
       partnerCheckDelayMs: z.coerce.number().int().min(0),

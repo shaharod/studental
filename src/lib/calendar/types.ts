@@ -109,6 +109,7 @@ export type CalendarSettings = {
   /** "Already in My Patients?" check (config patients.lookAlike). */
   lookAlike: LookAlikeSettings;
   longPressMs: number;
+  phoneWeekNameOnly: boolean;
   wheelQuietMs: number;
   partnerCheckDelayMs: number;
   refreshSec: number;
