@@ -271,6 +271,20 @@ body::before,
 /* The patient's booking page (app/b): the whole screen in the student's palette, whatever this device's own is. */
 .sd-palette-page { position: relative; isolation: isolate; display: flex; flex: 1; flex-direction: column; background: var(--sd-page); color: var(--sd-ink); }
 
+/* Pages without an account (public-page.tsx): the teeth pattern instead of the palette's own print. */
+.sd-plain-page::before { background: var(--sd-page); }
+/* Computers: such a page is one white card in the middle, so its text takes the card colors. */
+@utility sd-lone-card {
+  --sd-ink: var(--sd-card-ink);
+  --sd-ink-2: var(--sd-card-ink-2);
+  --sd-ink-3: var(--sd-card-ink-3);
+  --sd-link: var(--sd-card-link);
+  border-radius: 22px;
+  background: var(--sd-surface);
+  color: var(--sd-ink);
+  box-shadow: 0 10px 50px rgb(0 0 0 / 0.12);
+}
+
 /* Windows (ui/window.tsx) and their fields (ui/field-row.tsx): the page's color with white groups on it. In a
    palette whose page is a pattern or dark, the window takes a color between the light fill and the cards, so its text, groups and × all stay visible. */
 /* On computers a window is in the middle of the page, not of the whole screen with its sidebar. */
@@ -538,6 +552,15 @@ form[data-tried] :is(input, select, textarea):invalid,
   border-color: var(--sd-danger) !important;
   box-shadow: 0 0 0 1px var(--sd-danger);
 }
+/* A sign-in field is a row of a group: the red frame goes around the whole row. */
+.sd-auth-field input { box-shadow: none !important; }
+.sd-auth-field:focus-within { box-shadow: inset 0 0 0 2px var(--sd-accent); }
+.sd-auth-field:has(:user-invalid),
+form[data-tried] .sd-auth-field:has(:invalid) { box-shadow: inset 0 0 0 1px var(--sd-danger); }
+.sd-auth-field:first-child { border-radius: 0.75rem 0.75rem 0 0; }
+.sd-auth-field:last-child { border-radius: 0 0 0.75rem 0.75rem; }
+.sd-auth-field:only-child { border-radius: 0.75rem; }
+
 /* The red "*" (RequiredMark). The second line gives it no text for screen readers and field
    names; browsers that don't know that form keep the first line. */
 .sd-required::after {

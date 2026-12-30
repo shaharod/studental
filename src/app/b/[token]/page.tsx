@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { BookingView } from "@/components/booking-public/booking-view";
 import { looksLikeToken } from "@/components/booking-public/format";
-import { BookingFrame } from "@/components/booking-public/booking-frame";
+import { PublicPage } from "@/components/public-page";
+import { ROUTES } from "@/lib/auth/routes";
 import { appConfig } from "@/config/app.config";
 import type { PublicBooking } from "@/lib/booking/types";
 import { turnstileWidgetProps } from "@/lib/security/turnstile-widget";
@@ -34,7 +36,11 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
   const widget = await turnstileWidgetProps();
   const { calendar } = appConfig;
   return (
-    <BookingFrame palette={toPalette(booking.palette)}>
+    <PublicPage
+      palette={toPalette(booking.palette)}
+      // Phone: the same link is inside the privacy text at the end of the page.
+      footer={<Link href={ROUTES.privacy} className="max-lg:hidden">{(await getT()).bookingPublic.privacyPolicy}</Link>}
+    >
     <BookingView
       token={token}
       booking={booking}
@@ -42,10 +48,10 @@ export default async function PublicBookingPage({ params }: PageProps<"/b/[token
       widget={widget}
       settings={{
         timeZone: calendar.timeZone,
-        // The patient's own language (browser, or the switch at the bottom).
+        // The patient's own language (browser, or the language button).
         formatLocale: formatLocaleOf(await getLocale()),
       }}
     />
-    </BookingFrame>
+    </PublicPage>
   );
 }

@@ -5,6 +5,7 @@
 import type { HebrewOf } from "../types";
 
 export const en = {
+  tagline: "Clinic scheduling for dental students",
   email: "Email",
   password: "Password",
   tryAgain: "That didn't work. Please try again.",
@@ -109,6 +110,7 @@ export const en = {
 };
 
 export const he: HebrewOf<typeof en> = {
+  tagline: "ניהול תורים לסטודנטים לרפואת שיניים",
   email: "אימייל",
   password: "סיסמה",
   tryAgain: "זה לא הצליח. יש לנסות שוב.",

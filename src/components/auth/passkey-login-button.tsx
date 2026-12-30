@@ -4,7 +4,8 @@
  * phone's PIN instead of the password. Hidden where the browser can't do passkeys.
  */
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { AuthButton } from "@/components/auth/auth-parts";
+import { Icon } from "@/components/ui/icons";
 import { FormError } from "@/components/ui/form";
 import { PasskeyError, runPasskeyGet } from "@/lib/auth/webauthn-browser";
 import { finishPasskeyLogin, startPasskeyLogin } from "@/server/auth/passkey-actions";
@@ -39,15 +40,15 @@ export function PasskeyLoginButton({ joinToken }: { joinToken?: string }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <Button variant="tinted" onClick={logIn} disabled={busy}>
-        {busy ? "…" : t.auth.passkey.logIn}
-      </Button>
+      <AuthButton onClick={logIn} disabled={busy}>
+        {busy ? "…" : <><Icon name="faceId" size={22} />{t.auth.passkey.logIn}</>}
+      </AuthButton>
       <p className="text-center text-footnote text-ink-2">{t.auth.passkey.how}</p>
       <FormError message={error} />
       <div className="flex items-center gap-3 pt-2 text-footnote text-ink-2" aria-hidden>
-        <span className="h-px flex-1 bg-separator" />
+        <span className="flex-1 border-t-[0.5px] border-separator" />
         {t.auth.passkey.or}
-        <span className="h-px flex-1 bg-separator" />
+        <span className="flex-1 border-t-[0.5px] border-separator" />
       </div>
     </div>
   );

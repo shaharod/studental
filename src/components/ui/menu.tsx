@@ -13,6 +13,7 @@ import { Icon, type IconName } from "./icons";
 export function MenuButton({
   label,
   icon,
+  text,
   kind = "menu",
   iconWeight,
   width = "w-70",
@@ -22,6 +23,8 @@ export function MenuButton({
 }: {
   label: string;
   icon: IconName;
+  /** A short text next to the icon (the button is then wider, on the page: white). */
+  text?: string;
   kind?: "menu" | "panel";
   iconWeight?: number;
   /** The panel's width (a Tailwind class). */
@@ -53,6 +56,21 @@ export function MenuButton({
 
   return (
     <div ref={box} className="relative flex shrink-0">
+      {text !== undefined ? (
+        <button
+          type="button"
+          aria-label={label}
+          title={label}
+          aria-haspopup={kind === "menu" ? "menu" : "dialog"}
+          aria-expanded={open}
+          disabled={disabled}
+          onClick={() => setOpen((o) => !o)}
+          className="sd-press flex h-10 items-center gap-1.5 rounded-full bg-surface ps-2.75 pe-3.5 text-subhead font-semibold text-ink shadow-float disabled:opacity-50"
+        >
+          <Icon name={icon} size={19} weight={iconWeight} />
+          <span className="sd-press-text">{text}</span>
+        </button>
+      ) : (
       <IconButton
         label={label}
         tone="soft"
@@ -63,6 +81,7 @@ export function MenuButton({
       >
         <Icon name={icon} weight={iconWeight} />
       </IconButton>
+      )}
       {open && (
         <div
           role={kind === "menu" ? "menu" : "dialog"}
