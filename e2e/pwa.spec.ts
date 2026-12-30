@@ -51,7 +51,7 @@ test("a phone gets install help, and 'Not now' hides it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: new RegExp(`, ${name}$`) })).toBeVisible();
 
   // The banner (the test phone is an Android; no install window offered here, so the steps show).
-  const banner = page.getByRole("button", { name: pwaText.banner(appConfig.pwa.shortName) });
+  const banner = page.getByRole("button", { name: pwaText.banner });
   await banner.click();
   await expect(page.getByRole("dialog").getByText("Install app")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();

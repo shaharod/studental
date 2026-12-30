@@ -14,7 +14,7 @@ export const en = {
   mayClear: "Your device may clear the patient list when it runs low on space.",
   saveBackup: " Save a backup file now and then.",
   /** One line on a phone, so without the app's name (the bar sits inside the app). */
-  banner: (_app: string) => "Install for calendar & notifications ›",
+  banner: "Install for calendar & notifications ›",
   notNow: "Not now",
   installTitle: (app: string) => `Install ${app}`,
   installApp: "Install app",
@@ -57,7 +57,7 @@ export const he: HebrewOf<typeof en> = {
   askKeep: "בקשה מהמכשיר לשמור את הנתונים שלי",
   mayClear: "המכשיר עלול למחוק את רשימת המטופלים כשנגמר בו המקום.",
   saveBackup: " כדאי לשמור קובץ גיבוי מדי פעם.",
-  banner: (_app: string) => "התקנה ליומן ולהתראות ›",
+  banner: "התקנה ליומן ולהתראות ›",
   notNow: "לא עכשיו",
   installTitle: (app: string) => `התקנת ${app}`,
   installApp: "התקנת האפליקציה",

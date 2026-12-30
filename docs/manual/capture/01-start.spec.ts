@@ -9,7 +9,6 @@ import { appConfig } from "../../../src/config/app.config";
 import { WIDE, PHONE } from "./inbox";
 import { CRISTINA, LOCAL_DB_CONTAINER, MEREDITH, PASSWORD, T, closeWelcome, greeting, openAccountMenu, phone, rx, savePhone, shot } from "./helpers";
 
-const APP = appConfig.pwa.shortName;
 
 test("getting started and my devices", async ({ browser }) => {
   // A clean start: remove the demo students from the last run (only these two made-up accounts).
@@ -48,8 +47,8 @@ test("getting started and my devices", async ({ browser }) => {
   await expect(reminder).toBeHidden();
 
   // Home, empty, with the install bar at the top.
-  await shot(page, "start-home-new", page.getByRole("button", { name: T.pwa.banner(APP) }));
-  await page.getByRole("button", { name: T.pwa.banner(APP) }).click();
+  await shot(page, "start-home-new", page.getByRole("button", { name: T.pwa.banner }));
+  await page.getByRole("button", { name: T.pwa.banner }).click();
   await shot(page, "start-install-steps");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: T.pwa.notNow }).click();
