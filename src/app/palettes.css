@@ -5,7 +5,8 @@
    name and that text is readable. Course requirement colors, red and the "now" line are the same in all
    (globals.css). There is no dark mode: "Dark Leopard" has a dark page, its cards are light.
 
-   card-ink…  text on a card            on-page…  text straight on the page (dark in Dark Leopard)
+   card-ink…  text on a card            on-page…  text straight on the page (light in Dark Leopard; in the pattern
+                                        palettes dark enough for the darkest color of the softened pattern)
    glass      see-through bars          page-img  a pattern behind everything (none = plain color)
    cal…, appt…, bookable…, only-me      the calendar
    --------------------------------------------------------------------------- */
@@ -27,6 +28,7 @@
   --sd-on-page: #1d1d1f;
   --sd-on-page-2: #6e6e73;
   --sd-on-page-link: #0066cc;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(246,246,249,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.5);
@@ -68,6 +70,7 @@
   --sd-on-page: #2a1d16;
   --sd-on-page-2: #76665c;
   --sd-on-page-link: #5b3a29;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(250,247,244,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
@@ -109,6 +112,7 @@
   --sd-on-page: #13201f;
   --sd-on-page-2: #5f6e6c;
   --sd-on-page-link: #0f766e;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(246,250,249,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
@@ -150,6 +154,7 @@
   --sd-on-page: #161c28;
   --sd-on-page-2: #5d6778;
   --sd-on-page-link: #2c4a7e;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(246,247,250,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
@@ -191,6 +196,7 @@
   --sd-on-page: #1d1d1f;
   --sd-on-page-2: #6e6e73;
   --sd-on-page-link: #1d1d1f;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(248,248,249,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
@@ -232,6 +238,7 @@
   --sd-on-page: #26151a;
   --sd-on-page-2: #75606a;
   --sd-on-page-link: #7d2a3d;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(250,247,248,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
@@ -273,6 +280,7 @@
   --sd-on-page: #1d1a2e;
   --sd-on-page-2: #66627a;
   --sd-on-page-link: #4f468f;
+  --sd-on-page-danger: #d70015;
   --sd-glass: rgba(248,247,251,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.45);
@@ -313,7 +321,8 @@
   --sd-card-link: #8a5626;
   --sd-on-page: #1a120c;
   --sd-on-page-2: #6e5440;
-  --sd-on-page-link: #8a5626;
+  --sd-on-page-link: #845224;
+  --sd-on-page-danger: #be0013;
   --sd-glass: rgba(250,245,240,0.3);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,250,244,0.55);
@@ -355,6 +364,7 @@
   --sd-on-page: #f3eee7;
   --sd-on-page-2: #b5ada2;
   --sd-on-page-link: #f2f2f2;
+  --sd-on-page-danger: #ff7a70;
   --sd-glass: rgba(22,22,22,0.8);
   --sd-glass-line: rgba(255,255,255,0.08);
   --sd-sidebar: rgba(22,22,22,0.8);
@@ -396,6 +406,7 @@
   --sd-on-page: #1d1940;
   --sd-on-page-2: #2e2960;
   --sd-on-page-link: #5246b8;
+  --sd-on-page-danger: #b70012;
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
@@ -436,7 +447,8 @@
   --sd-card-link: #3f4bbd;
   --sd-on-page: #191d3d;
   --sd-on-page-2: #232850;
-  --sd-on-page-link: #3f4bbd;
+  --sd-on-page-link: #3a45ad;
+  --sd-on-page-danger: #a60010;
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
@@ -477,7 +489,8 @@
   --sd-card-link: #9a1487;
   --sd-on-page: #1e0619;
   --sd-on-page-2: #1e0619;
-  --sd-on-page-link: #9a1487;
+  --sd-on-page-link: #851175;
+  --sd-on-page-danger: #98000f;
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
@@ -518,7 +531,8 @@
   --sd-card-link: #b8155a;
   --sd-on-page: #2a0d05;
   --sd-on-page-2: #2a0d05;
-  --sd-on-page-link: #b8155a;
+  --sd-on-page-link: #891043;
+  --sd-on-page-danger: #91000e;
   --sd-glass: rgba(255,255,255,0.82);
   --sd-glass-line: rgba(255,255,255,0.9);
   --sd-sidebar: rgba(255,255,255,0.82);
@@ -545,13 +559,17 @@
 
 /* The app's current text colors: on the page by default; inside a card, sheet, menu or box they switch to
    the card's (globals.css, "Text on the page and on cards"). Set again per palette block, so a small
-   sample with its own data-palette (Color Theme rows) follows its own colors. */
-:root,
-[data-palette] {
-  --sd-ink: var(--sd-card-ink);
-  --sd-ink-2: var(--sd-card-ink-2);
-  --sd-ink-3: var(--sd-card-ink-3);
-  --sd-link: var(--sd-card-link);
-  --sd-thumb: var(--sd-surface);
-  --sd-accent-pressed: color-mix(in srgb, var(--sd-accent) 65%, #000000);
+   sample with its own data-palette (Color Theme rows) follows its own colors. In the base layer, before
+   globals.css: a page that carries data-palette itself (booking) must still get the on-page colors. */
+@layer base {
+  :root,
+  [data-palette] {
+    --sd-ink: var(--sd-card-ink);
+    --sd-ink-2: var(--sd-card-ink-2);
+    --sd-ink-3: var(--sd-card-ink-3);
+    --sd-link: var(--sd-card-link);
+    --sd-danger: var(--sd-card-danger);
+    --sd-thumb: var(--sd-surface);
+    --sd-accent-pressed: color-mix(in srgb, var(--sd-accent) 65%, #000000);
+  }
 }

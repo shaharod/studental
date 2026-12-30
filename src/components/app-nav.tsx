@@ -58,7 +58,7 @@ export function TabBar({ iconSize }: { iconSize: number }) {
   return (
     <nav
       aria-label={t.nav.mainNav}
-      className="sd-tabbar fixed inset-x-0 bottom-0 z-30 sd-glass grid grid-cols-4 border-t-[0.5px] border-black/12 px-2 lg:hidden"
+      className="sd-tabbar fixed inset-x-0 bottom-0 z-30 sd-glass grid grid-cols-4 border-t-[0.5px] border-bar-line px-2 lg:hidden"
     >
       {LINKS.map(({ href, label, icon }, i) => {
         const active = i === current;
@@ -68,10 +68,10 @@ export function TabBar({ iconSize }: { iconSize: number }) {
             href={href}
             onClick={(e) => tapped(e, i)}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center justify-start gap-0.5 pt-1.5 text-tab active:opacity-60 ${active ? "font-semibold text-nav-on" : "text-nav-ink"}`}
+            className={`sd-press flex flex-col items-center justify-start gap-0.5 rounded-xl pt-1.5 text-tab [--sd-press-bg:color-mix(in_srgb,var(--sd-nav-on)_16%,transparent)] [--sd-press-ink:var(--sd-nav-on)] ${active ? "font-semibold text-nav-on" : "text-nav-ink"}`}
           >
             <Icon name={icon} size={iconSize} />
-            {t.nav.tabs[label]}
+            <span className="sd-press-text">{t.nav.tabs[label]}</span>
           </Link>
         );
       })}

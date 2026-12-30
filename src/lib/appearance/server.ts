@@ -5,6 +5,9 @@ import { cache } from "react";
 import { appConfig, type PaletteId } from "@/config/app.config";
 import { toPalette } from "./palettes";
 
-export const getPalette = cache(async (): Promise<PaletteId> => {
-  return toPalette((await cookies()).get(appConfig.appearance.paletteCookie)?.value);
-});
+/** The cookie as it came with this request (null: this device has none yet). */
+export async function getPaletteCookie(): Promise<string | null> {
+  return (await cookies()).get(appConfig.appearance.paletteCookie)?.value ?? null;
+}
+
+export const getPalette = cache(async (): Promise<PaletteId> => toPalette(await getPaletteCookie()));

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { pageColorOf, toPalette } from "./palettes";
+import { pageColorOf, paletteToShow, toPalette } from "./palettes";
 
 const css = readFileSync("src/app/palettes.css", "utf8");
 const { palettes, defaultPalette } = appConfig.appearance;
@@ -23,6 +23,21 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** The darkest thing text on the page can sit on: the page's color, or with a pattern its darkest color
+ *  under the white veil and the saturate filter (both from page-img / page-filter). */
+function pageGround(v: Record<string, string>): string {
+  const svg = v["page-img"].match(/url\("([^"]+\.svg)"\)/)?.[1];
+  if (!svg) return v.page;
+  const veil = Number(v["page-img"].match(/rgb\(255 255 255 \/ ([\d.]+)\)/)?.[1] ?? 0);
+  const sat = Number(v["page-filter"].match(/saturate\(([\d.]+)\)/)?.[1] ?? 1);
+  const shown = [...readFileSync(`public${svg}`, "utf8").matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})/g)].map(([, hex]) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) * (1 - veil) + 255 * veil);
+    const grey = 0.213 * r + 0.715 * g + 0.072 * b;
+    return `#${[r, g, b].map((c) => Math.min(255, Math.max(0, Math.round(grey + (c - grey) * sat))).toString(16).padStart(2, "0")).join("")}`;
+  });
+  return shown.sort((a, b) => luminance(a) - luminance(b))[0];
+}
+
 describe("palettes", () => {
   it("every palette in the config has a block, and every block is in the config", () => {
     const inCss = [...css.matchAll(/^\[data-palette="(\w+)"\] \{/gm)].map((m) => m[1]);
@@ -33,6 +48,14 @@ describe("palettes", () => {
     expect(toPalette("no-such-palette")).toBe(defaultPalette);
     expect(toPalette(undefined)).toBe(defaultPalette);
     for (const p of palettes) expect(toPalette(p.id)).toBe(p.id);
+  });
+
+  it("the profile's palette wins, except in an old page copy: there this device's newer choice does", () => {
+    const [a, b, c] = palettes.map((p) => p.id);
+    expect(paletteToShow({ saved: b, drawnWith: null, cookie: null })).toBe(b); // first login on this device
+    expect(paletteToShow({ saved: b, drawnWith: a, cookie: a })).toBe(b); // changed on another device
+    expect(paletteToShow({ saved: a, drawnWith: a, cookie: b })).toBe(b); // page copy from before the change
+    expect(paletteToShow({ saved: a, drawnWith: null, cookie: c })).toBe(c);
   });
 
   describe.each(palettes.map((p) => p.id))("%s", (id) => {
@@ -61,6 +84,10 @@ describe("palettes", () => {
       ["bookable-text", "bookable"],
     ])("text %s on %s is readable (4.5:1)", (text, ground) => {
       expect(contrast(v[text], v[ground])).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(["on-page", "on-page-2", "on-page-link", "on-page-danger"])("text %s straight on the page is readable (4.5:1)", (text) => {
+      expect(contrast(v[text], pageGround(v))).toBeGreaterThanOrEqual(4.5);
     });
 
     it("the calendar's three kinds differ in lightness: appointment < both free < only me", () => {

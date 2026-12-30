@@ -25,6 +25,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 /** The colors while pressed (sd-press reads these two). */
 const PRESS_MAIN = "[--sd-press-bg:var(--sd-accent-pressed)] [--sd-press-ink:var(--sd-on-accent)]";
+/** The pressed look of a whole row (a menu item, a choice in a list): the light fill instead of a dark color. */
+export const ROW_PRESS = "sd-press [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-ink)] active:rounded-xl aria-expanded:rounded-xl";
 const VARIANT: Record<ButtonVariant, string> = {
   filled: `bg-accent text-on-accent ${PRESS_MAIN}`,
   tinted: "bg-accent-tint text-link",

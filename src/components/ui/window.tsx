@@ -12,6 +12,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
 import { IconButton } from "./button";
+import { FitLine } from "./fit-line";
 import { Icon } from "./icons";
 
 export function Window({
@@ -54,13 +55,13 @@ export function Window({
         <div aria-hidden className="mx-auto mt-1.5 h-[5px] w-9 shrink-0 rounded-full bg-ink-3 opacity-40 sm:hidden" />
         <div className="flex h-14 shrink-0 items-center gap-2 px-3">
           {/* Both sides take the same room, so the title stays in the middle. */}
-          <div className="flex min-w-0 flex-1">
+          <div className="flex flex-1">
             <IconButton label={t.common.close} tone="soft" onClick={onClose}>
               <Icon name="close" size={18} weight={2.2} />
             </IconButton>
           </div>
-          <h2 id={titleId} className="min-w-0 truncate text-headline text-ink">{title}</h2>
-          <div className="flex min-w-0 flex-1 justify-end gap-2">
+          <FitLine as="h2" id={titleId} className="text-center text-headline text-ink">{title}</FitLine>
+          <div className="flex flex-1 justify-end gap-2">
             {icons}
             {remove && (
               <IconButton label={remove.label} tone="dangerSoft" onClick={remove.onClick} disabled={remove.disabled}>

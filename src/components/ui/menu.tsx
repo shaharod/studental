@@ -7,7 +7,7 @@
  */
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { IconButton } from "./button";
+import { IconButton, ROW_PRESS } from "./button";
 import { Icon, type IconName } from "./icons";
 
 export function MenuButton({
@@ -37,12 +37,17 @@ export function MenuButton({
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // First in line ("capture") and nobody after it: Escape closes only the menu, not the window it is in.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+    };
     document.addEventListener("pointerdown", onDown);
-    window.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
@@ -95,7 +100,7 @@ export function MenuItem({
   href?: string;
   onClick?: () => void;
 }) {
-  const cls = `flex w-full items-center gap-3 border-separator px-3.5 text-start text-subhead active:bg-fill hover:bg-fill/60 [&+&]:border-t-[0.5px] ${detail ? "min-h-15 py-2.5" : "min-h-11"} ${danger ? "text-danger" : "text-ink"}`;
+  const cls = `${ROW_PRESS} group flex w-full items-center gap-3 border-separator px-3.5 text-start text-subhead not-aria-expanded:hover:bg-fill/60 [&+&]:border-t-[0.5px] ${detail ? "min-h-15 py-2.5" : "min-h-11"} ${danger ? "text-danger [--sd-press-ink:var(--sd-danger)]!" : "text-ink"}`;
   const body = (
     <>
       {icon &&
@@ -106,11 +111,11 @@ export function MenuItem({
         ) : (
           <Icon name={icon} size={19} />
         ))}
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col">
         <span className={detail ? "font-semibold" : ""}>{label}</span>
-        {detail && <span className="text-footnote text-ink-2">{detail}</span>}
+        {detail && <span className="text-footnote text-ink-2 group-aria-expanded:text-on-accent">{detail}</span>}
       </span>
-      {value && <span className="shrink-0 text-sm text-ink-2">{value}</span>}
+      {value && <span className="sd-press-text shrink-0 text-sm text-ink-2 group-aria-expanded:text-on-accent">{value}</span>}
     </>
   );
   if (href) return <Link role="menuitem" href={href} onClick={onClick} className={cls}>{body}</Link>;

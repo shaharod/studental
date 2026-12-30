@@ -48,12 +48,12 @@ export function Segmented<T extends string>({
             aria-label={o.iconOnly ? o.label : undefined}
             title={o.iconOnly ? o.label : undefined}
             onClick={() => onChange(o.value)}
-            className={`relative z-10 flex h-[1.875rem] items-center justify-center gap-1.5 rounded-[7px] px-2 text-sm transition-colors duration-200 active:opacity-60 ${
+            className={`sd-press relative z-10 flex h-[1.875rem] items-center justify-center gap-1.5 rounded-[7px] px-2 text-sm ${
               active ? "font-semibold text-ink" : "text-ink-2"
             }`}
           >
             {o.icon && <Icon name={o.icon} size={18} weight={o.iconOnly ? 2.2 : 1.8} />}
-            {!o.iconOnly && o.label}
+            {!o.iconOnly && <span className="sd-press-text">{o.label}</span>}
           </button>
         );
       })}

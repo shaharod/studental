@@ -7,6 +7,7 @@
  * - PickRow: a drop-down: the row shows the choice; tapping it opens the list right under the row.
  */
 import { useId, useState, type ReactNode } from "react";
+import { ROW_PRESS } from "./button";
 import { Icon, type IconName } from "./icons";
 
 export function FieldGroup({ title, note, children }: { title?: string; note?: ReactNode; children: ReactNode }) {
@@ -69,13 +70,13 @@ export function PickRow<T extends string>({
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           onClick={() => setOpen((o) => !o)}
-          className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 text-start text-body text-ink active:opacity-60"
+          className={`${ROW_PRESS} group -mx-2 my-1 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 text-start text-body text-ink`}
         >
-          <span className="flex min-w-0 flex-col">
-            <span className={`truncate ${chosen ? "" : "text-ink-3"}`}>{chosen?.label ?? placeholder ?? label}</span>
-            {chosen?.detail && <span className="truncate text-caption text-ink-2">{chosen.detail}</span>}
+          <span className="sd-press-text sd-press-start flex min-w-0 flex-col">
+            <span className={`truncate ${chosen ? "" : "text-ink-3 group-aria-expanded:text-on-accent"}`}>{chosen?.label ?? placeholder ?? label}</span>
+            {chosen?.detail && <span className="truncate text-caption text-ink-2 group-aria-expanded:text-on-accent">{chosen.detail}</span>}
           </span>
-          <Icon name="upDown" size={16} className="text-ink-3" />
+          <Icon name="upDown" size={16} className="text-ink-3 group-aria-expanded:text-on-accent" />
         </button>
       </FieldRow>
       {open && (
@@ -91,10 +92,10 @@ export function PickRow<T extends string>({
                   onPick(o.value);
                   setOpen(false);
                 }}
-                className={`flex min-h-11 w-full items-center gap-3 text-start text-body active:bg-fill ${o.value === value ? "font-medium text-link" : "text-ink"}`}
+                className={`${ROW_PRESS} -mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 px-2 text-start text-body ${o.value === value ? "font-medium text-link" : "text-ink"}`}
               >
-                <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                {o.detail && <span className="shrink-0 text-footnote text-ink-2">{o.detail}</span>}
+                <span className="sd-press-text sd-press-start min-w-0 flex-1 truncate">{o.label}</span>
+                {o.detail && <span className="sd-press-text shrink-0 text-footnote text-ink-2">{o.detail}</span>}
                 <span className="flex w-5 shrink-0 text-link">{o.value === value && <Icon name="check" size={18} weight={2.2} />}</span>
               </button>
             ))}

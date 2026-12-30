@@ -87,3 +87,32 @@ test("tabs: each shows its page and title; the old page is gone after the fade",
   expect(errors).toEqual([]);
   await page.context().close();
 });
+
+test("offline: an old saved page doesn't bring the old palette back", async ({ browser }) => {
+  const page = await device(browser);
+  await signUp(page);
+  const cachedCourses = () =>
+    page.evaluate(async (prefix) => {
+      for (const name of await caches.keys()) {
+        if (name.startsWith(prefix) && (await (await caches.open(name)).match("/courses"))) return true;
+      }
+      return false;
+    }, appConfig.offline.pageCachePrefix);
+  const cookie = async () => (await page.context().cookies()).find((c) => c.name === appConfig.appearance.paletteCookie)?.value;
+  const helper = await page.evaluate(() =>
+    Promise.race([navigator.serviceWorker?.ready.then(() => true), new Promise<boolean>((r) => setTimeout(() => r(false), 8_000))]),
+  );
+  test.skip(!helper, "the offline helper runs only in a production build");
+  await page.reload();
+  await expect.poll(cachedCourses, { timeout: 30_000 }).toBe(true); // My Courses, saved in the default palette
+
+  await page.goto("/account/color-theme");
+  await page.getByRole("radio", { name: T.names[picked.id], exact: true }).click();
+  await expect.poll(cookie).toBe(picked.id); // the choice is saved
+  await page.context().setOffline(true);
+  await page.goto("/courses");
+  await expect(page.locator("[role=status]", { hasText: /^Offline/ })).toBeVisible();
+  await expectPalette(page, picked.id);
+  expect(await cookie()).toBe(picked.id);
+  await page.context().close();
+});

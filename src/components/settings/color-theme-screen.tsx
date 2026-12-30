@@ -5,6 +5,7 @@
  */
 import { useState, useTransition, type CSSProperties } from "react";
 import { showPalette } from "@/components/appearance/palette-sync";
+import { ROW_PRESS } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icons";
 import type { PaletteId } from "@/config/app.config";
@@ -44,10 +45,10 @@ export function ColorThemeScreen({ palettes, current }: { palettes: PaletteId[];
               role="radio"
               aria-checked={p === chosen}
               onClick={() => choose(p)}
-              className="sd-card-row flex min-h-12 w-full items-center gap-3 ps-4 text-start active:bg-fill"
+              className={`${ROW_PRESS} sd-card-row flex min-h-12 w-full items-center gap-3 ps-4 text-start`}
             >
               <Swatch palette={p} />
-              <span className="sd-card-row-text flex min-w-0 flex-1 items-center gap-3 py-3 pe-4">
+              <span className="sd-press-text sd-press-start sd-card-row-text flex min-w-0 flex-1 items-center gap-3 py-3 pe-4">
                 <span className="min-w-0 flex-1 truncate text-headline font-normal text-ink">{T.names[p]}</span>
                 {p === chosen && <Icon name="check" className="text-link" weight={2.2} />}
               </span>
@@ -63,7 +64,7 @@ export function ColorThemeScreen({ palettes, current }: { palettes: PaletteId[];
 
 /** Overlapping circles in the palette's own colors: (pattern,) main color, light tint, page or cards. */
 function Swatch({ palette }: { palette: PaletteId }) {
-  const circle = "h-5.5 w-5.5 rounded-full border border-black/8 not-first:-ms-1.5";
+  const circle = "h-5.5 w-5.5 rounded-full border border-swatch-line not-first:-ms-1.5";
   const bg = (background: string): CSSProperties => ({ background });
   return (
     <span aria-hidden data-palette={palette} className="sd-swatch flex shrink-0">

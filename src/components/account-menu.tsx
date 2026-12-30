@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icons";
+import { ROW_PRESS } from "@/components/ui/button";
 import { MenuItem } from "@/components/ui/menu";
 import { useOutbox } from "@/components/offline/outbox";
 import { accountSettingsRoute, guideRoute } from "@/lib/app-routes";
@@ -26,7 +27,7 @@ import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
 import { signOut } from "@/server/auth/actions";
 
-const ITEM = "block w-full px-4 py-2.5 text-start text-body text-ink hover:bg-fill/60";
+const ITEM = `${ROW_PRESS} block w-full px-4 py-2.5 text-start text-body text-ink hover:bg-fill/60`;
 
 export function AccountMenu({
   name,
@@ -136,7 +137,7 @@ export function AccountMenu({
         <div role="menu" aria-label={t.nav.account} className="absolute inset-x-0 bottom-full z-40 mb-2 overflow-hidden rounded-[14px] bg-surface shadow-menu">
           <div className="border-b-[0.5px] border-separator px-3.5 py-3">
             <p className="truncate text-subhead font-semibold text-ink">{name}</p>
-            <p dir="ltr" className="truncate text-footnote text-ink-2 rtl:text-right">{email}</p>
+            <p className="flex text-footnote text-ink-2"><span dir="ltr" className="truncate">{email}</span></p>
           </div>
           <MenuItem icon="gear" label={t.nav.accountSettings} href={accountSettingsRoute(here)} onClick={close} />
           {locales.length > 1 && (

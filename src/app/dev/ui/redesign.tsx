@@ -14,6 +14,7 @@ export function Redesign() {
   const [role, setRole] = useState<"main" | "assistant" | "either">("main");
   const [course, setCourse] = useState<"endo" | "perio" | null>(null);
   const [open, setOpen] = useState(false);
+  const [sub, setSub] = useState(false);
   return (
     <section id="redesign" className="flex flex-col gap-5">
       <div className="flex flex-wrap gap-2">
@@ -57,6 +58,12 @@ export function Redesign() {
       </Card>
       {open && (
         <Window title="Edit Requirement" onClose={() => setOpen(false)} done={{ label: "Save", onClick: () => setOpen(false) }} remove={{ label: "Delete", onClick: () => setOpen(false) }}>
+          <MenuButton align="start" label="More in Window" icon="more">
+            {(close) => (<>
+              <MenuItem icon="globe" label="Language" value="English" expanded={sub} onClick={() => setSub((x) => !x)} />
+              <MenuItem icon="trash" label="Delete" danger onClick={close} />
+            </>)}
+          </MenuButton>
           <FieldGroup note="Your partner sees the procedure only, never the name.">
             <FieldRow icon="tooth" label="Procedure"><input className="sd-plain-input" aria-label="Procedure" defaultValue="Composite" /></FieldRow>
             <PickRow icon="cap" label="Course" placeholder="Course" value={course} onPick={setCourse} options={[{ value: "endo", label: "Endodontics", detail: "6 / 10" }, { value: "perio", label: "Periodontics" }]} />

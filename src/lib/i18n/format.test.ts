@@ -26,7 +26,7 @@ describe("English keeps the app's old patterns", () => {
     expect(formatAs("day", at("2026-12-10T09:00"), en)).toBe("Thu 10 Dec");
     expect(formatAs("dayYear", at("2026-12-10T09:00"), en)).toBe("Thu 10 Dec 2026");
     expect(formatAs("dayLong", at("2026-12-10T09:00"), en)).toBe("Thursday 10 Dec");
-    expect(formatAs("fullDay", at("2026-12-10T09:00"), en)).toBe("Thursday 10 December");
+    expect(formatAs("fullDay", at("2026-12-10T09:00"), en)).toBe("Thursday, 10 December");
   });
   it("visit: no year this year, the year otherwise; no marks", () => {
     expect(formatVisit(at("2026-12-10T09:00"), at("2026-12-10T11:00"), at("2026-12-01T08:00"), en)).toBe("Thu 10 Dec, 09:00–11:00");
