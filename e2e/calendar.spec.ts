@@ -725,12 +725,12 @@ test("the + menu, the date pill, and the last hour above the pill", async ({ bro
 test("a tap outside an open menu only closes it", async ({ browser }) => {
   const { page, context } = await signUp(browser, "Alice");
 
-  // The + menu and the filter: a tap on the calendar or the date pill behind closes them and does nothing else.
+  // The + menu, the filter and the initials: a tap on the calendar or the date pill behind closes them and does nothing else.
   const grid = (await page.locator(".sd-calendar").boundingBox())!;
   const behind = { x: grid.x + grid.width / 3, y: grid.y + grid.height * 0.7 };
   const pill = (await page.locator(".sd-date-pill:visible").getByRole("button", { name: "Next", exact: true }).boundingBox())!;
   const today = DateTime.now().setZone(timeZone).toFormat("yyyy-MM-dd");
-  for (const name of ["Add", "Show"]) {
+  for (const name of ["Add", "Show", "Account"]) {
     for (const at of [behind, { x: pill.x + pill.width / 2, y: pill.y + pill.height / 2 }]) {
       const button = page.getByRole("button", { name, exact: true });
       await button.click();
@@ -776,5 +776,15 @@ test("New Appointment on a computer: an opened list is in view; Escape closes on
   await expect(window.getByLabel("Procedure")).toHaveValue("Sealant");
   await page.keyboard.press("Escape");
   await expect(window).toHaveCount(0);
+
+  // My name in the sidebar: a click on the calendar only closes its menu.
+  const account = page.getByRole("button", { name: "Account", exact: true });
+  await account.click();
+  await expect(page.getByRole("menuitem", { name: "Log out" })).toBeVisible();
+  const grid = (await page.locator(".sd-calendar").boundingBox())!;
+  await page.mouse.click(grid.x + grid.width / 2, grid.y + grid.height * 0.7);
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+  await page.waitForTimeout(500); // time for a window to open by mistake
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await context.close();
 });

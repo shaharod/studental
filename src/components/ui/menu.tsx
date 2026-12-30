@@ -11,6 +11,17 @@ import { IconButton, ROW_PRESS } from "./button";
 import { Icon, type IconName } from "./icons";
 import { useEscapeToClose } from "./open-list";
 
+/**
+ * The clear layer behind an open menu: a tap outside only closes the menu.
+ * - It closes on the click, not on the press: gone any earlier, the click would land on the page behind.
+ * - Screen-wide by its width, not by both edges: inside the computer's glass sidebar "fixed" is measured
+ *   from the sidebar.
+ * - A bar with its own z-index has to rise while its menu is open (find it by `data-menu-layer`).
+ */
+export function MenuLayer({ onClose }: { onClose: () => void }) {
+  return <div aria-hidden data-menu-layer className="fixed inset-y-0 start-0 z-40 w-screen" onClick={onClose} />;
+}
+
 export function MenuButton({
   label,
   icon,
@@ -75,8 +86,7 @@ export function MenuButton({
         <Icon name={icon} weight={iconWeight} />
       </IconButton>
       )}
-      {/* Closes on the click, not on the press: gone any earlier, the click would land on the page behind. */}
-      {open && <div aria-hidden data-menu-layer className="fixed inset-0 z-40" onClick={close} />}
+      {open && <MenuLayer onClose={close} />}
       {open && (
         <div
           role={kind === "menu" ? "menu" : "dialog"}

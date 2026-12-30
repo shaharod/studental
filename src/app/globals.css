@@ -76,6 +76,8 @@
   /* Its two round buttons get smaller (36 px). */
   .sd-topbar[data-scrolled] .sd-topbar-btn { width: 2.25rem; height: 2.25rem; }
 }
+/* While its menu is open: above the tab bar too, so a tap anywhere only closes the menu (MenuLayer, ui/menu.tsx). */
+.sd-topbar:has([data-menu-layer]) { z-index: 40; }
 @keyframes sd-topbar-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sd-topbar[data-scrolled] { animation: none; } }
 .sd-frame { padding-bottom: calc(1.5rem + var(--sd-tabbar-h) + env(safe-area-inset-bottom)); }
