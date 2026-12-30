@@ -246,25 +246,57 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   const phone = "050-7654321";
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await page.getByRole("button", { name: "Edit phone" }).click();
-  await expect(page.getByRole("dialog").getByLabel("Phone")).toBeFocused(); // the pencil of the Phone box: the cursor is in Phone
-  await page.getByRole("dialog").getByLabel("Phone").fill(phone);
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  const phoneField = page.getByRole("textbox", { name: "Phone" });
+  const nameField = page.getByRole("textbox", { name: "Patient name" });
+  const heading = page.locator("h1.text-title"); // the patient's name (the list's own title is hidden on a phone)
+  await expect(phoneField).toBeFocused(); // the number itself became a field; no window
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await phoneField.fill(phone);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
+  await expect(phoneField).toHaveCount(0);
+  await expect(page.getByRole("link", { name: phone })).toBeVisible();
   await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: /^Patient / }).filter({ hasNotText: code }).getByRole("link").click();
   await page.getByRole("button", { name: "Edit phone" }).click();
-  const dialog = page.getByRole("dialog");
-  const note = dialog.getByRole("note", { name: "Same phone" });
-  await dialog.getByLabel("Phone").fill("050-7654322"); // similar only: nothing to say
+  const note = page.getByRole("note", { name: "Same phone" });
+  await phoneField.fill("050-7654322"); // similar only: nothing to say
   await expect(note).toBeHidden();
-  await dialog.getByLabel("Phone").fill("+972 50 765 4321");
+  await phoneField.fill("+972 50 765 4321");
   await expect(note).toContainText(`${name} · ${code}`);
-  await dialog.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
+  await page.locator("dt", { hasText: /^Phone$/ }).click(); // a tap outside doesn't save it unasked
+  await expect(note).toBeVisible();
+  await page.getByRole("button", { name: "Save anyway" }).click(); // family members can share a phone
   await expect(page.locator("p[role=status]")).toContainText("saved on all your devices.", { timeout: 20_000 });
-  // Editing only the name afterwards doesn't ask again.
+  await expect(phoneField).toHaveCount(0);
+
+  // The name: the cursor at its end; Escape puts the old one back.
+  const old = await heading.innerText();
   await page.getByRole("button", { name: "Edit name" }).click();
-  await expect(dialog.getByLabel("Patient name")).toBeFocused();
-  await dialog.getByLabel("Patient name").fill(`${name} Jr`);
-  await expect(note).toBeHidden();
-  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  await expect(nameField).toBeFocused();
+  await expect(nameField).toHaveValue(old);
+  await page.keyboard.type(" Jr");
+  await expect(nameField).toHaveValue(`${old} Jr`);
+  await expect(note).toBeHidden(); // changing only the name never asks about the phone
+  await page.keyboard.press("Escape");
+  await expect(heading).toHaveText(old);
+  // Enter saves; so does a tap outside.
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await page.keyboard.type(" Jr");
+  await page.keyboard.press("Enter");
+  await expect(heading).toHaveText(`${old} Jr`);
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await nameField.fill(old);
+  await page.getByRole("button", { name: "Edit phone" }).click(); // straight to the other pencil: saves the name, opens the phone
+  await expect(phoneField).toBeFocused();
+  await expect(heading).toHaveText(old);
+  await page.locator("dt", { hasText: /^Phone$/ }).click(); // nothing changed: it just closes
+  await expect(phoneField).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit name" }).click();
+  await nameField.fill(`${old} Sr`);
+  await page.locator("dt", { hasText: /^Phone$/ }).click();
+  await expect(nameField).toHaveCount(0);
+  await expect(heading).toHaveText(`${old} Sr`);
+  await page.reload();
+  await expect(heading).toHaveText(`${old} Sr`);
 });

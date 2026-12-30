@@ -36,6 +36,8 @@ export type OfflineSettings = {
   /** O2: changes waiting to be sent (see config offline.outboxDbName). */
   outboxDbName: string;
   outboxRetrySec: number;
+  /** The Offline bar shows its details too (config offline.showDetails). */
+  showDetails: boolean;
   timeZone: string;
   weekStart: number;
 };

@@ -1,6 +1,6 @@
 /**
  * Read-only offline (O1): with no connection the app opens and shows the last copy, with the
- * "Offline, last updated …" bar; actions that need the server say "Needs internet"; logout wipes
+ * "Offline" bar; actions that need the server say "Needs internet"; logout wipes
  * the copy. The offline helper (service worker) runs only in a production build: on the dev
  * server these tests are skipped.
  */
@@ -111,7 +111,7 @@ test("offline: the app opens with the last copy, actions need internet, logout w
   // No connection: the app still opens, with the bar.
   await context.setOffline(true);
   await page.reload();
-  const bar = page.locator("[role=status]", { hasText: /^Offline, last updated/ });
+  const bar = page.locator("[role=status]", { hasText: appConfig.offline.showDetails ? /^Offline, last updated/ : /^Offline$/ });
   await expect(bar).toBeVisible();
   await expect(page.getByRole("region", { name: "Ongoing Courses" })).toContainText("Endodontics");
 

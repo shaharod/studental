@@ -55,6 +55,7 @@ describe("Clearing this device", () => {
     const db = appConfig.patients.localDbName;
     const store = await openPatientStore(db, C);
     const other = { ...patient, patientId: "55555555-5555-4555-8555-555555555555" };
+    await store.putMany([{ ...patient, updatedAt: 5 }, { ...other, updatedAt: 7 }]);
     await store.markUnsent({ patientId: patient.patientId, updatedAt: 5 });
     await store.markUnsent({ patientId: other.patientId, updatedAt: 7 });
     expect(await countUnsent(db, C)).toBe(2);
@@ -67,7 +68,7 @@ describe("Clearing this device", () => {
     await store.clearAllUnsent();
     expect(await countUnsent(db, C)).toBe(0);
     // Marks never show up among the patients (nothing to lock, upload or export).
-    expect(await store.all()).toEqual([]);
+    expect(await store.all()).toEqual([{ ...patient, updatedAt: 5 }, { ...other, updatedAt: 7 }]);
     store.close();
   });
 });
@@ -98,5 +99,28 @@ describe("wiping this device's names (it was removed from my devices)", () => {
     expect(await again.all()).toEqual([]);
     again.close();
     vi.unstubAllGlobals();
+  });
+
+  it("a mark never outlives its patient, and a clock set back doesn't keep one forever", async () => {
+    const C = "88888888-8888-4888-8888-888888888888";
+    const db = appConfig.patients.localDbName;
+    const store = await openPatientStore(db, C);
+    const other = { ...patient, patientId: "99999999-9999-4999-8999-999999999999" };
+    // Deleted before its change was sent: the mark goes with the patient.
+    await store.putMany([{ ...patient, updatedAt: 5 }, other]);
+    await store.markUnsent({ patientId: patient.patientId, updatedAt: 5 });
+    await store.remove(patient.patientId);
+    expect(await countUnsent(db, C)).toBe(0);
+    // A mark left behind by an older version of the app (no such patient here) doesn't count either.
+    await store.markUnsent({ patientId: patient.patientId, updatedAt: 5 });
+    expect(await countUnsent(db, C)).toBe(0);
+    // Marked at 100, then the clock was set back and the patient saved again at 50: 50 was sent, nothing waits.
+    await store.markUnsent({ patientId: other.patientId, updatedAt: 100 });
+    await store.put({ ...other, updatedAt: 50 });
+    await store.clearUnsent([{ patientId: other.patientId, updatedAt: 40 }]); // an older version: still waiting
+    expect(await countUnsent(db, C)).toBe(1);
+    await store.clearUnsent([{ patientId: other.patientId, updatedAt: 50 }]);
+    expect(await countUnsent(db, C)).toBe(0);
+    store.close();
   });
 });

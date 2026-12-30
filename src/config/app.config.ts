@@ -539,6 +539,9 @@ export const defaults = {
     outboxDbName: "studental-outbox",
     /** Offline changes (O2): while changes wait and the app is online, try sending again this often (seconds). */
     outboxRetrySec: 30,
+    /** The Offline bar also shows the details (last updated, "N changes waiting to send"): only for us, while
+     *  developing. The live app shows just "Offline" (user, 2026-12-31). */
+    showDetails: process.env.NODE_ENV === "development",
   },
 };
 
@@ -562,6 +565,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_PHONE_WEEK_NAME_ONLY: ["calendar", "phoneWeekNameOnly"],
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
   STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
+  STUDENTAL_OFFLINE_SHOW_DETAILS: ["offline", "showDetails"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
@@ -822,6 +826,7 @@ export const configSchema = z
       localDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       outboxDbName: z.string().regex(/^[a-z][a-z0-9-]*$/),
       outboxRetrySec: positiveInt,
+      showDetails: booleanFlag,
     }),
   })
   // Rules that involve more than one value:

@@ -383,6 +383,7 @@ const DRAWINGS = {
   bell: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></>,
   install: <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
   download: <path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />,
+  offline: <><path d="M7 7.2A5.5 5.5 0 0 0 6.5 18H17M10 5.4A6 6 0 0 1 18 10a4 4 0 0 1 2.6 7" /><path d="M3 3l18 18" /></>,
   devices: <><rect x="2" y="4" width="13" height="10" rx="1.5" /><path d="M6 18h5" /><rect x="16" y="8" width="6" height="13" rx="1.5" /></>,
   mobile: <><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M11 18h2" /></>,
   laptop: <><rect x="4" y="5" width="16" height="11" rx="1.5" /><path d="M2 19h20" /></>,

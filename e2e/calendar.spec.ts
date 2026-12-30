@@ -325,10 +325,10 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   // The appointment (upcoming or past, by the time the test runs): the procedure, and Bob assisting.
   // (Refusing to delete while an appointment is upcoming is tested in the database: 070_delete_patient.sql.)
   await expect(alice.page.getByRole("listitem").filter({ hasText: renamed })).toContainText("Bob assisting");
-  // The pencil next to the name opens the name and phone.
+  // The pencil next to the name makes it a field.
   await alice.page.getByRole("button", { name: "Edit name" }).click();
-  await expect(alice.page.getByRole("dialog").getByLabel("Patient name")).toHaveValue(patientName);
-  await alice.page.getByRole("button", { name: "Close" }).click();
+  await expect(alice.page.getByRole("textbox", { name: "Patient name" })).toHaveValue(patientName);
+  await alice.page.keyboard.press("Escape");
   await alice.page.getByRole("link", { name: "Back to My Patients" }).click();
   // The backup file (hidden for now: config patients.backupFileOn).
   if (appConfig.patients.backupFileOn) {
