@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { useOutbox } from "@/components/offline/outbox";
 import { CardRow } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icons";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { useT } from "@/lib/i18n/client";
 import { clearOutboxOnLogout, countWaitingOnDevice } from "@/lib/offline/outbox-logout";
@@ -25,6 +26,7 @@ export function LogOutEverywhere() {
       <CardRow
         label={t.settings.logOutAll.row}
         danger
+        icon={<Icon name="logOut" size={18} />}
         onClick={() => {
           setAsking(true);
           void countWaitingOnDevice().then(setOnDevice);

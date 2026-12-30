@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RowIconButton } from "@/components/settings/settings-parts";
 import { Button, Dialog } from "@/components/ui/dialog";
-import { TrashIcon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { removePartner, upcomingWithPartner } from "@/server/partners/actions";
 import { useT } from "@/lib/i18n/client";
 
@@ -44,7 +44,7 @@ export function RemovePartner({ partnerId, partnerName }: { partnerId: string; p
   return (
     <>
       <RowIconButton label={P.removeLabel(partnerName)} danger onClick={() => setOpen(true)}>
-        <TrashIcon />
+        <Icon name="personMinus" size={16} />
       </RowIconButton>
       {open && (
         <Dialog title={title} onClose={() => !busy && setOpen(false)} narrow>

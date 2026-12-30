@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { useIsStandalone, usePlatform } from "@/components/pwa/install-state";
 import { SettingsError, SettingsText } from "@/components/settings/settings-parts";
+import { Icon } from "@/components/ui/icons";
 import { Card, CardRow } from "@/components/ui/card";
 import { readState, turnOff, turnOn, TURN_ON_FAILED, type NotificationState } from "@/lib/push/client";
 import { notificationNote } from "./notifications-text";
@@ -41,7 +42,7 @@ export function NotificationsRow({ userId, ownerKey }: { userId: string; ownerKe
     return (
       <>
         <Card>
-          <CardRow label={t.push.row} />
+          <CardRow icon={<Icon name="bell" size={18} />} label={t.push.row} />
         </Card>
         <SettingsText below>{note}</SettingsText>
       </>
@@ -68,6 +69,7 @@ export function NotificationsRow({ userId, ownerKey }: { userId: string; ownerKe
     <>
       <Card>
         <CardRow
+          icon={<Icon name="bell" size={18} />}
           label={<span id="notifications-label">{t.push.row}</span>}
           value={<Switch on={on} onClick={toggle} labelledBy="notifications-label" {...guard(t.push.row, busy)} />}
         />
@@ -111,9 +113,9 @@ function Switch({
         display: "block",
         position: "relative",
         flex: "none",
-        width: 44,
-        height: 26,
-        borderRadius: 13,
+        width: 51,
+        height: 31,
+        borderRadius: 16,
         background: on ? "var(--sd-accent)" : "var(--sd-fill)",
         opacity: disabled ? 0.5 : 1,
         transition: "background-color 150ms",
@@ -124,13 +126,13 @@ function Switch({
         aria-hidden
         style={{
           position: "absolute",
-          top: 3,
-          insetInlineStart: on ? 21 : 3,
-          width: 20,
-          height: 20,
-          borderRadius: 10,
+          top: 2,
+          insetInlineStart: on ? 22 : 2,
+          width: 27,
+          height: 27,
+          borderRadius: 14,
           background: "var(--sd-on-accent)",
-          boxShadow: "0 1px 2px rgb(0 0 0 / 0.25)",
+          boxShadow: "0 2px 4px rgb(0 0 0 / 0.2)",
           transition: "inset-inline-start 150ms",
         }}
       />

@@ -161,9 +161,9 @@ export function Preview() {
           <SectionHeader title="Settings Rows" />
           <div className="flex flex-col gap-6">
             <Card>
-              <CardRow icon={<ClockIcon size={16} />} tile="blue" label="My Devices" value="2" href="/dev/ui" />
+              <CardRow icon={<ClockIcon size={16} />} tile="tint" label="My Devices" value="2" href="/dev/ui" />
               <CardRow icon={<InboxIcon size={16} />} tile="red" label="Notifications" value={<Pill tone="blue">On</Pill>} href="/dev/ui" />
-              <CardRow icon={<BookIcon size={16} />} tile="orange" label="User Guide" detail="Every screen, step by step" href="/dev/ui" />
+              <CardRow icon={<BookIcon size={16} />} tile="grey" label="User Guide" detail="Every screen, step by step" href="/dev/ui" />
               <CardRow label="This Mac" value={<Pill>This Device</Pill>} />
             </Card>
             <Card>

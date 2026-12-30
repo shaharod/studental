@@ -30,6 +30,7 @@
   --sd-req-6: #a68400;         /* mustard */
   --sd-bar-line: rgb(0 0 0 / 0.12);     /* the thin edge of a glass bar */
   --sd-swatch-line: rgb(0 0 0 / 0.08);  /* around a color sample */
+  --sd-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04);
   --sd-shadow-float: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
   --sd-shadow-menu: 0 10px 40px rgb(0 0 0 / 0.22);
   --sd-shadow-pressed: inset 0 3px 7px rgb(0 0 0 / 0.35);
@@ -111,14 +112,11 @@
   --color-appt-text: var(--sd-appt-text);
   --color-badge: var(--sd-badge);
   --color-now: var(--sd-now);
-  /* Settings icon tiles (Apple's system colors). */
+  /* States of a request (Apple's system colors). */
   --color-tile-green: #34c759;
   --color-tile-orange: #ff9500;
   --color-tile-red: #ff3b30;
-  --color-tile-purple: #af52de;
-  --color-tile-grey: #8e8e93;
-  --color-tile-indigo: #5856d6;
-  --color-tile-teal: #30b0c7;
+  --shadow-card: var(--sd-shadow-card);
   --shadow-float: var(--sd-shadow-float);
   --shadow-menu: var(--sd-shadow-menu);
 }
