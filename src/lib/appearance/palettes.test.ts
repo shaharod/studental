@@ -115,6 +115,22 @@ describe("palettes", () => {
       expect(contrast(v["on-page-2"], over(grid))).toBeGreaterThanOrEqual(4.5);
     });
 
+    it("red words on the pale red button, and Dark Leopard's tab bar over the light calendar, are readable (4.5:1)", () => {
+      const globals = readFileSync("src/app/globals.css", "utf8");
+      const mix = (top: string, under: string, part: number) =>
+        `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * part + parseInt(under.slice(i, i + 2), 16) * (1 - part)).toString(16).padStart(2, "0")).join("")}`;
+      const own = globals.match(new RegExp(`\\[data-palette="${id}"\\] \\{ --sd-card-danger: (#\\w{6})`))?.[1];
+      const red = own ?? globals.match(/--sd-card-danger: (#\w{6})/)![1];
+      const part = Number(globals.match(/--sd-danger-tint: color-mix\(in srgb, var\(--sd-card-danger\) (\d+)%/)![1]) / 100;
+      expect(contrast(red, mix(red, v.surface, part))).toBeGreaterThanOrEqual(4.5);
+      const firm = globals.match(new RegExp(`\\[data-palette="${id}"\\]:has\\(\\.sd-cal-screen\\) \\.sd-tabbar \\{ background: rgb\\(from var\\(--sd-glass\\) r g b / ([\\d.]+)`))?.[1];
+      if (id === "darkleo") {
+        const [r, g, b] = v.glass.match(/[\d.]+/g)!.map(Number);
+        const bar = `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+        expect(contrast(v["nav-ink"], mix(bar, v.cal, Number(firm)))).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
     it("the calendar's three kinds differ in lightness: appointment < both free < only me", () => {
       expect(luminance(v.appt)).toBeLessThan(luminance(v.bookable));
       expect(luminance(v.bookable)).toBeLessThan(luminance(v["only-me"]));

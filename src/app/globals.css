@@ -17,7 +17,7 @@
    --------------------------------------------------------------------------- */
 :root {
   --sd-card-danger: #d70015;  /* red text on a card; straight on the page: --sd-on-page-danger (palettes.css) */
-  --sd-danger-tint: color-mix(in srgb, var(--sd-card-danger) 10%, var(--sd-surface));  /* behind the red trash can */
+  --sd-danger-tint: color-mix(in srgb, var(--sd-card-danger) 7%, var(--sd-surface));  /* behind red icons and words (7%: they stay readable) */
   --sd-badge: #ff3b30;         /* red count */
   --sd-now: #ff3b30;           /* the red "now" line */
   /* Requirement colors (courses.requirementColors): a course's requirements in order, in its split
@@ -387,6 +387,10 @@ body {
 @media (width < 64rem) {
   html:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]):has(.sd-cal-screen) { background: var(--sd-cal); }
 }
+/* r2:calendar. On the calendar the tab bar is as firm as the row of dates, so its grey words stay readable;
+   in Dark Leopard firmer still, because the light grid lies under the dark bar. */
+[data-palette]:has(.sd-cal-screen) .sd-tabbar { background: var(--sd-cal-glass); }
+[data-palette="darkleo"]:has(.sd-cal-screen) .sd-tabbar { background: rgb(from var(--sd-glass) r g b / 0.92); }
 /* The lines between the dates, on the glass. */
 .sd-calendar .fc .fc-col-header th { border-color: var(--sd-cal-line); }
 [data-palette="darkleo"] .sd-calendar .fc .fc-col-header th { border-color: var(--sd-glass-line); }
