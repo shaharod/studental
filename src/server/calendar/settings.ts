@@ -39,6 +39,8 @@ export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale):
     freshSec: calendar.freshSec,
     rowMin: calendar.rowMin,
     axisPx: calendar.axisPx,
+    axisWidePx: calendar.axisWidePx,
+    glassHours: calendar.glassHours,
     clockTickSec: home.clockTickSec,
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,

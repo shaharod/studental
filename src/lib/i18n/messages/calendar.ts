@@ -164,6 +164,11 @@ export const en = {
   keepIt: "Keep it",
   cancelAppointment: "Cancel appointment",
 
+  // The + menu (calendar-view)
+  add: "Add",
+  bookIntoTime: "Book a patient into a time",
+  changeWhenOpen: "Add or change when you're free",
+
   /** The week view's short weekday over each day, from the browser's own name ("Sun"). */
   weekdayShort: (name: string) => name,
 };
@@ -311,6 +316,10 @@ export const he: HebrewOf<typeof en> = {
   yesCancel: "כן, לבטל",
   keepIt: "להשאיר",
   cancelAppointment: "ביטול התור",
+
+  add: "הוספה",
+  bookIntoTime: "קביעת מטופל לזמן מסוים",
+  changeWhenOpen: { m: "הוספה או שינוי של הזמנים שבהם אתה פנוי", f: "הוספה או שינוי של הזמנים שבהם את פנויה", n: "הוספה או שינוי של הזמנים הפנויים שלך" },
 
   // "יום א׳" is too wide for a phone's week column: "א׳".
   weekdayShort: (name: string) => name.replace(/^יום\s+/, ""),

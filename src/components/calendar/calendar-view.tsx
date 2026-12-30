@@ -3,15 +3,15 @@
  * The calendar screen (day / week), drawn by FullCalendar. Two screens:
  *
  *  Everyday calendar ("schedule"): only what I can act on.
- *    - Green: a partner and I are both open, with their names in small letters ("Lexie · Owen") ->
+ *    - Both open (the palette's color): a partner and I are both open, with their names in small letters ("Lexie · Owen") ->
  *      tap there to book a patient with them.
  *    - Very pale grey ("Just Mine", off by default): only I'm open.
  *    - My appointments: filled = my patient ("with Lexie" below), outlined = I assist ("Assisting Lexie").
  *      Tap to open, drag to move (owner only).
- *    - "Show ▾" (show-panel.tsx) picks which partners' green and appointments show; saved to my account.
+ *    - The filter (show-panel.tsx) picks which partners' both-open times and appointments show; saved to my account.
  *    - Tapping a time that isn't green asks first: book without a partner (only I'm open),
  *      book with a partner (only they're open: marks that time open for me). Neither: add an open slot first.
- *  Editing my free time ("free", opened with the "Edit free time" button, closed with Done):
+ *  Editing my free time ("free", opened from the + menu, closed with Done):
  *    - The same colors as the everyday calendar (green = both free, pale grey = only me).
  *    - My free time as see-through blocks on top: tap to change or remove, drag to move, drag the bottom edge to resize.
  *    - My partners' open time dashed, where I'm not open yet: tap to match it ("I'm open then too").
@@ -47,8 +47,9 @@ import { useLocalPatients } from "@/components/patients/use-local-patients";
 import { useConnection } from "@/components/offline/connection";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button } from "@/components/ui/dialog";
-import { buttonClass, iconButtonClass } from "@/components/ui/button";
-import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@/components/ui/icons";
+import { buttonClass, IconButton } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icons";
+import { MenuButton, MenuItem } from "@/components/ui/menu";
 import { useHeaderTitle } from "@/components/nav/header-title";
 import { Segmented } from "@/components/ui/segmented";
 import { APP_ROUTES, courseRoute, patientRoute } from "@/lib/app-routes";
@@ -224,10 +225,8 @@ export function CalendarView({
       const grid = gridRef.current;
       if (!grid) return;
       const top = grid.getBoundingClientRect().top + window.scrollY;
-      // Leave the page frame's bottom margin (app layout: the box around <main>).
-      const frame = grid.closest("main")?.parentElement;
-      const below = frame ? parseFloat(getComputedStyle(frame).paddingBottom) : 0;
-      const h = Math.max(settings.minGridHeightPx, Math.floor(window.innerHeight - top - below));
+      // Down to the bottom of the screen, under the phone's glass tab bar (`.sd-strip-inner` has room after the last hour).
+      const h = Math.max(settings.minGridHeightPx, Math.floor(window.innerHeight - top));
       setGridHeight((old) => (old === h ? old : h));
     };
     const f = requestAnimationFrame(fit);
@@ -428,7 +427,7 @@ export function CalendarView({
   // Sliding (finger or touchpad) and the ‹ › buttons: to the next / previous dates.
   const { go, toMiddle } = useStripPaging(scrollerRef, mounted && gridHeight !== undefined, {
     onStep: (step) => (step === 1 ? api()?.next() : api()?.prev()),
-    pageWidth: () => (scrollerRef.current ? scrollerRef.current.clientWidth - settings.axisPx : 0),
+    pageWidth: () => (scrollerRef.current ? scrollerRef.current.clientWidth - axisWidth(scrollerRef.current) : 0),
     quietMs: settings.wheelQuietMs,
     rtl: dir === "rtl",
   });
@@ -483,6 +482,20 @@ export function CalendarView({
     box.scrollTop = lane.getBoundingClientRect().top - body.getBoundingClientRect().top;
     toMiddle();
   }, [gridHeight, openHour, toMiddle]);
+
+  // While the weeks slide, the hours column is glass (globals.css `.sd-sliding`); standing on a week it is solid,
+  // because the end of the week before lies under it. A class, not React state: no redraw while sliding.
+  useEffect(() => {
+    const box = scrollerRef.current;
+    if (!box || gridHeight === undefined || !settings.glassHours) return;
+    const look = () => {
+      const page = box.clientWidth - axisWidth(box);
+      const off = Math.abs(box.scrollLeft) % page;
+      box.classList.toggle("sd-sliding", Math.min(off, page - off) > 1);
+    };
+    box.addEventListener("scroll", look, { passive: true });
+    return () => box.removeEventListener("scroll", look);
+  }, [gridHeight, settings.glassHours]);
 
   /** A sensible start for a new item: now (on the grid) if it's in view, else the first shown day. */
   function defaultStart(): string {
@@ -596,7 +609,7 @@ export function CalendarView({
   const partnerIn = (ids: string[]): Person | null => partners.find((p) => ids.includes(p.id)) ?? null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="sd-cal-screen -mt-1.5 flex flex-1 flex-col gap-2 lg:-mt-2 lg:gap-4">
       {/* Free-time screen: what it shows, and the way back. */}
       {screen === "free" && (
         <div className="flex items-center gap-3 rounded-card bg-surface-2 p-4">
@@ -626,62 +639,42 @@ export function CalendarView({
         </div>
       )}
 
-      {/* The top row (design pass, Apple Calendar style): "December 2026" | Show ▾ · Open Slots · Day / Week
-          · ‹ Today › · + . Computers: one row. Phones: the title with ‹ Today ›, then Show · Open Slots · Day / Week
-          (the + floats at the bottom there). The month and year are those of the first day shown. */}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+      {/* The top row (redesign 2). Phones: Day | Week, then the filter and +, both in the light fill (the month and
+          year are the header's title; ‹ Today › floats at the bottom). Computers: the title, ‹ Today ›, Day | Week,
+          filter, +. The month and year are those of the first day shown. Above the grid (z): its menus open over it. */}
+      <div className="relative z-20 flex items-center gap-2 lg:gap-3">
         <h1 className="me-auto hidden text-title text-ink lg:block" aria-live="polite">
           {monthTitle.month} <span className="font-normal text-ink-2">{monthTitle.year}</span>
         </h1>
-        <div className="flex items-center gap-0.5 lg:order-last">
-          <button type="button" className={roundBtn} aria-label={T.previous} onClick={() => go(-1)}>
-            <span className="sd-flip-rtl flex"><ChevronLeftIcon size={18} /></span>
-          </button>
-          <button type="button" className={capsuleBtn} onClick={() => showDatesAround(new Date().toISOString())}>{T.today}</button>
-          <button type="button" className={roundBtn} aria-label={T.next} onClick={() => go(1)}>
-            <span className="sd-flip-rtl flex"><ChevronRightIcon size={18} /></span>
-          </button>
-        </div>
-        <div className="flex w-full items-center gap-2 lg:w-auto">
-          {screen === "schedule" && (
-            <>
-              {/* What to show: each partner's green, Just Mine, and appointments by partner. */}
-              <ShowPanel partners={partners} show={show} onChange={changeShow} className={capsuleBtn} guard={guard(T.show)} />
-              <button type="button" className={buttonClass("tinted", "small")} onClick={() => setScreen("free")} {...guard(T.openSlots)}>
-                {T.openSlots}
-              </button>
-            </>
-          )}
-          <Segmented
-            label={T.view}
-            className="ms-auto w-36 lg:ms-0"
-            value={viewType}
-            onChange={(type) => {
-              // Week -> Day: today if it's in the week shown, else the week's first day. Day -> Week: that day's week.
-              const r = range.current;
-              if (!r) return;
-              const now = Date.now();
-              const inWeek = now >= Date.parse(r.start) && now < Date.parse(r.end);
-              showDatesAround(type === "stripDay" && inWeek ? new Date(now).toISOString() : r.start, type);
-            }}
-            options={[
-              { value: "stripDay", label: T.day },
-              { value: "stripWeek", label: T.week },
-            ]}
-          />
-        </div>
-        {/* Computers: the + is in this row (phones: the floating one below). */}
-        <span className="hidden lg:order-last lg:block">
-        <button
-          type="button"
-          aria-label={screen === "free" ? T.newSlot : T.newAppointmentLabel}
-          {...guard(screen === "free" ? T.newSlot : T.newAppointmentLabel, !data)}
-          onClick={screen === "free" ? addFreeTime : addAppointment}
-          className={`${iconButtonClass("filled")} text-2xl leading-none`}
-        >
-          +
-        </button>
-        </span>
+        <DateSteps go={go} today={() => showDatesAround(new Date().toISOString())} className="hidden bg-surface shadow-float lg:flex" />
+        <Segmented
+          label={T.view}
+          className="me-auto w-32 lg:me-0 lg:w-40"
+          value={viewType}
+          onChange={(type) => {
+            // Week -> Day: today if it's in the week shown, else the week's first day. Day -> Week: that day's week.
+            const r = range.current;
+            if (!r) return;
+            const now = Date.now();
+            const inWeek = now >= Date.parse(r.start) && now < Date.parse(r.end);
+            showDatesAround(type === "stripDay" && inWeek ? new Date(now).toISOString() : r.start, type);
+          }}
+          options={[
+            { value: "stripDay", label: T.day },
+            { value: "stripWeek", label: T.week },
+          ]}
+        />
+        {screen === "schedule" ? (
+          <>
+            {/* What to show: each partner's both-free times, Just Mine, and appointments by partner. */}
+            <ShowPanel partners={partners} show={show} onChange={changeShow} disabled={!online} />
+            <AddMenu disabled={!data} onAppointment={addAppointment} onSlots={() => setScreen("free")} />
+          </>
+        ) : (
+          <IconButton label={T.newSlot} tone="soft" {...guard(T.newSlot, !data)} onClick={addFreeTime}>
+            <Icon name="plus" weight={2.4} />
+          </IconButton>
+        )}
       </div>
 
       {/* Offline, and this week was never saved on the device (quiet, not an error). */}
@@ -698,7 +691,7 @@ export function CalendarView({
           <div
             ref={scrollerRef}
             className="sd-strip"
-            style={{ height: gridHeight, "--sd-axis": `${settings.axisPx}px` } as CSSProperties}
+            style={{ height: gridHeight, "--sd-axis-phone": `${settings.axisPx}px`, "--sd-axis-wide": `${settings.axisWidePx}px` } as CSSProperties}
           >
             {/* Where sliding may stop: the start of each of the three weeks (phones). */}
             {[0, 1, 2].map((k) => (
@@ -731,13 +724,13 @@ export function CalendarView({
                 // A new month starting in the middle of a week: "Jan 1" (the corner has the first day's month).
                 const newMonth = !isDay && fmt(arg.date, { day: "numeric" }) === "1" && arg.dow !== settings.weekStart;
                 return (
-                  <div className="flex flex-col items-center gap-0.5 py-1 font-normal">
-                    <span className="text-xs text-ink-2">
+                  <div className="flex h-13 flex-col items-center justify-center gap-0.5 font-normal text-ink lg:h-11.5 lg:flex-row lg:gap-1.5">
+                    <span className="text-[0.6875rem] lg:text-footnote">
                       {isDay ? fmt(arg.date, { weekday: "long" }) : T.weekdayShort(fmt(arg.date, { weekday: "short" }))}
                     </span>
                     <span
-                      className={`flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm ${
-                        arg.isToday ? "bg-[var(--sd-now)] text-white" : "" /* red, like the "now" line */
+                      className={`flex h-6.5 min-w-6.5 items-center justify-center rounded-full px-1 text-sm lg:h-7 lg:min-w-7 lg:text-subhead ${
+                        arg.isToday ? "bg-today font-semibold text-today-text" : ""
                       }`}
                     >
                       {newMonth ? fmt(arg.date, { month: "short", day: "numeric" }) : fmt(arg.date, { day: "numeric" })}
@@ -845,7 +838,7 @@ export function CalendarView({
                   // A small label at the top, where there is one (who is open in green, "<partner> is open", a faded appointment).
                   // One line; each name cut at its own end with "…" in narrow week columns (cut-line.tsx).
                   return arg.event.title ? (
-                    <CutLine text={arg.event.title} className="sd-bg-label px-1.5 pt-1 text-[11px] leading-tight text-ink-2" />
+                    <CutLine text={arg.event.title} className="sd-bg-label px-1.5 pt-1 text-[11px] leading-tight" />
                   ) : null;
                 }
                 // My free time: "Free", and my appointments inside it as small labels at their times.
@@ -856,7 +849,7 @@ export function CalendarView({
                       {greenLayer}
                       <div className="relative px-1 py-0.5 font-medium">{arg.event.title}</div>
                       {typeof arg.event.extendedProps.visibility === "string" && (
-                        <div className="relative truncate px-1 text-[10px] text-ink-2">
+                        <div className="relative truncate px-1 text-[10px]">
                           {arg.event.extendedProps.visibility}
                         </div>
                       )}
@@ -888,14 +881,14 @@ export function CalendarView({
                       (!isDay && settings.phoneWeekNameOnly ? (
                         // Phone week: only the name (CSS picks the line by screen; calendar.phoneWeekNameOnly).
                         <>
-                          <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names sd-names-full text-[10px] opacity-80" />
-                          <CutLine text={arg.event.extendedProps.subtitleName as string} className="sd-ev-names sd-names-short text-[10px] opacity-80" />
+                          <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names sd-names-full text-[10px]" />
+                          <CutLine text={arg.event.extendedProps.subtitleName as string} className="sd-ev-names sd-names-short text-[10px]" />
                         </>
                       ) : (
-                        <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names text-[10px] opacity-80" />
+                        <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names text-[10px]" />
                       ))}
                     {/* Times read left to right in Hebrew too ("10:00 - 12:00", not "12:00 - 10:00"). */}
-                    {isDay && <div className="opacity-90"><bdi dir="ltr">{arg.timeText}</bdi></div>}
+                    {isDay && <div><bdi dir="ltr">{arg.timeText}</bdi></div>}
                   </div>
                 );
               }}
@@ -914,16 +907,12 @@ export function CalendarView({
         </div>
       )}
 
-      {/* The + button: adds whatever the screen is about. */}
-      <button
-        type="button"
-        aria-label={screen === "free" ? T.newSlot : T.newAppointmentLabel}
-        {...guard(screen === "free" ? T.newSlot : T.newAppointmentLabel, !data)}
-        onClick={screen === "free" ? addFreeTime : addAppointment}
-        className="sd-fab-bottom sd-press fixed end-5 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg disabled:opacity-50 lg:hidden"
-      >
-        <PlusIcon size={18} />
-      </button>
+      {/* Phones: ‹ Today › floats in glass above the tab bar, on both screens. */}
+      <DateSteps
+        go={go}
+        today={() => showDatesAround(new Date().toISOString())}
+        className="sd-date-pill sd-on-card fixed z-20 lg:hidden"
+      />
 
       {toast && (
         <div className="sd-toast-bottom fixed inset-x-4 z-40 mx-auto max-w-md">
@@ -1019,10 +1008,51 @@ export function CalendarView({
 }
 
 const noSubscribe = () => () => {};
+/** The hours column's width on this screen (`--sd-axis`: wider on computers). */
+const axisWidth = (scroller: HTMLElement) => scroller.querySelector<HTMLElement>(".sd-hours")?.offsetWidth ?? 0;
 
-/** The top row's grey capsule buttons (Show ▾, Today) and round arrows (‹ ›). */
-const capsuleBtn = "sd-press inline-flex h-8 items-center rounded-full bg-fill/70 px-3.5 text-subhead text-ink disabled:opacity-40";
-const roundBtn = "sd-press inline-flex h-8 w-8 items-center justify-center rounded-full text-ink hover:bg-fill/60 disabled:opacity-40";
+/** "+": a menu, New Appointment or Open Slots. */
+function AddMenu({ disabled, onAppointment, onSlots }: { disabled: boolean; onAppointment: () => void; onSlots: () => void }) {
+  const t = useT();
+  const T = t.calendar;
+  const { offline } = useNeedsInternet();
+  return (
+    <MenuButton label={offline ? t.offline.needsInternetFor(T.add) : T.add} icon="plus" iconWeight={2.4} disabled={disabled || offline}>
+      {(close) => (
+        <>
+          <MenuItem round icon="calendarPlus" label={T.newAppointment} detail={T.bookIntoTime} onClick={() => { close(); onAppointment(); }} />
+          <MenuItem round icon="clock" label={T.openSlots} detail={T.changeWhenOpen} onClick={() => { close(); onSlots(); }} />
+        </>
+      )}
+    </MenuButton>
+  );
+}
+
+/** ‹ | Today | › : a week back or on (a day in Day view), and back to today. */
+function DateSteps({ go, today, className }: { go: (step: 1 | -1) => void; today: () => void; className: string }) {
+  const T = useT().calendar;
+  const arrow = "sd-press flex h-9 w-10 items-center justify-center rounded-full text-ink [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-ink)] lg:w-8";
+  const line = <span aria-hidden className="h-5 w-px bg-separator lg:hidden" />;
+  return (
+    <div className={`h-11 items-center rounded-full px-0.5 lg:h-10 lg:px-1 ${className}`}>
+      <button type="button" className={arrow} aria-label={T.previous} title={T.previous} onClick={() => go(-1)}>
+        <span className="flex"><span className="sd-flip-rtl flex"><Icon name="back" size={18} weight={2.2} /></span></span>
+      </button>
+      {line}
+      <button
+        type="button"
+        className="sd-press flex h-9 items-center rounded-full px-3.5 text-subhead font-semibold text-ink [--sd-press-bg:var(--sd-fill)] [--sd-press-ink:var(--sd-ink)] lg:px-2.5"
+        onClick={today}
+      >
+        <span className="sd-press-text">{T.today}</span>
+      </button>
+      {line}
+      <button type="button" className={arrow} aria-label={T.next} title={T.next} onClick={() => go(1)}>
+        <span className="flex"><span className="sd-flip-rtl flex"><Icon name="forward" size={18} weight={2.2} /></span></span>
+      </button>
+    </div>
+  );
+}
 
 /** A color sample in the keys (12px square). */
 const SWATCH: CSSProperties = {
