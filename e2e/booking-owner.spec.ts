@@ -11,7 +11,7 @@ import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
 import { en as BOOKING } from "../src/lib/i18n/messages/booking";
 import { whatsappNumber } from "../src/lib/booking/whatsapp";
-import { addNewPatient, randomPatientName, randomPhone } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen, randomPatientName, randomPhone } from "./booking";
 import { expectCurrentView, expectUnread, inboxBack, inboxLink, inboxPage, rowButton } from "./inbox";
 
 process.loadEnvFile(".env.local");
@@ -72,13 +72,13 @@ async function setUp(page: Page, name: string, phone: string) {
   await page.getByRole("button", { name: "Create account" }).click();
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
 
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, 0, HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phone);

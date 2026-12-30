@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
 
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
@@ -42,14 +42,14 @@ const db = () =>
   createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
 async function book(page: Page, from: number, procedure: string, course?: string) {
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, from, from + HOUR);
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Procedure").fill(procedure);
   await addNewPatient(page);
   if (course) {
-    await dialog.getByRole("button", { name: "+ Add Course" }).click();
-    await dialog.getByLabel("Course (optional)").selectOption({ label: course });
+    await dialog.getByRole("button", { name: /^Course/ }).click();
+    await dialog.getByRole("option", { name: course }).click();
   }
   await dialog.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText("Booked");
@@ -81,7 +81,7 @@ test("past appointments wait for review under a course: count, skip, other proce
 
   // Tomorrow: an open slot and four appointments.
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 6 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();

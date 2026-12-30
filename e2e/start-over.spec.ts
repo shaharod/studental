@@ -8,7 +8,7 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { logOut } from "./account";
-import { addNewPatient, randomPatientName } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen, randomPatientName } from "./booking";
 import { inboxLink, openInbox } from "./inbox";
 import { emailSubjects, logInWithPassword, readStartOverCode } from "./login-code";
 import { closeWelcome, welcomeDialog } from "./welcome";
@@ -72,7 +72,7 @@ async function signUp(page: Page, email: string) {
 }
 
 async function addOpenSlot(page: Page, from: number, to: number) {
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, from, to);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
@@ -81,7 +81,7 @@ async function addOpenSlot(page: Page, from: number, to: number) {
 }
 
 async function bookNewPatient(page: Page, name: string, from: number, to: number) {
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, from, to);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name);

@@ -168,6 +168,12 @@ export const en = {
   canBookWithYou: (names: string) => `${names} can book it with you.`,
   partnerSeesOnly: "Your partner sees the procedure only, never the name.",
 
+  // Only the guide's old picture scripts still use these (docs/manual/capture); drop them when the guide is updated.
+  addPatientButton: "+ Add Patient",
+  change: "Change",
+  fromList: "From List",
+  newAppointmentLabel: "New appointment",
+
   // The + menu (calendar-view)
   add: "Add",
   bookIntoTime: "Book a patient into a time",
@@ -321,6 +327,11 @@ export const he: HebrewOf<typeof en> = {
   choosePartners: "בחירת שותפים…",
   canBookWithYou: (names: string) => `אפשר לקבוע בו תור יחד עם ${names}.`,
   partnerSeesOnly: "השותף שלך רואה רק את הטיפול, לא את השם.",
+
+  addPatientButton: "+ הוספת מטופל",
+  change: "החלפה",
+  fromList: "מהרשימה",
+  newAppointmentLabel: "תור חדש",
 
   add: "הוספה",
   bookIntoTime: "קביעת מטופל לזמן מסוים",

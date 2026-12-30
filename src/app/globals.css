@@ -311,7 +311,7 @@ body::before,
 div + .sd-field-row .sd-field-line { border-top: 0.5px solid var(--sd-separator); }
 /* A text box inside a row: no box of its own (16 px: smaller makes the iPhone zoom in). */
 .sd-plain-input { flex: 1; min-width: 0; background: transparent; color: var(--sd-ink); font-size: 1rem; outline: none; }
-.sd-plain-input::placeholder { color: var(--sd-ink-3); }
+.sd-plain-input::placeholder { color: var(--sd-ink-2); opacity: 1; } /* often the row's only label */
 
 /* A chevron (› or ‹) points the other way in Hebrew (dir=rtl). */
 [dir="rtl"] .sd-flip-rtl { transform: scaleX(-1); }
@@ -382,11 +382,14 @@ body {
   background: var(--sd-cal);
   isolation: isolate;
 }
-@media (width >= 64rem) { .sd-calendar { margin-bottom: -1.5rem; border-top: 0.5px solid var(--sd-separator); } }
+@media (width >= 64rem) { .sd-calendar { margin-bottom: calc(-1.5rem - 1px); border-top: 0.5px solid var(--sd-separator); } }
 /* Phones: the screen around it has the calendar's color too, in the palettes without a pattern. */
 @media (width < 64rem) {
   html:not([data-palette="leopard"], [data-palette="darkleo"], [data-palette^="eli"]):has(.sd-cal-screen) { background: var(--sd-cal); }
 }
+/* The lines between the dates, on the glass. */
+.sd-calendar .fc .fc-col-header th { border-color: var(--sd-cal-line); }
+[data-palette="darkleo"] .sd-calendar .fc .fc-col-header th { border-color: var(--sd-glass-line); }
 .sd-calendar .fc td.sd-weekend { background: var(--sd-weekend); }
 /* On the glass: the letters for text on the page (light in Dark Leopard, whose glass is dark). */
 .sd-calendar .fc-col-header,
@@ -618,6 +621,7 @@ form[data-tried] .sd-auth-field:has(:invalid) { box-shadow: inset 0 0 0 1px var(
 .sd-strip,
 .sd-strip-v {
   scrollbar-color: transparent transparent;
+  overflow-anchor: none; /* the row of dates gets its height a moment later: the opening hour stays put */
 }
 .sd-calendar.sd-scrolling .sd-strip {
   scrollbar-color: var(--sd-ink-3) transparent;

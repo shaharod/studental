@@ -7,7 +7,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen } from "./booking";
 import { SYNCED_LINE } from "./account";
 import { closeWelcome } from "./welcome";
 import { logInWithPassword } from "./login-code";
@@ -70,13 +70,13 @@ test("first device: sync on by itself, names sent only locked; a device not adde
 
   // An open slot, then a patient with a name and phone.
   await page.getByRole("link", { name: "Calendar", exact: true }).click();
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, HOUR, 2 * HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phoneNo);

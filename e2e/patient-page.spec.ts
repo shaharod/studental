@@ -9,7 +9,7 @@ import { DateTime } from "luxon";
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 import { appConfig } from "../src/config/app.config";
-import { addNewPatient, randomPhone } from "./booking";
+import { addNewPatient, openNewAppointment, openSlotsScreen, randomPhone, openNewPatient } from "./booking";
 import { APPOINTMENT_HEADER, APPOINTMENTS_SHEET, PATIENT_HEADER, PATIENTS_SHEET } from "../src/lib/patients/export";
 import { readXlsx } from "../src/lib/patients/xlsx";
 
@@ -57,7 +57,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   }).toPass({ timeout: 15_000 });
 
   // An open slot tomorrow, then a patient in it.
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   await fillTimes(page, 0, 3 * HOUR);
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
@@ -67,7 +67,7 @@ async function patientWithAppointment(page: Page, name: string, phone = randomPh
   await page.getByRole("button", { name: "Day", exact: true }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible(); // tomorrow's open slot has loaded
-  await page.getByRole("button", { name: "New appointment" }).click();
+  await openNewAppointment(page);
   await fillTimes(page, HOUR, 2 * HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phone);
@@ -197,7 +197,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
     await page.getByRole("button", { name: "Day", exact: true }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.locator(".sd-bookable, .sd-only-me").first()).toBeVisible();
-    await page.getByRole("button", { name: "New appointment" }).click();
+    await openNewAppointment(page);
     await fillTimes(page, from, to);
     await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   }
@@ -207,23 +207,23 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
 
   // A typo in the name: the box offers the patient I have; using it books them, no new patient.
   await newAppointment(2 * HOUR, 3 * HOUR);
-  await booking.getByRole("button", { name: "+ Add Patient" }).click();
-  // The magnifying glass finds my patients by what's typed (nothing typed: all of them),
-  // by name and phone; codes are for the system only.
-  const myList = picker.getByRole("list", { name: "My patients" });
-  await picker.getByRole("button", { name: "Search my patients by name" }).click();
+  // The Patient list has my patients by name and phone, with a search box; codes are for the system only.
+  const patient = booking.getByRole("button", { name: /^Patient/ });
+  const myList = booking.getByRole("listbox", { name: "My patients" });
+  await patient.click();
   await expect(myList).toContainText(name);
   await expect(myList).not.toContainText(code);
-  await picker.getByLabel("Patient name", { exact: true }).fill("zzz");
-  await expect(picker).toContainText("No patient matches.");
-  await picker.getByRole("button", { name: "Search my patients by name" }).click(); // closes the results
-  await expect(myList).toBeHidden();
+  await booking.getByLabel("Search my patients").fill("zzz");
+  await expect(booking).toContainText("No patient matches.");
+  await patient.click(); // closes the list
+  await expect(booking.getByLabel("Search my patients")).toBeHidden();
+  await openNewPatient(page);
   await picker.getByLabel("Patient name", { exact: true }).fill("owen twinn");
   await expect(box).toContainText(name);
   await expect(box).toContainText(`${code} · Similar name`);
   await box.getByRole("button", { name: "Use this patient" }).click();
   await expect(picker).toBeHidden();
-  await expect(booking.getByRole("group", { name: "Patient", exact: true })).toContainText(name);
+  await expect(patient).toContainText(name);
   await booking.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toHaveText(`Booked ${code}.`); // the same patient
 
@@ -232,7 +232,7 @@ test("booking a new patient who looks like one I have asks 'Already in My Patien
   await newAppointment(0, HOUR);
   await booking.getByRole("button", { name: "Book" }).click();
   await expect(booking.locator("p[role=alert]")).toHaveText("Please fill in all required fields.");
-  await booking.getByRole("button", { name: "+ Add Patient" }).click();
+  await openNewPatient(page);
   await picker.getByLabel("Patient name", { exact: true }).fill(name);
   await expect(box).toContainText("Same name");
   await picker.getByRole("button", { name: "Add Patient", exact: true }).click();

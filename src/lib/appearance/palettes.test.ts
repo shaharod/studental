@@ -85,6 +85,9 @@ describe("palettes", () => {
       ["on-accent", "accent"],
       ["appt-text", "appt"],
       ["bookable-text", "bookable"],
+      ["assist-line", "assist-bg"],
+      ["today-text", "today"],
+      ["card-ink", "only-me"],
     ])("text %s on %s is readable (4.5:1)", (text, ground) => {
       expect(contrast(v[text], v[ground])).toBeGreaterThanOrEqual(4.5);
     });
@@ -98,6 +101,18 @@ describe("palettes", () => {
       const under = [1, 3, 5].map((i) => parseInt(v.page.slice(i, i + 2), 16));
       const shown = [r, g, b].map((c, i) => Math.round(c * alpha + under[i] * (1 - alpha)).toString(16).padStart(2, "0"));
       expect(contrast(v["nav-ink"], `#${shown.join("")}`)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("the calendar's dates and hours are readable on their glass (4.5:1), the dates also with an appointment behind", () => {
+      // globals.css: --sd-cal-glass is the palette's glass, at least 60% firm.
+      const [r, g, b, a] = v.glass.match(/[\d.]+/g)!.map(Number);
+      const over = (behind: string) => {
+        const firm = Math.max(a, 0.6);
+        return `#${[r, g, b].map((c, i) => Math.round(c * firm + parseInt(behind.slice(1 + 2 * i, 3 + 2 * i), 16) * (1 - firm)).toString(16).padStart(2, "0")).join("")}`;
+      };
+      const grid = v.cal.startsWith("#") ? v.cal : v.page; // Leopard's grid is see-through
+      for (const behind of [grid, v.appt, v.bookable, v["only-me"]]) expect(contrast(v["on-page"], over(behind)), behind).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v["on-page-2"], over(grid))).toBeGreaterThanOrEqual(4.5);
     });
 
     it("the calendar's three kinds differ in lightness: appointment < both free < only me", () => {

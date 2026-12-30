@@ -80,7 +80,7 @@ export function PickRow<T extends string>({
           className={`${ROW_PRESS} group -mx-2 my-1 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 text-start text-body text-ink`}
         >
           <span className="sd-press-text sd-press-start flex min-w-0 flex-col">
-            <span className={`truncate ${chosen ? "" : "text-ink-3 group-aria-expanded:text-on-accent"}`}>{chosen?.label ?? placeholder ?? label}</span>
+            <span className={`truncate ${chosen ? "" : "text-ink-2 group-aria-expanded:text-on-accent"}`}>{chosen?.label ?? placeholder ?? label}</span>
             {chosen?.detail && <span className="truncate text-caption text-ink-2 group-aria-expanded:text-on-accent">{chosen.detail}</span>}
           </span>
           <Icon name="upDown" size={16} className="text-ink-3 group-aria-expanded:text-on-accent" />

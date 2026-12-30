@@ -16,7 +16,7 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 export function TimeRows({ date, from, to, onChange }: Times & { onChange: (v: Times) => void }) {
   const t = useT();
   const length = from && to ? minutesOf(to) - minutesOf(from) : 0;
-  const box = "sd-datetime min-w-0 rounded-lg bg-fill px-2.5 py-1.5 text-base text-ink outline-none focus:shadow-[0_0_0_2px_var(--sd-accent)]";
+  const box = "sd-datetime sd-own-icon min-w-0 rounded-lg bg-fill px-2.5 py-1.5 text-base text-ink outline-none focus:shadow-[0_0_0_2px_var(--sd-accent)]";
   return (
     <FieldGroup>
       <FieldRow icon="calendar" label={t.ui.date}>

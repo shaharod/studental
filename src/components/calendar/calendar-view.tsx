@@ -479,7 +479,7 @@ export function CalendarView({
     if (!lane || !body) return;
     openedAt.current = true;
     // That hour's label (it sits on the hour's line) right under the row of dates, which stays on top.
-    const label = box.querySelector<HTMLElement>(".sd-hour")?.offsetHeight ?? 0;
+    const label = lane.offsetHeight / 5; // the labels themselves may not be drawn yet
     box.scrollTop = lane.getBoundingClientRect().top - body.getBoundingClientRect().top - label;
     toMiddle();
   }, [gridHeight, openHour, toMiddle]);

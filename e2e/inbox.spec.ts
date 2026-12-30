@@ -22,6 +22,7 @@ import { DateTime } from "luxon";
 import { appConfig } from "../src/config/app.config";
 import { APP_ROUTES, INBOX_QUERY } from "../src/lib/app-routes";
 import { db, rand, visitorIp } from "./booking-link-setup";
+import { openSlotsScreen } from "./booking";
 import {
   expectCurrentView,
   expectUnread,
@@ -92,14 +93,15 @@ async function pair(a: string, b: string) {
 /** Calendar → Open Slots → New open slot (tomorrow), visible to `to`. */
 async function addSlot(page: Page, from: number, to: number, visibleTo: string) {
   await page.goto("/calendar");
-  await page.getByRole("button", { name: "Open Slots", exact: true }).click();
+  await openSlotsScreen(page);
   await page.getByRole("button", { name: "New open slot" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Date").fill(at(from).date);
   await dialog.getByLabel("From", { exact: true }).fill(at(from).time);
   await dialog.getByLabel("To", { exact: true }).fill(at(to).time);
-  await dialog.getByLabel("From List").check();
-  await dialog.getByLabel(`${visibleTo} Tester`).check();
+  await dialog.getByRole("button", { name: /^Visible To/ }).click();
+  await dialog.getByRole("option", { name: "Choose Partners…" }).click();
+  await dialog.getByRole("checkbox", { name: `${visibleTo} Tester` }).check();
   await dialog.getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
 }

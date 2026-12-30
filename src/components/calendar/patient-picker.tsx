@@ -73,7 +73,7 @@ export function PatientRow({
       </span>
     </span>
   ) : (
-    <span className="sd-press-text sd-press-start text-ink-2 group-aria-expanded:text-on-accent">{T.patient}<RequiredMark /></span>
+    <span className="sd-press-text sd-press-start text-ink-2 group-aria-expanded:text-on-accent">{T.patient}{!open && <RequiredMark />}</span>
   );
 
   if (!iOwnPatient) {
