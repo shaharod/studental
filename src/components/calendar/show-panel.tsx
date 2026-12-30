@@ -134,6 +134,7 @@ function Group({ title, rows, onAll, onClear }: { title: string; rows: Row[]; on
           <button type="button" className="py-1 underline-offset-2 hover:underline" onClick={onClear}>{T.clear}</button>
         </span>
       </div>
+      <div>
       {rows.map((r) => (
         <button
           key={r.key}
@@ -153,6 +154,7 @@ function Group({ title, rows, onAll, onClear }: { title: string; rows: Row[]; on
           <span className="sd-press-text sd-press-start min-w-0 flex-1 truncate">{r.label}</span>
         </button>
       ))}
+      </div>
     </>
   );
 }

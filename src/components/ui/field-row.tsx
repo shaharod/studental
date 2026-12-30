@@ -44,6 +44,8 @@ export function PickRow<T extends string>({
   options,
   onPick,
   placeholder,
+  missing = false,
+  disabled = false,
   children,
 }: {
   icon?: IconName;
@@ -54,6 +56,9 @@ export function PickRow<T extends string>({
   onPick: (value: T) => void;
   /** Shown while nothing is chosen. */
   placeholder?: string;
+  /** r2:calendar: a required choice not made yet: a red frame once ✓ was tapped (like an empty required box). */
+  missing?: boolean;
+  disabled?: boolean;
   /** Under the options (e.g. "+ New Patient"). Gets a function that closes the list. */
   children?: (close: () => void) => ReactNode;
 }) {
@@ -69,6 +74,8 @@ export function PickRow<T extends string>({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
+          data-required-missing={missing || undefined}
+          disabled={disabled}
           onClick={() => setOpen((o) => !o)}
           className={`${ROW_PRESS} group -mx-2 my-1 flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-xl px-2 text-start text-body text-ink`}
         >

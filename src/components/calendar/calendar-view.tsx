@@ -478,8 +478,9 @@ export function CalendarView({
     const body = box.querySelector<HTMLElement>(".fc-timegrid-body");
     if (!lane || !body) return;
     openedAt.current = true;
-    // That hour's line right under the row of dates (which stays on top).
-    box.scrollTop = lane.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    // That hour's label (it sits on the hour's line) right under the row of dates, which stays on top.
+    const label = box.querySelector<HTMLElement>(".sd-hour")?.offsetHeight ?? 0;
+    box.scrollTop = lane.getBoundingClientRect().top - body.getBoundingClientRect().top - label;
     toMiddle();
   }, [gridHeight, openHour, toMiddle]);
 
@@ -875,7 +876,7 @@ export function CalendarView({
                   ? waitingTitle(waiting.procedure, (waiting.patientId && local.byId.get(waiting.patientId)?.name) || waiting.patientCode, t.booking)
                   : arg.event.title;
                 return (
-                  <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
+                  <div className="h-full overflow-hidden px-1 py-0.75 text-xs leading-tight lg:px-1.5">
                     <div className="text-[11px] break-normal">{title}</div>
                     {arg.event.extendedProps.subtitle &&
                       (!isDay && settings.phoneWeekNameOnly ? (
@@ -911,7 +912,7 @@ export function CalendarView({
       <DateSteps
         go={go}
         today={() => showDatesAround(new Date().toISOString())}
-        className="sd-date-pill sd-on-card fixed z-20 lg:hidden"
+        className="sd-date-pill sd-on-card fixed z-20 flex lg:hidden"
       />
 
       {toast && (
