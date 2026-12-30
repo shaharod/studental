@@ -73,6 +73,7 @@ import { waitingTitle } from "@/lib/booking/messages";
 import { AppointmentDialog } from "./appointment-dialog";
 import { BookingDialog } from "./booking-dialog";
 import { TemplatesDialog } from "@/components/schedule/template-list";
+import { CutLine } from "./cut-line";
 import { StripOverlay } from "./strip-overlay";
 import { useLocale } from "@/lib/i18n/client";
 import { dirOf } from "@/lib/i18n/negotiate";
@@ -841,9 +842,9 @@ export function CalendarView({
                 }
                 if (arg.event.display === "background") {
                   // A small label at the top, where there is one (who is open in green, "<partner> is open", a faded appointment).
-                  // It wraps in narrow week columns ("Lexie ·" / "Owen").
+                  // One line; each name cut at its own end with "…" in narrow week columns (cut-line.tsx).
                   return arg.event.title ? (
-                    <div className="sd-bg-label px-1.5 pt-1 text-[11px] leading-tight break-normal text-ink-2">{arg.event.title}</div>
+                    <CutLine text={arg.event.title} className="sd-bg-label px-1.5 pt-1 text-[11px] leading-tight text-ink-2" />
                   ) : null;
                 }
                 // My free time: "Free", and my appointments inside it as small labels at their times.
@@ -882,9 +883,16 @@ export function CalendarView({
                 return (
                   <div className="h-full overflow-hidden px-1.5 py-1 text-xs leading-tight">
                     <div className="text-[11px] break-normal">{title}</div>
-                    {arg.event.extendedProps.subtitle && (
-                      <div className="sd-ev-names text-[10px] break-normal opacity-80">{arg.event.extendedProps.subtitle as string}</div>
-                    )}
+                    {arg.event.extendedProps.subtitle &&
+                      (!isDay && settings.phoneWeekNameOnly ? (
+                        // Phone week: only the name (CSS picks the line by screen; calendar.phoneWeekNameOnly).
+                        <>
+                          <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names sd-names-full text-[10px] opacity-80" />
+                          <CutLine text={arg.event.extendedProps.subtitleName as string} className="sd-ev-names sd-names-short text-[10px] opacity-80" />
+                        </>
+                      ) : (
+                        <CutLine text={arg.event.extendedProps.subtitle as string} className="sd-ev-names text-[10px] opacity-80" />
+                      ))}
                     {/* Times read left to right in Hebrew too ("10:00 - 12:00", not "12:00 - 10:00"). */}
                     {isDay && <div className="opacity-90"><bdi dir="ltr">{arg.timeText}</bdi></div>}
                   </div>

@@ -32,6 +32,7 @@ export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale):
     nameCheckMinLetters: patients.nameCheckMinLetters,
     lookAlike: patients.lookAlike,
     longPressMs: calendar.longPressMs,
+    phoneWeekNameOnly: calendar.phoneWeekNameOnly,
     wheelQuietMs: calendar.wheelQuietMs,
     partnerCheckDelayMs: calendar.partnerCheckDelayMs,
     refreshSec: calendar.refreshSec,

@@ -19,3 +19,35 @@ export function hePrefix(prefix: string, word: string): string {
 export function ltrCode(code: string): string {
   return ltr(code.replace(/-/g, "‑"));
 }
+
+/** A piece of a line, by the direction of its letters: "rtl" (Hebrew), "ltr" (Latin), or "none" (spaces, "·", digits…). */
+export type Run = { text: string; dir: "rtl" | "ltr" | "none" };
+
+/**
+ * Splits a line into runs of one direction each ("זמן פנוי של Alexandrina · מרגריטה" → Hebrew, " ",
+ * "Alexandrina", " · ", "מרגריטה"). Spaces and signs between letters of the same direction stay in that run
+ * ("Robbins-Karev", "עם מרגריטה"); between two directions they are a run of their own.
+ * Used to cut each name at ITS end with "…" (calendar labels), whatever the screen's direction.
+ */
+export function directionRuns(text: string): Run[] {
+  const kind = (ch: string): Run["dir"] =>
+    /\p{Script=Hebrew}/u.test(ch) ? "rtl" : /\p{L}/u.test(ch) ? "ltr" : "none";
+  const runs: Run[] = [];
+  let pending = ""; // signs waiting to see which direction comes next
+  for (const ch of text) {
+    const k = kind(ch);
+    const last = runs[runs.length - 1];
+    if (k === "none") {
+      pending += ch;
+    } else if (last && last.dir === k) {
+      last.text += pending + ch;
+      pending = "";
+    } else {
+      if (pending) runs.push({ text: pending, dir: "none" });
+      pending = "";
+      runs.push({ text: ch, dir: k });
+    }
+  }
+  if (pending) runs.push({ text: pending, dir: "none" });
+  return runs;
+}

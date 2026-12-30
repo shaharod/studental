@@ -38,6 +38,7 @@ export type CalendarEvent = {
   extendedProps?: {
     appointmentId?: string;
     subtitle?: string;
+    subtitleName?: string;
     /** On my free-time blocks (free screen): the block's own times and who sees it, to change or remove it. */
     freeBlock?: FreeBlock;
     /** On my open slots: "Visible to: Everyone", "Visible to: Lexie", "Visible to: Only me" (none without partners). */
@@ -233,7 +234,9 @@ export function appointmentLabel(a: Appointment, people: Person[], meId?: string
       : other.role === "main"
         ? T.assistingName(nameOf(other.userId))
         : T.withName(nameOf(other.userId));
-  return { title, subtitle };
+  // The same line without "with" / "Assisting" (narrow phone week columns, if calendar.phoneWeekNameOnly).
+  const subtitleName = !meId ? undefined : !other ? T.noPartner : nameOf(other.userId);
+  return { title, subtitle, subtitleName };
 }
 
 /** A part of a block: where it starts and how tall it is, as parts of the block's height (0–1). */
@@ -312,7 +315,7 @@ export function buildEvents(
   const partnerIds = data.partners.map((p) => p.id);
   const shown = mine.filter((a) => appointmentShown(a, meId, partnerIds, show));
   const appointments: CalendarEvent[] = shown.map((a) => {
-    const { title, subtitle } = appointmentLabel(a, people, meId, t);
+    const { title, subtitle, subtitleName } = appointmentLabel(a, people, meId, t);
     const style = a.kind === "personal" ? "personal" : myRole(a, meId)!;
     if (a.status === "requested") {
       // Dashed, not movable until approved: "Waiting · Filling · Lexie".
@@ -326,6 +329,7 @@ export function buildEvents(
         extendedProps: {
           appointmentId: a.id,
           subtitle,
+          subtitleName,
           waiting: { procedure: a.title, patientId: a.patientId, patientCode: a.patientCode },
         },
       };
@@ -337,7 +341,7 @@ export function buildEvents(
       title,
       classNames: ["sd-appt", `sd-appt-${style}`],
       editable: a.ownerUserId === meId, // only the owner (main) may move or resize it
-      extendedProps: { appointmentId: a.id, subtitle },
+      extendedProps: { appointmentId: a.id, subtitle, subtitleName },
     };
   });
 
