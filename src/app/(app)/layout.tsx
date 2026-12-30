@@ -47,7 +47,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <AppFrame
         name={names.full} email={user.email}
         tabs
-        top={<OfflineBar timeZone={offline.timeZone} />}
+        top={<OfflineBar timeZone={offline.timeZone} showDetails={offline.showDetails} />}
       >
         <TabPages>{children}</TabPages>
       </AppFrame>

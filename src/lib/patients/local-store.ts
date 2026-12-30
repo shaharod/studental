@@ -23,11 +23,13 @@ export type PatientStore = {
   put(patient: LocalPatient): Promise<void>;
   putMany(patients: LocalPatient[]): Promise<void>;
   remove(patientId: string): Promise<void>;
-  /** O2: the changes saved here that the server doesn't have yet (patientId -> that version's updatedAt). */
+  /** O2: the changes saved here that the server doesn't have yet (patientId -> that version's updatedAt).
+   *  A mark whose patient is no longer on this device counts for nothing: there is nothing left to send. */
   getUnsent(): Promise<Record<string, number>>;
   /** O2: this version of the patient waits to be uploaded. */
   markUnsent(patient: Pick<LocalPatient, "patientId" | "updatedAt">): Promise<void>;
-  /** O2: these versions reached the server: clears their marks (and older ones; never a newer change). */
+  /** O2: these versions reached the server: clears their marks (and older ones; never a newer change),
+   *  and marks whose patient is gone from this device. */
   clearUnsent(sent: Pick<LocalPatient, "patientId" | "updatedAt">[]): Promise<void>;
   /** O2: forgets every mark. */
   clearAllUnsent(): Promise<void>;
@@ -63,8 +65,24 @@ export async function openPatientStore(dbName: string, userId: string, onClosed?
       const tx = db.transaction(STORE, "readwrite");
       await Promise.all([...patients.map((p) => tx.store.put(p)), tx.done]);
     },
-    remove: (patientId) => db.delete(STORE, patientId),
-    getUnsent: async () => ((await db.get(META, UNSENT)) as Record<string, number> | undefined) ?? {},
+    remove: async (patientId) => {
+      // Its unsent mark goes too: a deleted patient's change is never sent, so the mark would stay forever.
+      const tx = db.transaction([STORE, META], "readwrite");
+      await tx.objectStore(STORE).delete(patientId);
+      const marks = { ...(((await tx.objectStore(META).get(UNSENT)) as Record<string, number> | undefined) ?? {}) };
+      if (marks[patientId] !== undefined) {
+        delete marks[patientId];
+        await tx.objectStore(META).put(marks, UNSENT);
+      }
+      await tx.done;
+    },
+    getUnsent: async () => {
+      const tx = db.transaction([STORE, META]);
+      const marks = ((await tx.objectStore(META).get(UNSENT)) as Record<string, number> | undefined) ?? {};
+      const here = new Set(await tx.objectStore(STORE).getAllKeys());
+      await tx.done;
+      return Object.fromEntries(Object.entries(marks).filter(([id]) => here.has(id)));
+    },
     markUnsent: async ({ patientId, updatedAt }) => {
       const tx = db.transaction(META, "readwrite");
       const marks = ((await tx.store.get(UNSENT)) as Record<string, number> | undefined) ?? {};
@@ -72,10 +90,17 @@ export async function openPatientStore(dbName: string, userId: string, onClosed?
       await tx.done;
     },
     clearUnsent: async (sent) => {
-      const tx = db.transaction(META, "readwrite");
-      const marks = { ...(((await tx.store.get(UNSENT)) as Record<string, number> | undefined) ?? {}) };
-      for (const p of sent) if (marks[p.patientId] !== undefined && marks[p.patientId] <= p.updatedAt) delete marks[p.patientId];
-      await tx.store.put(marks, UNSENT);
+      const tx = db.transaction([STORE, META], "readwrite");
+      const marks = { ...(((await tx.objectStore(META).get(UNSENT)) as Record<string, number> | undefined) ?? {}) };
+      const now = new Map(((await tx.objectStore(STORE).getAll()) as LocalPatient[]).map((p) => [p.patientId, p.updatedAt]));
+      const reached = new Map(sent.map((p) => [p.patientId, p.updatedAt]));
+      for (const [id, marked] of Object.entries(marks)) {
+        const at = reached.get(id);
+        // Sent: that version or a newer one, or exactly what is on this device now (the device's clock was set
+        // back since the mark was made, so the mark looks newer than the change it stands for).
+        if (!now.has(id) || (at !== undefined && (marked <= at || at === now.get(id)))) delete marks[id];
+      }
+      await tx.objectStore(META).put(marks, UNSENT);
       await tx.done;
     },
     clearAllUnsent: () => db.delete(META, UNSENT),

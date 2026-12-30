@@ -25,7 +25,7 @@ export default async function InboxLayout({ children }: LayoutProps<"/">) {
       <LanguageSyncFor userId={user.id} />
       <PaletteSyncFor userId={user.id} />
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />
-      <AppFrame name={names.full} email={user.email} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} />}>
+      <AppFrame name={names.full} email={user.email} tabs={false} top={<OfflineBar timeZone={offlineSettings().timeZone} showDetails={offlineSettings().showDetails} />}>
         <TabPages>{children}</TabPages>
       </AppFrame>
     </AppProviders>

@@ -96,9 +96,8 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   await page.getByRole("link", { name: "Patients", exact: true }).click();
   await page.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await page.getByRole("button", { name: "Edit name" }).click();
-  await expect(page.getByRole("dialog").getByText("sent locked to your other devices")).toBeVisible();
-  await page.getByRole("dialog").getByLabel("Patient name").fill(`${name} K`);
-  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await page.getByRole("textbox", { name: "Patient name" }).fill(`${name} K`);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   // Saving waits for any sync that is already talking to the server (slow when many tests run at once).
   await expect(page.locator("p[role=status]")).toHaveText(`${code} saved on all your devices.`, { timeout: 20_000 });
   await expect.poll(async () => (await row())?.locked).not.toBe(first.locked);
@@ -120,15 +119,26 @@ test("first device: sync on by itself, names sent only locked; a device not adde
   const before = (await row())!.locked;
   await page2.getByRole("listitem", { name: `Patient ${code}` }).getByRole("link").click();
   await page2.getByRole("button", { name: "Edit name" }).click();
-  await expect(page2.getByRole("dialog").getByText("once this device is added")).toBeVisible();
-  await page2.getByRole("dialog").getByLabel("Patient name").fill("Meredith Grey");
-  await page2.getByRole("dialog").getByRole("button", { name: "Save" }).click();
+  await expect(page2.getByRole("textbox", { name: "Patient name" })).toHaveAttribute("placeholder", "No name yet");
+  await expect(page2.getByRole("textbox", { name: "Patient name" })).toHaveValue("");
+  await page2.getByRole("textbox", { name: "Patient name" }).fill("Meredith Grey");
+  await page2.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page2.locator("p[role=status]").filter({ hasText: `${code} saved on this device.` })).toContainText("once this device is added");
-  await expect(page2.getByText("1 change waiting to send")).toBeVisible(); // it waits here until this device is added
+  await expect(page2.locator('[data-waiting="1"]')).toBeAttached(); // it waits here until this device is added
   expect((await row())!.locked).toBe(before); // the server copy is unchanged
   expect(sent2.some((body) => body.includes("Meredith Grey"))).toBe(false);
   // Its device row doesn't exist: only the first device holds the key.
   const { data: still } = await admin.from("user_devices").select("id").eq("user_id", me.id);
   expect(still).toHaveLength(1);
+
+  // The patient is deleted before that change could be sent: nothing waits any more (the mark used to stay forever).
+  await page2.getByRole("button", { name: "More", exact: true }).last().click();
+  await page2.getByRole("menuitem", { name: "Delete Patient" }).click();
+  await page2.getByRole("dialog").getByRole("button", { name: /^(Delete Patient|Cancel appointments and delete)$/ }).click();
+  await expect(page2).toHaveURL(/\/patients$/);
+  await expect(page2.locator('[data-waiting="0"]')).toBeAttached();
+  await page2.reload();
+  await expect(page2.getByRole("heading", { name: "My Patients" })).toBeVisible();
+  await expect(page2.locator('[data-waiting="0"]')).toBeAttached();
   await other.close();
 });

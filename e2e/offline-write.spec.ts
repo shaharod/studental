@@ -36,6 +36,8 @@ async function savedPage({ prefix, path }: { prefix: string; path: string }): Pr
 process.loadEnvFile(".env.local");
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 const { outboxDbName } = appConfig.offline;
+/** Does the server under test show the bar's details? (A production build: only with STUDENTAL_OFFLINE_SHOW_DETAILS=true here too.) */
+const { showDetails } = appConfig.offline;
 const REMEMBER_KEY = "studental-outbox"; // where the engine remembers its database + user (outbox-logout.ts)
 const NO_REQUEST = "00000000-0000-4000-8000-000000000000";
 const rand = () => Math.floor(Math.random() * 250) + 1;
@@ -143,8 +145,9 @@ async function blockActions(context: BrowserContext) {
   await context.route("**/*", (route) => (route.request().headers()["next-action"] ? route.abort() : route.continue()));
 }
 
-const sign = (page: Page, n: number) => page.locator("[role=status]", { hasText: waitingToSend(n) });
-const anySign = (page: Page) => page.locator("[role=status]", { hasText: /waiting to send/ });
+/** How many changes wait: not shown in the live app (config offline.showDetails), so read from the bar's hidden count. */
+const sign = (page: Page, n: number) => page.locator(`[data-waiting="${n}"]`);
+const anySign = (page: Page) => page.locator('[data-waiting]:not([data-waiting="0"])');
 const failureFor = (page: Page, label: string) => page.locator("[role=alert]", { hasText: `${COULD_NOT_SEND}: ${label}.` });
 
 test("offline changes: the sign, the logout warning, sent when back online, a refused one shown until OK", async ({ page, context }) => {
@@ -167,8 +170,9 @@ test("offline changes: the sign, the logout warning, sent when back online, a re
   await putItem(page, "Approve: Nothing", { kind: "approveRequest", appointmentId: NO_REQUEST });
   await putItem(page, "Someone else's", { kind: "declineRequest", appointmentId: NO_REQUEST }, { userId: other });
   await page.reload();
-  // The sign joins the Offline bar, and counts only this user's changes.
-  await expect(page.locator("[role=status]", { hasText: new RegExp(`^Offline, last updated .* · ${waitingToSend(2)}$`) })).toBeVisible();
+  // Only this user's changes count. The bar says just "Offline" in the live app, more while developing.
+  await expect(sign(page, 2)).toBeAttached();
+  await expect(page.locator("[role=status]", { hasText: showDetails ? new RegExp(`^Offline, last updated .* · ${waitingToSend(2)}$`) : /^Offline$/ })).toBeVisible();
 
   // Log Out (from Home, the saved copy) warns; Cancel keeps everything.
   await page.goto("/");
@@ -177,9 +181,9 @@ test("offline changes: the sign, the logout warning, sent when back online, a re
   const out = page.getByRole("dialog", { name: "Log out of this device?" });
   await expect(out).toContainText(logoutLosesChanges(2));
   await out.getByRole("button", { name: "Cancel" }).click();
-  await expect(sign(page, 2)).toBeVisible();
+  await expect(sign(page, 2)).toBeAttached();
   await page.goto(coursePage);
-  await expect(sign(page, 2)).toBeVisible();
+  await expect(sign(page, 2)).toBeAttached();
 
   // Back online: sent by themselves, the sign goes away, the page shows the logged procedure.
   await context.setOffline(false);
@@ -206,7 +210,7 @@ test("offline changes: Log out of all devices warns too, and logging out deletes
   await blockActions(context);
   await putItem(page, "Approve: Nothing", { kind: "approveRequest", appointmentId: NO_REQUEST });
   await page.reload();
-  await expect(sign(page, 1)).toBeVisible();
+  await expect(sign(page, 1)).toBeAttached();
 
   // Account Settings is outside the app frame: the count comes from the device.
   await page.goto("/account");
@@ -233,8 +237,8 @@ test("offline changes: two tabs, one sends, both follow", async ({ page, context
   await blockActions(context);
   await putItem(page, "Decline: Nothing", { kind: "declineRequest", appointmentId: NO_REQUEST });
   await Promise.all([page.reload(), second.reload()]);
-  await expect(sign(page, 1)).toBeVisible();
-  await expect(sign(second, 1)).toBeVisible();
+  await expect(sign(page, 1)).toBeAttached();
+  await expect(sign(second, 1)).toBeAttached();
 
   // Count the sends of this change that reached the server.
   let reached = 0;
@@ -331,7 +335,7 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await page.getByRole("dialog").getByRole("button", { name: "Log", exact: true }).click();
   await expect(page.locator("p[role=status]", { hasText: SAVED_WILL_SEND })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: `${procedure}: 1 of 3` })).toBeVisible();
-  await expect(page.locator("[role=status]", { hasText: waitingToSend(1) })).toBeVisible();
+  await expect(sign(page, 1)).toBeAttached();
   await page.getByRole("button", { name: `Show done ${procedure}` }).click();
   await expect(page.getByRole("dialog")).toContainText(WAITING_TO_SEND);
   await expect(page.getByRole("dialog").getByRole("button", { name: new RegExp(`Delete logged ${procedure}`) })).toBeDisabled();
@@ -368,23 +372,22 @@ test("offline changes on the screens: log a procedure, approve and decline, edit
   await expect(rowButton(list, /^New booking request, Approved, .*, unread$/)).toHaveCount(1);
   await expect(rowButton(list, /^New booking request, Declined, .*, unread$/)).toHaveCount(1);
   await expectUnread(page, 2);
-  await expect(page.locator("[role=status]", { hasText: waitingToSend(3) })).toBeVisible();
+  await expect(sign(page, 3)).toBeAttached();
 
   // 3. Edit the patient's name (sync on): saved here, waits for the sync.
   await page.goto(patientPath); // offline: the saved copy
   await page.getByRole("button", { name: "Edit name" }).click();
-  const edit = page.getByRole("dialog");
-  await edit.getByLabel("Patient name").fill("Meredith Offline");
-  await edit.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("textbox", { name: "Patient name" }).fill("Meredith Offline");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator("p[role=status]", { hasText: SAVED_WILL_SEND })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Meredith Offline" })).toBeVisible();
-  await expect(page.locator("[role=status]", { hasText: waitingToSend(4) })).toBeVisible();
+  await expect(sign(page, 4)).toBeAttached();
   const appAlerts = page.locator("header [role=alert], main [role=alert]"); // (Next adds its own hidden alert elsewhere)
   await expect(appAlerts).toHaveCount(0); // no red sync error, nothing refused
 
   // Back online: everything is sent by itself and the sign goes away.
   await context.setOffline(false);
-  await expect(page.locator("[role=status]", { hasText: /waiting to send/ })).toHaveCount(0, { timeout: 60_000 });
+  await expect(anySign(page)).toHaveCount(0, { timeout: 60_000 });
   await expect(appAlerts).toHaveCount(0);
   const admin = db();
   expect((await admin.from("appointments").select("status").eq("id", crown.appointmentId).single()).data!.status).toBe("scheduled");

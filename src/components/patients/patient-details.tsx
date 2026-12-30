@@ -3,14 +3,14 @@
  * One of MY patients: name and phone (from this device), the code, their appointments
  * (upcoming first, then past; tap one for its details, cancel an upcoming one), and deleting
  * the patient (with their upcoming appointments, after asking).
- * A pencil next to the name and one at the end of the Phone box open the same Edit window, with the cursor in that field.
+ * A pencil next to the name and one at the end of the Phone box: that text is changed in place (edit-in-place.tsx).
  * Send Booking Link (M2-F): a link the patient opens to pick a time; their links listed below it.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
-import { IconButton, ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
+import { ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
 import { Card, SectionHeader } from "@/components/ui/card";
 import { ChevronRightIcon, Icon, type IconName } from "@/components/ui/icons";
 import { MenuButton, MenuItem } from "@/components/ui/menu";
@@ -24,7 +24,7 @@ import { AppointmentDialog } from "@/components/calendar/appointment-dialog";
 import { LinkList } from "@/components/booking/link-list";
 import { SendLinkDialog } from "@/components/booking/send-link-dialog";
 import { FindSimilarDialog } from "./duplicates";
-import { EditPatientDialog, type EditField } from "./edit-patient-dialog";
+import { EditButton, EditInput, SamePhoneNote, useEditInPlace } from "./edit-in-place";
 import { useMyPatients } from "./my-patients";
 import { InitialsCircle, patientCardId } from "./patient-card";
 import { useNeedsInternet } from "@/components/offline/needs-internet";
@@ -48,14 +48,13 @@ export function PatientDetails({
   const P = t.patients;
   const router = useRouter();
   const saved = local.byId.get(patient.id);
-  /** The Edit window is open, with the cursor in this field. */
-  const [editing, setEditing] = useState<EditField | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [findingSimilar, setFindingSimilar] = useState(false);
   const [sendingLink, setSendingLink] = useState(false);
   /** Bumped to load the booking links again. */
   const [linksVersion, setLinksVersion] = useState(0);
   const [message, setMessage] = useState<string>();
+  const editor = useEditInPlace({ patientId: patient.id, code: patient.code, local, lookAlike: settings.lookAlike, onSaved: setMessage });
   /** The appointment whose details are open, and whether it's still upcoming. */
   const [visit, setVisit] = useState<{ v: PatientVisit; upcoming: boolean } | null>(null);
 
@@ -63,21 +62,6 @@ export function PatientDetails({
   const upcoming = patient.visits.filter((v) => Date.parse(v.end) > nowMs);
   const past = patient.visits.filter((v) => Date.parse(v.end) <= nowMs).reverse(); // newest first
   const loading = !(local.ready || local.unavailable);
-
-  const pencil = (field: EditField, label: string, className = "") => (
-    <IconButton
-      label={label}
-      tone="tinted"
-      size="small"
-      className={className}
-      aria-expanded={editing === field}
-      onClick={() => setEditing(field)}
-      // Works offline too (O2): the name is saved on this device; with sync on it's sent later.
-      disabled={!local.ready}
-    >
-      <Icon name="pencil" size={16} />
-    </IconButton>
-  );
 
   return (
     <div className="sd-column mx-auto flex w-full max-w-2xl flex-col gap-3 lg:mx-0 lg:gap-4">
@@ -89,14 +73,18 @@ export function PatientDetails({
             <div className="mt-1.5 flex max-w-full items-center gap-2 lg:mt-0">
               {/* As wide as the pencil, so the name stays under the initials; a long name takes this space first. */}
               <span aria-hidden className="w-8 shrink-[999] lg:hidden" />
-              {loading ? (
+              {editor.edit?.field === "name" ? (
+                <h1 className="flex min-w-0 text-title text-ink">
+                  <EditInput editor={editor} label={P.name} placeholder={P.noNameYet} />
+                </h1>
+              ) : loading ? (
                 <h1 className="text-title">&nbsp;</h1>
               ) : saved?.name ? (
                 <FitLine className="text-title text-ink">{saved.name}</FitLine>
               ) : (
                 <h1 className="text-title text-ink-2">{P.noNameYet}</h1>
               )}
-              {pencil("name", P.page.editName, loading ? "invisible" : "")}
+              <EditButton editor={editor} field="name" className={loading ? "invisible" : ""} />
             </div>
             {/* The code is for the app (matching across devices), not for the user: small and faded. */}
             <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>
@@ -159,15 +147,18 @@ export function PatientDetails({
           <dl className="flex min-w-0 flex-1 flex-col gap-px">
             <dt className="text-footnote text-ink-2">{P.phone}</dt>
             <dd className="text-headline font-normal">
-              {saved?.phone ? (
+              {editor.edit?.field === "phone" ? (
+                <EditInput editor={editor} label={P.phone} type="tel" dir="ltr" className="align-top text-link tabular-nums" />
+              ) : saved?.phone ? (
                 <a href={`tel:${saved.phone}`} className="text-link tabular-nums"><bdi dir="ltr">{saved.phone}</bdi></a>
               ) : (
                 <span className="text-ink-2">–</span>
               )}
             </dd>
           </dl>
-          {pencil("phone", P.page.editPhone)}
+          <EditButton editor={editor} field="phone" />
         </div>
+        {editor.edit?.field === "phone" && <SamePhoneNote patients={editor.samePhone} />}
       </Card>
 
       <VisitList
@@ -210,21 +201,6 @@ export function PatientDetails({
           settings={settings}
           onClose={() => setSendingLink(false)}
           onCreated={() => setLinksVersion((n) => n + 1)}
-        />
-      )}
-      {editing && (
-        <EditPatientDialog
-          key={`${patient.id}-${saved?.updatedAt ?? 0}`}
-          patientId={patient.id}
-          code={patient.code}
-          local={local}
-          lookAlike={settings.lookAlike}
-          startAt={editing}
-          onClose={() => setEditing(null)}
-          onSaved={(text) => {
-            setEditing(null);
-            setMessage(text);
-          }}
         />
       )}
       {findingSimilar && (
