@@ -7,7 +7,7 @@
  *  - "Installed" = the app is running from the home screen (its own window).
  */
 import { useSyncExternalStore } from "react";
-import { installPlatform, type InstallPlatform } from "@/lib/pwa/platform";
+import { installPlatform, isMobile, type InstallPlatform } from "@/lib/pwa/platform";
 
 /** Chrome's install event (not in TypeScript's built-in list). */
 export type InstallPromptEvent = Event & {
@@ -74,4 +74,9 @@ export function usePlatform(): InstallPlatform | null {
     () => installPlatform(navigator.userAgent, navigator.maxTouchPoints),
     () => null, // unknown on the server
   );
+}
+
+/** True on a phone or tablet (false on the server and on computers). */
+export function useIsMobile(): boolean {
+  return useSyncExternalStore(subscribe, () => isMobile(navigator.userAgent, navigator.maxTouchPoints), () => false);
 }

@@ -8,12 +8,13 @@ import type { HebrewOf } from "../types";
 export const en = {
   installed: (app: string) => `${app} is installed`,
   whyInstall: (app: string) =>
-    `Install ${app} so it opens full screen from its own icon, and your device keeps the patient names you type.`,
+    `Install ${app} so it opens full screen from its own icon, you can add appointments to your calendar and get notifications, and your device keeps the patient names you type.`,
   keeps: "This device keeps your patient list",
   askKeep: "Ask the Device to Keep My Data",
   mayClear: "Your device may clear the patient list when it runs low on space.",
   saveBackup: " Save a backup file now and then.",
-  banner: (app: string) => `Install ${app} on this device ›`,
+  /** One line on a phone, so without the app's name (the bar sits inside the app). */
+  banner: (_app: string) => "Install for calendar & notifications ›",
   notNow: "Not now",
   installTitle: (app: string) => `Install ${app}`,
   installApp: "Install app",
@@ -51,12 +52,12 @@ export const en = {
 export const he: HebrewOf<typeof en> = {
   installed: (app: string) => `${app} מותקן`,
   whyInstall: (app: string) =>
-    `אפשר להתקין את ${app} כדי שייפתח במסך מלא מהסמל שלו, והמכשיר ישמור את שמות המטופלים שמוקלדים בו.`,
+    `אפשר להתקין את ${app} כדי שייפתח במסך מלא מהסמל שלו, כדי להוסיף תורים ליומן האישי ולקבל התראות, והמכשיר ישמור את שמות המטופלים שמוקלדים בו.`,
   keeps: "המכשיר הזה שומר את רשימת המטופלים",
   askKeep: "בקשה מהמכשיר לשמור את הנתונים שלי",
   mayClear: "המכשיר עלול למחוק את רשימת המטופלים כשנגמר בו המקום.",
   saveBackup: " כדאי לשמור קובץ גיבוי מדי פעם.",
-  banner: (app: string) => `התקנת ${app} במכשיר הזה ›`,
+  banner: (_app: string) => "התקנה ליומן ולהתראות ›",
   notNow: "לא עכשיו",
   installTitle: (app: string) => `התקנת ${app}`,
   installApp: "התקנת האפליקציה",

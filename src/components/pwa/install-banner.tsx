@@ -1,7 +1,7 @@
 "use client";
 /**
  * A small bar at the top of the app on phones, until the app is installed:
- * "Install Studental on this phone". Tapping it opens the install steps.
+ * "Install for calendar & notifications". Tapping it opens the install steps.
  * "Not now" hides it for a while.
  */
 import { useState, useSyncExternalStore } from "react";

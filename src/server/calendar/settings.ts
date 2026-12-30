@@ -43,6 +43,7 @@ export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale):
     backupFilePrefix: patients.backupFilePrefix,
     exportFilePrefix: patients.exportFilePrefix,
     backupFileOn: patients.backupFileOn,
+    appName: appConfig.pwa.shortName,
     devices: {
       codeChars: appConfig.devices.codeChars,
       codeGroup: appConfig.devices.codeGroup,
