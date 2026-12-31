@@ -355,15 +355,23 @@ const tileClass = `${TILE_BUTTON} flex-1`;
 
 /** Copy Code (names off): for an appointment made without a link, so the code gets into the chat too. */
 function CopyCodeTile({ code }: { code: string }) {
-  const P = useT().patients.page;
+  const t = useT();
+  const P = t.patients.page;
   const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  }
   return (
-    <button
-      type="button"
-      onClick={() => navigator.clipboard?.writeText(code).then(() => setCopied(true), () => {})}
-      className={tileClass}
-    >
+    <button type="button" onClick={copy} className={tileClass}>
       <TileFace icon={copied ? "check" : "copy"} word={copied ? P.copied : P.copyCode} />
+      {failed && <span role="alert" className="text-caption text-danger">{t.booking.copyFailed}</span>}
     </button>
   );
 }

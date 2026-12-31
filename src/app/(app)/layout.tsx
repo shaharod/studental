@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
       <PaletteSyncFor userId={user.id} />
-      {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} namesOn={namesOn} reviewDevices={reviewDevices?.ok ? reviewDevices.data.map((d) => d.name) : null} devicesHref={APP_ROUTES.accountDevices} />}
+      {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} namesOn={namesOn} reviewDevices={reviewDevices && (reviewDevices.ok ? reviewDevices.data.map((d) => d.name) : "failed")} devicesHref={APP_ROUTES.accountDevices} />}
       <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />

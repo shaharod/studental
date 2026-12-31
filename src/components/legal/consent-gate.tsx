@@ -25,8 +25,8 @@ export function ConsentGate({
   privacyHref: string;
   termsHref: string;
   namesOn: boolean;
-  /** My devices to check before names are used again; null = nothing to check. */
-  reviewDevices: string[] | null;
+  /** My devices to check before names are used again; null = nothing to check; "failed" = they couldn't be loaded (no accepting then). */
+  reviewDevices: string[] | "failed" | null;
   devicesHref: string;
 }) {
   const t = useT();
@@ -38,6 +38,10 @@ export function ConsentGate({
   const rule = reviewDevices ? t.legal.devicesRule : namesOn ? null : t.legal.noDetailsRule;
   if (!open) return null;
   const accept = async () => {
+    if (reviewDevices === "failed") {
+      setError(t.common.serverUnreachable);
+      return router.refresh(); // loads the list again
+    }
     if (rule && !ticked) return setError(t.legal.tickFirst);
     setBusy(true);
     setError(undefined);
@@ -57,7 +61,7 @@ export function ConsentGate({
           <Link href={termsHref} target="_blank" className="text-link">{t.legal.terms}</Link>
           {t.legal.consentAfter}
         </p>
-        {reviewDevices && (
+        {Array.isArray(reviewDevices) && (
           <section className="flex flex-col gap-2 text-subhead text-ink">
             <h3 className="font-semibold">{t.legal.devicesTitle}</h3>
             <p className="text-ink-2">{t.legal.devicesText}</p>

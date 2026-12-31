@@ -24,7 +24,7 @@ export function setupProps({
     hasCourses: courses === null ? null : courses > 0,
     hiddenTips,
     appName: appConfig.pwa.shortName,
-    backupFileOn: appConfig.patients.backupFileOn,
+    backupFileOn: appConfig.patients.backupFileOn && appConfig.patients.namesOn,
     userId,
     pushOwnerKey: appConfig.push.deviceOwnerKey,
     pushHasKey: pushKey.ok && pushKey.data !== null,

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto"; // an in-memory IndexedDB, as in a browser
 import { describe, expect, it, vi } from "vitest";
 import { appConfig } from "@/config/app.config";
-import { countUnsent, openPatientStore, PATIENTS_WIPED_EVENT, wipeDue, wipePatientStore } from "./local-store";
+import { countUnsent, openPatientStore, PATIENTS_WIPED_EVENT, wipeAllPatientStores, wipeDue, wipePatientStore } from "./local-store";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -99,6 +99,22 @@ describe("wiping this device's names (it was removed from my devices)", () => {
     expect(await again.all()).toEqual([]);
     again.close();
     vi.unstubAllGlobals();
+  });
+
+  it("names off: every account's names go, other databases stay", async () => {
+    const db = appConfig.patients.localDbName;
+    for (const user of [A, B]) {
+      const store = await openPatientStore(db, user);
+      await store.put(patient);
+      store.close();
+    }
+    await new Promise((resolve) => (indexedDB.open("studental-something-else").onsuccess = (e) => ((e.target as IDBOpenDBRequest).result.close(), resolve(null))));
+    await wipeAllPatientStores(db);
+    await vi.waitFor(async () => {
+      const left = (await indexedDB.databases()).map((d) => d.name);
+      expect(left.filter((n) => n?.startsWith(`${db}-`))).toEqual([]);
+      expect(left).toContain("studental-something-else");
+    });
   });
 
   it("a mark never outlives its patient, and a clock set back doesn't keep one forever", async () => {

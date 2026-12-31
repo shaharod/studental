@@ -46,7 +46,7 @@ export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale):
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,
     exportFilePrefix: patients.exportFilePrefix,
-    backupFileOn: patients.backupFileOn,
+    backupFileOn: patients.backupFileOn && patients.namesOn,
     appName: appConfig.pwa.shortName,
     devices: {
       codeChars: appConfig.devices.codeChars,
@@ -85,6 +85,6 @@ export function deviceKeySettings(): DeviceKeySettings {
     recheckSec: appConfig.calendar.refreshSec,
     installedUaMark: appConfig.pwa.installedUaMark,
     appName: appConfig.pwa.shortName,
-    backupFileOn: appConfig.patients.backupFileOn,
+    backupFileOn: appConfig.patients.backupFileOn && appConfig.patients.namesOn,
   };
 }

@@ -166,7 +166,7 @@ export function SendLinkDialog({
   return (
     <Dialog title={T.sendTitle} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} note={false}
+        <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} note={!settings.namesOn}
           first={courses.find((c) => c.id === courseId)?.procedures} />
 
         <div className="flex gap-3">

@@ -29,7 +29,8 @@ export const en: Some<Messages> = {
   booking: { patientSees: `The patient sees the address and note. ${NO_DETAILS} No links.` },
   bookingPublic: { waiting: (first: string) => `Request sent. ${first} will let you know.` },
   home: { welcomeText: "This app holds sensitive information (patient codes and procedures)." },
-  pwa: { fromNow: (app: string) => `Install ${app} so it opens full screen from its own icon, and you can add appointments to your calendar and get notifications.` },
+  pwa: { whyInstall: (app: string) => `Install ${app} so it opens full screen from its own icon, and you can add appointments to your calendar and get notifications.` },
+  errors: { syncFailed: "Couldn't reach the server. Please try again." },
   settings: {
     deleteAccount: {
       item4: "this device's own key",
@@ -49,6 +50,7 @@ export const en: Some<Messages> = {
   },
   devices: {
     errors: {
+      unreadableNames: "This device's key couldn't be changed. Please try again later.",
       sealFailed: "This device couldn't confirm that its key came from one of your devices.",
       keyWontOpen: "This device's key can't be opened.",
     },
@@ -93,7 +95,8 @@ export const he: SomeHebrew = {
   booking: { patientSees: `המטופל רואה את הכתובת ואת ההערה. ${NO_DETAILS_HE} גם לא קישורים.` },
   bookingPublic: { waiting: (first: string) => `הבקשה נשלחה. האישור יגיע מ${first}.` },
   home: { welcomeText: "האפליקציה שומרת מידע רגיש (קודי מטופלים וטיפולים)." },
-  pwa: { fromNow: (app: string) => `אפשר להתקין את ${app} כדי שייפתח במסך מלא מהסמל שלו, וכדי להוסיף תורים ליומן האישי ולקבל התראות.` },
+  pwa: { whyInstall: (app: string) => `אפשר להתקין את ${app} כדי שייפתח במסך מלא מהסמל שלו, וכדי להוסיף תורים ליומן האישי ולקבל התראות.` },
+  errors: { syncFailed: "אין חיבור לשרת. יש לנסות שוב." },
   settings: {
     deleteAccount: {
       item4: "המפתח של המכשיר הזה",
@@ -113,6 +116,7 @@ export const he: SomeHebrew = {
   },
   devices: {
     errors: {
+      unreadableNames: "לא ניתן היה להחליף את המפתח של המכשיר הזה. יש לנסות שוב מאוחר יותר.",
       sealFailed: "המכשיר הזה לא הצליח לוודא שהמפתח שלו הגיע מאחד המכשירים שלך.",
       keyWontOpen: "אי אפשר לפתוח את המפתח של המכשיר הזה.",
     },

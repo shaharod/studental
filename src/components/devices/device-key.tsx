@@ -51,7 +51,7 @@ import {
 } from "@/lib/devices/device-crypto";
 import { describeDevice } from "@/lib/email/new-login";
 import { lockDetails, unlockDetails } from "@/lib/patients/sync-crypto";
-import { wipeDue, wipePatientStore } from "@/lib/patients/local-store";
+import { wipeDue, wipeAllPatientStores, wipePatientStore } from "@/lib/patients/local-store";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
@@ -608,7 +608,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
   // Names are off (config patients.namesOn): delete the ones this device has, in a phone's browser too.
   // If another open copy of the app holds them, the next start tries again.
   useEffect(() => {
-    if (!namesOn) void wipePatientStore(patientsDbName, userId, wipeWaitMs);
+    if (!namesOn) void wipePatientStore(patientsDbName, userId, wipeWaitMs).then(() => wipeAllPatientStores(patientsDbName));
   }, [namesOn, patientsDbName, userId, wipeWaitMs]);
 
   // Start: open (or make) the key pair, then ask the server. Never in a phone browser.
