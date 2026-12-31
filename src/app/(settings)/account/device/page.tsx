@@ -12,7 +12,7 @@ export default async function AccountDevicePage({ searchParams }: PageProps<"/ac
   const t = await getT();
   return (
     <SettingsPage back={{ href: accountSettingsRoute(from), label: t.nav.accountSettings }} title={t.devices.titles.thisDevice}>
-      <DeviceSection appName={appConfig.pwa.shortName} backupFileOn={appConfig.patients.backupFileOn} userId={user.id} pushOwnerKey={appConfig.push.deviceOwnerKey} />
+      <DeviceSection appName={appConfig.pwa.shortName} backupFileOn={appConfig.patients.backupFileOn && appConfig.patients.namesOn} userId={user.id} pushOwnerKey={appConfig.push.deviceOwnerKey} />
     </SettingsPage>
   );
 }

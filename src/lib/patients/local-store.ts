@@ -181,5 +181,16 @@ export async function wipePatientStore(dbName: string, userId: string, waitMs: n
   return done;
 }
 
+/**
+ * Names are off (config patients.namesOn): deletes the names of EVERY account that ever logged in on this device,
+ * also ones logged out now. Best effort: a browser that can't list its databases skips it (then only the
+ * logged-in account's own wipe runs), and one held open by another copy goes when that lets go.
+ */
+export async function wipeAllPatientStores(dbName: string): Promise<void> {
+  if (typeof indexedDB === "undefined" || !indexedDB.databases) return;
+  const found = await indexedDB.databases().catch(() => []);
+  for (const { name } of found) if (name?.startsWith(`${dbName}-`)) indexedDB.deleteDatabase(name);
+}
+
 /** O2: told on window when the unsent marks may have changed (the sign's count reads them again). */
 export const PATIENTS_UNSENT_EVENT = "studental-patients-unsent";

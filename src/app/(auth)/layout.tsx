@@ -1,4 +1,5 @@
 import { LegalLinks } from "@/components/legal/legal-links";
+import { WipeNames } from "@/components/patients/wipe-names";
 import { PublicPage } from "@/components/public-page";
 import { Icon } from "@/components/ui/icons";
 import { appConfig } from "@/config/app.config";
@@ -10,6 +11,7 @@ export default async function AuthLayout({ children }: LayoutProps<"/">) {
   const t = await getT();
   return (
     <PublicPage footer={<LegalLinks />}>
+      {!appConfig.patients.namesOn && <WipeNames dbName={appConfig.patients.localDbName} />}
       <div className="flex w-full flex-col gap-4 lg:sd-lone-card lg:w-100 lg:gap-3.5 lg:px-8 lg:pt-8 lg:pb-6.5">
         <div className="mb-2.5 flex flex-col items-center gap-2.5 text-center lg:mb-0">
           <span className="flex h-19 w-19 items-center justify-center rounded-[22px] bg-accent-tint text-link lg:h-16 lg:w-16 lg:rounded-[18px]">

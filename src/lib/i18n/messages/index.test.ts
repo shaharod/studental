@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isGendered } from "../resolve";
+import * as codesOnly from "./codes-only";
 import { getMessages, rawCatalogs } from "./index";
 
 /** Every text (and every gendered form) in a catalog, with its path. */
@@ -26,5 +27,15 @@ describe("catalog", () => {
   it("resolves per language", () => {
     expect(getMessages("en", "f").common.save).toBe("Save");
     expect(getMessages("he", null).common.joinNames(["א", "ב", "ג"])).toBe("א, ב וג");
+  });
+  it("codes-only texts replace texts that exist, in both languages, and only while names are off", () => {
+    const plain = (p: string) => p.replace(/\.(m|f|n)$/, "");
+    const base = new Set(texts(rawCatalogs.en, "", []).map(([p]) => p));
+    const en = texts(codesOnly.en, "", []).map(([p]) => p);
+    for (const p of en) expect(base.has(p), p).toBe(true);
+    expect([...new Set(texts(codesOnly.he, "", []).map(([p]) => plain(p)))].sort()).toEqual([...en].sort());
+    expect(getMessages("en", null, false).home.welcomeText).toBe(codesOnly.en.home!.welcomeText);
+    expect(getMessages("en", null, true).home.welcomeText).not.toBe(codesOnly.en.home!.welcomeText);
+    expect(getMessages("en", null, false).common.save).toBe(getMessages("en", null, true).common.save); // the rest stays
   });
 });

@@ -1,6 +1,7 @@
 -- Device keys (Revision 4): first device, approving a new one, removing one with a key change.
 begin;
 select plan(61);
+update private.app_settings set value = 'true' where key = 'patients.namesOn'; -- names are saved here, whatever the switch says
 
 select private.setting_int('devices.maxOpenRequests') as max_open \gset
 select private.setting_int('devices.nameMaxLength') as name_max \gset

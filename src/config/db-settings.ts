@@ -2,7 +2,7 @@
  * The config values the DATABASE needs, and the SQL that stores them in
  * private.app_settings. Used by scripts/config-sync-db.ts and by tests.
  */
-import type { AppConfig } from "./app.config";
+import { legalVersion, type AppConfig } from "./app.config.ts";
 
 /** The settings the database reads, as "dotted.key" -> value. */
 export function dbSettings(c: AppConfig): Record<string, number | string | boolean> {
@@ -26,6 +26,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "devices.startOverCodesPerHour": c.devices.startOverCodesPerHour,
     "invite.expiryMin": c.invite.expiryMin,
     "calendar.timeZone": c.calendar.timeZone,
+    "patients.namesOn": c.patients.namesOn,
     "patients.codePrefix": c.patients.codePrefix,
     "patients.codeLength": c.patients.codeLength,
     "patients.codeAlphabet": c.patients.codeAlphabet,
@@ -65,7 +66,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "rateLimit.email.perEmailMax": c.rateLimit.email.perEmailMax,
     "rateLimit.email.resetPerEmailMax": c.rateLimit.email.resetPerEmailMax,
     "rateLimit.email.windowMin": c.rateLimit.email.windowMin,
-    "legal.version": c.legal.version,
+    "legal.version": legalVersion(c),
   };
 }
 

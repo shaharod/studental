@@ -10,7 +10,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
-import { appConfig } from "../src/config/app.config";
+import { appConfig, legalVersion } from "../src/config/app.config";
 import { emailHash } from "../src/lib/audit/meta";
 import { logOut } from "./account";
 import { db, visitorIp } from "./booking-link-setup";
@@ -45,7 +45,7 @@ async function logIn(context: BrowserContext, email: string, password: string) {
 test("logins, failed logins and logout of all devices are in the audit log", async ({ browser }) => {
   const email = `audit-${Date.now()}-${Math.floor(Math.random() * 1e6)}@test.local`;
   const { data, error } = await db().auth.admin.createUser({
-    email, password: PASSWORD, email_confirm: true, user_metadata: { first_name: "Miranda", last_name: "Bailey", legal_version: appConfig.legal.version },
+    email, password: PASSWORD, email_confirm: true, user_metadata: { first_name: "Miranda", last_name: "Bailey", legal_version: legalVersion(appConfig) },
   });
   if (error) throw error;
   const userId = data.user.id;

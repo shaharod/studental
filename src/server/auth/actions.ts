@@ -11,7 +11,7 @@
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { getLocale, getT } from "@/lib/i18n/server";
-import { appConfig } from "@/config/app.config";
+import { appConfig, legalVersion } from "@/config/app.config";
 import { CONSENT_FIELD, CONSENT_MISSING, consentGiven } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
 import { auditEvent } from "@/server/admin/audit";
@@ -66,7 +66,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
       data: {
         first_name: parsed.data.firstName,
         last_name: parsed.data.lastName,
-        legal_version: appConfig.legal.version,
+        legal_version: legalVersion(appConfig),
         // HE: the language the sign-up page was in (migration 41 copies it into profiles.locale;
         // the Supabase email templates read it as .Data.locale).
         locale: await getLocale(),

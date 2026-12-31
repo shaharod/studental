@@ -7,9 +7,11 @@ import { PaletteSyncFor } from "@/components/appearance/palette-sync-server";
 import { TabPages } from "@/components/transitions";
 import { PushOwnerCheck } from "@/components/push/notifications-owner-check";
 import { appConfig } from "@/config/app.config";
+import { APP_ROUTES } from "@/lib/app-routes";
 import { ROUTES } from "@/lib/auth/routes";
-import { myNames } from "@/server/auth/profile";
+import { acceptedCodesOnly, myNames } from "@/server/auth/profile";
 import { LanguageSyncFor } from "@/components/settings/language-sync-server";
+import { listMyDevices } from "@/server/devices/actions";
 import { requireUser } from "@/server/auth/session";
 import { inboxCounts } from "@/server/inbox/actions";
 import { calendarSettings } from "@/server/calendar/settings";
@@ -32,6 +34,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     supabase.rpc("legal_accepted"),
   ]);
   const mustAccept = consent.data === false;
+  // Names are on again after a time without them: their devices are checked before any name shows on them.
+  const { namesOn } = appConfig.patients;
+  const reviewDevices = mustAccept && namesOn && (await acceptedCodesOnly(user.id)) ? await listMyDevices() : null;
   const offline = offlineSettings();
 
   return (
@@ -40,7 +45,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     <AppProviders userId={user.id} counts={counts.ok ? counts.data : { schedule: 0, bookings: 0 }}>
       <LanguageSyncFor userId={user.id} />
       <PaletteSyncFor userId={user.id} />
-      {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} />}
+      {mustAccept && <ConsentGate privacyHref={ROUTES.privacy} termsHref={ROUTES.terms} namesOn={namesOn} reviewDevices={reviewDevices && (reviewDevices.ok ? reviewDevices.data.map((d) => d.name) : "failed")} devicesHref={APP_ROUTES.accountDevices} />}
       <PushOwnerCheck userId={user.id} ownerKey={appConfig.push.deviceOwnerKey} />
       {/* The Inbox's background work (count, app badge, notifications): once, whatever the width. */}
       <InboxWatcher settings={calendarSettings(await getLocale())} userId={user.id} />

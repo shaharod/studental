@@ -18,8 +18,10 @@ import { useT } from "@/lib/i18n/client";
 const BOX = "flex flex-wrap items-center gap-x-3 gap-y-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink";
 
 export function NeedsApprovalBanner({ addHref }: { addHref: string }) {
-  const { status } = useDeviceKey();
+  const { status, namesOn } = useDeviceKey();
   const t = useT();
+  // Names are off: nothing is locked here, and adding a device is optional. Only a broken key is worth a word.
+  if (!namesOn && !(status.kind === "error" && status.canReset)) return null;
   if (status.kind === "phoneBrowser") return <NamesInApp look="banner" />;
   if (status.kind === "error") return <KeyErrorNote message={status.message} canReset={status.canReset === true} />;
   if (status.kind !== "needsApproval") return null;

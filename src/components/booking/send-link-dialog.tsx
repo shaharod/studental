@@ -8,6 +8,8 @@
  * ticked. Create Link makes the link; the next screen opens WhatsApp to the patient with a ready
  * message, or copies it.
  *
+ * While names are off (config patients.namesOn): only Copy Message, with the patient's code in it.
+ *
  * PRIVACY: the patient's name and phone come from this device and go only into the WhatsApp
  * message. The server gets the patient's id, never the name or phone.
  */
@@ -19,9 +21,9 @@ import { NamesInApp } from "@/components/devices/names-in-app";
 import { TitleField } from "@/components/calendar/title-field";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { bigButtonClass } from "@/components/ui/button";
-import { CheckIcon, CopyIcon, Icon } from "@/components/ui/icons";
+import { Icon } from "@/components/ui/icons";
 import { FormError, RequiredMark } from "@/components/ui/form";
-import { inviteMessage } from "@/lib/booking/messages";
+import { inviteMessage, withCode } from "@/lib/booking/messages";
 import type { BookingWindow } from "@/lib/booking/types";
 import { bookingUrl, whatsappLink } from "@/lib/booking/whatsapp";
 import { patientNameIn } from "@/lib/calendar/title";
@@ -29,6 +31,7 @@ import { formatDuration } from "@/lib/calendar/time";
 import type { CalendarSettings, Person } from "@/lib/calendar/types";
 import { useT } from "@/lib/i18n/client";
 import { createBookingLink, fetchWindowCandidates, listSavedAddresses } from "@/server/booking/actions";
+import { CopyMessage } from "./copy-message";
 import { WindowList, windowKey } from "./window-list";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { NO_LINKS_MESSAGE, hasWebAddress } from "@/lib/text/no-links";
@@ -39,6 +42,7 @@ const input =
 
 export function SendLinkDialog({
   patientId,
+  code,
   name,
   phone,
   patientNames,
@@ -48,6 +52,8 @@ export function SendLinkDialog({
   onCreated,
 }: {
   patientId: string;
+  /** The patient's code: the last line of the message while names are off. */
+  code: string;
   /** The patient's name and phone, from this device (for the WhatsApp message only). */
   name: string | undefined;
   phone: string | undefined;
@@ -155,12 +161,12 @@ export function SendLinkDialog({
     onCreated();
   }
 
-  if (link) return <LinkReady link={link} name={name} phone={phone} settings={settings} onClose={onClose} />;
+  if (link) return <LinkReady link={link} code={code} name={name} phone={phone} settings={settings} onClose={onClose} />;
 
   return (
     <Dialog title={T.sendTitle} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} note={false}
+        <TitleField value={title} maxLength={settings.titleMaxLength} onChange={setTitle} note={!settings.namesOn}
           first={courses.find((c) => c.id === courseId)?.procedures} />
 
         <div className="flex gap-3">
@@ -253,12 +259,14 @@ export function SendLinkDialog({
 /** The made link: open WhatsApp to the patient with the message, or copy the message. */
 function LinkReady({
   link,
+  code,
   name,
   phone,
   settings,
   onClose,
 }: {
   link: string;
+  code: string;
   name: string | undefined;
   phone: string | undefined;
   settings: CalendarSettings;
@@ -267,40 +275,30 @@ function LinkReady({
   const t = useT();
   const T = t.booking;
   const { phoneBrowser } = useDeviceKey();
-  const message = inviteMessage(name, link, T);
+  const invite = inviteMessage(name, link, T);
+  const message = settings.namesOn ? invite : withCode(invite, code, T);
   const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState<string>();
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopied(true);
-    } catch {
-      setCopyError(T.copyFailed);
-    }
-  }
 
   return (
     <Dialog title={T.linkReady} onClose={onClose}>
       <div className="flex flex-col gap-3 text-subhead">
         <p className="rounded-field bg-surface-2 px-3 py-2 break-words select-all">{message}</p>
-        {!phone && <p className="text-ink-2">{phoneBrowser ? t.devices.phoneBrowser.whichChat : T.noPhone}</p>}
-        <NamesInApp />
-        <a
-          href={whatsappLink(phone ?? "", message, wa)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={bigButtonClass("filled")}
-        >
-          <Icon name="chat" />
-          <span className="sd-press-text">{T.sendWhatsApp}</span>
-        </a>
-        <button type="button" onClick={copy} className={bigButtonClass("grey")}>
-          {copied ? <CheckIcon /> : <CopyIcon />}
-          <span className="sd-press-text">{copied ? T.copied : T.copyMessage}</span>
-        </button>
-        <FormError message={copyError} />
+        {settings.namesOn && (
+          <>
+            {!phone && <p className="text-ink-2">{phoneBrowser ? t.devices.phoneBrowser.whichChat : T.noPhone}</p>}
+            <NamesInApp />
+            <a
+              href={whatsappLink(phone ?? "", message, wa)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={bigButtonClass("filled")}
+            >
+              <Icon name="chat" />
+              <span className="sd-press-text">{T.sendWhatsApp}</span>
+            </a>
+          </>
+        )}
+        <CopyMessage message={message} main={!settings.namesOn} />
       </div>
     </Dialog>
   );

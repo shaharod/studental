@@ -16,7 +16,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { randomBytes } from "node:crypto";
-import { appConfig } from "../src/config/app.config";
+import { appConfig, legalVersion } from "../src/config/app.config";
 import { COULD_NOT_SEND, logoutLosesChanges, SAVED_WILL_SEND, WAITING_TO_SEND, waitingToSend } from "../src/lib/form-messages";
 import type { OutboxChange } from "../src/lib/offline/types";
 import { APP_ROUTES } from "../src/lib/app-routes";
@@ -273,7 +273,7 @@ async function userWithRequests(titles: string[]) {
   const duration = appConfig.appointment.defaultDurationMin;
   const admin = db();
   const email = `offline-write-${Date.now()}-${rand()}@test.local`;
-  const { data: created, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { display_name: "Zola Tester", legal_version: appConfig.legal.version } });
+  const { data: created, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { display_name: "Zola Tester", legal_version: legalVersion(appConfig) } });
   if (error) throw error;
   const userId = created.user.id;
   const { data: ws } = await admin.from("workspaces").select("id").eq("owner_user_id", userId).single();

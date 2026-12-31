@@ -22,7 +22,7 @@ export default async function MyDevicesPage({ searchParams }: PageProps<"/accoun
         locale={formatLocaleOf(await getLocale())}
         nameMaxLength={appConfig.devices.nameMaxLength}
       />
-      <ApproveDeviceRow href={accountScreenRoute(APP_ROUTES.accountDevicesApprove, from)} />
+      <ApproveDeviceRow href={accountScreenRoute(APP_ROUTES.accountDevicesApprove, from)} addHref={accountScreenRoute(APP_ROUTES.accountDevicesAdd, from)} />
     </SettingsPage>
   );
 }

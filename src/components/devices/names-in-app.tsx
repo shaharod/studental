@@ -3,6 +3,8 @@
  * A phone browser shows patient codes only (user, 2026-12-31): names and phones live in the installed app.
  *  - NamesInApp: the line that says so, with a link to the install steps. Draws nothing on computers and in the
  *    installed app, so screens can put it wherever a name or phone would show or be typed.
+ *    While names are off for everyone (config patients.namesOn) it draws nothing either, except on the device
+ *    screens (`devices`), where it says that devices are added from the app or a computer.
  *  - NamesInAppDialog: the same as a window, for things that can't be done without names (Add Patient, Find Duplicates).
  */
 import { useState } from "react";
@@ -23,12 +25,12 @@ const LOOK = {
   banner: "flex flex-wrap items-center gap-x-3 gap-y-2 sd-banner rounded-card px-4 py-3 text-subhead text-ink",
 };
 
-export function NamesInApp({ look = "line", className = "" }: { look?: keyof typeof LOOK; className?: string }) {
-  const { phoneBrowser, app } = useDeviceKey();
+export function NamesInApp({ look = "line", className = "", devices = false }: { look?: keyof typeof LOOK; className?: string; devices?: boolean }) {
+  const { phoneBrowser, namesOn, app } = useDeviceKey();
   const t = useT();
   const [open, setOpen] = useState(false);
   useEscapeToClose(open, () => setOpen(false)); // only this window, not the one it was opened from
-  if (!phoneBrowser) return null;
+  if (!phoneBrowser || (!namesOn && !devices)) return null;
   const install = t.home.tips.install.title;
   return (
     <div role="note" className={`${LOOK[look]} ${className}`}>
@@ -51,7 +53,7 @@ export function NamesInApp({ look = "line", className = "" }: { look?: keyof typ
 export function NamesInAppCard() {
   return (
     <Card className="p-4">
-      <NamesInApp />
+      <NamesInApp devices />
     </Card>
   );
 }

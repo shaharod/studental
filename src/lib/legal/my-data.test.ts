@@ -23,6 +23,11 @@ describe("withLocalNames", () => {
     expect(out.account).toEqual({ firstName: "Meredith" });
     expect((out.about as unknown as { exportedAt: string }).exportedAt).toBe("2026-12-22T10:00:00.000Z");
   });
+  it("while names are off, the note doesn't speak of names", () => {
+    const note = (namesOn: boolean) => (withLocalNames(server, [], new Date(), namesOn).about as { note: string }).note;
+    expect(note(true)).toContain("names");
+    expect(note(false)).not.toContain("names");
+  });
   it("without names on this device, codes only", () => {
     const out = withLocalNames(server, [], new Date()) as Record<string, Record<string, unknown>[]>;
     expect(out.patients[0]).toEqual({ code: "P-AAAA" });

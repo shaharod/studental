@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { defaults, ENV_OVERRIDES, loadConfig } from "./app.config";
+import { CODES_ONLY_SUFFIX, defaults, ENV_OVERRIDES, legalVersion, loadConfig } from "./app.config";
 
 // These tests never use specific values (like 120 or 15). They derive test
 // inputs from the defaults, so changing a default never breaks a test.
+
+describe("legalVersion", () => {
+  it("is another version while patient names are off, and one the database can store", () => {
+    const on = legalVersion(loadConfig({ STUDENTAL_PATIENT_NAMES_ON: "true" }));
+    const off = legalVersion(loadConfig({ STUDENTAL_PATIENT_NAMES_ON: "false" }));
+    expect(on).toBe(defaults.legal.version);
+    expect(off).toBe(on + CODES_ONLY_SUFFIX);
+    expect(off.length).toBeLessThanOrEqual(20);
+  });
+});
 
 describe("loadConfig", () => {
   it("accepts the defaults", () => {

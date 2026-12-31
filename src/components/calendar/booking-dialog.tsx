@@ -156,7 +156,7 @@ export function BookingDialog({
     const to = fromLocalParts(times.date, times.to, settings.timeZone);
     if (!from || !to) return setError(T.checkDateTimes);
     if (!title.trim()) return setError(t.common.requiredMissing);
-    if (patientId === NO_PATIENT || (addingNew && (!name.trim() || !phone.trim()))) {
+    if (patientId === NO_PATIENT || (addingNew && !local.namesOff && (!name.trim() || !phone.trim()))) {
       return setError(t.common.requiredMissing);
     }
     // The title is shared: it may not contain one of my patients' names (they stay on this device).
@@ -188,7 +188,7 @@ export function BookingDialog({
     }
     const patient = result.data.patient;
     // Only now, with the code known, is the name saved: on this device only.
-    if (patient && addingNew) {
+    if (patient && addingNew && !local.namesOff) {
       await local.save({ patientId: patient.id, code: patient.code, name, phone });
     }
     setBusy(false);
@@ -220,7 +220,7 @@ export function BookingDialog({
       : !iOwnPatient
         ? { main: patientId === NEW_PATIENT ? T.newPatientOf(partner?.name ?? "") : code, sub: "" }
         : patientId === NEW_PATIENT
-          ? { main: name.trim(), sub: T.newPatientSub(phone.trim()) }
+          ? { main: local.namesOff ? T.newPatient : name.trim(), sub: T.newPatientSub(phone.trim()) }
           : { main: saved?.name || code, sub: saved?.name ? saved.phone : "" };
 
   const partnerOptions = listed.map((p) => ({ value: p.id, label: p.fullName || p.name, detail: openIds?.includes(p.id) ? T.openThen : undefined }));
@@ -298,7 +298,11 @@ export function BookingDialog({
             setPatientId(id);
             setError(undefined);
           }}
-          onNew={() => setPicking(true)}
+          onNew={() => {
+            if (!local.namesOff) return setPicking(true);
+            setPatientId(NEW_PATIENT); // codes only: nothing to type
+            setError(undefined);
+          }}
         />
       </FieldGroup>
 

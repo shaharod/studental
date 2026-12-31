@@ -23,7 +23,7 @@ import { inFilter, matchesSearch, PATIENT_FILTERS, sortPatients, type ListPatien
 import type { CalendarSettings } from "@/lib/calendar/types";
 import { listMyPatientsWithVisits } from "@/server/patients/patient-actions";
 import { saveFile } from "./save-file";
-import { AddPatientDialog } from "./add-patient-dialog";
+import { AddCodeDialog, AddPatientDialog } from "./add-patient-dialog";
 import { FindDuplicatesDialog } from "./duplicates";
 import { useMyPatients } from "./my-patients";
 import { PATIENT_COPIES } from "./offline-keys";
@@ -140,7 +140,7 @@ export function PatientsManager({
                         setExporting(true);
                       }}
                     />
-                    {patients.length > 1 && (
+                    {patients.length > 1 && !local.namesOff && (
                       <MenuItem
                         round
                         icon="twoPeople"
@@ -193,7 +193,7 @@ export function PatientsManager({
         )}
       </section>
 
-      {findingDuplicates && local.codesOnly && <NamesInAppDialog title={P.duplicates.title} onClose={() => setFindingDuplicates(false)} />}
+      {findingDuplicates && local.codesOnly && !local.namesOff && <NamesInAppDialog title={P.duplicates.title} onClose={() => setFindingDuplicates(false)} />}
       {findingDuplicates && !local.codesOnly && (
         <FindDuplicatesDialog
           settings={settings}
@@ -205,7 +205,8 @@ export function PatientsManager({
           }}
         />
       )}
-      {adding && local.codesOnly && <NamesInAppDialog title={P.add.title} onClose={() => setAdding(false)} />}
+      {adding && local.namesOff && <AddCodeDialog onAdded={reload} onClose={() => setAdding(false)} />}
+      {adding && local.codesOnly && !local.namesOff && <NamesInAppDialog title={P.add.title} onClose={() => setAdding(false)} />}
       {adding && !local.codesOnly && (
         <AddPatientDialog local={local} myIds={myIds} lookAlike={settings.lookAlike} onAdded={reload} onClose={() => setAdding(false)} />
       )}
@@ -215,7 +216,7 @@ export function PatientsManager({
           userId={userId}
           names={local.byId}
           namesHidden={local.locked}
-          codesOnly={local.codesOnly}
+          codesOnly={local.codesOnly && !local.namesOff}
           onClose={() => setExporting(false)}
           onDone={(text) => {
             setExporting(false);
@@ -295,7 +296,7 @@ function ExportDialog({
       return setError(result.offline ? t.offline.notSavedOffline : result.error);
     }
     const now = new Date();
-    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone, E.sheet, t.calendar.duration), E.sheet);
+    const bytes = exportWorkbook(exportRows(result.data, names, now, settings.timeZone, E.sheet, t.calendar.duration, settings.namesOn), E.sheet, settings.namesOn);
     const name = exportFileName(settings.exportFilePrefix, now, settings.timeZone);
     const saved = await saveFile(new File([bytes as BlobPart], name, { type: XLSX_MIME }));
     setBusy(false);

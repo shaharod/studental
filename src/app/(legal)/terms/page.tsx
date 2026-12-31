@@ -12,5 +12,5 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function TermsPage() {
   const { contactEmail, updatedOn } = appConfig.legal;
   const [t, locale] = await Promise.all([getT(), getLocale()]);
-  return <LegalPage text={terms(contactEmail, locale)} updatedOn={updatedOn} other={{ href: ROUTES.privacy, label: t.legal.privacy }} />;
+  return <LegalPage text={terms(contactEmail, locale, appConfig.patients.namesOn)} updatedOn={updatedOn} other={{ href: ROUTES.privacy, label: t.legal.privacy }} />;
 }

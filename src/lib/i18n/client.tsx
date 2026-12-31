@@ -16,16 +16,19 @@ export function I18nProvider({
   locale,
   addressAs,
   formatLocale,
+  namesOn,
   children,
 }: {
   locale: Locale;
   addressAs: AddressAs;
   formatLocale: string;
+  /** config patients.namesOn, from the server. */
+  namesOn: boolean;
   children: ReactNode;
 }) {
   const value = useMemo(
-    () => ({ locale, addressAs, formatLocale, t: getMessages(locale, addressAs) }),
-    [locale, addressAs, formatLocale],
+    () => ({ locale, addressAs, formatLocale, t: getMessages(locale, addressAs, namesOn) }),
+    [locale, addressAs, formatLocale, namesOn],
   );
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

@@ -8,7 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { appConfig } from "../src/config/app.config";
+import { appConfig, legalVersion } from "../src/config/app.config";
 import { RESET_LINK_NEEDED } from "../src/lib/auth/account-forms";
 import { getMessages } from "../src/lib/i18n/messages";
 import { openAccountSettings } from "./account";
@@ -26,7 +26,7 @@ async function newBrowser(browser: Browser): Promise<BrowserContext> {
 
 async function makeUser(email: string, withConsent: boolean): Promise<string> {
   const meta: Record<string, string> = { first_name: "Arizona", last_name: "Robbins" };
-  if (withConsent) meta.legal_version = appConfig.legal.version;
+  if (withConsent) meta.legal_version = legalVersion(appConfig);
   const { data, error } = await db().auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: meta });
   if (error) throw error;
   return data.user.id;
@@ -61,7 +61,7 @@ test("sign-up needs the consent box and saves its version", async ({ browser }) 
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page).not.toHaveURL(/\/signup/);
   const { data } = await db().from("profiles").select("user_id").eq("first_name", "Arizona").order("created_at", { ascending: false }).limit(1).single();
-  expect(await consents(data!.user_id as string)).toEqual([appConfig.legal.version]);
+  expect(await consents(data!.user_id as string)).toEqual([legalVersion(appConfig)]);
   await expect(page.getByRole("dialog", { name: "Privacy Policy and Terms" })).toHaveCount(0);
   await context.close();
 });
@@ -86,7 +86,7 @@ test("an account without the current consent is asked once", async ({ browser })
   await expect(gate).toBeVisible();
   await gate.getByRole("button", { name: "I Accept" }).click();
   await expect(gate).toHaveCount(0);
-  expect(await consents(userId)).toEqual([appConfig.legal.version]);
+  expect(await consents(userId)).toEqual([legalVersion(appConfig)]);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(gate).toHaveCount(0);

@@ -8,6 +8,8 @@ import type { HebrewOf } from "../types";
 export const en = {
   title: "My Patients",
   noNameYet: "No name yet",
+  /** Next to a free text, while names are off. */
+  noDetails: "Don't write patient names, phone numbers or ID numbers.",
   noPhone: "No phone",
   noProcedure: "No procedure",
   patientCode: (code: string) => `Patient ${code}`,
@@ -91,6 +93,8 @@ export const en = {
   add: {
     title: "Add Patient",
     open: "Open",
+    /** Codes only (config patients.namesOn off). */
+    codeOnly: "The patient gets a random code. It's in every message you send them, so you can find who it is in your chats.",
   },
   edit: {
     samePhoneLabel: "Same phone",
@@ -103,6 +107,8 @@ export const en = {
   },
   page: {
     call: "Call",
+    copyCode: "Copy Code",
+    copied: "Copied",
     callWho: (who: string) => `Call ${who}`,
     sendLink: "Send Booking Link",
     linkWord: "Booking Link",
@@ -178,6 +184,7 @@ export const en = {
 export const he: HebrewOf<typeof en> = {
   title: "המטופלים שלי",
   noNameYet: "ללא שם",
+  noDetails: "אין לכתוב שמות, מספרי טלפון או מספרי זהות של מטופלים.",
   noPhone: "אין טלפון",
   noProcedure: "ללא טיפול",
   patientCode: (code: string) => `מטופל ${ltrCode(code)}`,
@@ -257,6 +264,7 @@ export const he: HebrewOf<typeof en> = {
   },
   add: {
     title: "הוספת מטופל",
+    codeOnly: "המטופל מקבל קוד אקראי. הקוד מופיע בכל הודעה שנשלחת אליו, וכך אפשר למצוא בצ\'אטים מי זה.",
     open: "פתיחה",
   },
   edit: {
@@ -270,6 +278,8 @@ export const he: HebrewOf<typeof en> = {
   },
   page: {
     call: "שיחה",
+    copyCode: "העתקת הקוד",
+    copied: "הועתק",
     callWho: (who: string) => `שיחה אל ${who}`,
     sendLink: "שליחת קישור לקביעת תור",
     linkWord: "קישור לתור",

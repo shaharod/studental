@@ -51,7 +51,7 @@ import {
 } from "@/lib/devices/device-crypto";
 import { describeDevice } from "@/lib/email/new-login";
 import { lockDetails, unlockDetails } from "@/lib/patients/sync-crypto";
-import { wipeDue, wipePatientStore } from "@/lib/patients/local-store";
+import { wipeDue, wipeAllPatientStores, wipePatientStore } from "@/lib/patients/local-store";
 import { clearOutboxOnLogout } from "@/lib/offline/outbox-logout";
 import { wipeOfflineData } from "@/lib/offline/wipe";
 import { turnOffOnLogout } from "@/lib/push/client";
@@ -91,6 +91,8 @@ export type DeviceKey = {
   status: DeviceKeyStatus;
   /** A phone browser: patient codes only. null = not known yet (don't open the names until it's false). */
   phoneBrowser: boolean | null;
+  /** config patients.namesOn: off = codes only, on every device. */
+  namesOn: boolean;
   /** For the install steps shown there. */
   app: { name: string; backupFileOn: boolean };
   /** e.g. an unknown device was found on my list (no valid seal) and removed. */
@@ -121,6 +123,8 @@ export type DeviceKeySettings = {
   devices: DeviceClientSettings;
   /** config devices.localDbName: where this device's key pair is kept (user id appended). */
   keyDbName: string;
+  /** config patients.namesOn: off = the names on this device are deleted. */
+  namesOn: boolean;
   /** config patients.localDbName: the names on this device (wiped when this device is removed). */
   patientsDbName: string;
   /** config patients.wipeWaitMs: how long a wipe waits for other open copies to let go. */
@@ -195,7 +199,7 @@ const Ctx = createContext<DeviceKey | null>(null);
 
 export function DeviceKeyProvider({ userId, settings, children }: { userId: string; settings: DeviceKeySettings; children: ReactNode }) {
   // Plain values only: the layout sends a NEW settings object on every server refresh.
-  const { keyDbName, patientsDbName, recheckSec, wipeWaitMs, appName, backupFileOn } = settings;
+  const { keyDbName, patientsDbName, recheckSec, wipeWaitMs, appName, backupFileOn, namesOn } = settings;
   const phoneBrowser = usePhoneBrowser(settings.installedUaMark);
   const { codeChars, codeGroup, codeAlphabet, nameMaxLength, secretBytes, codeIterations, requestMin, pendingSlackSec, checkTimeoutMs, candidatesKept } =
     settings.devices;
@@ -601,6 +605,12 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     withLockRef.current = withLock;
   }, [check, withLock]);
 
+  // Names are off (config patients.namesOn): delete the ones this device has, in a phone's browser too.
+  // If another open copy of the app holds them, the next start tries again.
+  useEffect(() => {
+    if (!namesOn) void wipePatientStore(patientsDbName, userId, wipeWaitMs).then(() => wipeAllPatientStores(patientsDbName));
+  }, [namesOn, patientsDbName, userId, wipeWaitMs]);
+
   // Start: open (or make) the key pair, then ask the server. Never in a phone browser.
   useEffect(() => {
     if (phoneBrowser !== false) return;
@@ -795,8 +805,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
   }, [keyDbName, patientsDbName, userId, wipeWaitMs]);
 
   const value = useMemo<DeviceKey>(
-    () => ({ status: phoneBrowser ? PHONE_BROWSER : status, phoneBrowser, app: { name: appName, backupFileOn }, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
-    [status, phoneBrowser, appName, backupFileOn, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck],
+    () => ({ status: phoneBrowser ? PHONE_BROWSER : status, phoneBrowser, namesOn, app: { name: appName, backupFileOn }, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
+    [status, phoneBrowser, namesOn, appName, backupFileOn, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

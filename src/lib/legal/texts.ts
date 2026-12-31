@@ -3,6 +3,9 @@
  * DRAFT: requires legal review before launch. When either text changes, bump legal.version in
  * app.config.ts (everyone is asked to accept again) and legal.updatedOn.
  *
+ * `namesOn` = config patients.namesOn. While it is off, the paragraphs about patients say: codes only, no
+ * names or phones anywhere, and the Terms forbid writing anything that identifies a patient.
+ *
  * Each section: a heading and paragraphs. Plain text only (shown as-is, no HTML).
  */
 export type LegalSection = { heading: string; paragraphs: string[] };
@@ -14,8 +17,8 @@ import type { Locale } from "@/lib/i18n/types";
 /** @deprecated use t.legal.draft */
 export const DRAFT_NOTICE = legalEn.draft;
 
-export function privacyPolicy(contactEmail: string, locale: Locale = "en"): LegalText {
-  if (locale === "he") return privacyPolicyHe(contactEmail);
+export function privacyPolicy(contactEmail: string, locale: Locale, namesOn: boolean): LegalText {
+  if (locale === "he") return privacyPolicyHe(contactEmail, namesOn);
   return {
     title: "Privacy Policy",
     intro:
@@ -32,7 +35,9 @@ export function privacyPolicy(contactEmail: string, locale: Locale = "en"): Lega
         paragraphs: [
           "Your account: your first and last name, email, password (stored only as a secure hash), and when you accepted this policy.",
           "Your calendar and studies: open slots, appointments (time, procedure, role, which partner), courses, requirements and the procedures you log, week templates, booking links you create and the requests patients send through them.",
-          "Patients: the server keeps only a random patient code. Patient names and phone numbers stay on your own devices. Between your devices they travel locked with a key that only your devices hold: we cannot read them.",
+          namesOn
+            ? "Patients: the server keeps only a random patient code. Patient names and phone numbers stay on your own devices. Between your devices they travel locked with a key that only your devices hold: we cannot read them."
+            : "Patients: only a random code for each patient, with their appointments and procedures. We don't collect patient names, phone numbers or ID numbers: the app has no place to write them, and the server doesn't accept them. Who a code belongs to is known only to you, outside the app.",
           "Security records: logins, failed logins and other account events (with a random id for each device, never your password), kept to protect your account.",
         ],
       },
@@ -51,7 +56,9 @@ export function privacyPolicy(contactEmail: string, locale: Locale = "en"): Lega
       {
         heading: "Your Partners and Patients",
         paragraphs: [
-          "Partners you link with see your name and the open slots you show them, and the appointments you share. They never see your patients' names.",
+          namesOn
+            ? "Partners you link with see your name and the open slots you show them, and the appointments you share. They never see your patients' names."
+            : "Partners you link with see your name and the open slots you show them, and the appointments you share. Patients show only as codes.",
           "A patient who opens your booking link sees your name, the length, address and note you wrote, and the times offered. They don't type anything; we keep only the time they pick.",
         ],
       },
@@ -72,8 +79,8 @@ export function privacyPolicy(contactEmail: string, locale: Locale = "en"): Lega
   };
 }
 
-export function terms(contactEmail: string, locale: Locale = "en"): LegalText {
-  if (locale === "he") return termsHe(contactEmail);
+export function terms(contactEmail: string, locale: Locale, namesOn: boolean): LegalText {
+  if (locale === "he") return termsHe(contactEmail, namesOn);
   return {
     title: "Terms",
     intro: "By creating an account you agree to these terms.",
@@ -87,7 +94,9 @@ export function terms(contactEmail: string, locale: Locale = "en"): LegalText {
       {
         heading: "Your Patients' Details Are Your Responsibility",
         paragraphs: [
-          "You decide which patients you add and what you write. Follow your school's and clinic's rules on patient information. Patient names and phones live on your devices: if you lose every device, they are gone, and we can't bring them back.",
+          namesOn
+            ? "You decide which patients you add and what you write. Follow your school's and clinic's rules on patient information. Patient names and phones live on your devices: if you lose every device, they are gone, and we can't bring them back."
+            : "Add patients by their code only. Don't write names, phone numbers, ID numbers or anything else that identifies a patient, anywhere in the app: not in titles, notes, addresses or procedures. Follow your school's and clinic's rules on patient information.",
         ],
       },
       {
@@ -115,7 +124,7 @@ export function terms(contactEmail: string, locale: Locale = "en"): LegalText {
 
 /* ----- Hebrew (a translation of the English draft above; the English is the source). ----- */
 
-function privacyPolicyHe(contactEmail: string): LegalText {
+function privacyPolicyHe(contactEmail: string, namesOn: boolean): LegalText {
   return {
     title: "מדיניות פרטיות",
     intro:
@@ -132,7 +141,9 @@ function privacyPolicyHe(contactEmail: string): LegalText {
         paragraphs: [
           "החשבון: שם פרטי ושם משפחה, אימייל, סיסמה (נשמרת רק כגיבוב מאובטח), ומתי המדיניות הזו אושרה.",
           "היומן והלימודים: חלונות פנויים, תורים (שעה, טיפול, תפקיד, איזה שותף), קורסים, דרישות והטיפולים שנרשמו, תבניות שבועיות, קישורים לקביעת תור והבקשות שמטופלים שולחים דרכם.",
-          "מטופלים: השרת שומר רק קוד מטופל אקראי. שמות ומספרי טלפון של מטופלים נשארים במכשירים שלך. בין המכשירים שלך הם עוברים נעולים במפתח שרק המכשירים שלך מחזיקים: אנחנו לא יכולים לקרוא אותם.",
+          namesOn
+            ? "מטופלים: השרת שומר רק קוד מטופל אקראי. שמות ומספרי טלפון של מטופלים נשארים במכשירים שלך. בין המכשירים שלך הם עוברים נעולים במפתח שרק המכשירים שלך מחזיקים: אנחנו לא יכולים לקרוא אותם."
+            : "מטופלים: רק קוד אקראי לכל מטופל, עם התורים והטיפולים שלו. אנחנו לא אוספים שמות, מספרי טלפון או מספרי זהות של מטופלים: אין באפליקציה מקום לכתוב אותם, והשרת לא מקבל אותם. רק לך ידוע למי שייך כל קוד, מחוץ לאפליקציה.",
           "רישומי אבטחה: התחברויות, ניסיונות התחברות שנכשלו ואירועי חשבון אחרים (עם מזהה אקראי לכל מכשיר, אף פעם לא הסיסמה), כדי להגן על החשבון.",
         ],
       },
@@ -151,7 +162,9 @@ function privacyPolicyHe(contactEmail: string): LegalText {
       {
         heading: "השותפים והמטופלים",
         paragraphs: [
-          "שותפים שמקושרים אליך רואים את השם שלך, את החלונות הפנויים שבחרת להציג להם ואת התורים המשותפים. הם אף פעם לא רואים שמות של מטופלים שלך.",
+          namesOn
+            ? "שותפים שמקושרים אליך רואים את השם שלך, את החלונות הפנויים שבחרת להציג להם ואת התורים המשותפים. הם אף פעם לא רואים שמות של מטופלים שלך."
+            : "שותפים שמקושרים אליך רואים את השם שלך, את החלונות הפנויים שבחרת להציג להם ואת התורים המשותפים. מטופלים מוצגים רק כקודים.",
           "מטופל שפותח קישור לקביעת תור רואה את השם שלך, את משך התור, את הכתובת וההערה שכתבת, ואת הזמנים המוצעים. המטופל לא מקליד כלום; נשמר רק הזמן שנבחר.",
         ],
       },
@@ -172,7 +185,7 @@ function privacyPolicyHe(contactEmail: string): LegalText {
   };
 }
 
-function termsHe(contactEmail: string): LegalText {
+function termsHe(contactEmail: string, namesOn: boolean): LegalText {
   return {
     title: "תנאי שימוש",
     intro: "יצירת חשבון היא הסכמה לתנאים האלה.",
@@ -186,7 +199,9 @@ function termsHe(contactEmail: string): LegalText {
       {
         heading: "פרטי המטופלים באחריותך",
         paragraphs: [
-          "ההחלטה אילו מטופלים להוסיף ומה לכתוב היא שלך. יש לפעול לפי הכללים של בית הספר והמרפאה לגבי מידע על מטופלים. שמות וטלפונים של מטופלים נמצאים במכשירים שלך: אם כל המכשירים יאבדו, גם הם יאבדו, ואנחנו לא יכולים לשחזר אותם.",
+          namesOn
+            ? "ההחלטה אילו מטופלים להוסיף ומה לכתוב היא שלך. יש לפעול לפי הכללים של בית הספר והמרפאה לגבי מידע על מטופלים. שמות וטלפונים של מטופלים נמצאים במכשירים שלך: אם כל המכשירים יאבדו, גם הם יאבדו, ואנחנו לא יכולים לשחזר אותם."
+            : "יש להוסיף מטופלים לפי קוד בלבד. אין לכתוב שמות, מספרי טלפון, מספרי זהות או כל פרט אחר שמזהה מטופל בשום מקום באפליקציה: לא בכותרות, לא בהערות, לא בכתובות ולא בטיפולים. יש לפעול לפי הכללים של בית הספר והמרפאה לגבי מידע על מטופלים.",
         ],
       },
       {

@@ -204,6 +204,7 @@ export function OpenedMessage({
               title={m.booking.title}
               start={m.booking.start}
               request={request}
+              code={m.booking.patientCode}
               name={name}
               phone={phone}
               settings={settings}

@@ -19,6 +19,7 @@ insert into private.app_settings (key, value) values
   ('devices.startOverCodesPerHour', '5'::jsonb),
   ('invite.expiryMin', '15'::jsonb),
   ('calendar.timeZone', '"Asia/Jerusalem"'::jsonb),
+  ('patients.namesOn', 'false'::jsonb),
   ('patients.codePrefix', '"P-"'::jsonb),
   ('patients.codeLength', '4'::jsonb),
   ('patients.codeAlphabet', '"ABCDEFGHJKMNPQRSTUVWXYZ23456789"'::jsonb),
@@ -58,5 +59,5 @@ insert into private.app_settings (key, value) values
   ('rateLimit.email.perEmailMax', '3'::jsonb),
   ('rateLimit.email.resetPerEmailMax', '5'::jsonb),
   ('rateLimit.email.windowMin', '60'::jsonb),
-  ('legal.version', '"1"'::jsonb)
+  ('legal.version', '"1-codes"'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();

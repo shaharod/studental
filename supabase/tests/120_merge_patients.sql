@@ -1,6 +1,7 @@
 -- Duplicate patients: merging two of my patients, and "not the same person" marks (migration 13).
 begin;
 select plan(17);
+update private.app_settings set value = 'true' where key = 'patients.namesOn'; -- names are saved here, whatever the switch says
 
 create or replace function tests.slot(n integer) returns timestamptz
 language sql stable security definer set search_path = '' as $$
