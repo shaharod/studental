@@ -56,6 +56,7 @@ insert into private.app_settings (key, value) values
   ('rateLimit.booking.windowMin', '10'::jsonb),
   ('rateLimit.email.perIpMax', '10'::jsonb),
   ('rateLimit.email.perEmailMax', '3'::jsonb),
+  ('rateLimit.email.resetPerEmailMax', '5'::jsonb),
   ('rateLimit.email.windowMin', '60'::jsonb),
   ('legal.version', '"1"'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();

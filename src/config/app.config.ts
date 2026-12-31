@@ -324,6 +324,8 @@ export const defaults = {
       perIpMax: 10,
       /** Per email address within windowMin. */
       perEmailMax: 3,
+      /** Forgot Password emails per email address within windowMin: their own count, apart from sign-up. */
+      resetPerEmailMax: 5,
       windowMin: 60,
     },
   },
@@ -721,7 +723,7 @@ export const configSchema = z
     }),
     rateLimit: z.object({
       booking: z.object({ maxRequests: positiveInt, windowMin: positiveInt }),
-      email: z.object({ perIpMax: positiveInt, perEmailMax: positiveInt, windowMin: positiveInt }),
+      email: z.object({ perIpMax: positiveInt, perEmailMax: positiveInt, resetPerEmailMax: positiveInt, windowMin: positiveInt }),
     }),
     calendar: z.object({
       timeZone: z.string().refine(isValidTimeZone, "unknown time zone"),

@@ -9,6 +9,7 @@
  * attacker can't learn which accounts exist.
  */
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { appConfig } from "@/config/app.config";
 import { CONSENT_FIELD, CONSENT_MISSING, consentGiven } from "@/lib/auth/account-forms";
@@ -20,6 +21,8 @@ import { signInSchema, signUpSchema } from "@/lib/auth/validation";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { emailSendAllowed } from "@/server/auth/email-guard";
 import { loginFinished } from "@/server/auth/login-finished";
+import { existingAccountEmail } from "@/lib/email/existing-account";
+import { sendEmail } from "@/server/email/send";
 import { browserIsTrusted, currentLoginSession, markFullyLoggedIn, sendLoginCode } from "@/server/auth/full-login";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
@@ -52,7 +55,7 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
   // L3: the Privacy Policy and Terms box; its version is saved with the time (migration 28).
   if (!consentGiven(form.get(CONSENT_FIELD))) return { error: CONSENT_MISSING };
   // L6 M2: sign-up sends a confirmation email; strangers can't use it to flood an inbox.
-  if (!(await emailSendAllowed(parsed.data.email))) return { error: (await getT()).errors.tooManyEmails };
+  if (!(await emailSendAllowed(parsed.data.email, "signup"))) return { error: (await getT()).errors.tooManyEmails };
 
   const supabase = await createSupabaseServerClient();
   const origin = await siteOrigin();
@@ -72,6 +75,13 @@ export async function signUp(_prev: FormState, form: FormData): Promise<FormStat
       emailRedirectTo: `${origin}${ROUTES.authConfirm}`,
     },
   });
+  // The email already has an account (2026-12-31). With email confirmation on (online) Supabase answers
+  // like a new sign-up but with no identities; off (locally) it says user_already_exists. Either way the
+  // page shows "check your email" as for a new sign-up, and that inbox gets "You already have an account".
+  if (error?.code === "user_already_exists" || (!error && data.user && data.user.identities?.length === 0)) {
+    await sendExistingAccountEmail(parsed.data.email);
+    redirect(`${ROUTES.checkEmail}?for=signup`);
+  }
   // A server-side failure (e.g. the confirmation email couldn't be sent) is not the person's fault.
   if (error && (error.status ?? 0) >= 500) return { error: (await getT()).errors.signupServer };
   if (error) return { error: (await getT()).errors.signupFailed };
@@ -147,4 +157,14 @@ export async function signOutEverywhere(): Promise<void> {
   await supabase.rpc("delete_my_push_subscriptions");
   await supabase.auth.signOut({ scope: "global" });
   redirect(`${ROUTES.login}?reason=everywhere`);
+}
+
+/** "You already have a Studental account", in this page's language, sent after the page has answered. */
+async function sendExistingAccountEmail(email: string): Promise<void> {
+  const [t, origin] = await Promise.all([getT(), siteOrigin()]);
+  const message = existingAccountEmail(
+    { loginUrl: `${origin}${ROUTES.login}`, forgotUrl: `${origin}${ROUTES.forgotPassword}` },
+    t.email,
+  );
+  after(() => sendEmail({ to: email, ...message }));
 }

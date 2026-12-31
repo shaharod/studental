@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 import { RESET_LINK_NEEDED } from "../src/lib/auth/account-forms";
+import { getMessages } from "../src/lib/i18n/messages";
 import { openAccountSettings } from "./account";
 import { db, makeOpenLink, visitorIp } from "./booking-link-setup";
 import { closeWelcome, welcomeDialog } from "./welcome";
@@ -142,6 +143,37 @@ test("Forgot Password: email, link, new password; the old one stops working", as
   await logIn(freshPage, email, NEW_PASSWORD);
   await expect(welcomeDialog(freshPage)).toBeVisible();
   for (const c of [other, context, fresh]) await c.close();
+});
+
+test("Forgot Password with an email that has no account says so on the page", async ({ browser }) => {
+  const context = await newBrowser(browser);
+  const page = await context.newPage();
+  const email = uniqueEmail("nobody");
+  await page.goto("/forgot-password");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send Link" }).click();
+  await expect(page.locator("main p[role=alert]")).toHaveText(getMessages("en", null).errors.noAccountFor(email));
+  await expect(page).toHaveURL(/\/forgot-password/);
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await context.close();
+});
+
+test("sign-up with an email that has an account: \"check your email\", and that inbox hears about it", async ({ browser }) => {
+  const email = uniqueEmail("twice");
+  await makeUser(email, true);
+  const context = await newBrowser(browser);
+  const page = await context.newPage();
+  const started = Date.now();
+  await page.goto("/signup");
+  await page.getByLabel("First name").fill("Arizona");
+  await page.getByLabel("Last name").fill("Robbins");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: /I accept the Privacy Policy/ }).check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/check-email\?for=signup/);
+  await expect.poll(() => emailSubjects(email, started), { timeout: 15_000 }).toContain(getMessages("en", null).email.existingSubject);
+  await context.close();
 });
 
 test("login emails: a new browser gets the code, never \"New login\"; a known browser gets none", async ({ browser }) => {

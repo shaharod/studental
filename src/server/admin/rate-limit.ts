@@ -15,13 +15,23 @@ export async function publicBookingRateHit(ipHash: string): Promise<boolean> {
   return data === true;
 }
 
+export type EmailPurpose = "signup" | "reset";
+
 /**
- * L6 M2: counts one email about to be sent (Forgot Password, sign-up) for this visitor AND this
- * email address (email_rate_hit, migration 30; limits from config rateLimit.email). Both arrive as
- * keyed hashes. True = allowed, false = too many lately. Throws on a database error.
+ * L6 M2: counts one email about to be sent for this visitor AND this email address (email_rate_hit,
+ * migrations 30 + 44; limits from config rateLimit.email). Sign-up and Forgot Password are counted
+ * apart per address (perEmailMax / resetPerEmailMax). Both arrive as keyed hashes.
+ * True = allowed, false = too many lately. Throws on a database error.
  */
-export async function emailRateHit(ipHash: string | null, emailHash: string): Promise<boolean> {
-  const { data, error } = await createAdminClient().rpc("email_rate_hit", { p_ip_hash: ipHash, p_email_hash: emailHash });
+export async function emailRateHit(ipHash: string | null, emailHash: string, purpose: EmailPurpose): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("email_rate_hit", { p_ip_hash: ipHash, p_email_hash: emailHash, p_purpose: purpose });
   if (error) throw new Error(`email_rate_hit failed: ${error.message}`);
+  return data === true;
+}
+
+/** True when an account (confirmed or not) has this email (account_exists, migration 44). Throws on a database error. */
+export async function accountExists(email: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("account_exists", { p_email: email });
+  if (error) throw new Error(`account_exists failed: ${error.message}`);
   return data === true;
 }
