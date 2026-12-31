@@ -83,6 +83,7 @@ export function useSetupSteps(p: SetupProps, from?: string): Setup {
   const installHidden = useDeviceTipHidden("install");
   const notificationsHidden = useDeviceTipHidden("notifications");
   const [second, setSecond] = useSecondDevice();
+  const { phoneBrowser } = useDeviceKey();
   const [push, setPush] = useNotifications(standalone, p.pushHasKey);
   const [pushError, setPushError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -101,7 +102,7 @@ export function useSetupSteps(p: SetupProps, from?: string): Setup {
           notifications: known("notifications", push === "unknown" ? null : push === "on"),
           invitePartner: known("invitePartner", p.hasPartner),
           addCourses: known("addCourses", p.hasCourses),
-        })
+        }, phoneBrowser ? ["secondDevice"] : [])
       : null;
 
   /** The caller shows the new choice at once, and the old one again when this fails (no internet). */

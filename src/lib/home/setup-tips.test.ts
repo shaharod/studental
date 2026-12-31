@@ -11,6 +11,11 @@ describe("setupSteps", () => {
     const rest = ["secondDevice", "notifications", "addCourses"];
     expect(r).toEqual({ toDo: rest, onHome: rest, done: 2, total: SETUP_STEPS.length });
   });
+  it("a step this device can't do (phone browser: second device) is not in the total", () => {
+    const r = setupSteps(all({ secondDevice: null }), ["secondDevice"]);
+    expect(r.total).toBe(SETUP_STEPS.length - 1);
+    expect(r.toDo).not.toContain("secondDevice");
+  });
   it("a closed step leaves Home only: it is still to do, and not done", () => {
     const r = setupSteps(all({ install: { hidden: true } }));
     expect(r.toDo).toEqual([...SETUP_STEPS]);

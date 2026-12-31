@@ -21,13 +21,14 @@ export type SetupSteps = {
   total: number;
 };
 
-/** A step that couldn't be checked just now (null, e.g. offline) is left out and doesn't count as done. */
-export function setupSteps(steps: Record<SetupStep, StepState | null>): SetupSteps {
+/** A step that couldn't be checked just now (null, e.g. offline) is left out and doesn't count as done.
+ *  `notHere`: steps this device can't do at all (a phone browser can't add a second device): not counted in the total. */
+export function setupSteps(steps: Record<SetupStep, StepState | null>, notHere: readonly SetupStep[] = []): SetupSteps {
   const toDo = SETUP_STEPS.filter((s) => steps[s]?.done === false);
   return {
     toDo,
     onHome: toDo.filter((s) => !steps[s]?.hidden),
     done: SETUP_STEPS.filter((s) => steps[s]?.done).length,
-    total: SETUP_STEPS.length,
+    total: SETUP_STEPS.filter((s) => !notHere.includes(s)).length,
   };
 }
