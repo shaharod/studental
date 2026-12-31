@@ -19,6 +19,10 @@ export type PaletteId = (typeof PALETTE_IDS)[number];
 /** Idle logout, in days (user, 2026-12-27, L6 M4). The guide shows this number. */
 const IDLE_LOGOUT_DAYS = 14;
 
+/** See pwa.installedUaMark: what the tests and the guide pictures put in their phone browsers' name. A production
+ *  build for them needs STUDENTAL_INSTALLED_UA_MARK set to it when it starts. */
+export const TEST_INSTALLED_UA_MARK = "StudentalInstalled";
+
 export const defaults = {
   partners: {
     /** Most partners one person can have at a time (a safety limit; also enforced by the database). */
@@ -506,6 +510,9 @@ export const defaults = {
     appleIconSize: 180,
     /** Name start of the offline helper's storage. Only app files go there, never data. */
     cachePrefix: "studental-shell",
+    /** A phone browser (not the installed app) shows patient codes only. For tests and guide pictures: a phone
+     *  browser whose name (user agent) contains this text counts as the installed app there. "" = off (the live app). */
+    installedUaMark: process.env.NODE_ENV === "development" ? TEST_INSTALLED_UA_MARK : "",
   },
   courses: {
     /** Longest course name ("Operative Dentistry 4"). Also enforced by the database.
@@ -568,6 +575,7 @@ export const ENV_OVERRIDES: Record<string, string[]> = {
   STUDENTAL_NEW_LOGIN_EMAIL_ON: ["email", "newLoginOn"],
   STUDENTAL_NEW_DEVICE_EMAIL_ON: ["email", "newDeviceOn"],
   STUDENTAL_OFFLINE_SHOW_DETAILS: ["offline", "showDetails"],
+  STUDENTAL_INSTALLED_UA_MARK: ["pwa", "installedUaMark"],
   STUDENTAL_AUDIT_KEEP_MONTHS: ["audit", "keepMonths"],
 };
 
@@ -811,6 +819,7 @@ export const configSchema = z
       iconSizes: z.array(positiveInt).min(1),
       appleIconSize: positiveInt,
       cachePrefix: z.string().regex(/^[a-z][a-z0-9-]*$/),
+      installedUaMark: z.string(),
     }),
     courses: z.object({
       nameMaxLength: positiveInt,

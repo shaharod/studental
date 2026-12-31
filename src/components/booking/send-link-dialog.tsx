@@ -14,6 +14,8 @@
 import { DateTime } from "luxon";
 import { useEffect, useId, useState } from "react";
 import { CourseField, useCourseChoices } from "@/components/courses/course-field";
+import { useDeviceKey } from "@/components/devices/device-key";
+import { NamesInApp } from "@/components/devices/names-in-app";
 import { TitleField } from "@/components/calendar/title-field";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { bigButtonClass } from "@/components/ui/button";
@@ -262,7 +264,9 @@ function LinkReady({
   settings: CalendarSettings;
   onClose: () => void;
 }) {
-  const T = useT().booking;
+  const t = useT();
+  const T = t.booking;
+  const { phoneBrowser } = useDeviceKey();
   const message = inviteMessage(name, link, T);
   const wa = { url: settings.booking.whatsappUrl, countryCode: settings.booking.phoneCountryCode };
   const [copied, setCopied] = useState(false);
@@ -281,7 +285,8 @@ function LinkReady({
     <Dialog title={T.linkReady} onClose={onClose}>
       <div className="flex flex-col gap-3 text-subhead">
         <p className="rounded-field bg-surface-2 px-3 py-2 break-words select-all">{message}</p>
-        {!phone && <p className="text-ink-2">{T.noPhone}</p>}
+        {!phone && <p className="text-ink-2">{phoneBrowser ? t.devices.phoneBrowser.whichChat : T.noPhone}</p>}
+        <NamesInApp />
         <a
           href={whatsappLink(phone ?? "", message, wa)}
           target="_blank"

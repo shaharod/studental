@@ -4,10 +4,12 @@
  * (upcoming first, then past; tap one for its details, cancel an upcoming one), and deleting
  * the patient (with their upcoming appointments, after asking).
  * A pencil next to the name and one at the end of the Phone box: that text is changed in place (edit-in-place.tsx).
+ * A phone browser (not the installed app): the code in place of the name, and no phone.
  * Send Booking Link (M2-F): a link the patient opens to pick a time; their links listed below it.
  */
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { NamesInApp, NamesInAppDialog } from "@/components/devices/names-in-app";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { ROW_PRESS, TILE_BUTTON } from "@/components/ui/button";
@@ -68,7 +70,7 @@ export function PatientDetails({
       {/* The initials, the name and the code: a card of the list grows into this. */}
       <OpenCard id={patientCardId(patient.code)}>
         <section className="flex max-w-full flex-col items-center gap-1 text-center lg:flex-row lg:gap-4 lg:text-start">
-          <InitialsCircle name={saved?.name} size="page" />
+          <InitialsCircle name={saved?.name} codesOnly={local.codesOnly} size="page" />
           <div className="flex max-w-full min-w-0 flex-col items-center gap-1 lg:items-start">
             <div className="mt-1.5 flex max-w-full items-center gap-2 lg:mt-0">
               {/* As wide as the pencil, so the name stays under the initials; a long name takes this space first. */}
@@ -79,15 +81,17 @@ export function PatientDetails({
                 </h1>
               ) : loading ? (
                 <h1 className="text-title">&nbsp;</h1>
+              ) : local.codesOnly ? (
+                <h1 className="font-mono text-title text-ink" dir="ltr">{patient.code}</h1>
               ) : saved?.name ? (
                 <FitLine className="text-title text-ink">{saved.name}</FitLine>
               ) : (
                 <h1 className="text-title text-ink-2">{P.noNameYet}</h1>
               )}
-              <EditButton editor={editor} field="name" className={loading ? "invisible" : ""} />
+              {local.codesOnly ? <span aria-hidden className="w-8 shrink-[999] lg:hidden" /> : <EditButton editor={editor} field="name" className={loading ? "invisible" : ""} />}
             </div>
             {/* The code is for the app (matching across devices), not for the user: small and faded. */}
-            <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>
+            {!local.codesOnly && <span className="font-mono text-footnote text-ink-2" dir="ltr">{patient.code}</span>}
           </div>
         </section>
       </OpenCard>
@@ -142,7 +146,7 @@ export function PatientDetails({
       </div>
       {message && <p role="status" className="text-center text-subhead text-ink-2">{message}</p>}
 
-      <Card>
+      {local.codesOnly ? <NamesInApp look="banner" /> : <Card>
         <div className="flex items-center gap-3 px-3.5 py-2.5">
           <dl className="flex min-w-0 flex-1 flex-col gap-px">
             <dt className="text-footnote text-ink-2">{P.phone}</dt>
@@ -159,7 +163,7 @@ export function PatientDetails({
           <EditButton editor={editor} field="phone" />
         </div>
         {editor.edit?.field === "phone" && <SamePhoneNote patients={editor.samePhone} />}
-      </Card>
+      </Card>}
 
       <VisitList
         title={P.page.upcoming}
@@ -203,7 +207,8 @@ export function PatientDetails({
           onCreated={() => setLinksVersion((n) => n + 1)}
         />
       )}
-      {findingSimilar && (
+      {findingSimilar && local.codesOnly && <NamesInAppDialog title={P.page.findSimilar} onClose={() => setFindingSimilar(false)} />}
+      {findingSimilar && !local.codesOnly && (
         <FindSimilarDialog
           self={saved ?? { patientId: patient.id, code: patient.code, name: "", phone: "", updatedAt: 0 }}
           settings={settings}

@@ -20,3 +20,12 @@ export function installPlatform(userAgent: string, maxTouchPoints: number): Inst
 export function isMobile(userAgent: string, maxTouchPoints: number): boolean {
   return installPlatform(userAgent, maxTouchPoints) !== "other" || /Mobi/.test(userAgent);
 }
+
+/**
+ * A phone or tablet BROWSER, not the installed app: it shows patient codes only and never becomes a device.
+ * `installedMark` (config pwa.installedUaMark, off in the live app): a test browser with this text in its name counts as installed.
+ */
+export function isPhoneBrowser(o: { userAgent: string; maxTouchPoints: number; standalone: boolean; installedMark: string }): boolean {
+  if (o.standalone || (o.installedMark !== "" && o.userAgent.includes(o.installedMark))) return false;
+  return isMobile(o.userAgent, o.maxTouchPoints);
+}

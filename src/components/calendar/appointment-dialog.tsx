@@ -39,6 +39,7 @@ import { useNeedsInternet } from "@/components/offline/needs-internet";
 import { Icon } from "@/components/ui/icons";
 import { addToCalendar } from "@/lib/calendar/add-to-calendar";
 import { InstallGuide } from "@/components/pwa/install-guide";
+import { NamesInApp } from "@/components/devices/names-in-app";
 import { useIsMobile, useIsStandalone } from "@/components/pwa/install-state";
 
 export function AppointmentDialog({
@@ -181,7 +182,7 @@ export function AppointmentDialog({
       )}
 
       {a.kind === "patient" && (
-        <FieldGroup note={!isOwner ? T.partnerOwns(ownerName) : settled && !saved?.name ? T.noNameHere : undefined}>
+        <FieldGroup note={!isOwner ? T.partnerOwns(ownerName) : local.codesOnly ? <NamesInApp /> : settled && !saved?.name ? T.noNameHere : undefined}>
           <div role="group" aria-label={T.patient} className="flex min-h-16 items-center gap-3 px-3.5">
             {isOwner && a.patientCode && !onPatientPage ? (
               // To the patient's page.
@@ -349,9 +350,10 @@ function EditWindow({
       <WindowError message={error} />
       <TimeRows date={times.date} from={times.from} to={times.to} onChange={setTimes} />
       <TitleRow value={newTitle} maxLength={settings.titleMaxLength} onChange={setNewTitle} />
-      {a.kind === "patient" && a.patientId && (
+      {a.kind === "patient" && a.patientId && !local.codesOnly && (
         <PatientDetails name={name} phone={phone} onName={setName} onPhone={setPhone} note={T.localOnly} />
       )}
+      <NamesInApp className="px-3.5" />
     </Window>
   );
 }

@@ -4,9 +4,11 @@
  * kept on THIS device: search, filter, ⋯ (Export, Find Duplicates), +, and a card per patient (redesign 2).
  * Export: a readable Excel copy of the list and the appointments (stage B4).
  * Plus the backup file (hidden for now): save it somewhere safe, load it on a new phone.
+ * A phone browser (not the installed app) shows codes only: adding and comparing patients need the app.
  * Names sync, locked, between my added devices (Revision 4); a device not added yet shows codes only.
  */
 import { useRef, useState, type ReactNode } from "react";
+import { NamesInApp, NamesInAppDialog } from "@/components/devices/names-in-app";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/form";
 import { IconButton } from "@/components/ui/button";
@@ -85,6 +87,8 @@ export function PatientsManager({
   const shown = patients.filter((p) => inFilter(p, filter) && matchesSearch(p, query));
   const loading = codes === null || !(local.ready || local.unavailable);
   const some = patients.length > 0;
+  // Codes only: "No Name Yet" and "No Phone Yet" would be everyone.
+  const filters = local.codesOnly ? PATIENT_FILTERS.filter((f) => f !== "noName" && f !== "noPhone") : PATIENT_FILTERS;
 
   return (
     // data-names-synced: for the tests (names sync silently; the screen doesn't say so).
@@ -108,7 +112,7 @@ export function PatientsManager({
               </label>
               <MenuButton label={P.list.filter} icon="filter" iconWeight={2.2} width="w-62.5" disabled={!some}>
                 {(close) =>
-                  PATIENT_FILTERS.map((f) => (
+                  filters.map((f) => (
                     <MenuItem
                       key={f}
                       icon={FILTER_ICON[f]}
@@ -183,13 +187,14 @@ export function PatientsManager({
         ) : (
           <ul className="flex flex-col gap-2">
             {shown.map((p) => (
-              <PatientCard key={p.patientId} patient={p} now={visitsAt} timeZone={settings.timeZone} />
+              <PatientCard key={p.patientId} patient={p} codesOnly={local.codesOnly} now={visitsAt} timeZone={settings.timeZone} />
             ))}
           </ul>
         )}
       </section>
 
-      {findingDuplicates && (
+      {findingDuplicates && local.codesOnly && <NamesInAppDialog title={P.duplicates.title} onClose={() => setFindingDuplicates(false)} />}
+      {findingDuplicates && !local.codesOnly && (
         <FindDuplicatesDialog
           settings={settings}
           local={local}
@@ -200,7 +205,8 @@ export function PatientsManager({
           }}
         />
       )}
-      {adding && (
+      {adding && local.codesOnly && <NamesInAppDialog title={P.add.title} onClose={() => setAdding(false)} />}
+      {adding && !local.codesOnly && (
         <AddPatientDialog local={local} myIds={myIds} lookAlike={settings.lookAlike} onAdded={reload} onClose={() => setAdding(false)} />
       )}
       {exporting && (
@@ -209,6 +215,7 @@ export function PatientsManager({
           userId={userId}
           names={local.byId}
           namesHidden={local.locked}
+          codesOnly={local.codesOnly}
           onClose={() => setExporting(false)}
           onDone={(text) => {
             setExporting(false);
@@ -259,6 +266,7 @@ function ExportDialog({
   userId,
   names,
   namesHidden,
+  codesOnly,
   onClose,
   onDone,
 }: {
@@ -267,6 +275,8 @@ function ExportDialog({
   names: Map<string, LocalPatient>;
   /** This device isn't added yet: the file would hold codes only. */
   namesHidden: boolean;
+  /** A phone browser: the file holds codes only, and names are in the installed app. */
+  codesOnly: boolean;
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
@@ -296,15 +306,20 @@ function ExportDialog({
   return (
     <Dialog title={E.title} onClose={onClose}>
       <div className="flex flex-col gap-4 text-subhead text-ink">
-        <div
-          aria-hidden
-          className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-danger text-2xl font-bold text-danger"
-        >
-          !
-        </div>
-        <p role="note" className="text-center font-medium">
-          {E.warning}
-        </p>
+        {!codesOnly && (
+          <>
+            <div
+              aria-hidden
+              className="mx-auto flex size-12 items-center justify-center rounded-full border-2 border-danger text-2xl font-bold text-danger"
+            >
+              !
+            </div>
+            <p role="note" className="text-center font-medium">
+              {E.warning}
+            </p>
+          </>
+        )}
+        <NamesInApp className="text-center" />
         {namesHidden && (
           <p className="text-center text-ink-2">
             {E.codesOnly}

@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
+import { NamesInAppCard } from "@/components/devices/names-in-app";
 import { QrScanner } from "@/components/devices/qr-scanner";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -54,6 +55,7 @@ export function ApproveDevice({ doneHref }: { doneHref: string }) {
     setFound(null);
   }
 
+  if (status.kind === "phoneBrowser") return <NamesInAppCard />;
   if (status.kind === "loading") return <Card className="p-4"><p className="text-subhead text-ink-2">{t.common.loading}</p></Card>;
   if (status.kind !== "ready") {
     return (
