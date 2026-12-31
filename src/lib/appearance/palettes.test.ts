@@ -92,6 +92,13 @@ describe("palettes", () => {
       expect(contrast(v[text], v[ground])).toBeGreaterThanOrEqual(4.5);
     });
 
+    it("the now line stands out (3:1 on the calendar, never the appointments' color) and its time is readable", () => {
+      const grid = v.cal.startsWith("#") ? v.cal : v.page; // Leopard's grid is see-through
+      expect(contrast(v.now, grid)).toBeGreaterThanOrEqual(3);
+      expect(v.now).not.toBe(v.appt);
+      expect(contrast("#ffffff", v["now-pill"])).toBeGreaterThanOrEqual(4.5); // white time label (globals.css .sd-now-pill)
+    });
+
     it.each(["on-page", "on-page-2", "on-page-link", "on-page-danger"])("text %s straight on the page is readable (4.5:1)", (text) => {
       expect(contrast(v[text], pageGround(v))).toBeGreaterThanOrEqual(4.5);
     });

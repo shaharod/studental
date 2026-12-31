@@ -2,8 +2,9 @@
    Color palettes (redesign 2). One block per palette, all with the same names; <html data-palette="…">
    picks one for the whole app (each user's own choice, appearance.palettes in the config).
    Values = the design boards; a test (src/lib/appearance/palettes.test.ts) checks every palette has every
-   name and that text is readable. Course requirement colors, red and the "now" line are the same in all
-   (globals.css). There is no dark mode: "Dark Leopard" has a dark page, its cards are light.
+   name and that text is readable. Course requirement colors and red are the same in all (globals.css).
+   The "now" line has its own color per palette (now, now-pill), never the appointments' color.
+   There is no dark mode: "Dark Leopard" has a dark page, its cards are light.
 
    card-ink…  text on a card            on-page…  text straight on the page (light in Dark Leopard; in the pattern
                                         palettes dark enough for the darkest color of the softened pattern)
@@ -37,6 +38,8 @@
   --sd-nav-on: #0066cc;
   --sd-today: #0071e3;
   --sd-today-text: #ffffff;
+  --sd-now: #0071e3;  /* the calendar's "now" line: blue, like today's date circle */
+  --sd-now-pill: #005dba;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #e8e8ed;
   --sd-weekend: rgba(0,113,227,0.07);
@@ -80,6 +83,8 @@
   --sd-nav-on: #5b3a29;
   --sd-today: #5b3a29;
   --sd-today-text: #ffffff;
+  --sd-now: #c0532b;  /* the calendar's "now" line: terracotta */
+  --sd-now-pill: #9d4423;  /* its time label: darker, white text readable */
   --sd-cal: #fdfbf9;
   --sd-cal-line: #ece3dc;
   --sd-weekend: rgba(91,58,41,0.07);
@@ -123,6 +128,8 @@
   --sd-nav-on: #0f766e;
   --sd-today: #0f766e;
   --sd-today-text: #ffffff;
+  --sd-now: #e8613c;  /* the calendar's "now" line: coral */
+  --sd-now-pill: #be5031;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #e7eeed;
   --sd-weekend: rgba(15,118,110,0.07);
@@ -166,6 +173,8 @@
   --sd-nav-on: #2c4a7e;
   --sd-today: #2c4a7e;
   --sd-today-text: #ffffff;
+  --sd-now: #c97812;  /* the calendar's "now" line: amber */
+  --sd-now-pill: #a5620f;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #e7eaf1;
   --sd-weekend: rgba(44,74,126,0.07);
@@ -209,6 +218,8 @@
   --sd-nav-on: #1d1d1f;
   --sd-today: #1d1d1f;
   --sd-today-text: #ffffff;
+  --sd-now: #ff3b30;  /* the calendar's "now" line: red: the one touch of color */
+  --sd-now-pill: #d70015;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #e9e9eb;
   --sd-weekend: rgba(29,29,31,0.05);
@@ -252,6 +263,8 @@
   --sd-nav-on: #7d2a3d;
   --sd-today: #7d2a3d;
   --sd-today-text: #ffffff;
+  --sd-now: #b8821a;  /* the calendar's "now" line: gold */
+  --sd-now-pill: #976b15;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #f0e7e9;
   --sd-weekend: rgba(125,42,61,0.07);
@@ -295,6 +308,8 @@
   --sd-nav-on: #4f468f;
   --sd-today: #4f468f;
   --sd-today-text: #ffffff;
+  --sd-now: #e8657a;  /* the calendar's "now" line: sunset pink */
+  --sd-now-pill: #be5364;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #eae8f2;
   --sd-weekend: rgba(79,70,143,0.07);
@@ -338,6 +353,8 @@
   --sd-nav-on: #8a5626;
   --sd-today: #b8834a;
   --sd-today-text: #1a120c;
+  --sd-now: #c0461b;  /* the calendar's "now" line: rust */
+  --sd-now-pill: #9d3916;  /* its time label: darker, white text readable */
   --sd-cal: rgba(255,252,248,0.6);
   --sd-cal-line: #e8d8c6;
   --sd-weekend: rgba(184,131,74,0.09);
@@ -381,6 +398,8 @@
   --sd-nav-on: #f2f2f2;
   --sd-today: #bdbdc2;
   --sd-today-text: #1c1b1a;
+  --sd-now: #ff3b30;  /* the calendar's "now" line: red: an all-grey palette */
+  --sd-now-pill: #d70015;  /* its time label: darker, white text readable */
   --sd-cal: #f3efe8;
   --sd-cal-line: #e3ddd3;
   --sd-weekend: rgba(120,120,128,0.08);
@@ -424,6 +443,8 @@
   --sd-nav-on: #5246b8;
   --sd-today: #5b4fc4;
   --sd-today-text: #ffffff;
+  --sd-now: #e0338a;  /* the calendar's "now" line: hot pink */
+  --sd-now-pill: #b82a71;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #ebe9f6;
   --sd-weekend: rgba(91,79,196,0.06);
@@ -467,6 +488,8 @@
   --sd-nav-on: #3f4bbd;
   --sd-today: #b5ea2e;
   --sd-today-text: #191d3d;
+  --sd-now: #ff5a36;  /* the calendar's "now" line: coral */
+  --sd-now-pill: #cc482b;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #e8eaf3;
   --sd-weekend: rgba(69,82,201,0.06);
@@ -510,6 +533,8 @@
   --sd-nav-on: #9a1487;
   --sd-today: #f07a2b;
   --sd-today-text: #2b0d27;
+  --sd-now: #e8590c;  /* the calendar's "now" line: deep orange, like today's circle */
+  --sd-now-pill: #be490a;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #f3e4ef;
   --sd-weekend: rgba(232,66,214,0.06);
@@ -553,6 +578,8 @@
   --sd-nav-on: #b8155a;
   --sd-today: #f07c28;
   --sd-today-text: #2a0d05;
+  --sd-now: #6d28d9;  /* the calendar's "now" line: violet: orange would melt into the page */
+  --sd-now-pill: #5921b2;  /* its time label: darker, white text readable */
   --sd-cal: #ffffff;
   --sd-cal-line: #f6e7df;
   --sd-weekend: rgba(240,124,40,0.07);

@@ -19,7 +19,6 @@
   --sd-card-danger: #d70015;  /* red text on a card; straight on the page: --sd-on-page-danger (palettes.css) */
   --sd-danger-tint: color-mix(in srgb, var(--sd-card-danger) 7%, var(--sd-surface));  /* behind red icons and words (7%: they stay readable) */
   --sd-badge: #ff3b30;         /* red count */
-  --sd-now: #ff3b30;           /* the red "now" line */
   /* Requirement colors (courses.requirementColors): a course's requirements in order, in its split
      progress bar and next to each requirement. Each is at least 3:1 on the card. */
   --sd-req-1: #0e8f9b;         /* teal */
@@ -43,7 +42,6 @@
   --sd-tabbar-h: 3.0625rem;
   --sd-sidebar-w: 14.5rem;
   --sd-date-pill-gap: 0.875rem;
-  --sd-now-pill: #d70015;  /* the time on the "now" line: a little darker, so its small white letters are readable */
 }
 @media (width >= 64rem) {
   :root { --sd-page-x: 3rem; --sd-tabbar-h: 0rem; }
@@ -542,12 +540,13 @@ body {
 
 /*
  * "Now" in the calendar, like Apple Calendar (CalendarView's nowIndicatorContent):
- *  - the time in a red pill in the hours column; its band covers an hour label close to it,
- *  - a faded red line across all the days shown,
- *  - a solid red line with a dot on today's column.
+ *  - the time in a pill in the hours column; its band covers an hour label close to it,
+ *  - a faded line across all the days shown,
+ *  - a solid line with a dot on today's column.
+ * The color is the palette's own (--sd-now / --sd-now-pill, palettes.css).
  * Today's date in the header is a circle in the palette's color (--sd-today).
  */
-.sd-calendar { --fc-now-indicator-color: var(--sd-now); } /* the app's red (theme), like Home's "now" line */
+.sd-calendar { --fc-now-indicator-color: var(--sd-now); } /* the palette's now color (palettes.css) */
 .sd-calendar .fc .fc-timegrid-now-indicator-container { overflow: visible; } /* the pill's line and today's dot may stick out */
 .sd-calendar .fc .fc-timegrid-now-indicator-arrow {
   border: none;
