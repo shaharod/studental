@@ -41,5 +41,5 @@ export function formatLocaleOf(locale: Locale): string {
 /** What the browser side needs (root layout → I18nProvider). */
 export async function i18nForBrowser() {
   const [locale, addressAs] = await Promise.all([getLocale(), getAddressAs()]);
-  return { locale, addressAs, formatLocale: formatLocaleOf(locale) };
+  return { locale, addressAs, formatLocale: formatLocaleOf(locale), namesOn: appConfig.patients.namesOn };
 }

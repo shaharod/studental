@@ -149,7 +149,7 @@ export function PatientRow({
             </div>
           )}
           <NamesInApp className="border-t-[0.5px] border-separator py-3" />
-          {!codesOnly && <button
+          {(!codesOnly || local.namesOff) && <button
             type="button"
             onClick={() => {
               setOpen(false);

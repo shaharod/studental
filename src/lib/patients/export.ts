@@ -51,6 +51,9 @@ export const appointmentHeader = (t: ExportTexts) => [
   t.bookedOn,
   t.bookedBy,
 ];
+/** Where the name and phone stand in the two headers above. */
+const PATIENT_NAME_COLUMNS = [1, 2];
+const APPOINTMENT_NAME_COLUMNS = [1];
 export const PATIENT_HEADER = patientHeader(T);
 export const APPOINTMENT_HEADER = appointmentHeader(T);
 
@@ -63,6 +66,8 @@ export function exportRows(
   t: ExportTexts = T,
   /** t.calendar.duration ("1h 30m"); English by default. */
   durationWords?: (h: number, m: number) => string,
+  /** config patients.namesOn; off = no Name and Phone columns. */
+  namesOn = true,
 ): { patients: string[][]; appointments: string[][] } {
   const role = (r: "main" | "assistant") => (r === "main" ? t.main : t.assisting);
   const nowMs = now.getTime();
@@ -111,11 +116,17 @@ export function exportRows(
       ]),
   );
 
-  return { patients: [patientHeader(t), ...patientRows], appointments: [appointmentHeader(t), ...appointmentRows] };
+  // Without names: the same rows minus the Name (and Phone) columns.
+  const without = (rows: string[][], columns: number[]) => (namesOn ? rows : rows.map((r) => r.filter((_, i) => !columns.includes(i))));
+  return {
+    patients: without([patientHeader(t), ...patientRows], PATIENT_NAME_COLUMNS),
+    appointments: without([appointmentHeader(t), ...appointmentRows], APPOINTMENT_NAME_COLUMNS),
+  };
 }
 
 /** The Export file itself. */
-export function exportWorkbook(rows: { patients: string[][]; appointments: string[][] }, t: ExportTexts = T): Uint8Array {
+export function exportWorkbook(rows: { patients: string[][]; appointments: string[][] }, t: ExportTexts = T, namesOn = true): Uint8Array {
+  const without = (widths: number[], columns: number[]) => (namesOn ? widths : widths.filter((_, i) => !columns.includes(i)));
   const sheet = (name: string, data: string[][], widths: number[]): SheetSpec => ({
     name,
     rows: data,
@@ -126,8 +137,8 @@ export function exportWorkbook(rows: { patients: string[][]; appointments: strin
   });
   return buildXlsx(
     [
-      sheet(t.patients, rows.patients, [10, 24, 16, 18, 18, 12]),
-      sheet(t.appointments, rows.appointments, [10, 24, 12, 8, 8, 10, 24, 16, 10, 22, 12, 14]),
+      sheet(t.patients, rows.patients, without([10, 24, 16, 18, 18, 12], PATIENT_NAME_COLUMNS)),
+      sheet(t.appointments, rows.appointments, without([10, 24, 12, 8, 8, 10, 24, 16, 10, 22, 12, 14], APPOINTMENT_NAME_COLUMNS)),
     ],
     { lockStructure: false },
   );

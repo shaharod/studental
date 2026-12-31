@@ -42,6 +42,7 @@ export function calendarSettings(locale: Locale = appConfig.i18n.defaultLocale):
     axisWidePx: calendar.axisWidePx,
     glassHours: calendar.glassHours,
     clockTickSec: home.clockTickSec,
+    namesOn: patients.namesOn,
     localDbName: patients.localDbName,
     backupFilePrefix: patients.backupFilePrefix,
     exportFilePrefix: patients.exportFilePrefix,
@@ -78,6 +79,7 @@ export function deviceKeySettings(): DeviceKeySettings {
   return {
     devices: calendarSettings().devices,
     keyDbName: appConfig.devices.localDbName,
+    namesOn: appConfig.patients.namesOn,
     patientsDbName: appConfig.patients.localDbName,
     wipeWaitMs: appConfig.patients.wipeWaitMs,
     recheckSec: appConfig.calendar.refreshSec,

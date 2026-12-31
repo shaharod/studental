@@ -11,6 +11,8 @@
  *
  * A phone browser (not the installed app) shows codes only: the names' store isn't even opened (`codesOnly`).
  *
+ * While names are off for everyone (config patients.namesOn, `namesOff`) it is the same on every device.
+ *
  * Offline (O2): saving a name or phone works offline. The change is marked "unsent" in
  * the store until an upload of that version succeeds (the sync runs again when back online); the
  * sign counts the marks (PatientsWaitingReporter, told by PATIENTS_UNSENT_EVENT).
@@ -33,18 +35,18 @@ type Lock = { key: CryptoKey; version: number; proof: string };
 export function useLocalPatients(settings: CalendarSettings, userId: string) {
   // Plain values only: the page sends a NEW settings object every time the server refreshes it, and
   // an effect depending on it would close and reopen the store in the middle of a sync.
-  const { localDbName: dbName, refreshSec } = settings;
+  const { localDbName: dbName, refreshSec, namesOn } = settings;
   const device = useDeviceKey();
   const { status, recheck, phoneBrowser } = device;
   /** A phone browser: no names or phones here, neither shown nor typed (components/devices/names-in-app.tsx). */
-  const codesOnly = phoneBrowser === true;
+  const codesOnly = phoneBrowser === true || !namesOn;
   const dataKey = status.kind === "ready" ? status.dataKey : null;
   const keyVersion = status.kind === "ready" ? status.keyVersion : 0;
   const proof = status.kind === "ready" ? status.proof : "";
   /** Sync is on here: this device is added and holds my data key. */
   const syncOnHere = dataKey !== null;
   /** This device isn't added yet: names from my other devices stay locked (codes show) until it is. */
-  const locked = status.kind === "needsApproval";
+  const locked = namesOn && status.kind === "needsApproval";
   const store = useRef<PatientStore | null>(null);
   const lock = useRef<Lock | null>(null);
   useEffect(() => {
@@ -70,7 +72,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   }, []);
 
   useEffect(() => {
-    if (phoneBrowser !== false) return;
+    if (phoneBrowser !== false || !namesOn) return;
     // A wipe is due (or running): never show these names; the wipe's "done" reopens the empty list.
     if (wipeDue(dbName, userId)) return;
     let cancelled = false;
@@ -93,7 +95,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       store.current?.close();
       store.current = null;
     };
-  }, [dbName, userId, generation, phoneBrowser]);
+  }, [dbName, userId, generation, phoneBrowser, namesOn]);
 
   /** The unsent marks may have changed: the sign reads them again. */
   const unsentChanged = useCallback(() => window.dispatchEvent(new Event(PATIENTS_UNSENT_EVENT)), []);
@@ -292,6 +294,8 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     ready: ready || codesOnly,
     unavailable,
     codesOnly,
+    /** Codes only on every device (config patients.namesOn): patients are added without a name. */
+    namesOff: !namesOn,
     syncOnHere,
     locked,
     syncError,

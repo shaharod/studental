@@ -124,6 +124,8 @@ export type CalendarSettings = {
   glassHours: boolean;
   /** Move the "now" line this often (seconds). */
   clockTickSec: number;
+  /** Patient names and phones are used (config patients.namesOn); off = codes only. */
+  namesOn: boolean;
   localDbName: string;
   backupFilePrefix: string;
   /** Start of the Export file name (config patients.exportFilePrefix). */

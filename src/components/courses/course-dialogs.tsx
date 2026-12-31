@@ -10,6 +10,7 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 import { formatDate } from "@/lib/i18n/format";
 import { Button } from "@/components/ui/button";
 import { FieldGroup, FieldRow } from "@/components/ui/field-row";
+import { useDeviceKey } from "@/components/devices/device-key";
 import { FormError, useFormCheck } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icons";
 import { Segmented } from "@/components/ui/segmented";
@@ -130,6 +131,7 @@ export function RequirementDialog({
 }) {
   const t = useT();
   const { guard } = useNeedsInternet();
+  const { namesOn } = useDeviceKey();
   const [procedure, setProcedure] = useState(requirement?.procedure ?? "");
   const [count, setCount] = useState(requirement ? String(requirement.requiredCount) : "");
   const [countsAs, setCountsAs] = useState<Requirement["countsAs"]>(requirement?.countsAs ?? "either");
@@ -175,7 +177,7 @@ export function RequirementDialog({
       remove={requirement && { label: remove["aria-label"] ?? t.courses.deleteRequirement, onClick: () => setConfirmDelete(true), disabled: remove.disabled }}
     >
       <form id={formId} {...check.props} onSubmit={submit} className="flex flex-col gap-5.5">
-        <FieldGroup>
+        <FieldGroup note={namesOn ? undefined : t.patients.noDetails}>
           <ProcedureField value={procedure} onChange={setProcedure} known={knownProcedures} maxLength={settings.procedureMaxLength} />
           <FieldRow icon="number" label={t.courses.howMany}>
             <span aria-hidden className="flex-1 text-body text-ink">{t.courses.howMany}</span>

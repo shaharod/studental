@@ -96,7 +96,9 @@ export function PatientDetails({
         </section>
       </OpenCard>
       <div className="flex gap-2 lg:gap-2.5">
-        {saved?.phone ? (
+        {local.namesOff ? (
+          <CopyCodeTile code={patient.code} />
+        ) : saved?.phone ? (
           <a href={`tel:${saved.phone}`} aria-label={P.page.callWho(saved.name || patient.code)} title={P.page.call} className={tileClass}>
             <TileFace icon="phone" word={P.page.call} />
           </a>
@@ -119,7 +121,7 @@ export function PatientDetails({
         <MenuButton label={P.page.more} icon="more" tile width="w-60">
           {(close) => (
             <>
-              <MenuItem
+              {!local.namesOff && <MenuItem
                 icon="findSimilar"
                 iconAtEnd
                 label={P.page.findSimilar}
@@ -128,7 +130,7 @@ export function PatientDetails({
                   close();
                   setFindingSimilar(true);
                 }}
-              />
+              />}
               <MenuItem
                 icon="trash"
                 iconAtEnd
@@ -198,6 +200,7 @@ export function PatientDetails({
       {sendingLink && (
         <SendLinkDialog
           patientId={patient.id}
+          code={patient.code}
           name={saved?.name}
           phone={saved?.phone}
           patientNames={[...local.names.values()]}
@@ -349,6 +352,21 @@ function VisitList({
 
 /** One of the three white tiles under the name: an icon with its word under it. */
 const tileClass = `${TILE_BUTTON} flex-1`;
+
+/** Copy Code (names off): for an appointment made without a link, so the code gets into the chat too. */
+function CopyCodeTile({ code }: { code: string }) {
+  const P = useT().patients.page;
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => navigator.clipboard?.writeText(code).then(() => setCopied(true), () => {})}
+      className={tileClass}
+    >
+      <TileFace icon={copied ? "check" : "copy"} word={copied ? P.copied : P.copyCode} />
+    </button>
+  );
+}
 
 function TileFace({ icon, word }: { icon: IconName; word: string }) {
   return (

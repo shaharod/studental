@@ -2,6 +2,8 @@
 /**
  * A new version of the Privacy Policy and Terms (L3): shown over the app until accepted (the
  * acceptance is saved with the version and the time). Accounts made before consent existed see it once.
+ * While patient names are off (config patients.namesOn) a box has to be ticked first: no patient details in the app.
+ * The first time names are back on, my devices are listed first (`reviewDevices`): names will show on all of them.
  * It can't be closed without answering: the other choice is to log out.
  */
 import Link from "next/link";
@@ -13,15 +15,32 @@ import { acceptLegal } from "@/server/auth/account-actions";
 import { signOut } from "@/server/auth/actions";
 import { useT } from "@/lib/i18n/client";
 
-export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; termsHref: string }) {
+export function ConsentGate({
+  privacyHref,
+  termsHref,
+  namesOn,
+  reviewDevices,
+  devicesHref,
+}: {
+  privacyHref: string;
+  termsHref: string;
+  namesOn: boolean;
+  /** My devices to check before names are used again; null = nothing to check. */
+  reviewDevices: string[] | null;
+  devicesHref: string;
+}) {
   const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [ticked, setTicked] = useState(false);
+  const rule = reviewDevices ? t.legal.devicesRule : namesOn ? null : t.legal.noDetailsRule;
   if (!open) return null;
   const accept = async () => {
+    if (rule && !ticked) return setError(t.legal.tickFirst);
     setBusy(true);
+    setError(undefined);
     const result = await acceptLegal();
     setBusy(false);
     if (!result.ok) return setError(result.error);
@@ -38,6 +57,22 @@ export function ConsentGate({ privacyHref, termsHref }: { privacyHref: string; t
           <Link href={termsHref} target="_blank" className="text-link">{t.legal.terms}</Link>
           {t.legal.consentAfter}
         </p>
+        {reviewDevices && (
+          <section className="flex flex-col gap-2 text-subhead text-ink">
+            <h3 className="font-semibold">{t.legal.devicesTitle}</h3>
+            <p className="text-ink-2">{t.legal.devicesText}</p>
+            <ul className="flex list-disc flex-col gap-0.5 ps-5">
+              {reviewDevices.map((name, i) => <li key={i}>{name}</li>)}
+            </ul>
+            <Link href={devicesHref} className="text-link">{t.legal.devicesOpen}</Link>
+          </section>
+        )}
+        {rule && (
+          <label className="flex items-start gap-2.5 text-subhead text-ink">
+            <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} className="mt-0.5 size-4.5 shrink-0 accent-accent" />
+            <span>{rule}</span>
+          </label>
+        )}
         <FormError message={error} />
         <div className="flex flex-col gap-2">
           <Button variant="filled" onClick={accept} disabled={busy}>{busy ? "…" : t.legal.accept}</Button>

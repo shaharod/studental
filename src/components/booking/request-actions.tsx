@@ -13,27 +13,30 @@ import { StatusPill } from "@/components/inbox/status-pill";
 import { bigButtonClass, Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { FormError } from "@/components/ui/form";
-import { confirmMessage, declineMessage } from "@/lib/booking/messages";
+import { confirmMessage, declineMessage, withCode } from "@/lib/booking/messages";
 import type { BookingDecision } from "@/lib/booking/types";
 import { bookingUrl, whatsappLink } from "@/lib/booking/whatsapp";
 import { formatRange } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import type { Messages } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/client";
+import { CopyMessage } from "./copy-message";
 import { useOutbox } from "@/components/offline/outbox";
 
 /** The reply after a decision, for the patient's WhatsApp. */
 export function replyFor(
   choice: "approve" | "decline",
   d: BookingDecision,
+  code: string | null,
   name: string | undefined,
   settings: CalendarSettings,
   origin: string,
   T?: Messages["booking"],
 ): string {
-  return choice === "approve"
+  const text = choice === "approve"
     ? confirmMessage(name, formatRange(d.start, d.end, settings.timeZone, settings.formatLocale), d.address, T)
     : declineMessage(name, bookingUrl(origin, d.token), T);
+  return settings.namesOn || !code ? text : withCode(text, code, T);
 }
 
 export function RequestActions({
@@ -41,6 +44,7 @@ export function RequestActions({
   title,
   start,
   request,
+  code,
   name,
   phone,
   settings,
@@ -54,6 +58,8 @@ export function RequestActions({
   start: string;
   /** The request as this device has it (time, address, link): the reply when the answer has to wait. */
   request: BookingDecision | undefined;
+  /** The patient's code: the last line of the reply while names are off (then Copy Message replaces WhatsApp). */
+  code: string | null;
   /** The patient's name and phone from this device (undefined when not saved here). */
   name: string | undefined;
   phone: string | undefined;
@@ -90,7 +96,7 @@ export function RequestActions({
     if (r.status === "failed") return setError(r.error);
     const decision = r.status === "sent" ? r.data : request;
     const origin = window.location.origin;
-    setReply({ choice, text: decision && replyFor(choice, decision, name, settings, origin, t.booking), queued: r.status === "queued" });
+    setReply({ choice, text: decision && replyFor(choice, decision, code, name, settings, origin, t.booking), queued: r.status === "queued" });
     onDecided(choice, r.status === "queued");
   }
 
@@ -115,8 +121,9 @@ export function RequestActions({
           {reply.text !== undefined && <span>{t.booking.letKnow(firstName)}</span>}
         </p>
         {reply.text !== undefined && <p className="rounded-field bg-surface-2 px-3 py-2 text-footnote break-words select-all">{reply.text}</p>}
+        {reply.text !== undefined && !settings.namesOn && <CopyMessage message={reply.text} main />}
         <div className="flex gap-2.5">
-          {reply.text !== undefined && (
+          {reply.text !== undefined && settings.namesOn && (
             <a
               href={whatsappLink(phone ?? "", reply.text, wa)}
               target="_blank"

@@ -45,6 +45,12 @@ export const defaults = {
     titleMaxLength: 60,
   },
   patients: {
+    /** THE SWITCH for patient names and phones (user, 2026-12-31: off until the lawyer and the university approve).
+     *  false = codes only: no name or phone is typed, shown, saved or synced anywhere, no WhatsApp button (Copy
+     *  Message instead), no Find Duplicates; the server refuses them and each device deletes the ones it has.
+     *  Mirrored to the DB: after changing it, run `npm run config:sync-db` and apply supabase/app_settings.sql online.
+     *  The Privacy Policy and Terms follow it, and everyone accepts them again (legalVersion below). */
+    namesOn: false,
     /** Patient codes look like "P-7K2M": prefix + random characters. The server only ever
      *  knows the code; the name and phone stay on the owner's device. */
     codePrefix: "P-",
@@ -480,7 +486,7 @@ export const defaults = {
      *  the Privacy Policy). Also the sender of the app's emails online. */
     contactEmail: "app.studental@gmail.com",
     /** Date shown as "Last updated" on both pages (change with version). */
-    updatedOn: "2026-12-22",
+    updatedOn: "2026-12-31",
   },
   /** Emails (L2): sign-up confirmation and password reset come from Supabase Auth (its SMTP settings);
    *  the "New login to your account" email comes from the app's own SMTP settings (env, see docs/configuration.md). */
@@ -558,6 +564,7 @@ export const defaults = {
 // 2. Environment overrides: env variable name -> path in the config.
 // ---------------------------------------------------------------------------
 export const ENV_OVERRIDES: Record<string, string[]> = {
+  STUDENTAL_PATIENT_NAMES_ON: ["patients", "namesOn"],
   STUDENTAL_PARTNERS_MAX: ["partners", "max"],
   STUDENTAL_TURNSTILE_ON: ["security", "turnstileOn"],
   STUDENTAL_PUSH_SUBJECT: ["push", "subject"],
@@ -605,6 +612,7 @@ export const configSchema = z
       titleMaxLength: positiveInt,
     }),
     patients: z.object({
+      namesOn: booleanFlag,
       codePrefix: z.string().max(5),
       codeLength: positiveInt,
       codeAlphabet: z.string().min(10),
@@ -892,3 +900,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
 
 /** The app-wide config. Import this everywhere: `import { appConfig } from "@/config/app.config"`. */
 export const appConfig: AppConfig = loadConfig();
+
+/** Added to legal.version while names are off: other texts, so everyone accepts again when the switch changes. */
+export const CODES_ONLY_SUFFIX = "-codes";
+
+/** The version of the Privacy Policy and Terms people accept now (saved with their consent; also in the DB). */
+export function legalVersion(c: Pick<AppConfig, "legal" | "patients">): string {
+  return c.legal.version + (c.patients.namesOn ? "" : CODES_ONLY_SUFFIX);
+}

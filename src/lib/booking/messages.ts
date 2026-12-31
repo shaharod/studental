@@ -30,6 +30,11 @@ export function declineMessage(name: string | undefined, link: string, T: Bookin
   return T.whatsapp.decline(T.whatsapp.greeting(firstName(name)), link);
 }
 
+/** The message with the patient's code on its own last line (while names are off: it says who the chat is with). */
+export function withCode(message: string, code: string, T: BookingTexts = en): string {
+  return `${message}\n${T.whatsapp.yourCode(code)}`;
+}
+
 /** A link's status in the list on the patient's page (English; screens use `t.booking.linkStatus`). */
 export const LINK_STATUS_LABEL: Record<BookingLinkStatus, string> = en.linkStatus;
 

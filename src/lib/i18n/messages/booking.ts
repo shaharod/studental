@@ -15,6 +15,8 @@ export const en = {
     confirm: (hi: string, when: string, address: string | null) =>
       `${hi}, your appointment is confirmed: ${when}${address ? `, ${address}` : ""}.`,
     decline: (hi: string, link: string) => `${hi}, that time doesn't work, please pick another: ${link}`,
+    /** Its last line while names are off: how the student finds who this is. */
+    yourCode: (code: string) => `Your code: ${code}`,
   },
   /** A link's status in the list on the patient's page. */
   /** The dates of a link nobody answered yet: "Any time 6 – 13 Jan". */
@@ -81,6 +83,7 @@ export const he: HebrewOf<typeof en> = {
     confirm: (hi: string, when: string, address: string | null) =>
       `${hi}, התור שלך נקבע: ${when}${address ? `, ${address}` : ""}.`,
     decline: (hi: string, link: string) => `${hi}, המועד הזה לא מתאים. אפשר לבחור מועד אחר: ${link}`,
+    yourCode: (code: string) => `הקוד שלך: ${code}`,
   },
   anyTime: (dates: string) => `בכל זמן, ${dates}`,
   linkStatus: {

@@ -82,3 +82,34 @@ export function AddPatientDialog({
     </Dialog>
   );
 }
+
+/** Add Patient while names are off (config patients.namesOn): the server makes a code, and its page opens. */
+export function AddCodeDialog({ onAdded, onClose }: { onAdded: () => void; onClose: () => void }) {
+  const router = useRouter();
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function add() {
+    setBusy(true);
+    setError(undefined);
+    const result = await createMyPatient().catch(() => ({ ok: false as const, error: t.common.serverUnreachable }));
+    if (!result.ok) {
+      setBusy(false);
+      return setError(result.error);
+    }
+    router.push(patientRoute(result.data.code));
+    onAdded();
+    onClose();
+  }
+
+  return (
+    <Dialog title={t.patients.add.title} onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <p className="text-subhead text-ink-2">{t.patients.add.codeOnly}</p>
+        <FormError message={error} />
+        <Button variant="filled" onClick={add} disabled={busy}>{t.patients.add.title}</Button>
+      </div>
+    </Dialog>
+  );
+}

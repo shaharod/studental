@@ -9,8 +9,11 @@ type Row = Record<string, unknown>;
 export const MY_DATA_NOTE =
   "Everything Studental keeps about you on its server, plus patient names and phones from this device (the server never has them). Patients this device doesn't know show only their code.";
 
+/** The same while patient names are off (config patients.namesOn). */
+export const MY_DATA_NOTE_CODES = "Everything Studental keeps about you on its server. Patients show only their code.";
+
 /** Adds patientName (and, for my patients, phone) wherever a patient code appears. */
-export function withLocalNames(server: Record<string, unknown>, local: LocalName[], exportedAt: Date): Record<string, unknown> {
+export function withLocalNames(server: Record<string, unknown>, local: LocalName[], exportedAt: Date, namesOn = true): Record<string, unknown> {
   const byCode = new Map(local.map((p) => [p.code, p]));
   const nameRows = (rows: unknown): Row[] =>
     Array.isArray(rows)
@@ -26,7 +29,7 @@ export function withLocalNames(server: Record<string, unknown>, local: LocalName
       })
     : [];
   return {
-    about: { app: "Studental", exportedAt: exportedAt.toISOString(), note: MY_DATA_NOTE },
+    about: { app: "Studental", exportedAt: exportedAt.toISOString(), note: namesOn ? MY_DATA_NOTE : MY_DATA_NOTE_CODES },
     ...server,
     patients,
     appointments: nameRows(server.appointments),

@@ -117,11 +117,19 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
   );
 }
 
-/** The way to Approve a Device. A phone browser can't approve: it says where names are instead. */
-export function ApproveDeviceRow({ href }: { href: string }) {
-  const { phoneBrowser } = useDeviceKey();
-  const L = useT().devices.list;
-  if (phoneBrowser) return <NamesInApp className="px-3.5" />;
+/** The way to Approve a Device; while names are off, a device not added yet gets Add This Device (no banner asks for it then). A phone browser can't approve: it says where names are instead. */
+export function ApproveDeviceRow({ href, addHref }: { href: string; addHref: string }) {
+  const { phoneBrowser, namesOn, status } = useDeviceKey();
+  const D = useT().devices;
+  const L = D.list;
+  if (phoneBrowser) return <NamesInApp devices className="px-3.5" />;
+  if (!namesOn && status.kind === "needsApproval") {
+    return (
+      <Card>
+        <CardRow href={addHref} icon={<Icon name="qr" size={18} />} label={D.titles.add} />
+      </Card>
+    );
+  }
   return (
     <Card>
       <CardRow href={href} icon={<Icon name="qr" size={18} />} label={L.approveRow} detail={L.approveDetail} />

@@ -14,9 +14,9 @@ import { countUnsent, PATIENTS_UNSENT_EVENT } from "@/lib/patients/local-store";
 export function PatientsWaitingReporter({ dbName, userId }: { dbName: string; userId: string }) {
   const { reportWaiting } = useOutbox();
   const { online } = useConnection();
-  const { phoneBrowser } = useDeviceKey();
+  const { phoneBrowser, namesOn } = useDeviceKey();
   useEffect(() => {
-    if (phoneBrowser !== false) return; // codes only: on Android these marks are the installed app's
+    if (phoneBrowser !== false || !namesOn) return; // codes only: on Android these marks are the installed app's
     let seq = 0;
     const read = async () => {
       const mine = ++seq;
@@ -29,6 +29,6 @@ export function PatientsWaitingReporter({ dbName, userId }: { dbName: string; us
       seq++;
       window.removeEventListener(PATIENTS_UNSENT_EVENT, read);
     };
-  }, [dbName, userId, online, reportWaiting, phoneBrowser]);
+  }, [dbName, userId, online, reportWaiting, phoneBrowser, namesOn]);
   return null;
 }

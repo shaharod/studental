@@ -8,7 +8,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { getT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
-import { appConfig } from "@/config/app.config";
+import { appConfig, legalVersion } from "@/config/app.config";
 import { DELETE_WORD, forgotPasswordSchema, RESET_LINK_NEEDED, resetPasswordSchema } from "@/lib/auth/account-forms";
 import { ROUTES } from "@/lib/auth/routes";
 import type { ActionResult } from "@/lib/calendar/types";
@@ -78,7 +78,7 @@ export async function setNewPassword(_prev: FormState, form: FormData): Promise<
 export async function acceptLegal(): Promise<ActionResult> {
   await requireUser();
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("accept_legal", { p_version: appConfig.legal.version });
+  const { error } = await supabase.rpc("accept_legal", { p_version: legalVersion(appConfig) });
   return error ? { ok: false, error: (await getT()).common.serverUnreachable } : { ok: true, data: null };
 }
 

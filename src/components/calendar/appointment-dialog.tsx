@@ -168,6 +168,7 @@ export function AppointmentDialog({
               title={a.title ?? title}
               start={a.start}
               request={requests?.find((r) => r.appointmentId === a.id)}
+              code={a.patientCode}
               name={saved?.name}
               phone={saved?.phone}
               settings={settings}
@@ -182,7 +183,7 @@ export function AppointmentDialog({
       )}
 
       {a.kind === "patient" && (
-        <FieldGroup note={!isOwner ? T.partnerOwns(ownerName) : local.codesOnly ? <NamesInApp /> : settled && !saved?.name ? T.noNameHere : undefined}>
+        <FieldGroup note={!isOwner ? T.partnerOwns(ownerName) : local.namesOff ? undefined : local.codesOnly ? <NamesInApp /> : settled && !saved?.name ? T.noNameHere : undefined}>
           <div role="group" aria-label={T.patient} className="flex min-h-16 items-center gap-3 px-3.5">
             {isOwner && a.patientCode && !onPatientPage ? (
               // To the patient's page.
