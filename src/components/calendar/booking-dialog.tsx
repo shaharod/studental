@@ -40,6 +40,9 @@ const NO_PATIENT = "";
 /** "With": no partner. */
 const NO_PARTNER = "";
 
+/** An appointment just booked with one of my patients. */
+export type BookedVisit = { appointmentId: string; patientId: string; start: string; end: string };
+
 export function BookingDialog({
   settings,
   me,
@@ -64,7 +67,8 @@ export function BookingDialog({
   withPartner?: boolean;
   local: LocalPatients;
   onClose: () => void;
-  onDone: (message: string) => void;
+  /** Booked. `mine`: the new appointment, when the patient is mine (I can send them the message). */
+  onDone: (message: string, mine?: BookedVisit) => void;
 }) {
   const t = useT();
   const T = t.calendar;
@@ -192,7 +196,10 @@ export function BookingDialog({
       await local.save({ patientId: patient.id, code: patient.code, name, phone });
     }
     setBusy(false);
-    onDone(T.booked(patient ? patient.code : null));
+    onDone(
+      T.booked(patient ? patient.code : null),
+      patient && iOwnPatient ? { appointmentId: result.data.appointmentId, patientId: patient.id, start: from, end: to } : undefined,
+    );
   }
 
   function changeRole(r: Role) {

@@ -1,9 +1,11 @@
 /**
- * The texts Meredith sends a patient on WhatsApp (M2-F), and the link statuses she sees.
+ * The texts Meredith sends a patient (M2-F; friendlier since 2027-01-01), and the link statuses she sees.
  * Built on her device: the patient's name is only in the message sent from her phone.
+ * A message never has the patient's code or the procedure: those are on the page the link opens.
  * The words live in the catalog (area `booking`); pass `T = t.booking` for the user's language
  * (English when left out).
  */
+import { formatAs, formatTime, type FormatOptions } from "@/lib/i18n/format";
 import type { Messages } from "@/lib/i18n/messages";
 import { en } from "@/lib/i18n/messages/booking";
 import type { BookingLinkStatus } from "./types";
@@ -20,19 +22,14 @@ export function inviteMessage(name: string | undefined, link: string, T: Booking
   return T.whatsapp.invite(T.whatsapp.greeting(firstName(name)), link);
 }
 
-/** Approve. `when` = "Tue 17 Dec, 10:00–13:00". */
-export function confirmMessage(name: string | undefined, when: string, address: string | null, T: BookingTexts = en): string {
-  return T.whatsapp.confirm(T.whatsapp.greeting(firstName(name)), when, address);
+/** Approve, or booked by the student: the day, the time, and the link to the appointment's page. */
+export function confirmMessage(name: string | undefined, start: string, link: string, o: FormatOptions, T: BookingTexts = en): string {
+  return T.whatsapp.confirm(T.whatsapp.greeting(firstName(name)), formatAs("fullDay", start, o), formatTime(start, o), link);
 }
 
 /** Decline: the same link again. */
 export function declineMessage(name: string | undefined, link: string, T: BookingTexts = en): string {
   return T.whatsapp.decline(T.whatsapp.greeting(firstName(name)), link);
-}
-
-/** The message with the patient's code on its own last line (while names are off: it says who the chat is with). */
-export function withCode(message: string, code: string, T: BookingTexts = en): string {
-  return `${message}\n${T.whatsapp.yourCode(code)}`;
 }
 
 /** A link's status in the list on the patient's page (English; screens use `t.booking.linkStatus`). */

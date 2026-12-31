@@ -99,7 +99,7 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
     expect(pError).toBeNull();
     const { data, error } = await db.rpc("create_booking_link", {
       p_patient_id: patientId,
-      p_title: "Root canal", // the procedure: the patient must never see it
+      p_title: "Root canal", // the procedure: the patient sees it only once confirmed
       p_duration_min: DURATION,
       p_partner: null,
       p_course_id: null,
@@ -183,6 +183,9 @@ test("a patient requests a time, waits, and sees it confirmed; the other link lo
   await patient.reload();
   await expect(patient.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(patient.locator("p[role=status]")).toHaveText("Your appointment is confirmed.");
+  // Only now: the procedure, and the patient's code in small letters at the bottom.
+  await expect(patient.getByText("Root canal")).toBeVisible();
+  await expect(patient.getByText(/^Patient Code for Studental: /)).toBeVisible();
   // The user removed "Add to My Calendar" from the booking page (2026-12-30).
   await expect(patient.getByRole("button", { name: /calendar/i })).toHaveCount(0);
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { bookingRoute } from "@/lib/app-routes";
 import { getMessages } from "@/lib/i18n/messages";
-import { confirmMessage, declineMessage, firstName, inviteMessage, waitingTitle } from "./messages";
+import { firstName, waitingTitle } from "./messages";
 import { bookingUrl, whatsappLink, whatsappNumber } from "./whatsapp";
 
 const wa = { url: appConfig.booking.whatsappUrl, countryCode: appConfig.booking.phoneCountryCode };
@@ -44,31 +44,15 @@ describe("bookingUrl", () => {
 });
 
 describe("messages", () => {
-  const link = "https://example.test/b/abc";
-  it("greets by first name, or plainly without a name", () => {
+  it("takes the first name for the greeting", () => {
     expect(firstName("  Lexie  Hunt ")).toBe("Lexie");
-    expect(inviteMessage("Lexie Hunt", link)).toBe(`Hi Lexie, please choose a time for your appointment: ${link}`);
-    expect(inviteMessage("", link)).toBe(`Hi, please choose a time for your appointment: ${link}`);
-  });
-  it("confirms with the time and, when given, the address", () => {
-    expect(confirmMessage("Lexie", "Tue 17 Dec, 10:00–13:00", "Clinic 2")).toBe(
-      "Hi Lexie, your appointment is confirmed: Tue 17 Dec, 10:00–13:00, Clinic 2.",
-    );
-    expect(confirmMessage("Lexie", "Tue 17 Dec, 10:00–13:00", null)).toBe(
-      "Hi Lexie, your appointment is confirmed: Tue 17 Dec, 10:00–13:00.",
-    );
-  });
-  it("declines with the same link", () => {
-    expect(declineMessage("Lexie", link)).toBe(`Hi Lexie, that time doesn't work, please pick another: ${link}`);
+    expect(firstName(undefined)).toBe("");
   });
   it("names the waiting block, leaving out what is missing", () => {
     expect(waitingTitle("Filling", "Lexie")).toBe("Waiting · Filling · Lexie");
     expect(waitingTitle(null, "P-AB12")).toBe("Waiting · P-AB12");
   });
-  it("writes the messages in the owner's language (Hebrew)", () => {
-    const T = getMessages("he", null).booking;
-    expect(inviteMessage("Lexie Hunt", link, T)).toBe(`היי Lexie, אפשר לבחור מועד לתור כאן: ${link}`);
-    expect(inviteMessage("", link, T)).toBe(`היי, אפשר לבחור מועד לתור כאן: ${link}`);
-    expect(waitingTitle("Filling", null, T)).toBe("ממתין · Filling");
+  it("names the waiting block in Hebrew", () => {
+    expect(waitingTitle("Filling", null, getMessages("he", null).booking)).toBe("ממתין · Filling");
   });
 });

@@ -48,7 +48,7 @@ export const en = {
   // Procedure field
   procedure: "Procedure",
   procedurePlaceholder: "e.g. Composite filling",
-  partnerSees: "Your partner sees this. The procedure only, never the patient's name.",
+  partnerSees: "Your partner and the patient see this. The procedure only: no names, no private remarks.",
 
   // Show panel
   show: "Show",
@@ -166,7 +166,7 @@ export const en = {
   onlyMeChoice: "Only Me",
   choosePartners: "Choose Partners…",
   canBookWithYou: (names: string) => `${names} can book it with you.`,
-  partnerSeesOnly: "Your partner sees the procedure only, never the name.",
+  partnerSeesOnly: "Your partner and the patient see the procedure. No names, no private remarks.",
 
   // Only the guide's old picture scripts still use these (docs/manual/capture); drop them when the guide is updated.
   addPatientButton: "+ Add Patient",
@@ -218,7 +218,7 @@ export const he: HebrewOf<typeof en> = {
 
   procedure: "טיפול",
   procedurePlaceholder: "למשל: סתימת קומפוזיט",
-  partnerSees: "השותף שלך רואה את זה. יש לכתוב רק את הטיפול, בלי שם המטופל.",
+  partnerSees: "השותף והמטופל רואים את זה. יש לכתוב רק את הטיפול, בלי שמות ובלי הערות פרטיות.",
 
   show: "תצוגה",
   someHidden: "חלק מהפריטים מוסתרים",
@@ -326,7 +326,7 @@ export const he: HebrewOf<typeof en> = {
   onlyMeChoice: "רק אני",
   choosePartners: "בחירת שותפים…",
   canBookWithYou: (names: string) => `אפשר לקבוע בו תור יחד עם ${names}.`,
-  partnerSeesOnly: "השותף שלך רואה רק את הטיפול, לא את השם.",
+  partnerSeesOnly: "השותף והמטופל רואים את הטיפול. בלי שמות ובלי הערות פרטיות.",
 
   addPatientButton: "+ הוספת מטופל",
   change: "החלפה",

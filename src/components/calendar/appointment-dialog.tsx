@@ -11,6 +11,8 @@
  *  - A waiting booking request (M2-F) shows "Waiting for your approval" with Approve | Decline
  *    for the owner (the partner only sees that it waits); no Edit until it is approved.
  *    Offline (O2) the answer waits on this device and is sent later (the reply uses `request`).
+ *  - Message (the owner, coming appointments): the text for the patient, with the link to the
+ *    appointment's page (booking/appointment-message.tsx).
  *  - "Add to Calendar" (main and assistant, scheduled appointments, installed app only) puts a one-time copy in
  *    the user's own calendar app: procedure + patient code, never a name. Works offline. A phone
  *    browser shows "Install the app…" instead (opens the install steps); a computer browser nothing.
@@ -30,6 +32,7 @@ import { patientNameIn } from "@/lib/calendar/title";
 import type { Appointment, CalendarSettings, Person } from "@/lib/calendar/types";
 import { cancelAppointment, moveAppointment, renameAppointment } from "@/server/calendar/actions";
 import { AppointmentCourse } from "@/components/courses/course-field";
+import { AppointmentMessage } from "@/components/booking/appointment-message";
 import { RequestActions } from "@/components/booking/request-actions";
 import type { BookingRequest } from "@/lib/booking/types";
 import { Avatar, PatientDetails } from "./patient-picker";
@@ -92,6 +95,12 @@ export function AppointmentDialog({
   const phone = useIsMobile();
   const [installOpen, setInstallOpen] = useState(false);
 
+  /** Message for the Patient is open (the owner's coming appointments). */
+  const [messaging, setMessaging] = useState(false);
+  /** When this window opened: an appointment that is over has no message. */
+  const [openedAt] = useState(() => Date.now());
+  const mayMessage = mayChange && a.kind === "patient" && Date.parse(a.end) > openedAt;
+
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -116,6 +125,11 @@ export function AppointmentDialog({
     onDone(T.appointmentCancelled);
   }
 
+  if (messaging) {
+    return (
+      <AppointmentMessage appointmentId={a.id} start={a.start} name={saved?.name} phone={saved?.phone} settings={settings} onClose={() => setMessaging(false)} />
+    );
+  }
   if (editing) return <EditWindow settings={settings} appointment={a} local={local} onBack={() => setEditing(false)} onDone={onDone} />;
 
   const tile = "sd-press flex h-16 flex-1 flex-col items-center justify-center gap-1.5 rounded-[14px] bg-surface text-caption font-medium disabled:opacity-50";
@@ -168,7 +182,6 @@ export function AppointmentDialog({
               title={a.title ?? title}
               start={a.start}
               request={requests?.find((r) => r.appointmentId === a.id)}
-              code={a.patientCode}
               name={saved?.name}
               phone={saved?.phone}
               settings={settings}
@@ -247,6 +260,12 @@ export function AppointmentDialog({
             >
               <Icon name="calendarPlus" size={20} />
               <span className="sd-press-text">{T.addToCalendar}</span>
+            </button>
+          )}
+          {mayMessage && (
+            <button type="button" className={`${tile} text-link`} onClick={() => setMessaging(true)} {...guard(t.booking.messageTitle)} aria-label={offline ? t.offline.needsInternetFor(t.booking.messageTitle) : t.booking.messageTitle}>
+              <Icon name="copy" size={20} />
+              <span className="sd-press-text">{t.booking.message}</span>
             </button>
           )}
           {mayChange && (

@@ -8,15 +8,15 @@
 import type { HebrewOf } from "../types";
 
 export const en = {
-  /** WhatsApp. `hi` is the greeting from `greeting()` ("Hi Lexie"). */
+  /** The messages. `hi` is the greeting from `greeting()` ("Hi Lexie!"). `link` = the patient's page.
+   *  Never the code or the procedure: those are only on the page (user, 2027-01-01). */
   whatsapp: {
-    greeting: (first: string) => (first ? `Hi ${first}` : "Hi"),
-    invite: (hi: string, link: string) => `${hi}, please choose a time for your appointment: ${link}`,
-    confirm: (hi: string, when: string, address: string | null) =>
-      `${hi}, your appointment is confirmed: ${when}${address ? `, ${address}` : ""}.`,
-    decline: (hi: string, link: string) => `${hi}, that time doesn't work, please pick another: ${link}`,
-    /** Its last line while names are off: how the student finds who this is. */
-    yourCode: (code: string) => `Your code: ${code}`,
+    greeting: (first: string) => (first ? `Hi ${first}!` : "Hi!"),
+    invite: (hi: string, link: string) => `${hi} Pick a time that works for you: ${link}`,
+    /** `day` = "Sunday, 10 January". */
+    confirm: (hi: string, day: string, time: string, link: string) =>
+      `${hi} I scheduled your appointment for ${day} at ${time}. See you there! Details: ${link}`,
+    decline: (hi: string, link: string) => `${hi} That time doesn't work for me, could you pick another? ${link}`,
   },
   /** A link's status in the list on the patient's page. */
   /** The dates of a link nobody answered yet: "Any time 6 – 13 Jan". */
@@ -69,6 +69,12 @@ export const en = {
   noPhone: "No phone saved for this patient: WhatsApp will ask which chat.",
   copied: "Copied",
   copyMessage: "Copy Message",
+  /** The window with the message for a booked appointment, and what opens it. */
+  messageTitle: "Message for the Patient",
+  message: "Message",
+  preparing: "Preparing the message…",
+  pageShows: "The link opens a page with the procedure, time, address and note, and the patient's code in small letters.",
+  detailsSaved: "Saved.",
   copyFailed: "Couldn't copy. Select the message and copy it yourself.",
   /** The window list's tick boxes. */
   selected: (n: number, total: number) => `${n} of ${total} selected`,
@@ -78,12 +84,12 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   whatsapp: {
-    greeting: (first: string) => (first ? `היי ${first}` : "היי"),
-    invite: (hi: string, link: string) => `${hi}, אפשר לבחור מועד לתור כאן: ${link}`,
-    confirm: (hi: string, when: string, address: string | null) =>
-      `${hi}, התור שלך נקבע: ${when}${address ? `, ${address}` : ""}.`,
-    decline: (hi: string, link: string) => `${hi}, המועד הזה לא מתאים. אפשר לבחור מועד אחר: ${link}`,
-    yourCode: (code: string) => `הקוד שלך: ${code}`,
+    greeting: (first: string) => (first ? `היי ${first}!` : "היי!"),
+    invite: (hi: string, link: string) => `${hi} אפשר לבחור כאן מועד שמתאים לך: ${link}`,
+    // `day` = "יום ראשון, 10 בינואר".
+    confirm: (hi: string, day: string, time: string, link: string) =>
+      `${hi} קבעתי לך תור ל${day} בשעה ${time}. נתראה! כל הפרטים כאן: ${link}`,
+    decline: (hi: string, link: string) => `${hi} המועד הזה לא מסתדר לי, אפשר לבחור מועד אחר? ${link}`,
   },
   anyTime: (dates: string) => `בכל זמן, ${dates}`,
   linkStatus: {
@@ -130,6 +136,11 @@ export const he: HebrewOf<typeof en> = {
   noPhone: "לא שמור טלפון למטופל הזה: וואטסאפ ישאל לאיזה צ'אט לשלוח.",
   copied: "הועתק",
   copyMessage: "העתקת ההודעה",
+  messageTitle: "הודעה למטופל",
+  message: "הודעה",
+  preparing: "מכין את ההודעה…",
+  pageShows: "הקישור פותח דף עם הטיפול, המועד, הכתובת וההערה, ועם קוד המטופל באותיות קטנות.",
+  detailsSaved: "נשמר.",
   copyFailed: "ההעתקה לא הצליחה. יש לסמן את ההודעה ולהעתיק אותה ידנית.",
   selected: (n: number, total: number) => `${n} מתוך ${total} נבחרו`,
   selectAll: "בחירת הכול",

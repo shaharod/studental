@@ -63,6 +63,7 @@ async function showTestDay(page: Page) {
     await day.click();
     await expect(day).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
   }).toPass();
+  await page.getByRole("button", { name: "Today", exact: true }).click();
   for (let i = 0; i < DAYS_AHEAD; i++) await page.getByRole("button", { name: "Next", exact: true }).click();
 }
 
@@ -83,7 +84,7 @@ async function setUp(page: Page, name: string, phone: string) {
   await page.getByRole("dialog").getByRole("button", { name: "Add open slot" }).click();
   await expect(page.locator("p[role=status]")).toHaveText("Open slot added.");
   await page.getByRole("button", { name: "Done", exact: true }).click();
-  await openNewAppointment(page);
+  await openNewAppointment(page, slot(0).date);
   await fillTimes(page, 0, HOUR);
   await page.getByRole("dialog").getByLabel("Procedure").fill("Checkup");
   await addNewPatient(page, name, phone);
@@ -122,7 +123,7 @@ async function sendLink(page: Page, name: string, phone: string, taken = 0) {
   // The patient's chat, by their number in international form, with the link in the message.
   expect(href.startsWith(`${whatsappUrl}${whatsappNumber(phone, phoneCountryCode)}?text=`)).toBe(true);
   const text = new URL(href).searchParams.get("text")!;
-  expect(text).toContain(`Hi ${name.split(" ")[0]},`);
+  expect(text).toContain(`Hi ${name.split(" ")[0]}!`);
   const link = text.match(/https?:\/\/\S+/)![0];
   await ready.getByRole("button", { name: "Close" }).click();
   return { link, token: decodeURIComponent(new URL(link).pathname.split("/").pop()!) };
@@ -154,7 +155,8 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await box.getByRole("button", { name: "Approve" }).click();
   await expect(box.getByRole("status")).toContainText("Approved");
   const confirm = new URL((await box.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href"))!);
-  expect(confirm.searchParams.get("text")).toContain("your appointment is confirmed:");
+  expect(confirm.searchParams.get("text")).toContain("I scheduled your appointment for");
+  expect(confirm.searchParams.get("text")).toContain(first.link);
   await box.getByRole("button", { name: "Done" }).click();
   await expect(block).toHaveCount(0);
   await expect(page.locator(".sd-appt", { hasText: "Filling" })).toBeVisible();
@@ -164,7 +166,7 @@ test("booking link: send, request waits on the calendar, approve; a second one d
   await expect(linksSection(page).getByRole("listitem").first()).toContainText(BOOKING.linkStatus.booked);
   const second = await sendLink(page, name, phone, 1);
   await patientRequests(second.token);
-  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.goto("/"); // a fresh load: the badge is in the layout, and this request came straight from the database
   await inboxLink(page, 1).click();
   const inbox = inboxPage(page);
   await expectCurrentView(page, "Bookings");

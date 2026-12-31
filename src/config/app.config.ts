@@ -478,7 +478,7 @@ export const defaults = {
   legal: {
     /** Version of the Privacy Policy and Terms together. Bump it when either text changes: everyone is
      *  asked to accept again at their next visit (sign-up saves the version + time). Also read by the database. */
-    version: "1",
+    version: "2",
     /** Public pages (no login needed). */
     privacyPath: "/privacy",
     termsPath: "/terms",
@@ -488,7 +488,7 @@ export const defaults = {
      *  the Privacy Policy). Also the sender of the app's emails online. */
     contactEmail: "app.studental@gmail.com",
     /** Date shown as "Last updated" on both pages (change with version). */
-    updatedOn: "2026-12-31",
+    updatedOn: "2027-01-01",
   },
   /** Emails (L2): sign-up confirmation and password reset come from Supabase Auth (its SMTP settings);
    *  the "New login to your account" email comes from the app's own SMTP settings (env, see docs/configuration.md). */

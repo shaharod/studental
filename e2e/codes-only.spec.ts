@@ -1,7 +1,8 @@
 /**
  * Patient names off (config patients.namesOn = false): patients are only codes, everywhere.
- *  1. Add Patient asks for nothing; the link's message and the reply carry the code, with Copy Message and no
- *     WhatsApp; New Appointment adds a patient without a name; names left on this device are deleted.
+ *  1. Add Patient asks for nothing; the messages have a link and never the code, with Copy Message and no
+ *     WhatsApp; the patient's page shows the procedure and code once confirmed, also for an appointment
+ *     booked without a link; New Appointment adds a patient without a name; names left on this device are deleted.
  *  2. An account that hasn't accepted the codes-only texts has to tick the rule first.
  * Needs the switch off in the build, the test run and the local database (the default). The specs that use names
  * need it on in all three: see playwright.config.ts.
@@ -65,7 +66,7 @@ test("a patient is a code: add, link, approve, book, and old names are deleted",
   await expect(page.getByRole("button", { name: t.patients.page.copied })).toBeVisible();
   expect(await clipboard(page)).toBe(code);
 
-  // The booking link: Copy Message only, and the code is the message's last line.
+  // The booking link: Copy Message only, without the code.
   await page.getByRole("button", { name: "Send Booking Link" }).click();
   const send = page.getByRole("dialog", { name: "Send Booking Link" });
   await send.getByLabel("Procedure").fill("Filling");
@@ -77,11 +78,17 @@ test("a patient is a code: add, link, approve, book, and old names are deleted",
   await expect(ready.getByRole("button", { name: t.booking.copied })).toBeVisible();
   await noWhatsApp(page);
   const message = await clipboard(page);
-  expect(message.split("\n").pop()).toBe(t.booking.whatsapp.yourCode(code));
+  expect(message).toMatch(/^Hi! Pick a time that works for you: http\S+$/);
+  expect(message).not.toContain(code);
   const token = decodeURIComponent(new URL(message.match(/https?:\/\/\S+/)![0]).pathname.split("/").pop()!);
   await ready.getByRole("button", { name: "Close" }).click();
 
-  // The patient picks a time; the reply after Approve has the code too.
+  // The patient picks a time (their page shows no procedure or code yet); the reply after Approve has the same link.
+  const patientPage = await page.context().newPage();
+  await patientPage.goto(`/b/${token}`);
+  await expect(patientPage.getByRole("button", { name: /^Request/ })).toBeVisible();
+  await expect(patientPage.getByText("Filling")).toHaveCount(0);
+  await expect(patientPage.getByText(code)).toHaveCount(0);
   const offered = await db().rpc("public_booking_page", { p_token: token });
   const start = (offered.data as { windows: { start: string }[] }).windows[0].start;
   expect((await db().rpc("public_request_booking", { p_token: token, p_start: start })).data).toBe("ok");
@@ -93,12 +100,16 @@ test("a patient is a code: add, link, approve, book, and old names are deleted",
   await expect(page.getByRole("button", { name: t.booking.copied })).toBeVisible();
   await noWhatsApp(page);
   const reply = await clipboard(page);
-  expect(reply).toContain("your appointment is confirmed:");
-  expect(reply.split("\n").pop()).toBe(t.booking.whatsapp.yourCode(code));
+  expect(reply).toMatch(/^Hi! I scheduled your appointment for \w+, \d+ \w+ at \d\d:\d\d\. See you there! Details: http\S+$/);
+  expect(reply).toContain(`/b/${token}`);
+  expect(reply).not.toContain(code);
+  await patientPage.reload();
+  await expect(patientPage.getByText("Filling")).toBeVisible();
+  await expect(patientPage.getByText(`${t.bookingPublic.patientCode} ${code}`)).toBeVisible();
 
   // New Appointment with a new patient: no name window, booked with a fresh code.
   await page.goto("/calendar");
-  await openNewAppointment(page);
+  await openNewAppointment(page, day);
   const book = page.getByRole("dialog", { name: "New Appointment" });
   await book.getByLabel("Date").fill(day);
   await book.getByLabel("From", { exact: true }).fill("14:00");
@@ -109,6 +120,43 @@ test("a patient is a code: add, link, approve, book, and old names are deleted",
   await book.getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
   await expect(page.locator("p[role=status]")).not.toContainText(code);
+  const newCode = (await page.locator("p[role=status]").innerText()).replace(/^Booked |\.$/g, "");
+
+  // Its message, right from "Booked": the address is saved by closing and shows on the patient's page.
+  await page.getByRole("button", { name: t.booking.messageTitle }).click();
+  const tell = page.getByRole("dialog", { name: t.booking.messageTitle });
+  await tell.getByRole("button", { name: t.booking.copyMessage }).click();
+  await expect(tell.getByRole("button", { name: t.booking.copied })).toBeVisible();
+  await noWhatsApp(page);
+  const direct = await clipboard(page);
+  expect(direct).toContain("at 14:00. See you there!");
+  const directLink = direct.match(/https?:\/\/\S+/)![0];
+  await tell.getByLabel(t.booking.address).fill("see www.example.com");
+  await tell.getByLabel(t.booking.note).click();
+  await expect(tell.locator("p[role=alert]")).toBeVisible();
+  await tell.getByLabel(t.booking.address).fill("Clinic 3");
+  await tell.getByRole("button", { name: "Close" }).click();
+  await expect(tell).toHaveCount(0);
+  await patientPage.goto(directLink);
+  for (const text of ["Checkup", "Clinic 3", "14:00–15:00", `${t.bookingPublic.patientCode} ${newCode}`]) {
+    await expect(patientPage.getByText(text)).toBeVisible();
+  }
+
+  // The same message again from the appointment's window; cancelled = the page stops working.
+  await page.goto(`/patients/${newCode}`);
+  await page.getByRole("button", { name: /Checkup/ }).click();
+  const visit = page.getByRole("dialog", { name: /Checkup/ });
+  await visit.getByRole("button", { name: t.booking.messageTitle }).click();
+  await expect(tell.getByLabel(t.booking.address)).toHaveValue("Clinic 3");
+  await expect(tell).toContainText(directLink);
+  await tell.getByRole("button", { name: "Close" }).click();
+  await visit.getByRole("button", { name: t.calendar.cancelAppointment }).click();
+  await visit.getByRole("button", { name: t.calendar.yesCancel }).click();
+  await expect(visit).toHaveCount(0);
+  await patientPage.reload();
+  await expect(patientPage.getByText("This link is no longer active.")).toBeVisible();
+  await expect(patientPage.getByText("Checkup")).toHaveCount(0);
+  await patientPage.close();
 
   // A name saved on this device before the switch: gone after the next start.
   const { data: mine } = await db().from("patients").select("id, owner_user_id").eq("code", code).single();

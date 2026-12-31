@@ -16,6 +16,7 @@ import { cutWindows, toZonedIso } from "@/lib/booking/windows";
 import { friendlyError, type DbError } from "@/lib/calendar/errors";
 import type { ActionResult } from "@/lib/calendar/types";
 import type {
+  AppointmentLink,
   BookingDecision,
   BookingLinkStatus,
   BookingLinkSummary,
@@ -235,6 +236,35 @@ export async function approveBookingRequest(appointmentId: string): Promise<Acti
 /** Decline: the waiting appointment is removed (the time is free again); the link is "open" again. */
 export async function declineBookingRequest(appointmentId: string): Promise<ActionResult<BookingDecision>> {
   return decide("decline_booking_request", appointmentId);
+}
+
+/** The patient's link for one of my coming appointments (made the first time it is asked for). */
+export async function getAppointmentLink(appointmentId: string): Promise<ActionResult<AppointmentLink>> {
+  if (!id.safeParse(appointmentId).success) return { ok: false, error: (await getT()).errors.badDetails };
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("appointment_link", { p_appointment_id: appointmentId });
+  if (error) return fail(error);
+  const { token, address, note } = (data as AppointmentLink[])[0];
+  return { ok: true, data: { token, address, note } };
+}
+
+/** The address and note the patient sees on that link's page (null = none). */
+export async function saveAppointmentLinkDetails(
+  appointmentId: string,
+  details: { address: string | null; note: string | null },
+): Promise<ActionResult> {
+  const parsed = z.object({ address: z.string().nullable(), note: z.string().nullable() }).safeParse(details);
+  if (!parsed.success || !id.safeParse(appointmentId).success) return { ok: false, error: (await getT()).errors.badDetails };
+  await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("set_appointment_link_details", {
+    p_appointment_id: appointmentId,
+    p_address: parsed.data.address,
+    p_note: parsed.data.note,
+  });
+  if (error) return fail(error);
+  return { ok: true, data: null };
 }
 
 /** Addresses I used on earlier links, most recent first (at most booking.savedAddressesMax). */
