@@ -49,7 +49,9 @@ export const defaults = {
      *  false = codes only: no name or phone is typed, shown, saved or synced anywhere, no WhatsApp button (Copy
      *  Message instead), no Find Duplicates; the server refuses them and each device deletes the ones it has.
      *  Mirrored to the DB: after changing it, run `npm run config:sync-db` and apply supabase/app_settings.sql online.
-     *  The Privacy Policy and Terms follow it, and everyone accepts them again (legalVersion below). */
+     *  The Privacy Policy and Terms follow it, and everyone accepts them again (legalVersion below).
+     *  TURNING IT BACK ON: also bump legal.version, or people who accepted the old names version are not asked
+     *  again and never see the check of their devices. */
     namesOn: false,
     /** Patient codes look like "P-7K2M": prefix + random characters. The server only ever
      *  knows the code; the name and phone stay on the owner's device. */

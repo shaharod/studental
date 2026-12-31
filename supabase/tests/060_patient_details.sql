@@ -2,6 +2,7 @@
 -- current data-key version.
 begin;
 select plan(22);
+update private.app_settings set value = 'true' where key = 'patients.namesOn'; -- names are saved here, whatever the switch says
 
 select private.setting_int('patients.lockedMaxChars') as max_chars \gset
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b \gset

@@ -19,6 +19,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/signup">)
           nameMaxLength={appConfig.profile.nameMaxLength}
           joinToken={joinToken}
           legalHrefs={{ privacy: ROUTES.privacy, terms: ROUTES.terms }}
+          namesOn={appConfig.patients.namesOn}
         />
       </AuthCard>
       <AuthLink before={t.auth.signup.haveAccount} href={withJoinParam(ROUTES.login, joinToken ?? null)}>{t.auth.signup.logIn}</AuthLink>

@@ -1,6 +1,7 @@
 -- Deleting one of my patients (stage B3): owner only, never with upcoming appointments.
 begin;
 select plan(12);
+update private.app_settings set value = 'true' where key = 'patients.namesOn'; -- names are saved here, whatever the switch says
 
 create or replace function tests.slot(n integer) returns timestamptz
 language sql stable security definer set search_path = '' as $$

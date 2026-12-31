@@ -1,6 +1,7 @@
 -- Deleting a patient together with their upcoming appointments (migration 9).
 begin;
 select plan(9);
+update private.app_settings set value = 'true' where key = 'patients.namesOn'; -- names are saved here, whatever the switch says
 
 create or replace function tests.slot(n integer) returns timestamptz
 language sql stable security definer set search_path = '' as $$

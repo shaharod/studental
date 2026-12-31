@@ -79,6 +79,20 @@ describe("exportWorkbook", () => {
   });
 });
 
+describe("export while patient names are off", () => {
+  const all = exportRows([owen, avi], names, now, timeZone);
+  const off = exportRows([owen, avi], new Map(), now, timeZone, undefined, undefined, false);
+  it("has no Name and Phone columns; everything else is there", () => {
+    expect(off.patients[0]).toEqual(PATIENT_HEADER.filter((_, i) => i !== 1 && i !== 2));
+    expect(off.appointments[0]).toEqual(APPOINTMENT_HEADER.filter((_, i) => i !== 1));
+    expect(off.appointments).toHaveLength(all.appointments.length);
+    expect(off.patients.find((r) => r[0] === owen.code)).toEqual([owen.code, "2030-01-12 09:00", "2030-01-05 11:00", "2"]);
+  });
+  it("makes a readable file", () => {
+    expect(() => readXlsx(exportWorkbook(off, undefined, false))).not.toThrow();
+  });
+});
+
 describe("exportFileName", () => {
   it("is the prefix and the date in the app's time zone", () => {
     expect(exportFileName(exportFilePrefix, now, timeZone)).toBe(`${exportFilePrefix} 2030-01-10.xlsx`);

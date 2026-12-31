@@ -2,6 +2,7 @@
 -- The database only stores and shape-checks the seals; the browsers check them (unit tests in device-crypto.test.ts).
 begin;
 select plan(57);
+update private.app_settings set value = 'true' where key = 'patients.namesOn'; -- names are saved here, whatever the switch says
 
 select repeat('A', 87) as pub_a, repeat('B', 87) as pub_b, repeat('C', 87) as pub_c, repeat('D', 87) as pub_d \gset
 select 'w1.' || repeat('E', 87) || '.iv.sealed1' as w1, 'w1.' || repeat('E', 87) || '.iv.sealed2' as w2,

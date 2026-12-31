@@ -5,6 +5,7 @@
  */
 import "server-only";
 import { cache } from "react";
+import { CODES_ONLY_SUFFIX } from "@/config/app.config";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
 export type MyNames = { display: string; full: string };
@@ -16,3 +17,10 @@ export const myNames = cache(async (userId: string): Promise<MyNames> => {
   const full = [data?.first_name, data?.last_name].map((s) => (s as string | null)?.trim()).filter(Boolean).join(" ");
   return { display, full: full || display };
 });
+
+/** Did I ever accept the codes-only texts (config patients.namesOn off)? Then my devices are checked when names come back. */
+export async function acceptedCodesOnly(userId: string): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("legal_consents").select("version").eq("user_id", userId).like("version", `%${CODES_ONLY_SUFFIX}`).limit(1);
+  return (data?.length ?? 0) > 0;
+}

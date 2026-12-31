@@ -8,11 +8,13 @@ import { JOIN_PARAM } from "@/lib/partners/invite";
 import { signUp } from "@/server/auth/actions";
 import { useT } from "@/lib/i18n/client";
 
-export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalHrefs }: {
+export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalHrefs, namesOn }: {
   passwordMinLength: number;
   nameMaxLength: number;
   joinToken?: string;
   legalHrefs: { privacy: string; terms: string };
+  /** config patients.namesOn: while off, the box also promises to write no patient details. */
+  namesOn: boolean;
 }) {
   const [state, action] = useActionState(signUp, undefined);
   const check = useFormCheck();
@@ -47,6 +49,7 @@ export function SignUpForm({ passwordMinLength, nameMaxLength, joinToken, legalH
           <Link href={legalHrefs.privacy} target="_blank" className="text-link">{S.privacy}</Link>
           {S.and}
           <Link href={legalHrefs.terms} target="_blank" className="text-link">{S.terms}</Link>
+          {!namesOn && `. ${t.legal.noDetailsRule}`}
           <RequiredMark />
         </span>
       </label>
