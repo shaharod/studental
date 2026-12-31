@@ -4,7 +4,8 @@
  * they pick a day, then a time, and tap Request (one button, with the chosen time on it). After that the page shows only the
  * state: Waiting → Confirmed, or "no longer active".
  *
- * PRIVACY: `booking` holds the owner's name, the length, address, note and times only.
+ * PRIVACY: `booking` holds the owner's name, the length, address, note and times; once confirmed also the
+ * procedure and the patient's code (small, at the bottom). Never a name or phone.
  */
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { requestBookingAction } from "@/app/b/[token]/actions";
@@ -65,6 +66,7 @@ export function BookingView({ token, booking, now, settings, widget }: Props) {
         </div>
         <Card className="lg:overflow-visible lg:rounded-none lg:bg-transparent lg:shadow-none">
           <dl className="px-4 py-1 lg:flex lg:flex-col lg:gap-2.5 lg:p-0">
+            {booking.state === "confirmed" && booking.procedure && <Detail icon="tooth" name={T.procedure}>{booking.procedure}</Detail>}
             <Detail icon="clock" name={T.length}>{T.aboutLength(booking.durationMin)}</Detail>
             {booking.address && <Detail icon="pin" name={T.address}>{booking.address}</Detail>}
             {booking.note && <Detail icon="note" name={T.note}>{booking.note}</Detail>}
@@ -78,6 +80,11 @@ export function BookingView({ token, booking, now, settings, widget }: Props) {
           <ChooseTime token={token} windows={booking.windows} first={first} now={now} settings={settings} widget={widget} />
         ) : (
           <Status booking={booking} first={first} now={now} settings={settings} />
+        )}
+        {booking.state === "confirmed" && booking.patientCode && (
+          <p className="mt-auto px-4 pt-4 text-caption text-ink-2 lg:px-0">
+            {T.patientCode} <bdi dir="ltr" className="font-mono whitespace-nowrap">{booking.patientCode}</bdi>
+          </p>
         )}
       </div>
       <BookingPrivacyLine className="mt-auto pt-4 lg:hidden" />

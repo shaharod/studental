@@ -8,7 +8,8 @@
  * limits on repeated tries or the human check: the page's server action calls
  * guardPublicRequest (src/server/booking/guard.ts) first.
  *
- * PRIVACY: what comes back never holds a patient name, phone, code or the procedure.
+ * PRIVACY: what comes back never holds a patient name or phone. The procedure and the patient's code come
+ * only with a confirmed appointment (user, 2027-01-01).
  */
 import "server-only";
 import { cache } from "react";
@@ -48,6 +49,8 @@ export const getPublicBooking = cache(async (token: string): Promise<PublicBooki
     note?: string | null;
     windows?: { start: string; end: string }[];
     appointment?: { start: string; end: string };
+    procedure?: string | null;
+    patientCode?: string | null;
   };
   const p = data as Page;
   if (p.state === "inactive" || !p.ownerName || p.durationMin == null) {
@@ -56,7 +59,9 @@ export const getPublicBooking = cache(async (token: string): Promise<PublicBooki
   const common = { palette: p.palette, ownerName: p.ownerName, durationMin: p.durationMin, address: p.address ?? null, note: p.note ?? null };
   if (p.state === "choose") return { state: "choose", ...common, windows: (p.windows ?? []).map(window) };
   if (!p.appointment) return { state: "inactive", ownerName: p.ownerName, palette: p.palette };
-  return { state: p.state, ...common, appointment: window(p.appointment) };
+  const appointment = window(p.appointment);
+  if (p.state === "waiting") return { state: "waiting", ...common, appointment };
+  return { state: "confirmed", ...common, appointment, procedure: p.procedure ?? null, patientCode: p.patientCode ?? null };
 });
 
 /** The patient requests one offered window (its start, ISO with offset). Holds the time at once. */

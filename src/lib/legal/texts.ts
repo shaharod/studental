@@ -59,7 +59,7 @@ export function privacyPolicy(contactEmail: string, locale: Locale, namesOn: boo
           namesOn
             ? "Partners you link with see your name and the open slots you show them, and the appointments you share. They never see your patients' names."
             : "Partners you link with see your name and the open slots you show them, and the appointments you share. Patients show only as codes.",
-          "A patient who opens your booking link sees your name, the length, address and note you wrote, and the times offered. They don't type anything; we keep only the time they pick.",
+          "A patient who opens the link you send sees your name, the length, address and note you wrote, and the times offered. Once the appointment is set, the page shows its date and time, the procedure and the patient's code, never a name or phone number. Anyone who has the link can see this, until the appointment is over or cancelled. Patients don't type anything; when they pick a time, it is saved as an appointment under their code.",
         ],
       },
       {
@@ -165,7 +165,7 @@ function privacyPolicyHe(contactEmail: string, namesOn: boolean): LegalText {
           namesOn
             ? "שותפים שמקושרים אליך רואים את השם שלך, את החלונות הפנויים שבחרת להציג להם ואת התורים המשותפים. הם אף פעם לא רואים שמות של מטופלים שלך."
             : "שותפים שמקושרים אליך רואים את השם שלך, את החלונות הפנויים שבחרת להציג להם ואת התורים המשותפים. מטופלים מוצגים רק כקודים.",
-          "מטופל שפותח קישור לקביעת תור רואה את השם שלך, את משך התור, את הכתובת וההערה שכתבת, ואת הזמנים המוצעים. המטופל לא מקליד כלום; נשמר רק הזמן שנבחר.",
+          "מטופל שפותח קישור ששלחת רואה את השם שלך, את משך התור, את הכתובת וההערה שכתבת, ואת הזמנים המוצעים. אחרי שהתור נקבע, הדף מציג את המועד, את הטיפול ואת קוד המטופל, אף פעם לא שם או מספר טלפון. כל מי שהקישור אצלו יכול לראות את הפרטים האלה, עד שהתור מסתיים או מתבטל. המטופל לא מקליד כלום; מועד שנבחר נשמר כתור תחת הקוד של המטופל.",
         ],
       },
       {

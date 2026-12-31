@@ -73,7 +73,8 @@ import type { VisibleTo } from "@/lib/calendar/visibility";
 import { fetchCalendar, fetchCalendarAround, moveAppointment, saveCalendarShow } from "@/server/calendar/actions";
 import { waitingTitle } from "@/lib/booking/messages";
 import { AppointmentDialog } from "./appointment-dialog";
-import { BookingDialog } from "./booking-dialog";
+import { AppointmentMessage } from "@/components/booking/appointment-message";
+import { BookingDialog, type BookedVisit } from "./booking-dialog";
 import { TemplatesDialog } from "@/components/schedule/template-list";
 import { CutLine } from "./cut-line";
 import { StripOverlay } from "./strip-overlay";
@@ -99,7 +100,7 @@ type Open =
   | { type: "appointment"; id: string }
   | { type: "templates" }
   | null;
-type Toast = { kind: "ok" | "error"; text: string } | null;
+type Toast = { kind: "ok" | "error"; text: string; booked?: BookedVisit } | null;
 /** Three weeks (or days) side by side; the middle one is shown (use-strip-paging.ts). */
 type ViewType = "stripDay" | "stripWeek";
 const daysOf = (view: ViewType) => (view === "stripDay" ? 1 : 7);
@@ -175,6 +176,8 @@ export function CalendarView({
   const data = useMemo(() => loadedData && withWaitingDecisions(loadedData, waiting), [loadedData, waiting]);
   const [open, setOpen] = useState<Open>(null);
   const [toast, setToast] = useState<Toast>(null);
+  /** The appointment just booked whose message for the patient is open. */
+  const [messaging, setMessaging] = useState<BookedVisit>();
   const range = useRef<{ start: string; end: string } | null>(null);
   const calendarRef = useRef<FullCalendar>(null);
   const api = () => calendarRef.current?.getApi();
@@ -384,7 +387,7 @@ export function CalendarView({
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), toast.kind === "error" ? 6000 : 2500);
+    const t = setTimeout(() => setToast(null), toast.kind === "error" || toast.booked ? 6000 : 2500);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -408,11 +411,12 @@ export function CalendarView({
   const matchable = useMemo(() => (data ? matchableOf(data) : []), [data]);
 
   // Reload first, then say "done": so the next tap already sees the new free time / appointment.
-  const done = async (text: string) => {
+  const done = async (text: string, booked?: BookedVisit) => {
     setOpen(null);
     cache.current.clear(); // something changed: load everything fresh
     await reload();
-    setToast({ kind: "ok", text });
+    // Just booked my own patient, for a coming time: the toast also opens the message for them.
+    setToast({ kind: "ok", text, booked: booked && Date.parse(booked.end) > Date.now() ? booked : undefined });
   };
 
   /** My own free-time blocks in the loaded dates, as numbers (ms). */
@@ -921,7 +925,23 @@ export function CalendarView({
           {toast.kind === "error" ? (
             <p role="alert" className="rounded-card bg-danger px-4 py-3 text-subhead text-white shadow-lg">{toast.text}</p>
           ) : (
-            <p role="status" className="rounded-card bg-ink px-4 py-3 text-subhead text-page shadow-lg">{toast.text}</p>
+            <div className="flex items-center rounded-card bg-ink text-subhead text-page shadow-lg">
+              <p role="status" className="min-w-0 flex-1 px-4 py-3">{toast.text}</p>
+              {toast.booked && (
+                <button
+                  type="button"
+                  aria-label={t.booking.messageTitle}
+                  onClick={() => {
+                    setMessaging(toast.booked);
+                    setToast(null);
+                  }}
+                  className="sd-press flex min-h-11 shrink-0 items-center gap-2 rounded-card px-4 font-semibold text-page"
+                >
+                  <Icon name="copy" size={18} />
+                  <span className="sd-press-text">{t.booking.message}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
@@ -938,6 +958,16 @@ export function CalendarView({
           local={local}
           onClose={() => setOpen(null)}
           onDone={done}
+        />
+      )}
+      {messaging && (
+        <AppointmentMessage
+          appointmentId={messaging.appointmentId}
+          start={messaging.start}
+          name={local.byId.get(messaging.patientId)?.name}
+          phone={local.byId.get(messaging.patientId)?.phone}
+          settings={settings}
+          onClose={() => setMessaging(undefined)}
         />
       )}
       {open?.type === "notFree" && (

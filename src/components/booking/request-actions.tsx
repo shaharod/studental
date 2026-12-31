@@ -2,10 +2,10 @@
 /**
  * Approve | Decline for a booking request (M2-F), used in the waiting block's box on the calendar
  * and on Home. After either, the reply is ready: "Send on WhatsApp" opens the patient's chat with
- * the message (a confirmation with the time and address, or "please pick another time" with the
- * same link). The name and phone come from this device; the server never sees them.
+ * the message (a confirmation with the time and the link to the appointment's page, or "could you pick
+ * another?" with the same link). The name and phone come from this device; the server never sees them.
  * Offline (O2): the answer waits on this device and is sent when back online; the reply is built from
- * what this device has (the request's time, address and link), so "Send on WhatsApp" works anyway.
+ * what this device has (the request's time and link), so "Send on WhatsApp" works anyway.
  */
 import { useEffect, useRef, useState } from "react";
 import { formatAs, formatTime } from "@/lib/i18n/format";
@@ -13,10 +13,9 @@ import { StatusPill } from "@/components/inbox/status-pill";
 import { bigButtonClass, Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { FormError } from "@/components/ui/form";
-import { confirmMessage, declineMessage, withCode } from "@/lib/booking/messages";
+import { confirmMessage, declineMessage } from "@/lib/booking/messages";
 import type { BookingDecision } from "@/lib/booking/types";
 import { bookingUrl, whatsappLink } from "@/lib/booking/whatsapp";
-import { formatRange } from "@/lib/calendar/time";
 import type { CalendarSettings } from "@/lib/calendar/types";
 import type { Messages } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/client";
@@ -27,16 +26,13 @@ import { useOutbox } from "@/components/offline/outbox";
 export function replyFor(
   choice: "approve" | "decline",
   d: BookingDecision,
-  code: string | null,
   name: string | undefined,
   settings: CalendarSettings,
   origin: string,
   T?: Messages["booking"],
 ): string {
-  const text = choice === "approve"
-    ? confirmMessage(name, formatRange(d.start, d.end, settings.timeZone, settings.formatLocale), d.address, T)
-    : declineMessage(name, bookingUrl(origin, d.token), T);
-  return settings.namesOn || !code ? text : withCode(text, code, T);
+  const link = bookingUrl(origin, d.token);
+  return choice === "approve" ? confirmMessage(name, d.start, link, settings, T) : declineMessage(name, link, T);
 }
 
 export function RequestActions({
@@ -44,7 +40,6 @@ export function RequestActions({
   title,
   start,
   request,
-  code,
   name,
   phone,
   settings,
@@ -56,10 +51,8 @@ export function RequestActions({
   /** The procedure and start, for the waiting change's label ("Approve: Filling, Mon 15 Dec 10:00"; never a name). */
   title: string;
   start: string;
-  /** The request as this device has it (time, address, link): the reply when the answer has to wait. */
+  /** The request as this device has it (time, link): the reply when the answer has to wait. */
   request: BookingDecision | undefined;
-  /** The patient's code: the last line of the reply while names are off (then Copy Message replaces WhatsApp). */
-  code: string | null;
   /** The patient's name and phone from this device (undefined when not saved here). */
   name: string | undefined;
   phone: string | undefined;
@@ -96,7 +89,7 @@ export function RequestActions({
     if (r.status === "failed") return setError(r.error);
     const decision = r.status === "sent" ? r.data : request;
     const origin = window.location.origin;
-    setReply({ choice, text: decision && replyFor(choice, decision, code, name, settings, origin, t.booking), queued: r.status === "queued" });
+    setReply({ choice, text: decision && replyFor(choice, decision, name, settings, origin, t.booking), queued: r.status === "queued" });
     onDecided(choice, r.status === "queued");
   }
 

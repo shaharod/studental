@@ -18,7 +18,7 @@ export type BookingLinkStatus = "open" | "requested" | "booked" | "cancelled" | 
 /** What Meredith fills in on Send Booking Link. */
 export type CreateBookingLinkInput = {
   patientId: string;
-  /** The procedure (an appointment title); the patient never sees it. */
+  /** The procedure (an appointment title); the patient sees it once the appointment is confirmed. */
   title: string;
   durationMin: number;
   /** A partner who assists (optional). Windows are then times we are both open. */
@@ -85,18 +85,21 @@ export type PastBookingRequest = {
   decidedAt: string;
 };
 
+/** The link of a booked appointment, with what the student wrote for the patient on it. */
+export type AppointmentLink = { token: string; address: string | null; note: string | null };
+
 /** What Approve / Decline hand back, so the main's device can write the WhatsApp message. */
 export type BookingDecision = {
   patientId: string;
   start: string;
   end: string;
   address: string | null;
-  /** The link's code: Decline's message sends the same link again. */
+  /** The link's code: both replies carry the link (Approve: the appointment's page; Decline: pick again). */
   token: string;
 };
 
 // ---------------------------------------------------------------------------
-// The PUBLIC page (no login). Never a patient name, phone, code or the procedure.
+// The PUBLIC page (no login). Never a patient name or phone. The procedure and code: only once confirmed.
 // ---------------------------------------------------------------------------
 
 /** What the patient's page shows. */
@@ -113,7 +116,17 @@ export type PublicBooking = {
       /** Offered windows still free, soonest first. */
       windows: BookingWindow[];
     }
-  | { state: "waiting" | "confirmed"; ownerName: string; durationMin: number; address: string | null; note: string | null; appointment: BookingWindow }
+  | { state: "waiting"; ownerName: string; durationMin: number; address: string | null; note: string | null; appointment: BookingWindow }
+  | {
+      state: "confirmed";
+      ownerName: string;
+      durationMin: number;
+      address: string | null;
+      note: string | null;
+      appointment: BookingWindow;
+      procedure: string | null;
+      patientCode: string | null;
+    }
   /** Cancelled, replaced, expired, a wrong code, or a past appointment: all look the same. */
   | { state: "inactive"; ownerName: string | null }
 );

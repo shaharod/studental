@@ -194,7 +194,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await expect(bob.page.locator(".fc-bg-event").first()).toBeVisible(); // calendar data loaded
   await expect(bob.page.locator(".sd-appt")).toHaveCount(0);
   await expect(bob.page.getByText(soloCode)).toHaveCount(0);
-  await expect(soloStatus).toHaveCount(0); // wait for Alice's message to go away
+  await expect(soloStatus).toHaveCount(0, { timeout: 10_000 }); // wait for Alice's message to go away
 
   // In the booking window, a time I have no open slot (hour 6): no private booking, only "Pick another time".
   await openNewAppointment(alice.page);
@@ -226,7 +226,7 @@ test("partners share a calendar; names stay on the owner's device", async ({ bro
   await addNewPatient(alice.page);
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
-  await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
+  await expect(alice.page.locator("p[role=status]")).toHaveCount(0, { timeout: 10_000 });
 
   // Tapping a time where neither is open (last hour shown): the same message, only OK.
   await tapHour(alice.page, 12 * HOUR);
@@ -482,7 +482,7 @@ test("an appointment can be dragged to a new time", async ({ browser }) => {
   await addNewPatient(page);
   await page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(page.locator("p[role=status]")).toContainText(`Booked ${appConfig.patients.codePrefix}`);
-  await expect(page.locator("p[role=status]")).toHaveCount(0); // the message would cover the block
+  await expect(page.locator("p[role=status]")).toHaveCount(0, { timeout: 10_000 }); // the message would cover the block
 
   const block = page.locator(".sd-appt").first();
   const before = await block.boundingBox();
@@ -678,7 +678,7 @@ test("New Appointment: With lists the partners open then; book with one, and as 
   await alice.page.getByRole("dialog").getByRole("button", { name: "Book" }).click();
   await expect(alice.page.locator("p[role=status]")).toContainText("Booked");
   await expect(alice.page.locator(".sd-appt", { hasText: "Sealant" })).toContainText("with Carol");
-  await expect(alice.page.locator("p[role=status]")).toHaveCount(0);
+  await expect(alice.page.locator("p[role=status]")).toHaveCount(0, { timeout: 10_000 });
 
   // As assistant at hour 1: only Bob is open, so he is chosen (no "No partner"); the patient is a new one of his.
   await openNewAppointment(alice.page);

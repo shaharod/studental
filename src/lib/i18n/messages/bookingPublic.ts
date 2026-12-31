@@ -1,7 +1,8 @@
 /**
  * Texts: the patient's booking page (/b/<code>). English is the source; Hebrew has exactly the same keys
  * (see ../types.ts). The patient has no profile, so the Hebrew is neutral only (no male/female forms).
- * `first` is the owner's first name. Never a procedure, patient name, phone or code.
+ * `first` is the owner's first name. Never a patient name or phone. The procedure and the patient's code
+ * show only once the appointment is confirmed (user, 2027-01-01).
  */
 import type { HebrewOf } from "../types";
 
@@ -31,6 +32,7 @@ export const en = {
   /** The title in two parts: small words, then the name. */
   titleBefore: "Your Appointment with",
   titleNoName: "Your Appointment",
+  procedure: "Procedure",
   length: "Length",
   address: "Address",
   note: "Note",
@@ -44,6 +46,8 @@ export const en = {
   waiting: (first: string) => `Request sent. ${first} will confirm on WhatsApp.`,
   confirmedLabel: "Confirmed",
   confirmed: "Your appointment is confirmed.",
+  /** Small, at the bottom: how the student finds who this is. */
+  patientCode: "Patient Code for Studental:",
   contact: (first: string) => `To cancel or change, contact ${first}.`,
   inactive: (first: string | null) =>
     first ? `This link is no longer active. Please contact ${first}.` : "This link is no longer active. Please contact the person who sent it.",
@@ -58,13 +62,14 @@ export const en = {
   /** The page failed to load (error.tsx). */
   loadFailed: "Something went wrong. Please try again in a moment.",
   privacy:
-    "Studental runs this page for the dental student who sent you the link. We keep only the time you pick.",
+    "Studental runs this page for the dental student who sent you the link. The appointment is kept under a code.",
   privacyPolicy: "Privacy Policy",
 };
 
 export const he: HebrewOf<typeof en> = {
   titleBefore: "התור שלך אצל",
   titleNoName: "התור שלך",
+  procedure: "הטיפול",
   length: "משך",
   address: "כתובת",
   note: "הערה",
@@ -78,6 +83,7 @@ export const he: HebrewOf<typeof en> = {
   waiting: (first: string) => `הבקשה נשלחה. האישור יגיע מ${first} בוואטסאפ.`,
   confirmedLabel: "מאושר",
   confirmed: "התור שלך אושר.",
+  patientCode: "קוד מטופל עבור Studental:",
   contact: (first: string) => `לביטול או לשינוי, יש לפנות אל ${first}.`,
   inactive: (first: string | null) =>
     first ? `הקישור הזה כבר לא פעיל. יש לפנות אל ${first}.` : "הקישור הזה כבר לא פעיל. יש לפנות למי ששלח אותו.",
@@ -90,6 +96,6 @@ export const he: HebrewOf<typeof en> = {
   },
   loadFailed: "משהו השתבש. יש לנסות שוב בעוד רגע.",
   privacy:
-    "Studental מפעיל את הדף הזה עבור מי ששלח לך את הקישור (סטודנט או סטודנטית לרפואת שיניים). נשמר רק המועד שנבחר.",
+    "Studental מפעיל את הדף הזה עבור מי ששלח לך את הקישור (סטודנט או סטודנטית לרפואת שיניים). התור נשמר תחת קוד.",
   privacyPolicy: "מדיניות פרטיות",
 };

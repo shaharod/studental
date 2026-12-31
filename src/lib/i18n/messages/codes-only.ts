@@ -20,8 +20,8 @@ export const en: Some<Messages> = {
     delete: { deletes: (who: string) => `This deletes ${who} and their past appointments. It can't be undone.` },
   },
   calendar: {
-    partnerSees: `Your partner sees this. ${NO_DETAILS}`,
-    partnerSeesOnly: `Your partner sees this. ${NO_DETAILS}`,
+    partnerSees: `Your partner and the patient see this: no private remarks. ${NO_DETAILS}`,
+    partnerSeesOnly: `Your partner and the patient see this: no private remarks. ${NO_DETAILS}`,
     partnerIsMain: (name: string) => `${name} is the main. The patient belongs to them.`,
     partnerOwns: (name: string) => `The patient belongs to ${name}. Only ${name} can change this appointment.`,
     newPatientSub: () => "Gets a code when you book",
@@ -86,8 +86,8 @@ export const he: SomeHebrew = {
     delete: { deletes: (who: string) => `הפעולה תמחק את ${who} ואת התורים הקודמים. אי אפשר לבטל אותה.` },
   },
   calendar: {
-    partnerSees: `השותף רואה את זה. ${NO_DETAILS_HE}`,
-    partnerSeesOnly: `השותף רואה את זה. ${NO_DETAILS_HE}`,
+    partnerSees: `השותף והמטופל רואים את זה: בלי הערות פרטיות. ${NO_DETAILS_HE}`,
+    partnerSeesOnly: `השותף והמטופל רואים את זה: בלי הערות פרטיות. ${NO_DETAILS_HE}`,
     partnerIsMain: (name: string) => `${name} בתפקיד מטפל ראשי. המטופל שייך ל${name}.`,
     partnerOwns: (name: string) => `המטופל שייך ל${name}. את התור הזה אפשר לשנות רק מהחשבון של ${name}.`,
     newPatientSub: () => "יקבל קוד עם קביעת התור",

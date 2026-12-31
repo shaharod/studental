@@ -59,5 +59,5 @@ insert into private.app_settings (key, value) values
   ('rateLimit.email.perEmailMax', '3'::jsonb),
   ('rateLimit.email.resetPerEmailMax', '5'::jsonb),
   ('rateLimit.email.windowMin', '60'::jsonb),
-  ('legal.version', '"1-codes"'::jsonb)
+  ('legal.version', '"2-codes"'::jsonb)
 on conflict (key) do update set value = excluded.value, updated_at = now();
