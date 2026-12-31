@@ -3,8 +3,7 @@
  * L2 + L3 server actions: Forgot Password, Reset Password, accepting a new Privacy Policy / Terms
  * version, Download My Data and Delete My Account.
  *
- * Forgot Password always answers the same ("check your email"), so nobody can learn which
- * emails have an account.
+ * Forgot Password says on the page when no account has the email (user's choice, 2026-12-31).
  */
 import { createClient } from "@supabase/supabase-js";
 import { getT } from "@/lib/i18n/server";
@@ -19,10 +18,12 @@ import { deleteAppData, deleteAuthUser } from "@/server/admin/delete-user";
 import { clientIp, isLockedOut, recordAttempt } from "@/server/auth/lockout";
 import { siteOrigin } from "@/server/auth/origin";
 import { emailSendAllowed } from "@/server/auth/email-guard";
+import { accountExists } from "@/server/admin/rate-limit";
 import { cameFromFreshResetLink, requireUser } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/supabase/server-client";
 
-type FormState = { error?: string } | undefined;
+/** `email`: what was typed, kept in the field after an error. */
+type FormState = { error?: string; email?: string } | undefined;
 
 
 // ---------------------------------------------------------------------------
@@ -32,17 +33,23 @@ export async function requestPasswordReset(_prev: FormState, form: FormData): Pr
   const parsed = forgotPasswordSchema.safeParse({ email: form.get("email") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? (await getT()).errors.validEmail };
   const { email } = parsed.data;
-  const ip = await clientIp();
-  // The same answer whether or not the email has an account, is locked, or got too many emails lately (L6 M2).
-  if (!(await isLockedOut(email, ip)) && (await emailSendAllowed(email))) {
-    const supabase = await createSupabaseServerClient();
-    const origin = await siteOrigin();
-    // The default email (no custom template) links back with a code; ours with a token_hash. Both land on authConfirm.
-    await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${origin}${ROUTES.authConfirm}?next=${encodeURIComponent(ROUTES.resetPassword)}`,
-    });
-    await auditEvent("password_reset_request", { email });
+  // Counted before the account check, so nobody can test many addresses from one place (per-visitor limit).
+  // Forgot Password has its own count per address, apart from sign-up emails (migration 44).
+  if (!(await emailSendAllowed(email, "reset"))) return { error: (await getT()).errors.tooManyEmails };
+  // User's choice (2026-12-31): say it on the page when no account has this email.
+  if (!(await accountExists(email))) return { error: (await getT()).errors.noAccountFor(email), email };
+  // A locked-out account still gets the email: choosing a new password is the way out of a lockout.
+  const supabase = await createSupabaseServerClient();
+  const origin = await siteOrigin();
+  // The default email (no custom template) links back with a code; ours with a token_hash. Both land on authConfirm.
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}${ROUTES.authConfirm}?next=${encodeURIComponent(ROUTES.resetPassword)}`,
+  });
+  if (error) {
+    console.error(`password reset email failed: ${error.code ?? error.status} ${error.message}`);
+    return { error: (await getT()).errors.emailNotSent, email };
   }
+  await auditEvent("password_reset_request", { email });
   redirect(`${ROUTES.checkEmail}?for=reset`);
 }
 

@@ -12,7 +12,7 @@ export function ForgotPasswordForm() {
   return (
     <form {...check.props} suppressHydrationWarning action={action} className="flex flex-col gap-3.5">
       <AuthFields>
-      <AuthField icon="envelope" label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" />
+      <AuthField icon="envelope" label={t.auth.email} name="email" type="email" autoComplete="email" required dir="ltr" defaultValue={state?.email} />
       </AuthFields>
       <FormError message={check.message ?? state?.error} />
       <AuthSubmit>{t.auth.forgot.submit}</AuthSubmit>

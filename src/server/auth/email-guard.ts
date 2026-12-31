@@ -6,7 +6,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { clientIp, hashIp, ipHashKey } from "@/lib/security/client-ip";
-import { emailRateHit } from "@/server/admin/rate-limit";
+import { emailRateHit, type EmailPurpose } from "@/server/admin/rate-limit";
 
 let cachedKey: Buffer | null = null;
 function key(): Buffer {
@@ -17,13 +17,13 @@ function key(): Buffer {
 }
 
 /** True = this email may be sent (and is counted). Fails closed: a database error = not sent. */
-export async function emailSendAllowed(email: string): Promise<boolean> {
+export async function emailSendAllowed(email: string, purpose: EmailPurpose): Promise<boolean> {
   try {
     const k = key();
     // Off Vercel (the Mac, the e2e tests) every request comes from this one computer: count only
     // the email address there, or the tests' many sign-ups would block each other.
     const ipHash = process.env.VERCEL === "1" ? hashIp(`ip:${clientIp(await headers())}`, k) : null;
-    return await emailRateHit(ipHash, hashIp(`email:${email.trim().toLowerCase()}`, k));
+    return await emailRateHit(ipHash, hashIp(`email:${email.trim().toLowerCase()}`, k), purpose);
   } catch (e) {
     console.error(`email guard: ${(e as Error).message}`);
     return false;

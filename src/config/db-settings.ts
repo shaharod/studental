@@ -63,6 +63,7 @@ export function dbSettings(c: AppConfig): Record<string, number | string | boole
     "rateLimit.booking.windowMin": c.rateLimit.booking.windowMin,
     "rateLimit.email.perIpMax": c.rateLimit.email.perIpMax,
     "rateLimit.email.perEmailMax": c.rateLimit.email.perEmailMax,
+    "rateLimit.email.resetPerEmailMax": c.rateLimit.email.resetPerEmailMax,
     "rateLimit.email.windowMin": c.rateLimit.email.windowMin,
     "legal.version": c.legal.version,
   };

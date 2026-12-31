@@ -76,6 +76,8 @@ export const en = {
   codeNotSent: "We couldn't send the login code email. Please try again in a minute.",
   notConfirmed: "Please confirm your email first: open the link in the email we sent you (check the spam folder too).",
   tooManyEmails: "Too many tries from here. Please wait an hour and try again.",
+  /** Forgot Password: no account has this email (user's choice, 2026-12-31: say it on the page). */
+  noAccountFor: (email: string) => `No account belongs to ${email}.`,
   checkForm: "Please check the form.",
   wrongLogin: "Wrong email or password.",
   enterCode: (length: number) => `Enter the ${length}-digit code from the email.`,
@@ -204,6 +206,7 @@ export const he: HebrewOf<typeof en> = {
   codeNotSent: "לא הצלחנו לשלוח את האימייל עם קוד ההתחברות. יש לנסות שוב בעוד דקה.",
   notConfirmed: "יש לאשר קודם את כתובת האימייל: לפתוח את הקישור באימייל ששלחנו (כדאי לבדוק גם בספאם).",
   tooManyEmails: "יותר מדי ניסיונות מכאן. יש לחכות שעה ולנסות שוב.",
+  noAccountFor: (email: string) => `אין חשבון עם האימייל ${ltr(email)}.`,
   checkForm: "יש לבדוק את הטופס.",
   wrongLogin: "האימייל או הסיסמה שגויים.",
   enterCode: (length: number) => `יש להזין את הקוד בן ${length} הספרות מהאימייל.`,
