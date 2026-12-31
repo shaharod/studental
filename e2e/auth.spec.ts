@@ -3,6 +3,7 @@
  * browser's point of view. Passkey login: e2e/passkeys.spec.ts.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { getMessages } from "../src/lib/i18n/messages";
 import { appConfig } from "../src/config/app.config";
 import { logOut } from "./account";
 import { REQUIRED_MISSING } from "../src/lib/form-messages";
@@ -82,7 +83,7 @@ test("sign-up, then a password login asks for the emailed code once; the same br
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: /^Good \w+$/ })).toBeVisible();
   const welcome = welcomeDialog(page);
-  await expect(welcome).toContainText("This app holds sensitive information (patient names and procedures).");
+  await expect(welcome).toContainText(getMessages("en", null).home.welcomeText);
   await closeWelcome(page);
   await page.reload();
   await expect(welcomeDialog(page)).toHaveCount(0);

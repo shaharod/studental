@@ -5,6 +5,7 @@
 import { expect, test } from "@playwright/test";
 import { appConfig } from "../src/config/app.config";
 
+const { namesOn } = appConfig.patients;
 const PASSWORD = "Aa1" + "x".repeat(appConfig.auth.passwordMinLength);
 function rand() {
   return Math.floor(Math.random() * 250) + 1;
@@ -75,7 +76,7 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
 
   // "1 of 5 done" opens the full list in Account Settings: the closed step is there, and can go back to Home.
   await page.waitForLoadState("networkidle");
-  await setup.getByRole("link", { name: "1 of 5 done" }).click();
+  await setup.getByRole("link", { name: namesOn ? "1 of 5 done" : "1 of 4 done" }).click();
   await expect(page.getByRole("heading", { name: "Finish Setting Up", level: 1 })).toBeVisible();
   const invite = page.getByRole("listitem").filter({ hasText: "Invite Your Partner" });
   await expect(invite).toContainText("Hidden from Home");
@@ -86,14 +87,16 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
   await expect(invite).not.toContainText("Hidden from Home");
   await expect(invite.getByRole("link")).toHaveAttribute("href", /^\/account\/partners/);
 
-  // The second device's × is saved in another place: the same way back.
+  // The second device's step is there only while patient names are on. Its × is saved in another place: the same way back.
   const device = page.getByRole("listitem").filter({ hasText: "Add a Second Device" });
   await page.waitForLoadState("networkidle");
   await page.goto("/");
   await expect(setup).toContainText("Invite Your Partner");
-  const closed = page.waitForResponse((r) => (r.request().postData() ?? "").includes("never") && r.ok());
-  await setup.getByRole("button", { name: "Hide this tip: Add a Second Device" }).click();
-  await closed;
+  if (namesOn) {
+    const closed = page.waitForResponse((r) => (r.request().postData() ?? "").includes("never") && r.ok());
+    await setup.getByRole("button", { name: "Hide this tip: Add a Second Device" }).click();
+    await closed;
+  } else await expect(setup).not.toContainText("Add a Second Device");
 
   // Hide: the whole section leaves Home, until its switch in Account Settings is on again.
   const off = page.waitForResponse((r) => (r.request().postData() ?? "").includes("section") && r.ok());
@@ -104,15 +107,17 @@ test("Home: my courses as a checklist or rings, with what's still to do", async 
   await page.getByRole("link", { name: "Finish Setting Up" }).click();
   const show = page.getByRole("switch", { name: "Show on Home" });
   await expect(show).toHaveAttribute("aria-checked", "false");
-  await expect(device).toContainText("Hidden from Home");
-  await device.getByRole("button", { name: "Show on Home: Add a Second Device" }).click();
-  await expect(device).not.toContainText("Hidden from Home");
+  if (namesOn) {
+    await expect(device).toContainText("Hidden from Home");
+    await device.getByRole("button", { name: "Show on Home: Add a Second Device" }).click();
+    await expect(device).not.toContainText("Hidden from Home");
+  } else await expect(device).toHaveCount(0);
   await expect(show).toBeEnabled();
   await show.click();
   await expect(show).toHaveAttribute("aria-checked", "true");
   await expect(show).toBeEnabled(); // saved
   await page.goto("/");
-  await expect(setup).toContainText("Add a Second Device");
+  if (namesOn) await expect(setup).toContainText("Add a Second Device");
   await expect(setup).toContainText("Invite Your Partner");
 });
 
