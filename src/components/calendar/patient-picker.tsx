@@ -3,6 +3,7 @@
  * The patient in New Appointment (redesign 2).
  *  - PatientRow: a row with a drop-down: a search box (name or phone), my patients, and "New Patient".
  *    Codes are for the system only: the list shows names and phones, never codes (user, 2026-12-13).
+ *    A phone browser has no names: there it lists codes, and a new patient needs the installed app.
  *  - NewPatientWindow: opens over New Appointment for a new patient. A name AND a phone are required
  *    (user, 2026-12-13); both stay on my devices. One who looks like a patient I have gets
  *    "Already in My Patients?" first.
@@ -10,6 +11,7 @@
  * "New patient of Lexie" (they add the name on their own device).
  */
 import { useId, useState } from "react";
+import { NamesInApp } from "@/components/devices/names-in-app";
 import type { LocalPatients } from "@/components/patients/use-local-patients";
 import { Button, ROW_PRESS } from "@/components/ui/button";
 import { FieldGroup, FieldRow } from "@/components/ui/field-row";
@@ -64,13 +66,14 @@ export function PatientRow({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const listId = useId();
+  const { codesOnly } = local;
   useEscapeToClose(open, () => setOpen(false));
 
   const shown = chosen ? (
     <span className="sd-press-text sd-press-start flex min-w-0 items-center gap-2.5">
-      <Avatar name={iOwnPatient ? chosen.main : ""} />
+      <Avatar name={iOwnPatient && !codesOnly ? chosen.main : ""} />
       <span className="flex min-w-0 flex-col">
-        <span className="truncate">{chosen.main}</span>
+        <span className="truncate">{codesOnly ? <bdi>{chosen.main}</bdi> : chosen.main}</span>
         {chosen.sub && <span className="truncate text-caption text-ink-2 group-aria-expanded:text-on-accent">{chosen.sub}</span>}
       </span>
     </span>
@@ -86,9 +89,9 @@ export function PatientRow({
     );
   }
 
-  // My patients that have a name on this device (never codes: they're for the system only).
+  // My patients that have a name on this device (never codes: they're for the system only); a phone browser: the codes.
   const named = choosable
-    .map((c) => ({ id: c.id, name: local.byId.get(c.id)?.name ?? "", phone: local.byId.get(c.id)?.phone ?? "" }))
+    .map((c) => ({ id: c.id, name: codesOnly ? c.code : (local.byId.get(c.id)?.name ?? ""), phone: local.byId.get(c.id)?.phone ?? "" }))
     .filter((r) => r.name.trim());
   const q = search.trim().toLowerCase();
   const rows = named.filter((r) => !q || r.name.toLowerCase().includes(q) || r.phone.includes(q));
@@ -135,9 +138,9 @@ export function PatientRow({
                   }}
                   className={`${ROW_PRESS} flex min-h-12 w-full items-center gap-3 border-separator text-start text-body text-ink not-first:border-t-[0.5px]`}
                 >
-                  <Avatar name={r.name} />
+                  <Avatar name={codesOnly ? "" : r.name} />
                   <span className="sd-press-text sd-press-start flex min-w-0 flex-1 flex-col">
-                    <span className="truncate">{r.name}</span>
+                    <span className="truncate">{codesOnly ? <bdi dir="ltr">{r.name}</bdi> : r.name}</span>
                     {r.phone && <span className="truncate text-caption text-ink-2"><bdi dir="ltr">{r.phone}</bdi></span>}
                   </span>
                   <span className="flex w-5 shrink-0 text-link">{r.id === chosenId && <Icon name="check" size={18} weight={2.2} />}</span>
@@ -145,7 +148,8 @@ export function PatientRow({
               ))}
             </div>
           )}
-          <button
+          <NamesInApp className="border-t-[0.5px] border-separator py-3" />
+          {!codesOnly && <button
             type="button"
             onClick={() => {
               setOpen(false);
@@ -155,7 +159,7 @@ export function PatientRow({
           >
             <span className="flex w-8 justify-center"><Icon name="personPlus" size={20} /></span>
             <span className="sd-press-text sd-press-start">{T.newPatient}</span>
-          </button>
+          </button>}
         </div>
       )}
     </>

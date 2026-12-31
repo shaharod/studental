@@ -9,6 +9,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
+import { NamesInAppCard } from "@/components/devices/names-in-app";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/dialog";
@@ -65,6 +66,7 @@ export function AddThisDevice({
     return () => window.clearInterval(timer);
   }, [request, approved, approvalCheckSec, checkApproved]);
 
+  if (status.kind === "phoneBrowser") return <NamesInAppCard />;
   if (approved || (status.kind === "ready" && request)) {
     return (
       <Card className="flex flex-col gap-3 p-4">

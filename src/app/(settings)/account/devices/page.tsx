@@ -1,7 +1,5 @@
-import { MyDevices } from "@/components/devices/my-devices";
+import { ApproveDeviceRow, MyDevices } from "@/components/devices/my-devices";
 import { UnknownDeviceNote } from "@/components/devices/unknown-device-note";
-import { Icon } from "@/components/ui/icons";
-import { Card, CardRow } from "@/components/ui/card";
 import { SettingsPage, SettingsText } from "@/components/settings/settings-parts";
 import { appConfig } from "@/config/app.config";
 import { APP_ROUTES, SETTINGS_FROM, accountScreenRoute, accountSettingsRoute, settingsFrom } from "@/lib/app-routes";
@@ -24,9 +22,7 @@ export default async function MyDevicesPage({ searchParams }: PageProps<"/accoun
         locale={formatLocaleOf(await getLocale())}
         nameMaxLength={appConfig.devices.nameMaxLength}
       />
-      <Card>
-        <CardRow href={accountScreenRoute(APP_ROUTES.accountDevicesApprove, from)} icon={<Icon name="qr" size={18} />} label={t.devices.list.approveRow} detail={t.devices.list.approveDetail} />
-      </Card>
+      <ApproveDeviceRow href={accountScreenRoute(APP_ROUTES.accountDevicesApprove, from)} />
     </SettingsPage>
   );
 }

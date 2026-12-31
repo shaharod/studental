@@ -9,6 +9,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
+import { NamesInAppCard } from "@/components/devices/names-in-app";
 import { buttonClass } from "@/components/ui/button";
 import { Card, CardRow } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
@@ -65,6 +66,7 @@ export function StartOver({ doneHref, codeSettings }: { doneHref: string; codeSe
     setBusy(false);
   }
 
+  if (status.kind === "phoneBrowser") return <NamesInAppCard />;
   if (done) {
     return (
       <Card className="flex flex-col gap-3 p-4">

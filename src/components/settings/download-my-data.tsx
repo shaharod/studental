@@ -4,6 +4,7 @@
  * keeps; this device adds the patient names and phones it has; the browser saves one .json file.
  */
 import { useState } from "react";
+import { useDeviceKey } from "@/components/devices/device-key";
 import { saveFile } from "@/components/patients/save-file";
 import { CardRow } from "@/components/ui/card";
 import { DownloadIcon } from "@/components/ui/icons";
@@ -30,6 +31,7 @@ async function localNames(dbName: string, userId: string): Promise<LocalName[]> 
 
 export function DownloadMyData({ userId, patientsDbName, filePrefix, timeZone }: Props) {
   const t = useT();
+  const { phoneBrowser } = useDeviceKey();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const download = async () => {
@@ -43,7 +45,7 @@ export function DownloadMyData({ userId, patientsDbName, filePrefix, timeZone }:
       return;
     }
     const now = new Date();
-    const data = withLocalNames(result.data, await localNames(patientsDbName, userId), now);
+    const data = withLocalNames(result.data, phoneBrowser ? [] : await localNames(patientsDbName, userId), now);
     const file = new File([JSON.stringify(data, null, 2)], myDataFileName(filePrefix, now, timeZone), { type: "application/json" });
     await saveFile(file, { downloadOnComputers: true });
     setBusy(false);

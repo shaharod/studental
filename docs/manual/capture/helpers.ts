@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { DateTime } from "luxon";
 import { chromium, devices, expect, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
-import { appConfig } from "../../../src/config/app.config";
+import { appConfig, TEST_INSTALLED_UA_MARK } from "../../../src/config/app.config";
 import { getMessages } from "../../../src/lib/i18n/messages";
 
 process.loadEnvFile(".env.local");
@@ -153,6 +153,7 @@ export async function phone(_browser: Browser, who: Person, fresh = false, profi
   if (fresh || profile) rmSync(dir, { recursive: true, force: true });
   const context = await chromium.launchPersistentContext(dir, {
     ...devices["iPhone 13"],
+    userAgent: `${devices["iPhone 13"].userAgent} ${TEST_INSTALLED_UA_MARK}`, // as in playwright.config.ts
     deviceScaleFactor: 2,
     baseURL: BASE_URL,
     ...LANGUAGE,

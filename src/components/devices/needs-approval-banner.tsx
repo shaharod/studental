@@ -2,12 +2,14 @@
 /**
  * Shown on Home and My Patients while patient names can't be opened on this device (Revision 4):
  *   - it isn't added yet: names show as codes until a device I already use approves this one;
+ *   - a phone browser: names are only in the installed app;
  *   - something went wrong with its key: says what. Only when the key itself can't be used (canReset, never
  *     for e.g. a lost connection) it offers "Set Up This Device Again", because that forgets the key.
  */
 import Link from "next/link";
 import { useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
+import { NamesInApp } from "@/components/devices/names-in-app";
 import { NeedsInternetNote, useNeedsInternet } from "@/components/offline/needs-internet";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { buttonClass } from "@/components/ui/button";
@@ -18,6 +20,7 @@ const BOX = "flex flex-wrap items-center gap-x-3 gap-y-2 sd-banner rounded-card 
 export function NeedsApprovalBanner({ addHref }: { addHref: string }) {
   const { status } = useDeviceKey();
   const t = useT();
+  if (status.kind === "phoneBrowser") return <NamesInApp look="banner" />;
   if (status.kind === "error") return <KeyErrorNote message={status.message} canReset={status.canReset === true} />;
   if (status.kind !== "needsApproval") return null;
   return (

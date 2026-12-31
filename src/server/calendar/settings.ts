@@ -81,5 +81,8 @@ export function deviceKeySettings(): DeviceKeySettings {
     patientsDbName: appConfig.patients.localDbName,
     wipeWaitMs: appConfig.patients.wipeWaitMs,
     recheckSec: appConfig.calendar.refreshSec,
+    installedUaMark: appConfig.pwa.installedUaMark,
+    appName: appConfig.pwa.shortName,
+    backupFileOn: appConfig.patients.backupFileOn,
   };
 }

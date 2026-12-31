@@ -14,6 +14,7 @@
  * After an icon, an answer, or Done after a reply: back to the list.
  */
 import Link from "next/link";
+import { NamesInApp } from "@/components/devices/names-in-app";
 import { useState } from "react";
 import { RequestActions } from "@/components/booking/request-actions";
 import { MessageCircle, statusOf } from "@/components/inbox/message-row";
@@ -178,6 +179,7 @@ export function OpenedMessage({
             {m.booking.request?.address && <InfoRow icon="pin" label={B.address}>{m.booking.request.address}</InfoRow>}
             <InfoRow icon="tooth" label={B.procedure}>{m.booking.title}</InfoRow>
           </InfoRows>
+          <NamesInApp className="-mt-2 px-3.5" />
 
           {deleting === "ask" && (
             <div role="group" aria-label={B.declineIt} className="flex flex-col gap-3 rounded-[0.875rem] bg-surface p-3.5 text-subhead text-ink shadow-card">

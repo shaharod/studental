@@ -16,7 +16,7 @@ They are built from:
 
 1. The local database runs (`npx supabase start`).
 2. A production build on its own port (a dev server on :3000 is not touched):
-   `npx next build && npx next start -p 3100`
+   `npx next build && STUDENTAL_INSTALLED_UA_MARK=StudentalInstalled npx next start -p 3100`
 3. `npm run manual:shots`, then `npm run manual:shots:he` (the same story in Hebrew; labels come from the app's text catalog): two made-up students (Meredith Grey and Cristina Yang, `@example.com`) sign up, link as partners,
    add open slots, book patients, add courses and send a booking link, taking pictures as they go (about 2 minutes per language).
    Each run first removes those two demo accounts from the **local** database. The test phones are blocked from the live site.

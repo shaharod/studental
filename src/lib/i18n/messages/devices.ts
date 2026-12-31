@@ -83,6 +83,11 @@ export const en = {
     removeAgain: "To use it again later, log in on it and approve it from this list.",
     relocking: "Locking your patient names again…",
   },
+  /** A phone browser (not the installed app): codes only. */
+  phoneBrowser: {
+    namesInApp: "Patient names are available only in the installed app.",
+    whichChat: "WhatsApp will ask which chat.",
+  },
   banner: {
     locked: "Patient names are locked on this device. Add this device to see them.",
     problem: "Problem with this device",
@@ -206,6 +211,10 @@ export const he: HebrewOf<typeof en> = {
     removeBody: "הוא לא יוכל לקרוא שמות מטופלים חדשים. השמות שכבר נמצאים בו יימחקו בפעם הבאה שיתחבר לאינטרנט.",
     removeAgain: "כדי להשתמש בו שוב בעתיד, יש להתחבר בו ולאשר אותו מהרשימה הזו.",
     relocking: "נעילה מחדש של שמות המטופלים…",
+  },
+  phoneBrowser: {
+    namesInApp: "שמות המטופלים זמינים רק באפליקציה המותקנת.",
+    whichChat: "וואטסאפ ישאל לאיזה צ'אט לשלוח.",
   },
   banner: {
     locked: "שמות המטופלים נעולים במכשיר הזה. כדי לראות אותם יש להוסיף את המכשיר.",

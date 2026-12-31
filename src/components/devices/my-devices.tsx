@@ -8,8 +8,9 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useDeviceKey } from "@/components/devices/device-key";
+import { NamesInApp } from "@/components/devices/names-in-app";
 import { DetailParts, ItemRow, RowIconButton } from "@/components/settings/settings-parts";
-import { Card } from "@/components/ui/card";
+import { Card, CardRow } from "@/components/ui/card";
 import { Button, Dialog } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/field";
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -113,6 +114,18 @@ export function MyDevices({ timeZone, locale, nameMaxLength }: { timeZone: strin
         />
       )}
     </>
+  );
+}
+
+/** The way to Approve a Device. A phone browser can't approve: it says where names are instead. */
+export function ApproveDeviceRow({ href }: { href: string }) {
+  const { phoneBrowser } = useDeviceKey();
+  const L = useT().devices.list;
+  if (phoneBrowser) return <NamesInApp className="px-3.5" />;
+  return (
+    <Card>
+      <CardRow href={href} icon={<Icon name="qr" size={18} />} label={L.approveRow} detail={L.approveDetail} />
+    </Card>
   );
 }
 

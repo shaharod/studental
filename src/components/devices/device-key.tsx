@@ -8,6 +8,10 @@
  *   - a device the account doesn't know yet: "needs approval" (names show as codes until another device approves it);
  *   - a device removed from another device: forgets the names on it and logs out.
  *
+ * A PHONE BROWSER (not the installed app) never becomes a device (user, 2026-12-31): nothing is made, asked or
+ * wiped here, and screens show codes only. On Android the installed app and Chrome share one storage: the key and
+ * names in it are the app's, so the browser must leave them alone.
+ *
  * The data key is only ever in memory here. The private key can't be exported, even by this code.
  * The approving device never trusts a public key from the server unless it matches the QR code or the typed code.
  *
@@ -65,9 +69,11 @@ import {
 } from "@/server/devices/actions";
 import { listPatientDetails } from "@/server/patients/sync-actions";
 import { useT } from "@/lib/i18n/client";
+import { usePhoneBrowser } from "@/components/pwa/install-state";
 
 export type DeviceKeyStatus =
   | { kind: "loading" }
+  | { kind: "phoneBrowser" } // a phone browser: codes only, never a device
   // proof: shows the server this device holds the data key (sent with every change of keys or names)
   | { kind: "ready"; dataKey: CryptoKey; keyVersion: number; deviceId: string; proof: string }
   | { kind: "needsApproval" } // show "Add This Device" (names show as codes until then)
@@ -83,6 +89,10 @@ export type DeviceNotice =
 
 export type DeviceKey = {
   status: DeviceKeyStatus;
+  /** A phone browser: patient codes only. null = not known yet (don't open the names until it's false). */
+  phoneBrowser: boolean | null;
+  /** For the install steps shown there. */
+  app: { name: string; backupFileOn: boolean };
   /** e.g. an unknown device was found on my list (no valid seal) and removed. */
   notice: DeviceNotice | null;
   dismissNotice(): void;
@@ -117,6 +127,11 @@ export type DeviceKeySettings = {
   wipeWaitMs: number;
   /** Ask the server about this device this often (seconds) while the app is in front: notices removal / key change. */
   recheckSec: number;
+  /** config pwa.installedUaMark: test browsers that count as the installed app. */
+  installedUaMark: string;
+  /** config pwa.shortName and patients.backupFileOn, for the install steps. */
+  appName: string;
+  backupFileOn: boolean;
 };
 
 
@@ -174,11 +189,14 @@ function deviceName(maxLength: number): string {
   return describeDevice(typeof navigator === "undefined" ? "" : navigator.userAgent).slice(0, maxLength);
 }
 
+const PHONE_BROWSER: DeviceKeyStatus = { kind: "phoneBrowser" };
+
 const Ctx = createContext<DeviceKey | null>(null);
 
 export function DeviceKeyProvider({ userId, settings, children }: { userId: string; settings: DeviceKeySettings; children: ReactNode }) {
   // Plain values only: the layout sends a NEW settings object on every server refresh.
-  const { keyDbName, patientsDbName, recheckSec, wipeWaitMs } = settings;
+  const { keyDbName, patientsDbName, recheckSec, wipeWaitMs, appName, backupFileOn } = settings;
+  const phoneBrowser = usePhoneBrowser(settings.installedUaMark);
   const { codeChars, codeGroup, codeAlphabet, nameMaxLength, secretBytes, codeIterations, requestMin, pendingSlackSec, checkTimeoutMs, candidatesKept } =
     settings.devices;
   const format: CodeFormat = useMemo(() => ({ codeChars, codeGroup, codeAlphabet }), [codeChars, codeGroup, codeAlphabet]);
@@ -583,8 +601,9 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
     withLockRef.current = withLock;
   }, [check, withLock]);
 
-  // Start: open (or make) the key pair, then ask the server.
+  // Start: open (or make) the key pair, then ask the server. Never in a phone browser.
   useEffect(() => {
+    if (phoneBrowser !== false) return;
     let cancelled = false;
     (async () => {
       try {
@@ -618,10 +637,11 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       db.current = null;
       pair.current = null;
     };
-  }, [keyDbName, patientsDbName, wipeWaitMs, userId, check, set]);
+  }, [keyDbName, patientsDbName, wipeWaitMs, userId, check, set, phoneBrowser]);
 
   // Re-check when the app comes back to the front, and regularly: notices removal and a key changed elsewhere.
   useEffect(() => {
+    if (phoneBrowser !== false) return;
     const again = () => document.visibilityState === "visible" && current.current.kind !== "loading" && current.current.kind !== "removed" && check(true);
     document.addEventListener("visibilitychange", again);
     const timer = setInterval(again, recheckSec * 1000);
@@ -629,7 +649,7 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
       document.removeEventListener("visibilitychange", again);
       clearInterval(timer);
     };
-  }, [check, recheckSec]);
+  }, [check, recheckSec, phoneBrowser]);
 
   const recheck = useCallback(() => {
     if (current.current.kind !== "removed") check(true);
@@ -775,8 +795,8 @@ export function DeviceKeyProvider({ userId, settings, children }: { userId: stri
   }, [keyDbName, patientsDbName, userId, wipeWaitMs]);
 
   const value = useMemo<DeviceKey>(
-    () => ({ status, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
-    [status, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck],
+    () => ({ status: phoneBrowser ? PHONE_BROWSER : status, phoneBrowser, app: { name: appName, backupFileOn }, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck }),
+    [status, phoneBrowser, appName, backupFileOn, notice, dismissNotice, startOver, resetThisDevice, publicKey, startApproval, checkApproved, approve, findRequest, removeDevice, recheck],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

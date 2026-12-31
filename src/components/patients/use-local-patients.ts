@@ -9,6 +9,8 @@
  * It also fetches the other devices' changes: when the list opens, when the app comes back
  * to the front, and every few seconds (config calendar.refreshSec). The newest change wins.
  *
+ * A phone browser (not the installed app) shows codes only: the names' store isn't even opened (`codesOnly`).
+ *
  * Offline (O2): saving a name or phone works offline. The change is marked "unsent" in
  * the store until an upload of that version succeeds (the sync runs again when back online); the
  * sign counts the marks (PatientsWaitingReporter, told by PATIENTS_UNSENT_EVENT).
@@ -33,7 +35,9 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   // an effect depending on it would close and reopen the store in the middle of a sync.
   const { localDbName: dbName, refreshSec } = settings;
   const device = useDeviceKey();
-  const { status, recheck } = device;
+  const { status, recheck, phoneBrowser } = device;
+  /** A phone browser: no names or phones here, neither shown nor typed (components/devices/names-in-app.tsx). */
+  const codesOnly = phoneBrowser === true;
   const dataKey = status.kind === "ready" ? status.dataKey : null;
   const keyVersion = status.kind === "ready" ? status.keyVersion : 0;
   const proof = status.kind === "ready" ? status.proof : "";
@@ -66,6 +70,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
   }, []);
 
   useEffect(() => {
+    if (phoneBrowser !== false) return;
     // A wipe is due (or running): never show these names; the wipe's "done" reopens the empty list.
     if (wipeDue(dbName, userId)) return;
     let cancelled = false;
@@ -88,7 +93,7 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
       store.current?.close();
       store.current = null;
     };
-  }, [dbName, userId, generation]);
+  }, [dbName, userId, generation, phoneBrowser]);
 
   /** The unsent marks may have changed: the sign reads them again. */
   const unsentChanged = useCallback(() => window.dispatchEvent(new Event(PATIENTS_UNSENT_EVENT)), []);
@@ -283,8 +288,10 @@ export function useLocalPatients(settings: CalendarSettings, userId: string) {
     patients,
     names,
     byId,
-    ready,
+    /** The names are loaded (codes only: there is nothing to wait for). */
+    ready: ready || codesOnly,
     unavailable,
+    codesOnly,
     syncOnHere,
     locked,
     syncError,
