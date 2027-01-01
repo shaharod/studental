@@ -964,7 +964,6 @@ export function CalendarView({
         <AppointmentMessage
           appointmentId={messaging.appointmentId}
           start={messaging.start}
-          name={local.byId.get(messaging.patientId)?.name}
           phone={local.byId.get(messaging.patientId)?.phone}
           settings={settings}
           onClose={() => setMessaging(undefined)}

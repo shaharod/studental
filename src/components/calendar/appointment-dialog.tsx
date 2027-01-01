@@ -127,7 +127,7 @@ export function AppointmentDialog({
 
   if (messaging) {
     return (
-      <AppointmentMessage appointmentId={a.id} start={a.start} name={saved?.name} phone={saved?.phone} settings={settings} onClose={() => setMessaging(false)} />
+      <AppointmentMessage appointmentId={a.id} start={a.start} phone={saved?.phone} settings={settings} onClose={() => setMessaging(false)} />
     );
   }
   if (editing) return <EditWindow settings={settings} appointment={a} local={local} onBack={() => setEditing(false)} onDone={onDone} />;

@@ -200,7 +200,6 @@ export function PatientDetails({
       {sendingLink && (
         <SendLinkDialog
           patientId={patient.id}
-          name={saved?.name}
           phone={saved?.phone}
           patientNames={[...local.names.values()]}
           partners={partners}

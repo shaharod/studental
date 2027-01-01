@@ -8,15 +8,14 @@
 import type { HebrewOf } from "../types";
 
 export const en = {
-  /** The messages. `hi` is the greeting from `greeting()` ("Hi Lexie!"). `link` = the patient's page.
+  /** The messages. No greeting. `link` = the patient's page.
    *  Never the code or the procedure: those are only on the page (user, 2027-01-01). */
   whatsapp: {
-    greeting: (first: string) => (first ? `Hi ${first}!` : "Hi!"),
-    invite: (hi: string, link: string) => `${hi} Pick a time that works for you: ${link}`,
+    invite: (link: string) => `Pick a time that works for you: ${link}`,
     /** `day` = "Sunday, 10 January". */
-    confirm: (hi: string, day: string, time: string, link: string) =>
-      `${hi} I scheduled your appointment for ${day} at ${time}. See you there! Details: ${link}`,
-    decline: (hi: string, link: string) => `${hi} That time doesn't work for me, could you pick another? ${link}`,
+    confirm: (day: string, time: string, link: string) =>
+      `I scheduled your appointment for ${day} at ${time}. See you there! Details: ${link}`,
+    decline: (link: string) => `That time doesn't work for me, could you pick another? ${link}`,
   },
   /** A link's status in the list on the patient's page. */
   /** The dates of a link nobody answered yet: "Any time 6 – 13 Jan". */
@@ -84,12 +83,11 @@ export const en = {
 
 export const he: HebrewOf<typeof en> = {
   whatsapp: {
-    greeting: (first: string) => (first ? `היי ${first}!` : "היי!"),
-    invite: (hi: string, link: string) => `${hi} אפשר לבחור כאן מועד שמתאים לך: ${link}`,
+    invite: (link: string) => `אפשר לבחור כאן מועד שמתאים לך: ${link}`,
     // `day` = "יום ראשון, 10 בינואר".
-    confirm: (hi: string, day: string, time: string, link: string) =>
-      `${hi} קבעתי לך תור ל${day} בשעה ${time}. נתראה! כל הפרטים כאן: ${link}`,
-    decline: (hi: string, link: string) => `${hi} המועד הזה לא מסתדר לי, אפשר לבחור מועד אחר? ${link}`,
+    confirm: (day: string, time: string, link: string) =>
+      `קבעתי לך תור ל${day} בשעה ${time}. נתראה! כל הפרטים כאן: ${link}`,
+    decline: (link: string) => `המועד הזה לא מסתדר לי, אפשר לבחור מועד אחר? ${link}`,
   },
   anyTime: (dates: string) => `בכל זמן, ${dates}`,
   linkStatus: {

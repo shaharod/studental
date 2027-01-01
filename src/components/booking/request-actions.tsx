@@ -26,13 +26,12 @@ import { useOutbox } from "@/components/offline/outbox";
 export function replyFor(
   choice: "approve" | "decline",
   d: BookingDecision,
-  name: string | undefined,
   settings: CalendarSettings,
   origin: string,
   T?: Messages["booking"],
 ): string {
   const link = bookingUrl(origin, d.token);
-  return choice === "approve" ? confirmMessage(name, d.start, link, settings, T) : declineMessage(name, link, T);
+  return choice === "approve" ? confirmMessage(d.start, link, settings, T) : declineMessage(link, T);
 }
 
 export function RequestActions({
@@ -89,7 +88,7 @@ export function RequestActions({
     if (r.status === "failed") return setError(r.error);
     const decision = r.status === "sent" ? r.data : request;
     const origin = window.location.origin;
-    setReply({ choice, text: decision && replyFor(choice, decision, name, settings, origin, t.booking), queued: r.status === "queued" });
+    setReply({ choice, text: decision && replyFor(choice, decision, settings, origin, t.booking), queued: r.status === "queued" });
     onDecided(choice, r.status === "queued");
   }
 

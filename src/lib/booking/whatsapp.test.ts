@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { appConfig } from "@/config/app.config";
 import { bookingRoute } from "@/lib/app-routes";
 import { getMessages } from "@/lib/i18n/messages";
-import { firstName, waitingTitle } from "./messages";
+import { waitingTitle } from "./messages";
 import { bookingUrl, whatsappLink, whatsappNumber } from "./whatsapp";
 
 const wa = { url: appConfig.booking.whatsappUrl, countryCode: appConfig.booking.phoneCountryCode };
@@ -44,10 +44,6 @@ describe("bookingUrl", () => {
 });
 
 describe("messages", () => {
-  it("takes the first name for the greeting", () => {
-    expect(firstName("  Lexie  Hunt ")).toBe("Lexie");
-    expect(firstName(undefined)).toBe("");
-  });
   it("names the waiting block, leaving out what is missing", () => {
     expect(waitingTitle("Filling", "Lexie")).toBe("Waiting · Filling · Lexie");
     expect(waitingTitle(null, "P-AB12")).toBe("Waiting · P-AB12");

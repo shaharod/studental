@@ -10,8 +10,8 @@
  *
  * While names are off (config patients.namesOn): only Copy Message.
  *
- * PRIVACY: the patient's name and phone come from this device and go only into the WhatsApp
- * message. The server gets the patient's id, never the name or phone.
+ * PRIVACY: the patient's phone comes from this device and only opens their WhatsApp chat.
+ * The server gets the patient's id, never the name or phone.
  */
 import { DateTime } from "luxon";
 import { useEffect, useId, useState } from "react";
@@ -38,7 +38,6 @@ const input =
 
 export function SendLinkDialog({
   patientId,
-  name,
   phone,
   patientNames,
   partners,
@@ -47,8 +46,7 @@ export function SendLinkDialog({
   onCreated,
 }: {
   patientId: string;
-  /** The patient's name and phone, from this device (for the WhatsApp message only). */
-  name: string | undefined;
+  /** The patient's phone, from this device (to open their WhatsApp chat). */
   phone: string | undefined;
   /** All my patients' names on this device: the procedure may not contain one. */
   patientNames: string[];
@@ -154,7 +152,7 @@ export function SendLinkDialog({
     onCreated();
   }
 
-  if (link) return <LinkReady link={link} name={name} phone={phone} settings={settings} onClose={onClose} />;
+  if (link) return <LinkReady link={link} phone={phone} settings={settings} onClose={onClose} />;
 
   return (
     <Dialog title={T.sendTitle} onClose={onClose}>
@@ -252,13 +250,11 @@ export function SendLinkDialog({
 /** The made link: open WhatsApp to the patient with the message, or copy the message. */
 function LinkReady({
   link,
-  name,
   phone,
   settings,
   onClose,
 }: {
   link: string;
-  name: string | undefined;
   phone: string | undefined;
   settings: CalendarSettings;
   onClose: () => void;
@@ -266,7 +262,7 @@ function LinkReady({
   const T = useT().booking;
   return (
     <Dialog title={T.linkReady} onClose={onClose}>
-      <MessageBox message={inviteMessage(name, link, T)} phone={phone} settings={settings} />
+      <MessageBox message={inviteMessage(link, T)} phone={phone} settings={settings} />
     </Dialog>
   );
 }

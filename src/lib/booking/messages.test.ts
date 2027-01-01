@@ -10,23 +10,22 @@ const options = (locale: "en" | "he") => ({ formatLocale: appConfig.i18n.formatL
 describe("the messages for a patient", () => {
   it("English, exactly", () => {
     const T = getMessages("en", null, false).booking;
-    expect(inviteMessage(undefined, LINK, T)).toBe(`Hi! Pick a time that works for you: ${LINK}`);
-    expect(confirmMessage(undefined, START, LINK, options("en"), T)).toBe(
-      `Hi! I scheduled your appointment for Sunday, 10 January at 10:00. See you there! Details: ${LINK}`,
+    expect(inviteMessage(LINK, T)).toBe(`Pick a time that works for you: ${LINK}`);
+    expect(confirmMessage(START, LINK, options("en"), T)).toBe(
+      `I scheduled your appointment for Sunday, 10 January at 10:00. See you there! Details: ${LINK}`,
     );
-    expect(declineMessage(undefined, LINK, T)).toBe(`Hi! That time doesn't work for me, could you pick another? ${LINK}`);
-    expect(inviteMessage("Lexie Grey", LINK, T)).toMatch(/^Hi Lexie! /);
+    expect(declineMessage(LINK, T)).toBe(`That time doesn't work for me, could you pick another? ${LINK}`);
   });
 
   it("Hebrew: the day reads right after ל", () => {
     const T = getMessages("he", null, false).booking;
-    expect(confirmMessage(undefined, START, LINK, options("he"), T)).toContain("קבעתי לך תור ליום ראשון, 10 בינואר בשעה 10:00.");
+    expect(confirmMessage(START, LINK, options("he"), T)).toContain("קבעתי לך תור ליום ראשון, 10 בינואר בשעה 10:00.");
   });
 
   for (const locale of ["en", "he"] as const) {
     it(`${locale}: every message ends with the link, so a chat app makes it tappable`, () => {
       const T = getMessages(locale, null, false).booking;
-      for (const m of [inviteMessage(undefined, LINK, T), confirmMessage(undefined, START, LINK, options(locale), T), declineMessage(undefined, LINK, T)]) {
+      for (const m of [inviteMessage(LINK, T), confirmMessage(START, LINK, options(locale), T), declineMessage(LINK, T)]) {
         expect(m.endsWith(` ${LINK}`)).toBe(true);
       }
     });

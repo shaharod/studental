@@ -78,7 +78,7 @@ test("a patient is a code: add, link, approve, book, and old names are deleted",
   await expect(ready.getByRole("button", { name: t.booking.copied })).toBeVisible();
   await noWhatsApp(page);
   const message = await clipboard(page);
-  expect(message).toMatch(/^Hi! Pick a time that works for you: http\S+$/);
+  expect(message).toMatch(/^Pick a time that works for you: http\S+$/);
   expect(message).not.toContain(code);
   const token = decodeURIComponent(new URL(message.match(/https?:\/\/\S+/)![0]).pathname.split("/").pop()!);
   await ready.getByRole("button", { name: "Close" }).click();
@@ -100,7 +100,7 @@ test("a patient is a code: add, link, approve, book, and old names are deleted",
   await expect(page.getByRole("button", { name: t.booking.copied })).toBeVisible();
   await noWhatsApp(page);
   const reply = await clipboard(page);
-  expect(reply).toMatch(/^Hi! I scheduled your appointment for \w+, \d+ \w+ at \d\d:\d\d\. See you there! Details: http\S+$/);
+  expect(reply).toMatch(/^I scheduled your appointment for \w+, \d+ \w+ at \d\d:\d\d\. See you there! Details: http\S+$/);
   expect(reply).toContain(`/b/${token}`);
   expect(reply).not.toContain(code);
   await patientPage.reload();

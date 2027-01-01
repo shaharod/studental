@@ -22,15 +22,13 @@ const input = "sd-input min-w-0 text-base";
 export function AppointmentMessage({
   appointmentId,
   start,
-  name,
   phone,
   settings,
   onClose,
 }: {
   appointmentId: string;
   start: string;
-  /** The patient's name and phone from this device (undefined when not saved here). */
-  name: string | undefined;
+  /** The patient's phone from this device (undefined when not saved here). */
   phone: string | undefined;
   settings: CalendarSettings;
   onClose: () => void;
@@ -110,7 +108,7 @@ export function AppointmentMessage({
         {token && (
           <>
             <MessageBox
-              message={confirmMessage(name, start, bookingUrl(window.location.origin, token), settings, T)}
+              message={confirmMessage(start, bookingUrl(window.location.origin, token), settings, T)}
               phone={phone}
               settings={settings}
             />

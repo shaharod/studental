@@ -123,7 +123,7 @@ async function sendLink(page: Page, name: string, phone: string, taken = 0) {
   // The patient's chat, by their number in international form, with the link in the message.
   expect(href.startsWith(`${whatsappUrl}${whatsappNumber(phone, phoneCountryCode)}?text=`)).toBe(true);
   const text = new URL(href).searchParams.get("text")!;
-  expect(text).toContain(`Hi ${name.split(" ")[0]}!`);
+  expect(text).toMatch(/^Pick a time/);
   const link = text.match(/https?:\/\/\S+/)![0];
   await ready.getByRole("button", { name: "Close" }).click();
   return { link, token: decodeURIComponent(new URL(link).pathname.split("/").pop()!) };
